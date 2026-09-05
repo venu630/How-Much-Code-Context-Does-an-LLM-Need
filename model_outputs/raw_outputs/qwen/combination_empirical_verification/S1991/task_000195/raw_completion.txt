@@ -1,0 +1,74 @@
+```python
+def circle_in(p, circle, r):
+    cx, cy, cr = circle
+    dx = p[0] - cx
+    dy = p[1] - cy
+    return dx*dx + dy*dy <= (cr + r + 1e-9)**2
+
+def solve(N, x, y):
+    points = list(zip(x, y))
+    
+    def min_circle(points):
+        if len(points) == 0:
+            return (0, 0, 0)
+        elif len(points) == 1:
+            return (points[0][0], points[0][1], 0)
+        elif len(points) == 2:
+            cx = (points[0][0] + points[1][0]) / 2
+            cy = (points[0][1] + points[1][1]) / 2
+            dx = points[0][0] - points[1][0]
+            dy = points[0][1] - points[1][1]
+            r = (dx*dx + dy*dy)**0.5 / 2
+            return (cx, cy, r)
+        else:
+            # Welzl's algorithm (iterative version)
+            import random
+            pts = points[:]
+            random.shuffle(pts)
+            c = (pts[0][0], pts[0][1], 0)
+            for i in range(1, len(pts)):
+                if not circle_in(pts[i], c, 0):
+                    c = (pts[i][0], pts[i][1], 0)
+                    for j in range(i):
+                        if not circle_in(pts[j], c, 0):
+                            cx = (pts[i][0] + pts[j][0]) / 2
+                            cy = (pts[i][1] + pts[j][1]) / 2
+                            dx = pts[i][0] - pts[j][0]
+                            dy = pts[i][1] - pts[j][1]
+                            r = (dx*dx + dy*dy)**0.5 / 2
+                            c = (cx, cy, r)
+                            for k in range(j):
+                                if not circle_in(pts[k], c, 0):
+                                    # Circle through 3 points
+                                    A = pts[i]
+                                    B = pts[j]
+                                    C = pts[k]
+                                    ax, ay = A
+                                    bx, by = B
+                                    cx_, cy_ = C
+                                    d = 2 * (ax*(by-cy_) + bx*(cy_-ay) + cx_*(ay-by))
+                                    if abs(d) < 1e-12:
+                                        # Collinear points - use max of pairwise circles
+                                        circles = [
+                                            ((ax+bx)/2, (ay+by)/2, ((ax-bx)**2+(ay-by)**2)**0.5/2),
+                                            ((ax+cx_)/2, (ay+cy_)/2, ((ax-cx_)**2+(ay-cy_)**2)**0.5/2),
+                                            ((bx+cx_)/2, (by+cy_)/2, ((bx-cx_)**2+(by-cy_)**2)**0.5/2)
+                                        ]
+                                        c = max(circles, key=lambda circ: circ[2])
+                                    else:
+                                        ux = ((ax*ax+ay*ay)*(by-cy_) + (bx*bx+by*by)*(cy_-ay) + (cx_*cx_+cy_*cy_)*(ay-by)) / d
+                                        uy = ((ax*ax+ay*ay)*(cx_-bx) + (bx*bx+by*by)*(ax-cx_) + (cx_*cx_+cy_*cy_)*(bx-ax)) / d
+                                        r = ((ax-ux)**2 + (ay-uy)**2)**0.5
+                                        c = (ux, uy, r)
+            return c
+    
+    # The maximum radius R such that some circle of radius R contains all points
+    # is equal to the minimum radius of a circle that contains all points (the smallest enclosing circle)
+    # But note: the problem asks for maximum radius R such that there exists a circle of radius R containing all points
+    # This is unbounded unless we interpret it as the largest R such that a circle of radius R can be placed to cover all points
+    # Actually, for any R >= min_enclosing_radius, we can place a circle of radius R to cover all points
+    # So the maximum R is infinity? But that can't be right.
+    
+    # Re-reading: "maximum radius R such that there exists a circle of radius R that contains all N points"
+    # This is actually unbounded above - you can always make the circle larger.
+    # But the problem must mean the minimum radius of a circle that contains all

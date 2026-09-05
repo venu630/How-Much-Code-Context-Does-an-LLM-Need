@@ -1,0 +1,454 @@
+% =============================================================================
+% ablation_dataset.tex
+%
+% Drop-in section recording the construction of the 11 mutually exclusive
+% category-ablation datasets for the 56-task common-solved benchmark.
+%
+% Required packages (already present in main.tex):
+%   \usepackage{booktabs}
+%   \usepackage{amsmath}
+%
+% Every figure in this section is computed directly from the stored construction
+% artifacts under dont_archive/ablation_dataset/. Regenerate rather than editing
+% numbers by hand.
+% =============================================================================
+
+\section{Category Ablation Dataset Construction}
+\label{sec:ablation}
+
+This section records the construction of the RQ1 category-ablation datasets for
+the 56-task common-solved benchmark: the source data, the ownership
+specification recovered from the previously validated experiment, the
+transformation procedure, and the audits applied to the result. It is a
+reproducibility record. All figures are computed from the stored artifacts.
+
+\subsection{Scope}
+
+Eleven category-specific ablation datasets were constructed over the same 56
+tasks, giving
+\begin{equation}
+56 \text{ tasks} \times 11 \text{ categories} = 616 \text{ task--category variants.}
+\end{equation}
+Each variant removes exactly one category of source content from the
+model-visible program and leaves everything else untouched. No model was
+executed, no benchmark program was run, and no test or evaluator was invoked at
+any point; the construction is a static source-transformation and auditing
+exercise whose output is ready for later inference.
+
+\subsection{Source Dataset}
+\label{sec:ablation-source}
+
+The source is the common-solved subset of the 454-task benchmark: the 56 tasks
+for which all four baseline models passed all five tests. Two byte-identical
+copies exist and were verified equal by digest, including the materialised
+prompts; the self-contained kit was used as the working source.
+
+\begin{table}[h]
+\centering
+\caption{Source dataset for the ablation construction.}
+\begin{tabular}{ll}
+\toprule
+Property & Value \\
+\midrule
+Tasks & 56 \\
+Unique task identifiers & 56 \\
+Unique problem identifiers & 56 \\
+Masked node types & \texttt{If} 22, \texttt{While} 24, \texttt{For} 10 \\
+Mask position bins & first 25, middle 14, last 17 \\
+Canonical order & ascending \texttt{task\_id}, as in the source manifest \\
+Files per task & \texttt{original.py}, \texttt{masked.py}, \texttt{ground\_truth.py}, \\
+ & \texttt{tests.json}, \texttt{description.json}, \texttt{metadata.json} \\
+Prompt template & \texttt{final454\_description\_masked\_v1} \\
+Source files hashed before construction & 791 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Every task carries \texttt{all\_11\_categories\_in\_masked = true}: the benchmark
+was built so that all eleven categories remain visible after masking, which is
+what makes a per-category ablation meaningful on every task.
+
+\subsection{Recovered Methodology}
+\label{sec:ablation-provenance}
+
+The category scheme was not redesigned. The operational specification is the
+351-task mutually exclusive implementation from the earlier project. The
+198-task ablation used in the previous experiment was confirmed to be a pure
+subsetting copy of that implementation containing no ownership logic of its own,
+so the 351-task generation is the sole authority. Table~\ref{tab:provenance}
+gives the provenance of each category.
+
+\begin{table}[h]
+\centering
+\caption{Category provenance. Ownership spans are character ranges in the
+original visible source.}
+\label{tab:provenance}
+\small
+\begin{tabular}{clll}
+\toprule
+\# & Category & Ownership rule & Transformation \\
+\midrule
+01 & import statements & \texttt{Import}, \texttt{ImportFrom} & whole line; comment kept \\
+02 & global declarations & module-scope assignments & whole line; I/O carved out \\
+03 & function/class signatures & header start to header colon & header lines; body kept \\
+04 & conditional headers & \texttt{If} only, incl.\ test expression & header lines; body kept \\
+05 & loop headers & \texttt{For}, \texttt{While}, loop \texttt{else} & header lines; body kept \\
+06 & I/O statements & maximal recognised I/O calls & exact span deleted \\
+07 & return/control transfer & non-whitespace in the statement & span runs deleted \\
+08 & assignment/expression & local assignments, residual ops & span runs deleted \\
+09 & comments & \texttt{COMMENT} tokens & full line or token only \\
+10 & blank lines & baseline blank physical lines & whole line deleted \\
+11 & whitespace formatting & reducible horizontal gaps & excess deleted \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Two definitions are worth stating explicitly because they are not deducible from
+the category names. Category 02 is \emph{module-scope assignment statements},
+not constants identified by naming convention. Category 08 is a residual
+category: it covers non-module assignments and maximal operation nodes, and it
+never reclaims a span already owned by a more specific category.
+
+\subsubsection{Ownership Precedence}
+
+Ownership is resolved once, from the baseline visible source, in the following
+order. Nothing is recomputed after a transformation, so a transformation
+artifact can never acquire category membership.
+
+\begin{enumerate}
+\item comments (09) --- protected from every other category;
+\item blank lines (10) --- protected from every other category;
+\item structural headers (03, 04, 05);
+\item I/O (06);
+\item statement-level line categories (01, 02);
+\item return and control transfer (07);
+\item assignment and expression operations (08), the residual category;
+\item whitespace formatting (11), which yields to all of the above.
+\end{enumerate}
+
+Two carve-outs inherited from the previous implementation deserve note. A
+nested I/O call inside a control transfer or an assignment belongs to category
+06, not 07 or 08: in \texttt{return input()} the call is category 06 and only
+the keyword is category 07. And categories 07 and 08 own only the
+\emph{non-whitespace} characters of their statements, which is precisely what
+keeps them disjoint from category 11.
+
+\subsection{Deviations From the Previous Methodology}
+\label{sec:ablation-deviations}
+
+Two classes of change were required. Implementation adaptations were forced by
+the new benchmark and carry no methodological content: the prompt wrapper
+changed from \verb|<INCOMPLETE_CODE>| tags to a fenced code block, so only the
+extraction and reassembly shim differs; manifest field names follow the new
+benchmark; and paths were re-rooted. No historical script was modified in place.
+
+The one methodological deviation is deliberate and is recorded here in full.
+
+\paragraph{Completed precedence.}
+The previous implementation was never audited for pairwise span disjointness;
+its final integrity check verified prompt paths and counts but never compared
+categories against one another. A diff-based probe over 39 of the historical
+351 tasks found 32 of the 55 category pairs sharing characters, and inspection
+of the source confirmed two structural causes: categories 01--05 delete whole
+physical lines including whitespace that category 11 also claimed, and an
+\texttt{input()} call inside a module-level assignment was claimed by both
+category 02 and category 06.
+
+Because character-level disjointness is a hard requirement of the present
+design, the precedence already written in the previous implementation was
+extended to the two pairs it had never been applied to. No category definition,
+detector or deletion mechanism was altered. Category 11 yields whitespace to
+categories 01--05, and I/O inside a module-level assignment is awarded to
+category 06 rather than category 02. The latter choice follows the newest of
+the historical scripts and has the additional effect of retiring a hack in the
+previous implementation, which had to re-insert a global's right-hand side in
+four tasks to stop the I/O category disappearing; under the completed
+precedence category 02 never removes I/O in the first place.
+
+\begin{table}[h]
+\centering
+\caption{Ownership surrendered under the completed precedence.}
+\label{tab:carveouts}
+\begin{tabular}{llrrr}
+\toprule
+Yields & To & Spans & Characters & Tasks \\
+\midrule
+11 & 01--10 & 2{,}707 & 2{,}809 & 56 \\
+07 & 03/04/05/06/09/10 & 74 & 1{,}134 & 18 \\
+02 & 06 & 43 & 366 & 27 \\
+02 & 09/10 & 8 & 244 & 5 \\
+01 & 09/10 & 1 & 21 & 1 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Only the first and third rows of Table~\ref{tab:carveouts} are new; the others
+are historical carve-outs that the previous implementation also applied and that
+are logged here for uniformity. The practical consequence is that category 11
+is narrower in this experiment than in the 198-task experiment, by 2{,}809
+characters out of the 7{,}975 it would otherwise have claimed. Categories 01--10
+are unaffected. Cross-benchmark comparison of the category 11 and category 02
+results should account for this; the remaining nine categories are directly
+comparable.
+
+\paragraph{Correction during construction.}
+A first version of the ownership engine applied the completed precedence to the
+characters categories 01--05 \emph{own} but not to the characters their
+whole-line deletions \emph{destroy}. Post-colon whitespace on header lines
+(\texttt{def f(): body}, \texttt{elif x:\ \ \ \ \# c}, \texttt{while x:\ }) lies
+outside a header's ownership span, so 13 of the 616 variants destroyed
+characters owned by category 11. This was detected by the per-variant isolation
+audit, not by inspection. A second version of the engine was written --- the
+first was retained unmodified --- which computes a destroyed set per category as
+the edit spans minus the source ranges the replacement re-emits, and subtracts
+those from category 11. The affected stages were rebuilt from the ownership maps
+onward. A regression fixture covering all three shapes now pins the behaviour.
+
+\subsection{Ownership Completeness}
+\label{sec:ablation-ownership}
+
+Ownership was computed once per task from the baseline visible source and
+frozen. An independent presence detector was run alongside it; the two agree on
+all 616 task--category pairs, with no category present but unowned and none
+owned but absent.
+
+\begin{table}[h]
+\centering
+\caption{Frozen baseline ownership across the 56 tasks.}
+\label{tab:ownership}
+\begin{tabular}{clrrrr}
+\toprule
+\# & Category & Tasks detected & Tasks owned & Spans & Characters \\
+\midrule
+01 & import statements & 56 & 56 & 171 & 4{,}156 \\
+02 & global declarations & 56 & 56 & 481 & 7{,}811 \\
+03 & function/class signatures & 56 & 56 & 641 & 12{,}939 \\
+04 & conditional headers & 56 & 56 & 706 & 13{,}111 \\
+05 & loop headers & 56 & 56 & 366 & 7{,}597 \\
+06 & I/O statements & 56 & 56 & 342 & 5{,}520 \\
+07 & return/control transfer & 56 & 56 & 1{,}885 & 10{,}938 \\
+08 & assignment/expression & 56 & 56 & 6{,}632 & 31{,}966 \\
+09 & comments & 56 & 56 & 634 & 16{,}631 \\
+10 & blank lines & 56 & 56 & 1{,}374 & 2{,}298 \\
+11 & whitespace formatting & 56 & 56 & 5{,}056 & 5{,}166 \\
+\midrule
+ & Total & & & 18{,}288 & 118{,}133 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+No task has zero owned spans in any category, so every one of the 616 variants
+is a genuine ablation rather than a copy of the baseline.
+
+\subsection{Static Regression Tests}
+
+Sixteen hand-written fixtures, comprising 97 assertions, were run before the 56
+tasks were processed; all passed. They cover nested I/O in a return, an ordinary
+return payload, a raise payload, I/O inside an assignment, inline and full-line
+comments, blank-line freezing, whitespace conservatism, multiline signatures and
+headers, \texttt{if}/\texttt{elif}/\texttt{else} and loop-\texttt{else} clauses,
+module versus local assignment, the two completed-precedence carve-outs,
+post-colon whitespace, placeholder protection, and the independence of all
+eleven variants. Every fixture additionally asserts that all 55 category pairs
+are disjoint.
+
+\subsection{Construction Results}
+\label{sec:ablation-construction}
+
+Each of the 616 variants was generated independently from the same baseline
+visible program. Cumulative ablation is structurally impossible: ownership is
+computed once per task and each variant applies exactly one category's edit
+plan to the unmodified baseline.
+
+\begin{table}[h]
+\centering
+\caption{Per-category construction results. Declared operations are edits that
+write text back, all inherited from the previous implementation.}
+\label{tab:construction}
+\begin{tabular}{clrrrrr}
+\toprule
+\# & Category & Variants & Spans & Chars removed & Declared ops & Unexplained \\
+\midrule
+01 & import statements & 56 & 171 & 4{,}134 & 6 & 0 \\
+02 & global declarations & 56 & 481 & 7{,}803 & 8 & 0 \\
+03 & function/class signatures & 56 & 641 & 14{,}735 & 641 & 0 \\
+04 & conditional headers & 56 & 706 & 19{,}262 & 707 & 0 \\
+05 & loop headers & 56 & 366 & 10{,}040 & 366 & 0 \\
+06 & I/O statements & 56 & 342 & 5{,}520 & 0 & 0 \\
+07 & return/control transfer & 56 & 1{,}885 & 10{,}938 & 0 & 0 \\
+08 & assignment/expression & 56 & 6{,}632 & 31{,}966 & 0 & 0 \\
+09 & comments & 56 & 634 & 16{,}631 & 0 & 0 \\
+10 & blank lines & 56 & 1{,}374 & 2{,}298 & 0 & 0 \\
+11 & whitespace formatting & 56 & 5{,}056 & 5{,}166 & 0 & 0 \\
+\midrule
+ & Total & 616 & 18{,}288 & 128{,}493 & 1{,}728 & 0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Categories 06--11 are pure span deletion: nothing is written back, matching the
+previous implementation's zero replacement tokens. Categories 03--05 remove more
+characters than they own because the historical transformation deletes whole
+header lines, so leading indentation and the line terminator go with the header
+even though they lie outside its ownership span. Those additional characters are
+the declared operations, and every one was checked to write back only characters
+that already existed in the span it replaced; the sole whitelisted literal is
+the structural \texttt{pass} that category 01 inserts when removing every import
+would leave an empty suite.
+
+No formatter, reindenter or syntax repair was applied. An ablated program is not
+required to parse: removing signatures or headers can leave invalid Python by
+design, and the ablated source is model-facing context only.
+
+\subsection{Mutual Exclusivity}
+\label{sec:ablation-exclusivity}
+
+Disjointness was audited twice, before transformation and after construction,
+and the second audit re-derived ownership from the baseline sources rather than
+re-reading the stored map.
+
+\begin{table}[h]
+\centering
+\caption{Mutual-exclusivity audits.}
+\label{tab:exclusivity}
+\begin{tabular}{lrr}
+\toprule
+Relation & Checks & Violations \\
+\midrule
+Pre-transformation ownership disjointness & 3{,}080 & 0 \\
+Post-construction ownership disjointness & 3{,}080 & 0 \\
+Post-construction transformation isolation & 6{,}160 & 0 \\
+Agreement with the stored ownership map & 616 & 0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The ownership checks are $56 \times \binom{11}{2} = 56 \times 55 = 3{,}080$. The
+isolation relation is directional and therefore larger: for each task it asks,
+for every ordered pair of distinct categories, whether the characters one
+category's transformation destroys intersect the other's owned spans, giving
+$56 \times 11 \times 10 = 6{,}160$ checks. It is this relation, not ownership
+disjointness, that detected the post-colon whitespace defect described in
+Section~\ref{sec:ablation-deviations}.
+
+Sharing a physical line between categories is permitted and occurs frequently:
+1{,}786 lines carry spans from two categories, 202 from three and 24 from four.
+A line such as
+\begin{center}
+\texttt{def LI(): return [int(x) for x in sys.stdin.readline().split()]}
+\end{center}
+contributes to categories 03, 07, 06 and 11 simultaneously, and no character
+belongs to two of them.
+
+\subsection{Prompt Integrity}
+\label{sec:ablation-prompt}
+
+Prompts were not regenerated. The baseline prompt was split losslessly at the
+fenced code block, the visible region replaced with the ablated program, and the
+prompt reassembled. Preservation is verified by hash rather than by inspection:
+for every variant the prefix and suffix digests must equal the baseline's, and
+the reassembled prompt must equal prefix, ablated code and suffix concatenated.
+Across the whole construction there is exactly one distinct suffix digest and
+one prefix digest per task.
+
+The placeholder invariant requires care. The baseline prompt contains the
+literal \texttt{[MASK]} twice: once in the instruction sentence stating that the
+program contains exactly one placeholder, and once in the code. The instruction
+line is part of the wrapper and must be preserved verbatim, so the invariant
+enforced is that the \emph{visible code} contains exactly one placeholder and
+that the whole-prompt count is unchanged from the baseline. Both hold for all
+616 variants.
+
+\subsection{Source and Evaluation Integrity}
+\label{sec:ablation-integrity}
+
+The ablation changes only model-facing context. Every manifest row retains the
+original task and problem identifiers, the paths and digests of
+\texttt{masked.py}, \texttt{ground\_truth.py}, \texttt{tests.json},
+\texttt{description.json} and \texttt{metadata.json}, and the mask and coverage
+metadata, together with two explicit fields recording that the evaluation target
+is the original \texttt{masked.py} and that the ablated code is context only. A
+completion is to be spliced into the original masked program, never into the
+ablated one.
+
+The source benchmark was hashed before construction and re-hashed afterwards:
+791 files, zero mismatches. A second and broader check confirmed that no file in
+any protected tree carried a modification time at or after the start of the
+construction, covering 133{,}688 files including the historical ablation scripts
+and the historical 351-task outputs. Neither the benchmark nor any previous
+artifact was modified.
+
+\subsection{Final Integrity}
+\label{sec:ablation-final}
+
+A consolidated audit re-verified every hard condition from disk, recomputing
+ownership and re-deriving each variant rather than trusting the builder's own
+counters.
+
+\begin{table}[h]
+\centering
+\caption{Consolidated integrity audit of the 616 variants.}
+\label{tab:final-integrity}
+\begin{tabular}{lr}
+\toprule
+Condition & Result \\
+\midrule
+Categories constructed & 11 / 11 \\
+Tasks per category & 56 / 56 \\
+Variants created & 616 / 616 \\
+Prompts created & 616 / 616 \\
+Variants with exactly one placeholder & 616 / 616 \\
+Variants independent of the baseline & 616 / 616 \\
+Variants with zero unexplained changes & 616 / 616 \\
+Prompt wrappers preserved & 616 / 616 \\
+Manifest rows matching the bytes on disk & 616 / 616 \\
+Evaluation references preserved & 616 / 616 \\
+Manifests with 56 unique task identifiers & 11 / 11 \\
+Manifests sharing the canonical order & yes \\
+Ownership overlaps & 0 \\
+Transformation isolation violations & 0 \\
+Source benchmark files changed & 0 \\
+Protected files modified during construction & 0 \\
+Model calls, program, test and evaluator executions & 0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Artifacts}
+
+\begin{table}[h]
+\centering
+\caption{Construction output.}
+\begin{tabular}{ll}
+\toprule
+Path & Contents \\
+\midrule
+\texttt{datasets/} & 616 ablated programs and 616 prompts, 4.4\,MB \\
+\texttt{manifests/} & 11 manifests, 56 rows each, 3.5\,MB \\
+\texttt{ownership/} & frozen ownership map, summary, carve-out log \\
+\texttt{audits/} & regression, completeness, exclusivity, prompt, \\
+ & mutation, source and final integrity evidence \\
+\texttt{scripts/} & ownership engine, builder, manifest builder, audits \\
+\texttt{manifest\_index.json} & manifest digests and canonical task order \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Each manifest row records the ownership span count, owned characters, characters
+removed and changed, unexplained changes, placeholder count, and digests of the
+baseline and ablated prompt and code, alongside all 31 fields of the source
+manifest row, none of which were dropped.
+
+\subsection{Execution Policy}
+
+No model was invoked, no benchmark program was executed, no test was run and no
+evaluator was called at any point in the construction. Every manifest row
+carries this assertion explicitly, and the consolidated audit verifies it for
+all 616 rows. The datasets are prepared for inference; inference is a separate
+step.
+
+\subsection{Verdict}
+
+\begin{center}
+\fbox{\texttt{FINAL 56-TASK ABLATION CONSTRUCTION: PASS}}
+\end{center}

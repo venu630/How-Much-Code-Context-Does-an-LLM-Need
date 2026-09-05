@@ -1,0 +1,26 @@
+     
+    
+    array_result.append(data.split(" "))
+    
+    try:
+        [MASK]
+    finally:
+         
+        
+            
+                
+                
+                
+        
+            
+                
+                
+                
+        
+            
+                
+                
+                
+    
+    
+    

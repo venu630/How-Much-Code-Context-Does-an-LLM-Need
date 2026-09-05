@@ -1,0 +1,75 @@
+import sys
+
+sys.setrecursionlimit(10000)
+
+
+        """
+        :param collections.Iterable nodes:
+        """
+             
+            
+            
+            
+
+        """
+        x が属する木と y が属する木を併合
+        :param x:
+        :param y:
+        :param w: x と y の重みの差; (重み y) - (重み x)
+        :return:
+        """
+        
+        
+
+        
+        
+            
+
+        [MASK]
+
+        """
+        x が属する木の root
+        :param x:
+        :return:
+        """
+             
+        
+        
+        
+         
+
+        """
+        x が属する木のノード数
+        :param x:
+        :return:
+        """
+         
+
+        """
+        :param x:
+        :return:
+        """
+        self.find(x)
+         
+
+        """
+        (y の重み) - (x の重み)
+        :param x:
+        :param y:
+        :return:
+        """
+             
+         
+
+
+input()
+input()
+
+for _ in range(M):
+    input()
+    uf.unite(x,y,0)
+
+for i in range(N):
+        
+
+print(ans)

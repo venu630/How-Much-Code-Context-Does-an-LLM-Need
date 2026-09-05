@@ -1,0 +1,98 @@
+```python
+def input(): return sys.stdin.readline().strip()
+def list2d(a, b, c): return [[c]*b for i in range(a)]
+def list3d(a, b, c, d): return [[[d]*c for j in range(b)]for i in range(a)]
+def list4d(a, b, c, d, e): return [[[[e]*d for j in range(c)]for j in range(b)]for i in range(a)]
+def ceil(x, y=1): return int(-(-x//y))
+def INT(): return int(input())
+def MAP(): return map(int,input().split())
+def LIST(N=None): return list(MAP())if N is None else [INT()for i in range(N)]
+def Yes(): print('Yes')
+def No(): print('No')
+def YES(): print('YES')
+def NO(): print('NO')
+import sys
+sys.setrecursionlimit(10**6)
+INF = float('inf')
+MOD = 10 ** 9 + 7
+
+class SparseTable:
+
+    def __init__(self, A, func):
+        self.func = func
+        n = len(A)
+        self.dat = [[0]*n for _ in range(n.bit_length())]
+        for i in range(n):
+            self.dat[0][i] = A[i]
+        for j in range(1, n.bit_length()):
+            for i in range(n - (1 << j) + 1):
+                self.dat[j][i] = self.func(self.dat[j-1][i], self.dat[j-1][i + (1 << (j-1))])
+
+    def get(self, l, r):
+        """ 区間[l,r)でのmin,maxを取得 """
+        a = (r - l).bit_length() - 1
+        return self.func(self.dat[a][l], self.dat[a][r - (1 << a)])
+
+class SuffixArray:
+
+    def __init__(self, S):
+        self.S = S
+        self.n = len(S)
+        self.rank = [0] * (self.n + 1)
+        self.tmp = [0] * (self.n + 1)
+        self.sa = [0] * (self.n + 1)
+        self.build_sa()
+
+    def compare_sa(self, i, j):
+        if self.rank[i] == self.rank[j]: 
+            ri = self.rank[i + self.k] if i + self.k <= self.n else -1
+            rj = self.rank[j + self.k] if j + self.k <= self.n else -1
+        elif self.rank[i] < self.rank[j]: 
+            return True
+        else: 
+            return False
+        
+        if ri == rj: 
+            return False
+        elif ri < rj: 
+            return True
+        else: 
+            return False
+
+    def build_sa(self):
+        for i in range(self.n + 1):
+            self.sa[i] = i
+            self.rank[i] = self.S[i] if i < self.n else -1
+        
+        self.k = 1
+        while self.k <= self.n:
+            self.rank, self.tmp = self.tmp, self.rank
+            self.sa.sort(key=lambda x: (self.tmp[x], self.tmp[x + self.k] if x + self.k <= self.n else -1))
+            
+            self.tmp[self.sa[0]] = 0
+            for i in range(1, self.n + 1):
+                self.tmp[self.sa[i]] = self.tmp[self.sa[i-1]] + (1 if (self.rank[self.sa[i]] != self.rank[self.sa[i-1]] or 
+                    (self.rank[self.sa[i]+self.k] if self.sa[i]+self.k <= self.n else -1) != 
+                    (self.rank[self.sa[i-1]+self.k] if self.sa[i-1]+self.k <= self.n else -1)) else 0)
+            
+            self.rank, self.tmp = self.tmp, self.rank
+            self.k *= 2
+        
+        self.rsa = [0] * (self.n + 1)
+        for i in range(self.n + 1):
+            self.rsa[self.sa[i]] = i
+
+    def build_lcp(self):
+        self.lcp = [0] * self.n
+        h = 0
+        for i in range(self.n):
+            if self.rsa[i] == 0:
+                continue
+            j = self.sa[self.rsa[i] - 1]
+            if h > 0:
+                h -= 1
+            while j + h < self.n and i + h < self.n and self.S[j + h] == self.S[i + h]:
+                h += 1
+            self.lcp[self.rsa[i]] = h
+        
+        self.st = SparseTable(self.lcp, min)

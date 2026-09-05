@@ -1,0 +1,29 @@
+        
+        
+        
+        
+            
+            
+        
+         
+        heapq.heappush(heap_q, (0,self.start_point))
+        [MASK]
+            return self.get_path(self.goal_point,prev)
+            return dist
+         
+        
+        while prev[dest] != float("inf"):
+            path.append(prev[dest])
+            
+        return list(reversed(path))
+n,m=map(int,.split())
+route_map = [dict() for _ in range(n)]
+for i in range(m):
+    
+    
+    
+for i in range(n-1):
+    
+    
+# ゴールまでの最短経路
+dijkstra_result = Dijkstra(route_map,0).execute()

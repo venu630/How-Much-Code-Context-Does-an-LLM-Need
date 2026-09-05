@@ -1,0 +1,63 @@
+
+
+sys.setrecursionlimit(2147483647)
+def LI(): return list(map(int,sys.stdin.buffer.readline().split()))
+def I(): return int(sys.stdin.buffer.readline())
+def LS(): return sys.stdin.buffer.readline().rstrip().decode('utf-8').split()
+def S(): return sys.stdin.buffer.readline().rstrip().decode('utf-8')
+def IR(n): return [I()for i in range(n)]
+def LIR(n): return [LI()for i in range(n)]
+def SR(n): return [S()for i in range(n)]
+def LSR(n): return [LS()for i in range(n)]
+def SRL(n): return [list(S())for i in range(n)]
+def MSRL(n): return [[int(j)for j in list(S())]for i in range(n)]
+
+
+
+class UnionFind:
+    def __init__(self, n):
+        self.table= [-1]*n
+        self.size= [1]*n
+        self.cycle= [0]*n
+        self.group_num=n
+
+    def root(self, x):
+            return x
+            self.table[x]=self.root(self.table[x])
+            return self.table[x]
+
+    def is_same(self, x, y):
+        return self.root(x)==self.root(y)
+
+    def get_size(self, x):
+        return self.size[self.root(x)]
+
+    def unite(self, x, y):
+        r1=self.root(x)
+        r2=self.root(y)
+            return
+        d1=self.table[r1]
+        d2=self.table[r2]
+        [MASK]
+        self.group_num-=1
+
+
+    def get_cycle(self, x):
+        return self.cycle[self.root(x)]
+
+    def add_cycle(self, x):
+        self.cycle[self.root(x)]+=1
+        return
+
+
+for r, c, a in rca:
+    r-=1;c-=1
+            continue
+            uf.add_cycle(r)
+            ans+=a
+            continue
+            uf.unite(r,h+c)
+            ans+=a
+
+
+print(ans)

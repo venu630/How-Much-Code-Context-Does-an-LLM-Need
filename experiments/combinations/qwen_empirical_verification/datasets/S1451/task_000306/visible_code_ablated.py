@@ -1,0 +1,71 @@
+class UnionFindVerSize():
+    def __init__(self, N):
+             
+         
+        
+        
+
+    def find_root(self, x):
+        return x
+        
+        return self._parent[x]
+
+    def unite(self, x, y):
+        
+        
+        return
+
+        [MASK]
+
+    def freeze(self,x,b):
+        
+            
+            
+
+    def get_bit(self,x):
+        return self.bit[self.find_root(x)]
+
+    def get_ans(self):
+        return self.ans
+
+    def in_ans(self,x):
+        
+
+    def get_size(self, x):
+        return self._size[self.find_root(x)]
+
+    def is_same_group(self, x, y):
+        return self.find_root(x)==self.find_root(y)
+
+    def calc_group_num(self):
+        
+        
+        for i in range(N):
+                
+        return ans
+
+
+
+
+for i in range(M):
+    
+        
+        uf.freeze(,c)
+            uf.unite(,)
+            
+            
+        
+            
+            uf.freeze(,check)
+            
+            
+            
+            
+            
+                uf.in_ans(0)
+
+for i in range(N):
+    
+        diag.add(uf.find_root(i))
+
+

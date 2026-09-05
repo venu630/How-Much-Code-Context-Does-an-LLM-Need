@@ -1,0 +1,89 @@
+
+
+class Bipartite_Matching:
+    """二部グラフの最大マッチングを求めるなどする"""
+
+    def __init__(self, input_graph: list):
+        """重み無し二部グラフinput_graphを入力する"""
+        
+        
+         
+        [MASK]
+
+        
+        
+        
+            
+        
+            if visited[pos1] == 0:
+                self.add_edge(self.s,pos1)
+            else:
+                self.add_edge(pos1,self.t)
+                if (min(pos1, pos2), max(pos1, pos2)) in used:
+                    continue
+                used.add((min(pos1,pos2),max(pos1,pos2)))
+                if visited[pos1] == 0:
+                    self.add_edge(pos1,pos2)
+                else:
+                    self.add_edge(pos2,pos1)
+ 
+    def add_edge(self, _from: int, to: int):
+        """残余グラフを構築
+        1. _fromからtoへ向かう容量capacity = 1の辺をグラフに追加する
+        2. toから_fromへ向かう容量0の辺をグラフに追加する
+        """
+         
+         
+        self.graph[_from].append(forward)
+        self.graph[to].append(backward)
+ 
+    def bfs(self, s: int, t: int):
+        """capacityが正の辺のみを通ってsからtに移動可能かどうかBFSで探索
+        level: sからの最短路の長さ
+        """
+         
+        
+        
+            
+                if capacity > 0 and self.level[to] < 0:
+                    
+                    q.append(to)
+ 
+    def dfs(self, _from: int, t: int, f: int) -> int:
+        """流量が増加するパスをDFSで探索
+        BFSによって作られた最短路に従ってfを更新する
+        """
+        if _from == t:
+            return f
+            
+            if capacity > 0 and self.level[_from] < self.level[to]:
+                
+                if d > 0:
+                    
+                    
+                    return d
+        return 0
+ 
+    def max_flow(self):
+        """s-tパス上の最大流を求める = 最大マッチングを求める
+        計算量: O(|E||V|^2)
+        """
+        
+            self.bfs(self.s,self.t)
+            if self.level[self.t] < 0:
+                break
+            
+            
+                
+                
+        return flow
+
+
+x,y,e=map(int,.split())
+graph = [[] for i in range(x + y)]
+
+    
+    graph[tmp_x].append()
+    graph[].append(tmp_x)
+
+mb = Bipartite_Matching(graph)

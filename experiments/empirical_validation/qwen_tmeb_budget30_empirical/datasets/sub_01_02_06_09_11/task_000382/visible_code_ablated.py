@@ -1,0 +1,77 @@
+
+def getinputdata():
+
+    array_result= []
+    
+    data=
+
+    
+    array_result.append(data.split(" "))
+
+    flg=1
+
+    try:
+
+
+        [MASK]
+    finally:
+
+
+        return array_result
+
+
+
+
+
+
+
+
+for v in arr01:
+    
+    cnt=hash01.setdefault(int(v),0)+1
+    
+    hash01[int(v)]=cnt
+    
+
+
+
+for k, v in sorted(hash01.items(), reverse=True):
+    
+    
+    if(v>=2 and a is None):
+    
+    
+        a=k
+        
+    elif(v>=2 and a is not None and b is None):
+    
+        b=k
+        menseki02=a*b
+    
+    if(v>=4 and menseki01 is None):
+        
+        menseki01=k*k
+        
+if menseki01 is None and menseki02 is None:
+     
+     
+
+
+elif menseki01 is None and menseki02 is not None:
+
+     
+
+elif menseki01 is not None and menseki02 is None:
+     
+    
+     
+
+elif menseki01 is not None and menseki02 is not None:
+     
+    
+    if menseki01 <= menseki02:
+
+        
+        
+    else:
+        

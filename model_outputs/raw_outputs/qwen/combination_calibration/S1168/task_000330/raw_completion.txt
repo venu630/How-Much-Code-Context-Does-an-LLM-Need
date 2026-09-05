@@ -1,0 +1,147 @@
+```python
+        self.val = val
+        self.size = 1
+        self.parent = None
+        self.left = None
+        self.right = None
+
+class SplayTree:
+    """Splay木を定義"""
+    def __init__(self):
+        self.root = None
+
+    def __setitem__(self, ind: int, val):  # O(logN)
+        ptr = self.get_ptr(ind, self.root)
+        ptr.val = val
+        self.splay(ptr)
+
+    def update(self, ptr):
+        """部分木の情報を更新する"""
+        ptr.size = 1
+        if ptr.left is not None:
+            ptr.size += ptr.left.size
+        if ptr.right is not None:
+            ptr.size += ptr.right.size
+
+    def splay(self, ptr):
+        """ptrが根になるようにスプレー操作を行う"""
+        while ptr.parent is not None:
+            p = ptr.parent
+            pp = p.parent
+            if pp is None:
+                self.rotate(ptr)
+            else:
+                if (pp.left == p) == (p.left == ptr):
+                    self.rotate(p)
+                    self.rotate(ptr)
+                else:
+                    self.rotate(ptr)
+                    self.rotate(ptr)
+
+    def rotate(self, ptr):
+        """木の回転を行う"""
+        p = ptr.parent
+        pp = p.parent if p else None
+        
+        if p.left == ptr:
+            c = ptr.right
+            ptr.right = p
+            p.left = c
+        else:
+            c = ptr.left
+            ptr.left = p
+            p.right = c
+        
+        if pp is not None and pp.left == p: 
+            pp.left = ptr
+        if pp is not None and pp.right == p: 
+            pp.right = ptr
+        
+        ptr.parent = pp
+        p.parent = ptr
+        if c is not None:
+            c.parent = p
+        
+        self.update(p)
+        self.update(ptr)
+
+    def get_ptr(self, ind, root):
+        """ind番目のポインタを取得する"""
+        ptr = root
+        while ptr is not None:
+            l_size = ptr.left.size if ptr.left is not None else 0
+            if ind < l_size:
+                ptr = ptr.left
+            elif ind == l_size:
+                self.splay(ptr)
+                return ptr
+            else:
+                ind -= l_size + 1
+                ptr = ptr.right
+        return None
+
+    def merge(self, lroot, rroot):
+        if lroot is None:
+            if rroot is not None:
+                rroot.parent = None
+            return rroot
+        if rroot is None:
+            if lroot is not None:
+                lroot.parent = None
+            return lroot
+        lroot = self.get_ptr(lroot.size - 1, lroot)
+        lroot.right = rroot
+        if rroot is not None:
+            rroot.parent = lroot
+        self.update(lroot)
+        return lroot
+      
+    def split(self, left_cnt, root):
+        if left_cnt == 0:
+            if root is not None:
+                root.parent = None
+            return None,root
+        if left_cnt == root.size:
+            if root is not None:
+                root.parent = None
+            return root,None
+        ptr = self.get_ptr(left_cnt - 1, root)
+        lroot = ptr
+        rroot = ptr.right
+        ptr.right = None
+        if rroot is not None:
+            rroot.parent = None
+        self.update(lroot)
+        return lroot,rroot
+      
+    def insert(self, ind, val):
+        """ind番目の値valの要素を挿入する"""
+        new_ptr = SplayNode(val)
+        if self.root is None:
+            self.root = new_ptr
+            return
+        if ind <= 0:
+            lroot, rroot = self.split(0, self.root)
+            self.root = self.merge(self.merge(lroot, new_ptr), rroot)
+            return
+        if ind >= self.root.size:
+            lroot, rroot = self.split(self.root.size, self.root)
+            self.root = self.merge(self.merge(lroot, new_ptr), rroot)
+            return
+        lroot, rroot = self.split(ind, self.root)
+        self.root = self.merge(self.merge(lroot, new_ptr), rroot)
+    
+    def delete(self, ind):
+        """indの要素を削除する"""
+        if self.root is None:
+            return None, None
+        ptr = self.get_ptr(ind, self.root)
+        lroot, rroot = self.split(ind, self.root)
+        lroot, _ = self.split(ind, lroot)
+        
+        if lroot is not None:
+            lroot.parent = None
+        if rroot is not None:
+            rroot.parent = None
+        
+        self.root = self.merge(lroot, rroot

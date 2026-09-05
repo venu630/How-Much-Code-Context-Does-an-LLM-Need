@@ -1,0 +1,388 @@
+% qwen_tmeb_budget10_empirical.tex -- Section 17
+% Qwen-only TMEB study across three error budgets (10%, 30%, 60%),
+% beta in {0.4, 0.6, 0.7, 0.8, 1}: formula-predicted vs empirical error.
+% Generated on oneai.ourcloud.ou.edu by
+% qwen_tmeb_budget10_empirical/scripts/stage9_section17.py. Do not hand-edit.
+
+\section{Qwen at Fixed Error Budgets: Formula-Predicted versus Empirical Error}
+\label{sec:qwen-tmeb-budget10}
+
+Section~\ref{sec:heuristic-empirical} validated forty heuristic selections
+spread across four models, two algorithms and five constraint levels. Holding
+so many factors loose makes it hard to see one thing clearly: how the mixing
+parameter $\beta$ trades predicted error against realised error when everything
+else is held fixed. This section isolates exactly that. One model, one
+algorithm, five values of $\beta$, and five error budgets.
+
+The study is deliberately narrow:
+
+\begin{itemize}
+\item \textbf{Model:} Qwen3-Coder-Next Q8\_0 (\texttt{qwen3-coder-next:q8\_0}) only.
+\item \textbf{Algorithm:} the TMEB Ceiling-Sweep Greedy heuristic only. No MILP,
+      no EMTT.
+\item \textbf{Error budgets:} $E\in\{5\%,10\%,20\%,30\%,60\%\}$.
+\item \textbf{Mixing parameter:} $\beta\in\{0.4,\,0.6,\,0.7,\,0.8,\,1\}$.
+\end{itemize}
+
+Nothing is fitted, no surrogate is learned, and $\beta$ is never estimated from
+the data --- the five values are imposed at each budget and the consequences
+measured. Every stage was executed on the compute host that holds the benchmark
+and serves the model; no step ran anywhere else.
+
+\subsection{Inputs}
+
+The eleven single-category quantities are recovered unchanged from the released
+Qwen results: the atomic error $e_i$ from the $56$-task single-category
+ablation, and the token reduction $t_i$ from the pinned
+\texttt{Qwen/\allowbreak Qwen3-Coder-Next} tokenizer counts. Since Qwen scores
+$56/56$ on the common-solved benchmark before ablation,
+\[
+e_i \;=\; 100\left(1-\frac{\text{correct}_i}{56}\right),
+\qquad
+t_i \;=\; B - A_i ,
+\qquad
+B \;=\; 54{,}976 \text{ tokens} .
+\]
+Table~\ref{tab:qtb10-inputs} lists them. The same eleven values drive all three
+budgets; each was re-derived from the machine-readable ablation and token tables
+and cross-checked against the released strategy-input table, and all forty-four
+fields agree in every instance.
+
+\begin{table}[htbp]
+\centering
+\caption{Qwen single-category inputs. $e_i$ is the atomic error induced by
+removing category $i$ alone; $t_i$ is the token reduction it produces against
+the 54{,}976-token baseline.}
+\label{tab:qtb10-inputs}
+\small
+\begin{tabular}{clrrrr}
+\toprule
+ID & Category & Correct$/56$ & $e_i$ (\%) & $t_i$ (tokens) & $t_i$ (\%) \\
+\midrule
+01 & Import statements & 54 & 3.5714 & 1{,}004 & 1.8263 \\
+02 & Global declarations & 50 & 10.7143 & 3{,}418 & 6.2173 \\
+03 & Function/class signatures & 43 & 23.2143 & 4{,}568 & 8.3091 \\
+04 & Conditional headers & 41 & 26.7857 & 6{,}006 & 10.9248 \\
+05 & Loop headers & 43 & 23.2143 & 3{,}070 & 5.5843 \\
+06 & I/O statements & 49 & 12.5000 & 1{,}455 & 2.6466 \\
+07 & Return/control transfer & 45 & 19.6429 & 3{,}826 & 6.9594 \\
+08 & Assignment/expression operations & 22 & 60.7143 & 15{,}624 & 28.4197 \\
+09 & Comments & 55 & 1.7857 & 7{,}322 & 13.3185 \\
+10 & Blank lines & 53 & 5.3571 & 177 & 0.3220 \\
+11 & Whitespace formatting & 54 & 3.5714 & 2{,}020 & 3.6743 \\
+\midrule
+\multicolumn{4}{l}{Total} & 48{,}490 & 88.2021 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{The heuristic runs}
+
+TMEB was run independently for each $(\beta,E)$ pair using the existing
+validated Ceiling-Sweep Greedy implementation, imported rather than
+reimplemented. The objective is the two-term error model
+\begin{equation}
+E_\beta(S)\;=\;(1-\beta)\max_{i\in S}e_i\;+\;\beta\sum_{i\in S}e_i ,
+\label{eq:qtb10-error}
+\end{equation}
+which interpolates between a pure ceiling at $\beta=0$ and pure additivity at
+$\beta=1$, and the token model is additive,
+\begin{equation}
+T_{\text{pred}}(S)\;=\;\sum_{i\in S}t_i .
+\label{eq:qtb10-tokens}
+\end{equation}
+Table~\ref{tab:qtb10-selection} gives the twenty-five selections. All twenty-five satisfy
+their budget in the model. All but one are multi-category: at $E=5\%$ with
+$\beta=1$ the additive term prices every pair out of the budget and the heuristic
+returns the single cheapest category, comments alone.
+
+\begin{table}[htbp]
+\centering
+\caption{TMEB selections at each budget. The formula error is
+Equation~\eqref{eq:qtb10-error} evaluated on the selected set.}
+\label{tab:qtb10-selection}
+\small
+\begin{tabular}{clrrrrc}
+\toprule
+$\beta$ & Selected categories & $|S|$ & Formula error (\%) & $T_{\text{pred}}$ & $T_{\text{pred}}$ (\%) & Feas. \\
+\midrule
+\multicolumn{7}{l}{\emph{$E=5\%$}} \\[1pt]
+0.4 & \texttt{09{+}11} & 2 & 4.2857 & 9{,}342 & 16.9929 & yes \\
+0.6 & \texttt{09{+}11} & 2 & 4.6429 & 9{,}342 & 16.9929 & yes \\
+0.7 & \texttt{09{+}11} & 2 & 4.8214 & 9{,}342 & 16.9929 & yes \\
+0.8 & \texttt{09{+}11} & 2 & 5.0000 & 9{,}342 & 16.9929 & yes \\
+1 & \texttt{09} & 1 & 1.7857 & 7{,}322 & 13.3185 & yes \\
+\midrule
+\multicolumn{7}{l}{\emph{$E=10\%$}} \\[1pt]
+0.4 & \texttt{01{+}09{+}10{+}11} & 4 & 8.9286 & 10{,}523 & 19.1411 & yes \\
+0.6 & \texttt{01{+}09{+}11} & 3 & 6.7857 & 10{,}346 & 18.8191 & yes \\
+0.7 & \texttt{01{+}09{+}11} & 3 & 7.3214 & 10{,}346 & 18.8191 & yes \\
+0.8 & \texttt{01{+}09{+}11} & 3 & 7.8571 & 10{,}346 & 18.8191 & yes \\
+1 & \texttt{01{+}09{+}11} & 3 & 8.9286 & 10{,}346 & 18.8191 & yes \\
+\midrule
+\multicolumn{7}{l}{\emph{$E=20\%$}} \\[1pt]
+0.4 & \texttt{02{+}06{+}09{+}11} & 4 & 18.9286 & 14{,}215 & 25.8567 & yes \\
+0.6 & \texttt{01{+}02{+}09{+}10{+}11} & 5 & 19.2857 & 13{,}941 & 25.3583 & yes \\
+0.7 & \texttt{01{+}02{+}09{+}11} & 4 & 16.9643 & 13{,}764 & 25.0364 & yes \\
+0.8 & \texttt{01{+}02{+}09{+}11} & 4 & 17.8571 & 13{,}764 & 25.0364 & yes \\
+1 & \texttt{01{+}02{+}09{+}11} & 4 & 19.6429 & 13{,}764 & 25.0364 & yes \\
+\midrule
+\multicolumn{7}{l}{\emph{$E=30\%$}} \\[1pt]
+0.4 & \texttt{01{+}02{+}07{+}09{+}10{+}11} & 6 & 29.6429 & 17{,}767 & 32.3177 & yes \\
+0.6 & \texttt{02{+}07{+}09{+}11} & 4 & 29.2857 & 16{,}586 & 30.1695 & yes \\
+0.7 & \texttt{01{+}02{+}06{+}09{+}10{+}11} & 6 & 30.0000 & 15{,}396 & 28.0049 & yes \\
+0.8 & \texttt{01{+}02{+}06{+}09{+}11} & 5 & 28.2143 & 15{,}219 & 27.6830 & yes \\
+1 & \texttt{02{+}06{+}09{+}11} & 4 & 28.5714 & 14{,}215 & 25.8567 & yes \\
+\midrule
+\multicolumn{7}{l}{\emph{$E=60\%$}} \\[1pt]
+0.4 & \texttt{01{+}02{+}03{+}04{+}06{+}07{+}09{+}10{+}11} & 9 & 58.9286 & 29{,}796 & 54.1982 & yes \\
+0.6 & \texttt{01{+}02{+}03{+}04{+}06{+}09{+}11} & 7 & 60.0000 & 25{,}793 & 46.9168 & yes \\
+0.7 & \texttt{01{+}02{+}03{+}04{+}09{+}11} & 6 & 56.7857 & 24{,}338 & 44.2702 & yes \\
+0.8 & \texttt{01{+}02{+}04{+}07{+}09{+}11} & 6 & 58.2143 & 23{,}596 & 42.9205 & yes \\
+1 & \texttt{01{+}02{+}04{+}06{+}09{+}11} & 6 & 58.9286 & 21{,}225 & 38.6078 & yes \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The budgets differ sharply in how much they separate the five $\beta$ values.
+At $E=5\%$ four of the five $\beta$ share $\{09,11\}$ and only $\beta=1$ differs,
+taking comments alone; at $E=10\%$ the five collapse onto two subsets, and at
+$E=20\%$ onto three. At $E=30\%$ and $E=60\%$ no two $\beta$ agree: each picks a
+distinct set, and all five must be executed. Tight budgets therefore leave
+$\beta$ almost no room to express a preference, and loose ones leave it a great
+deal. Because the empirical error is a property of the subset
+and not of $\beta$, every $\beta$ row inherits the measurement of whichever
+combination it selected. Across the three budgets this gives 17 distinct
+combinations and $952$ generations.
+
+\subsection{Construction and execution}
+
+Every combination was built independently from the original baseline visible
+program: ownership is computed once per task from the baseline source and the
+selected per-category edit plans are then applied \emph{together} under the
+frozen Option~A composition rule. Existing single-category ablated files were
+never chained. The build audits pass with zero failures across all 952
+variants: exactly the requested categories are removed everywhere and none of
+the 188{,}652 spans belonging to unselected categories is touched; all $56$ task
+identifiers survive; exactly one \verb|[MASK]| remains in every variant;
+descriptions, tests, ground truth and the original masked programs are
+fingerprint-identical before and after; the output is invariant to the order in
+which categories are applied; and composing a single category reproduces the
+released single-category dataset byte-for-byte in $1568/1568$ checks.
+
+Generation used the frozen Qwen configuration without alteration --- temperature
+$0$, seed $42$, $\text{top-}k=1$, $\text{top-}p=1$, $32{,}768$ context tokens,
+$1024$ output tokens, a $300$ second timeout, concurrency one and no
+script-level retries --- together with the unchanged prompt format, the unified
+extractor \texttt{58a\_extract\_\allowbreak unified\_\allowbreak final454.py} and
+\texttt{evaluate\_\allowbreak kit.process\_\allowbreak one} at an $8$ second run
+timeout. All $952$ generations completed with zero errors, no missing units
+and no empty responses; every unit passed a prompt-digest gate confirming the
+model read exactly the audited ablated prompt. 7 of the combinations also
+appear in Section~\ref{sec:heuristic-empirical}; for each, all $56$ raw
+completions are byte-identical to that frozen earlier run and the measured error
+reproduces it exactly, so the configuration is deterministic across experiments.
+
+The ablated program is model-facing context only. The completion is spliced
+into the original $56$-task \texttt{masked.py} and the original five tests are
+run, so the ablated source is never executed. A task counts as correct only at
+$5/5$, and since the pre-ablation score is $56/56$,
+\begin{equation}
+E_{\text{empirical}}(S)\;=\;100\left(1-\frac{\text{correct}(S)}{56}\right).
+\label{eq:qtb10-emp}
+\end{equation}
+Token reduction was measured on the same combined-ablation sources with the
+pinned Qwen native tokenizer (\texttt{Qwen/\allowbreak Qwen3-Coder-Next},
+revision \texttt{a7fbcb5c\ldots}, special tokens disabled) against the same
+corrected baseline $B=54{,}976$, using
+\[
+\begin{aligned}
+T_{\text{empirical}}(S)&=B-A_{\text{tokens}}(S),\\[2pt]
+R_{\text{empirical}}(S)&=100\,\frac{T_{\text{empirical}}(S)}{B}.
+\end{aligned}
+\]
+Before any new counting the mechanism reproduced $224/224$ of the released
+single-category counts exactly, at each budget.
+
+\subsection{Results}
+
+Table~\ref{tab:qtb10-final} is the complete result and
+Figures~\ref{fig:qtb-10}--\ref{fig:qtb-60} show each budget directly.
+
+\begin{table}[htbp]
+\centering
+\caption{Complete result at all three budgets. The error difference is
+$E_{\text{empirical}}-E_{\text{formula}}$; a negative value means the formula
+was conservative. Calculated token reduction is the additive prediction
+$\sum_{i\in S}t_i$; empirical token reduction is measured on the
+combined-ablation source with the Qwen native tokenizer.}
+\label{tab:qtb10-final}
+\footnotesize
+\begin{tabular}{clrrrrrr}
+\toprule
+& & \multicolumn{4}{c}{Error (\%, difference in pp)} & \multicolumn{2}{c}{Token reduction (\%)} \\
+\cmidrule(lr){3-6}\cmidrule(lr){7-8}
+$\beta$ & Categories & Formula & Corr. & Empirical & Diff. & Calculated & Empirical \\
+\midrule
+\multicolumn{8}{l}{\emph{$E=5\%$}} \\[1pt]
+0.4 & \texttt{09{+}11} & 4.2857 & 54 & 3.5714 & $-0.71$ & 16.9929 & 16.8710 \\
+0.6 & \texttt{09{+}11} & 4.6429 & 54 & 3.5714 & $-1.07$ & 16.9929 & 16.8710 \\
+0.7 & \texttt{09{+}11} & 4.8214 & 54 & 3.5714 & $-1.25$ & 16.9929 & 16.8710 \\
+0.8 & \texttt{09{+}11} & 5.0000 & 54 & 3.5714 & $-1.43$ & 16.9929 & 16.8710 \\
+1 & \texttt{09} & 1.7857 & 55 & 1.7857 & $\phantom{+}0.00$ & 13.3185 & 13.3185 \\
+\midrule
+\multicolumn{8}{l}{\emph{$E=10\%$}} \\[1pt]
+0.4 & \texttt{01{+}09{+}10{+}11} & 8.9286 & 51 & 8.9286 & $\phantom{+}0.00$ & 19.1411 & 18.8992 \\
+0.6 & \texttt{01{+}09{+}11} & 6.7857 & 54 & 3.5714 & $-3.21$ & 18.8191 & 18.5990 \\
+0.7 & \texttt{01{+}09{+}11} & 7.3214 & 54 & 3.5714 & $-3.75$ & 18.8191 & 18.5990 \\
+0.8 & \texttt{01{+}09{+}11} & 7.8571 & 54 & 3.5714 & $-4.29$ & 18.8191 & 18.5990 \\
+1 & \texttt{01{+}09{+}11} & 8.9286 & 54 & 3.5714 & $-5.36$ & 18.8191 & 18.5990 \\
+\midrule
+\multicolumn{8}{l}{\emph{$E=20\%$}} \\[1pt]
+0.4 & \texttt{02{+}06{+}09{+}11} & 18.9286 & 48 & 14.2857 & $-4.64$ & 25.8567 & 25.6094 \\
+0.6 & \texttt{01{+}02{+}09{+}10{+}11} & 19.2857 & 46 & 17.8571 & $-1.43$ & 25.3583 & 25.0164 \\
+0.7 & \texttt{01{+}02{+}09{+}11} & 16.9643 & 48 & 14.2857 & $-2.68$ & 25.0364 & 24.6835 \\
+0.8 & \texttt{01{+}02{+}09{+}11} & 17.8571 & 48 & 14.2857 & $-3.57$ & 25.0364 & 24.6835 \\
+1 & \texttt{01{+}02{+}09{+}11} & 19.6429 & 48 & 14.2857 & $-5.36$ & 25.0364 & 24.6835 \\
+\midrule
+\multicolumn{8}{l}{\emph{$E=30\%$}} \\[1pt]
+0.4 & \texttt{01{+}02{+}07{+}09{+}10{+}11} & 29.6429 & 40 & 28.5714 & $-1.07$ & 32.3177 & 31.8503 \\
+0.6 & \texttt{02{+}07{+}09{+}11} & 29.2857 & 42 & 25.0000 & $-4.29$ & 30.1695 & 29.4401 \\
+0.7 & \texttt{01{+}02{+}06{+}09{+}10{+}11} & 30.0000 & 46 & 17.8571 & $-12.14$ & 28.0049 & 27.6757 \\
+0.8 & \texttt{01{+}02{+}06{+}09{+}11} & 28.2143 & 48 & 14.2857 & $-13.93$ & 27.6830 & 27.3283 \\
+1 & \texttt{02{+}06{+}09{+}11} & 28.5714 & 48 & 14.2857 & $-14.29$ & 25.8567 & 25.6094 \\
+\midrule
+\multicolumn{8}{l}{\emph{$E=60\%$}} \\[1pt]
+0.4 & \texttt{01{+}02{+}03{+}04{+}06{+}07{+}09{+}10{+}11} & 58.9286 & 27 & 51.7857 & $-7.14$ & 54.1982 & 53.8508 \\
+0.6 & \texttt{01{+}02{+}03{+}04{+}06{+}09{+}11} & 60.0000 & 24 & 57.1429 & $-2.86$ & 46.9168 & 46.4348 \\
+0.7 & \texttt{01{+}02{+}03{+}04{+}09{+}11} & 56.7857 & 31 & 44.6429 & $-12.14$ & 44.2702 & 43.7609 \\
+0.8 & \texttt{01{+}02{+}04{+}07{+}09{+}11} & 58.2143 & 35 & 37.5000 & $-20.71$ & 42.9205 & 42.0274 \\
+1 & \texttt{01{+}02{+}04{+}06{+}09{+}11} & 58.9286 & 35 & 37.5000 & $-21.43$ & 38.6078 & 38.1767 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{qwen_tmeb_budget5_formula_vs_empirical.pdf}
+\caption{Qwen TMEB at a $5\%$ error budget. Each bar is labelled with its own
+error value in per cent; the dashed line is the $5\%$ budget.}
+\label{fig:qtb-5}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{qwen_tmeb_budget10_formula_vs_empirical.pdf}
+\caption{Qwen TMEB at a $10\%$ error budget. Each bar is labelled with its own
+error value in per cent; the dashed line is the $10\%$ budget.}
+\label{fig:qtb-10}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{qwen_tmeb_budget20_formula_vs_empirical.pdf}
+\caption{Qwen TMEB at a $20\%$ error budget. Each bar is labelled with its own
+error value in per cent; the dashed line is the $20\%$ budget.}
+\label{fig:qtb-20}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{qwen_tmeb_budget30_formula_vs_empirical.pdf}
+\caption{Qwen TMEB at a $30\%$ error budget. Each bar is labelled with its own
+error value in per cent; the dashed line is the $30\%$ budget.}
+\label{fig:qtb-30}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{qwen_tmeb_budget60_formula_vs_empirical.pdf}
+\caption{Qwen TMEB at a $60\%$ error budget. Each bar is labelled with its own
+error value in per cent; the dashed line is the $60\%$ budget.}
+\label{fig:qtb-60}
+\end{figure}
+
+\subsection{Discussion}
+
+\paragraph{Every budget holds empirically, at every $\beta$.}
+Not one of the twenty-five selections exceeded its budget when executed:
+Table~\ref{tab:qtb-span} shows the measured error staying below the ceiling at
+every budget. The budget is therefore not the discriminating quantity;
+the amount of headroom left unused is.
+
+\begin{table}[htbp]
+\centering
+\caption{The five budgets compared. The last two columns are the error
+difference $E_{\text{empirical}}-E_{\text{formula}}$ at the extremes of the
+$\beta$ range, in percentage points.}
+\label{tab:qtb-span}
+\small
+\begin{tabular}{lrrccrr}
+\toprule
+Budget & Combinations & Generations & Formula error (\%) & Empirical error (\%) & Diff.\ at $\beta=0.4$ & at $\beta=1$ \\
+\midrule
+$5\%$ & 2 & 112 & 1.79--5.00 & 1.79--3.57 & $-0.71$ & $0.00$ \\
+$10\%$ & 2 & 112 & 6.79--8.93 & 3.57--8.93 & $0.00$ & $-5.36$ \\
+$20\%$ & 3 & 168 & 16.96--19.64 & 14.29--17.86 & $-4.64$ & $-5.36$ \\
+$30\%$ & 5 & 280 & 28.21--30.00 & 14.29--28.57 & $-1.07$ & $-14.29$ \\
+$60\%$ & 5 & 280 & 56.79--60.00 & 37.50--57.14 & $-7.14$ & $-21.43$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{The formula error is nearly flat in $\beta$; the real error is not.}
+This is the central observation, and it strengthens as the budget loosens. At
+each budget the heuristic returns selections whose \emph{predicted} error
+clusters just under the ceiling --- spans of 3.21, 2.14, 2.68, 1.79, 3.21 points in predicted error
+at $E=5,10,20,30$ and $60\%$ --- because the greedy fills the budget whatever
+$\beta$ is. The \emph{measured} error behaves completely differently, spanning
+E3.21, 2.14, 2.68, 1.79, 3.21 points at the same budgets. The consequence is
+that over-prediction grows with both $\beta$ and the budget: from an exact
+match at $(\beta,E)=(0.4,10\%)$ to $-21.43$ percentage points at
+$(1,60\%)$. Summing the atomic errors double-counts, because the categories are
+far from independent --- the tasks that break under removed comments are largely
+the tasks that break under removed imports --- and the more error the budget
+allows the heuristic to spend, the more of that double-counting it buys.
+
+\paragraph{$\beta$ is a conservatism dial, and the useful setting depends on
+the budget.} At the tight budget $\beta=0.4$ predicts the outcome exactly
+($8.9286\%$ against a measured $8.9286\%$) while $\beta=1$ over-predicts by
+$5.36$ points. At $30\%$ and $60\%$ every value is conservative, but the low end
+much less so. A practitioner choosing $\beta$ is therefore choosing how much
+unused error headroom to accept, not how accurate the prediction is: high
+$\beta$ buys safety by leaving context savings on the table.
+
+\paragraph{The safest selections are not the largest ones.}
+Raising $\beta$ shrinks both the realised error and the context saving
+together. At $E=30\%$ the $\beta=0.4$ selection removes 31.85\% of the
+context at a measured 28.57\% error, while $\beta=1$ removes only
+25.61\% at 14.29\%. At $E=60\%$ the same trade runs from 53.85\% at
+51.79\% down to 38.18\% at 37.50\%. Which end is preferable is an
+application question, but the heuristic's own error model cannot answer it,
+since it rates all five selections as roughly equally costly.
+
+\paragraph{The ordering in $\beta$ is not strictly monotone.}
+At $E=60\%$, $\beta=0.6$ selects a seven-category set that measures
+$57.14\%$ error --- worse than the nine-category set $\beta=0.4$ takes at
+$51.79\%$ --- while removing about four thousand fewer tokens. A similar
+inversion appears at $E=30\%$. These are genuine artefacts of a greedy filling a
+budget under a mis-specified error model, not measurement noise: generation is
+deterministic and the affected combinations reproduce byte-for-byte.
+
+\paragraph{The additive token model is mildly optimistic and highly stable.}
+Across all twenty-five rows the measured reduction fell below the additive
+prediction every time, by $0.32$ percentage points on average and at most
+$0.89$. Removing one category can leave the tokenizer merging text across the
+gap it previously split. The bias is small, consistent in sign and an order of
+magnitude below the error-model discrepancy, so
+Equation~\eqref{eq:qtb10-tokens} remains adequate for selection while being a
+slight over-estimate of the saving actually delivered.
+
+\subsection{Scope}
+
+This section is confined to Qwen3-Coder-Next Q8\_0, the TMEB heuristic, the
+five stated error budgets and the five stated values of $\beta$. No other
+model, budget, algorithm or $\beta$ was run; no MILP or EMTT comparison was
+made; no $\beta$ was fitted and no surrogate was built; no sensitivity analysis
+beyond these twenty-five points was performed; and the benchmark, its tests and its
+ground truth were read but never modified.

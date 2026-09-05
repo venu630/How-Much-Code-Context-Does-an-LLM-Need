@@ -1,0 +1,111 @@
+
+import sys
+
+def input():  sys.stdin.readline()
+def list2d(a, b, c):      
+def list3d(a, b, c, d):         
+def list4d(a, b, c, d, e):            
+def ceil(x, y=1):  
+def INT():  input()
+def MAP():  input()
+def LIST(N=None):          
+def Yes(): print('Yes')
+def No(): print('No')
+def YES(): print('YES')
+def NO(): print('NO')
+sys.setrecursionlimit(10**9)
+INF = float('inf')
+MOD = 10 ** 9 + 7
+
+class SparseTable:
+
+    def __init__(self, A, func):
+        self.N=len(A)
+        self.func=func
+        h=0
+        while 1<<h < self.N:
+            h+=1
+        self.dat=list2d(h,1<<h,0)
+        self.height= [0]* (self.N+1)
+
+        for i in range(2, self.N+1):
+            self.height[i]=self.height[i>>1]+1
+        for i in range(self.N):
+            self.dat[0][i]=A[i]
+        for i in range(1, h):
+            for j in range(self.N):
+                self.dat[i][j]=self.func(self.dat[i-1][j],self.dat[i-1][min(j+(1<<(i-1)),self.N-1)])
+        
+    def get(self, l, r):
+        """ 区間[l,r)でのmin,maxを取得 """
+
+        a=self.height[r-l]
+         
+
+class SuffixArray:
+
+    def __init__(self, S):
+        self.k=1
+        self.S=S
+        self.N=len(S)
+        self.rank= [0]* (N+1)
+        self.tmp= [0]* (N+1)
+        self.sa= [0]* (N+1)
+        self.build_sa()
+
+
+    def compare_sa(self, i, j):
+        res1=0
+        res1=-1
+        res1=1
+        ri=self.rank[i+self.k]if i+self.k<=self.N else-1
+        rj=self.rank[j+self.k]if j+self.k<=self.N else-1
+        res2=0
+        res2=-1
+        res2=1
+           
+
+    def build_sa(self):
+        from functools import cmp_to_key
+
+        for i in range(N+1):
+            self.sa[i]=i
+            self.rank[i]=ord(self.S[i])if i<self.N else-1
+    
+        k=1
+        [MASK]
+    
+    def build_lcp(self):
+
+        self.lcp= [0]* (N+1)
+        self.rsa= [0]* (N+1)
+        for i in range(self.N+1):
+            self.rsa[self.sa[i]]=i
+        h=0
+        self.lcp[0]=0
+        for i in range(self.N):
+            j=self.sa[self.rsa[i]-1]
+
+                h-=1
+            while j+h < self.N and i+h < self.N:
+                    
+                h+=1
+            self.lcp[self.rsa[i]-1]=h
+
+        self.st=SparseTable(self.lcp,min)
+    
+    def getLCP(self, i, j):
+         
+
+N = INT()
+S=input()
+
+sa = SuffixArray(S)
+sa.build_lcp()
+
+ans = 0
+for i in range(N):
+    for j in range(i+1, N):
+        lcp=min(sa.getLCP(i,j),j-i)
+        ans=max(ans,lcp)
+print(ans)

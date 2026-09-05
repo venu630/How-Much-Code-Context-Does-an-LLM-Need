@@ -1,0 +1,105 @@
+Looking at the code, I need to complete the Dijkstra implementation and the main logic.
+
+The problem asks for the number of distinct paths from S to T that do not pass through any vertex that lies on a shortest path from S to T.
+
+Key observations:
+1. We need to find all vertices that lie on any shortest path from S to T
+2. Then count paths from S to T that avoid those vertices
+
+The Dijkstra class seems to be modified to also count the number of shortest paths (since it returns `d, cnt`).
+
+Let me analyze the incomplete parts:
+
+1. In the Edge class: missing `__init__` body
+2. In Dijkstra `__init__`: missing initialization of G, _E, _V
+3. In `shortest_path`: missing initialization of distance array, priority queue, and the main loop logic
+4. The return should be `d, cnt` where `cnt[i]` is number of shortest paths to vertex i
+
+The main logic:
+- `spath` and `Sways` are from S-1 (converting to 0-indexed)
+- `tpath` and `Tways` are from T-1
+- `ans = Sways[T-1] * Tways[S-1]` seems to be counting something related to paths through vertices
+
+Actually, the standard approach for this problem is:
+1. Find shortest distance from S to all vertices (distS)
+2. Find shortest distance from T to all vertices (distT)
+3. A vertex u lies on some shortest path from S to T if distS[u] + distT[u] == distS[T]
+4. Count paths from S to T that avoid such vertices
+
+But the current code structure suggests it's trying to count paths using DP on DAG of shortest paths.
+
+Looking at the pattern, the missing parts are:
+
+1. Edge class init: store to and cost
+2. Dijkstra init: initialize G as list of lists, _E=0, _V=V
+3. shortest_path: initialize d with inf, cnt with 0, cnt[s]=1
+4. Main loop: process node u, relax edges, update cnt
+
+The key missing part in the main loop is the relaxation logic.
+
+For counting shortest paths:
+- If we find a shorter path: d[v] = d[u] + cost, cnt[v] = cnt[u]
+- If we find equal path: cnt[v] += cnt[u]
+
+The return statement shows `return d,cnt`, so cnt array is being built.
+
+Looking at the main code:
+- `spath,Sways=mati.shortest_path(S-1)` - so Sways is the count array from S
+- `tpath,Tways=mati.shortest_path(T-1)` - Tways is count array from T
+
+Then `ans=Sways[T-1]*Tways[S-1]` - this is the total number of shortest paths from S to T (since Sways[T-1] = number of shortest paths S→T, and Tways[S-1] should be same value).
+
+Then there's a loop that seems to be subtracting paths that go through vertices on shortest paths.
+
+Actually, the problem asks for paths that do NOT pass through any vertex on a shortest path from S to T.
+
+Standard approach:
+1. Find all vertices on shortest paths: those where distS[u] + distT[u] == distS[T]
+2. Count paths from S to T in the graph with those vertices removed
+
+But the current code structure suggests a different approach - maybe using inclusion-exclusion or counting paths in a DAG.
+
+Looking at the incomplete loop:
+```python
+for u in range(N):
+    for e in mati.edge(u):
+```
+
+This suggests iterating over edges to do some DP.
+
+Given the context and the return `d,cnt`, I believe the Dijkstra implementation should return both distances and count of shortest paths.
+
+Let me fill in the missing parts:
+
+1. Edge class:
+```python
+        def __init__(self, _to, _cost):
+            self.to = _to
+            self.cost = _cost
+```
+
+2. Dijkstra init:
+```python
+        self._V = V
+        self._E = 0
+        self.G = [[] for _ in range(V)]
+```
+
+3. shortest_path initialization:
+```python
+        d = [float("inf")] * V
+        cnt = [0] * V
+        d[s] = 0
+        cnt[s] = 1
+        que = []
+```
+
+4. Main loop logic:
+```python
+            dist, u = heapq.heappop(que)
+            if d[u] < dist:
+                continue
+            for e in self.G[u]:
+                if d[e.to] > d[u] + e.cost:
+                    d[e.to] = d[u] + e.cost
+                    cnt[e.to] = cnt[u]

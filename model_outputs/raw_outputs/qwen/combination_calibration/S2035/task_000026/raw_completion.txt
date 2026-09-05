@@ -1,0 +1,157 @@
+```python
+def generate_tokens(pattern, text):
+    import re
+    token_specification = [
+        ('NUM',   r'\d+'),
+        ('P',     r'P'),
+        ('Q',     r'Q'),
+        ('R',     r'R'),
+        ('PLUS',  r'\+'),
+        ('MINUS', r'-'),
+        ('TIMES', r'\*'),
+        ('LPAREN',r'\('),
+        ('RPAREN',r'\)'),
+        ('WS',    r'\s+'),
+        ('MISMATCH', r'.'),
+    ]
+    tok_regex = '|'.join('(?P<%s>%s)' % pair for pair in token_specification)
+    for mo in re.finditer(tok_regex, text):
+        kind = mo.lastgroup
+        value = mo.group()
+        if kind == 'NUM':
+            value = int(value)
+        elif kind == 'MISMATCH':
+            raise RuntimeError(f'Unexpected: {value!r}')
+        yield Token(kind, value)
+
+class Token:
+    def __init__(self, type, value):
+        self.type = type
+        self.value = value
+
+def minus(x):
+    if x == 0: 
+        return 0
+    if x == 1: 
+        return 2
+    if x == 2: 
+        return 1
+
+def mult(x, y):
+    if x == 0:
+        return 0
+    if x == 1:
+        if y == 0: 
+            return 0
+        if y == 1: 
+            return 1
+        if y == 2: 
+            return 2
+    if x == 2:
+        if y == 0: 
+            return 0
+        if y == 1: 
+            return 2
+        if y == 2: 
+            return 1
+
+def add(x, y):
+    if x == 0:
+        if y == 0: 
+            return 0
+        if y == 1: 
+            return 1
+        if y == 2: 
+            return 2
+    if x == 1:
+        if y == 0: 
+            return 1
+        if y == 1: 
+            return 2
+        if y == 2: 
+            return 0
+    if x == 2:
+        if y == 0: 
+            return 2
+        if y == 1: 
+            return 0
+        if y == 2: 
+            return 1
+
+class ExpressionEvaluator:
+    def __init__(self, text):
+        self.tokens = generate_tokens(None, text)
+        self.tokens = list(self.tokens)
+        self.pos = 0
+        self.next_token = None
+        self._advance()
+    
+    def parse(self, text):
+        self.__init__(text)
+        result = self.expr()
+        if self.next_token is not None:
+            raise SyntaxError("Unexpected token")
+        return result
+        
+    def _advance(self):
+        if self.pos < len(self.tokens):
+            self.next_token = self.tokens[self.pos]
+            self.pos += 1
+        else:
+            self.next_token = None
+        
+    def _accept(self, token_type):
+        if self.next_token and self.next_token.type == token_type:
+            self._advance()
+            return True
+        else:
+            return False
+        
+    def _expect(self, token_type):
+        if not self._accept(token_type):
+            raise SyntaxError(f'Expected {token_type}')
+    
+    def expr(self):
+        '''
+        expression ::= term { ( +|-) term } *
+        '''
+        result = self.term()
+        while self._accept('PLUS') or self._accept('MINUS'):
+            op = self.tokens[self.pos-1].type
+            right = self.term()
+            if op == 'PLUS':
+                result = add(result, right)
+            else:
+                result = add(result, minus(right))
+        return result
+        
+    def term(self):
+        '''
+        term    ::= factor { ('*') factor } *
+        '''
+        result = self.factor()
+        while self._accept('TIMES'):
+            op = 'TIMES'
+            right = self.factor()
+            if op == 'TIMES':
+                result = mult(result, right)
+            else:
+                result = mult(result, right)
+        return result
+    
+    def factor(self):
+        '''
+        factor  ::= NUM | (expr) | -(factor)
+        '''
+        if self._accept('NUM'):
+            return self.tokens[self.pos-1].value
+        elif self._accept('P'):
+            return self.substitution['P']
+        elif self._accept('Q'):
+            return self.substitution['Q']
+        elif self._accept('R'):
+            return self.substitution['R']
+        elif self._accept('LPAREN'):
+            result = self.expr()
+            self._expect('RPAREN')
+            return result

@@ -1,0 +1,492 @@
+% heuristic_empirical_validation.tex -- Section 16
+% Empirical validation of the TMEB/EMTT heuristic selections on their own models.
+% Generated from heuristic_empirical_validation_v1/analysis/. Do not hand-edit.
+
+\section{Empirical Validation of the Heuristic Selections}
+\label{sec:heuristic-empirical}
+
+Sections~\ref{sec:algo-tmeb-results} through the GLM instance report what the
+TMEB and EMTT heuristics \emph{predict}. This section reports what the four
+models actually do when the selected category combinations are removed from
+their context. Nothing here re-runs a heuristic: the eight existing
+result tables are the input, and the only new quantities are measured.
+
+\subsection{Design}
+
+From each of the eight heuristic tables (four models $\times$ two algorithms)
+five configurations were selected, one for each
+$\beta\in\{0,0.4,0.61,0.8,1\}$, giving $8\times5=40$ selections. Multi-category
+configurations were preferred throughout and every one of the forty has
+$|S|>1$; no singleton was required anywhere. Within a table the five
+selections were spread across distinct error budgets or token targets wherever
+the data allowed, and the largest budget or target was used at most once, so
+that no table is dominated by its most permissive constraint.
+
+The forty selections were then deduplicated on the key
+\[
+(\text{model},\ \text{sorted category subset}),
+\]
+never on the subset alone. A subset chosen by two different models remains two
+separate experiments, because the empirical error is a property of the model.
+This yields $N_Q+N_C+N_G+N_L = 7+9+8+8 = 32$ model-specific executions
+(Table~\ref{tab:hev-dedup}), each covering the $56$ common-solved tasks, for
+$56\times32=1792$ generations.
+
+\begin{table}[htbp]
+\centering
+\caption{Model-specific deduplication. Every model contributed ten selected
+rows; repeats within a model collapse to a single execution while all original
+provenance is retained.}
+\label{tab:hev-dedup}
+\small
+\begin{tabular}{lrrrr}
+\toprule
+Model & Selected rows & Unique subsets & Duplicates removed & Generations \\
+\midrule
+Qwen3-Coder-Next Q8\_0 & 10 & 7 & 3 & 392 \\
+Claude Sonnet 4.6 & 10 & 9 & 1 & 504 \\
+GPT-5.4-mini & 10 & 8 & 2 & 448 \\
+GLM-4.5-Air Q5\_K\_M & 10 & 8 & 2 & 448 \\
+\midrule
+Total & 40 & 32 & 8 & 1792 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Each combination was executed \emph{only} on the model whose own heuristic
+table selected it. The ablated program is model-facing context only: the
+completion is spliced into the original $56$-task \texttt{masked.py} and the
+original five tests are run, so the ablated source is never executed. A task
+counts as correct only when it passes $5/5$ tests, and since every model scored
+$56/56$ before ablation,
+\[
+E_{\text{actual},m}(S)=100\left(1-\frac{\text{correct}_m(S)}{56}\right).
+\]
+Generation used the frozen configuration of the single-category ablation
+experiment without alteration: temperature $0$, seed $42$ where supported,
+$1024$ output tokens, sequential execution, the unified extractor
+\texttt{58a\_extract\_unified\_final454.py}, and \texttt{evaluate\_kit.process\_one}
+at an $8$ second run timeout. All $1792$ generations completed with zero API or
+generation errors.
+
+\subsection{Measured error and token reduction}
+
+Table~\ref{tab:hev-exec} reports the $32$ executions. Token reduction is
+measured with each model's own counting mechanism --- the pinned
+\texttt{Qwen/Qwen3-Coder-Next} and \texttt{zai-org/GLM-4.5-Air} tokenizers for
+the local models, \texttt{messages.count\_tokens} for Claude and
+\texttt{responses.input\_tokens.count} for GPT --- against that model's own
+baseline of $54{,}976$, $68{,}472$, $55{,}011$ and $54{,}355$ tokens
+respectively. No tokenizer is applied to another model and nothing is averaged
+across models.
+
+\begin{table}[htbp]
+\centering
+\caption{The thirty-two model-specific executions. Error is measured over the
+$56$-task benchmark; token reduction is measured with the model's own
+tokenizer.}
+\label{tab:hev-exec}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{llrrrrrrr}
+\toprule
+Model & Categories & $|S|$ & corr./56 & Acc.\% & $E_{\text{act}}$ & $R_{\text{act}}$\% & $R_{\text{pred}}$\% & $\Delta$ \\
+\midrule
+Qwen3-Coder-Next Q8\_0 & \texttt{01{+}02{+}\allowbreak 04{+}06{+}09{+}11} & 6 & 35 & 62.50 & 37.50 & 38.18 & 38.61 & $-0.43$ \\
+ & \texttt{01{+}02{+}06{+}07{+}09{+}10{+}11} & 7 & 38 & 67.86 & 32.14 & 34.64 & 34.96 & $-0.32$ \\
+ & \texttt{02{+}07{+}09{+}11} & 4 & 42 & 75.00 & 25.00 & 29.44 & 30.17 & $-0.73$ \\
+ & \texttt{01{+}02{+}09{+}10{+}11} & 5 & 46 & 82.14 & 17.86 & 25.02 & 25.36 & $-0.34$ \\
+ & \texttt{02{+}09{+}11} & 3 & 48 & 85.71 & 14.29 & 22.96 & 23.21 & $-0.25$ \\
+ & \texttt{01{+}09{+}10{+}11} & 4 & 51 & 91.07 & 8.93 & 18.90 & 19.14 & $-0.24$ \\
+ & \texttt{09{+}11} & 2 & 54 & 96.43 & 3.57 & 16.87 & 16.99 & $-0.12$ \\
+\midrule
+Claude Sonnet 4.6 & \texttt{02{+}08{+}09} & 3 & 27 & 48.21 & 51.79 & 44.16 & 44.49 & $-0.32$ \\
+ & \texttt{01{+}02{+}03{+}07{+}09{+}10{+}11} & 7 & 31 & 55.36 & 44.64 & 36.71 & 37.72 & $-1.01$ \\
+ & \texttt{02{+}03{+}09{+}10} & 4 & 37 & 66.07 & 33.93 & 27.43 & 27.86 & $-0.43$ \\
+ & \texttt{01{+}02{+}03{+}09{+}11} & 5 & 38 & 67.86 & 32.14 & 29.92 & 30.53 & $-0.61$ \\
+ & \texttt{02{+}07{+}09} & 3 & 41 & 73.21 & 26.79 & 24.73 & 25.06 & $-0.33$ \\
+ & \texttt{02{+}09{+}11} & 3 & 46 & 82.14 & 17.86 & 19.88 & 20.16 & $-0.29$ \\
+ & \texttt{09{+}10{+}11} & 3 & 49 & 87.50 & 12.50 & 14.64 & 14.95 & $-0.31$ \\
+ & \texttt{09{+}10} & 2 & 50 & 89.29 & 10.71 & 13.19 & 13.34 & $-0.15$ \\
+ & \texttt{10{+}11} & 2 & 52 & 92.86 & 7.14 & 2.12 & 2.29 & $-0.17$ \\
+\midrule
+GPT-5.4-mini & \texttt{02{+}04{+}09{+}11} & 4 & 39 & 69.64 & 30.36 & 33.37 & 33.70 & $-0.33$ \\
+ & \texttt{01{+}04{+}09{+}10{+}11} & 5 & 40 & 71.43 & 28.57 & 29.70 & 30.04 & $-0.34$ \\
+ & \texttt{02{+}09{+}11} & 3 & 45 & 80.36 & 19.64 & 22.61 & 22.85 & $-0.25$ \\
+ & \texttt{01{+}02{+}09} & 3 & 47 & 83.93 & 16.07 & 20.85 & 21.06 & $-0.21$ \\
+ & \texttt{01{+}02{+}09{+}11} & 4 & 48 & 85.71 & 14.29 & 24.35 & 24.70 & $-0.35$ \\
+ & \texttt{02{+}09} & 2 & 49 & 87.50 & 12.50 & 19.11 & 19.21 & $-0.10$ \\
+ & \texttt{01{+}11} & 2 & 50 & 89.29 & 10.71 & 5.40 & 5.50 & $-0.09$ \\
+ & \texttt{01{+}09{+}11} & 3 & 52 & 92.86 & 7.14 & 18.63 & 18.85 & $-0.22$ \\
+\midrule
+GLM-4.5-Air Q5\_K\_M & \texttt{02{+}03{+}09{+}11} & 4 & 33 & 58.93 & 41.07 & 31.02 & 31.34 & $-0.32$ \\
+ & \texttt{01{+}02{+}09} & 3 & 43 & 76.79 & 23.21 & 20.86 & 21.07 & $-0.21$ \\
+ & \texttt{01{+}02{+}10{+}11} & 4 & 45 & 80.36 & 19.64 & 11.56 & 11.82 & $-0.26$ \\
+ & \texttt{01{+}10{+}11} & 3 & 46 & 82.14 & 17.86 & 5.73 & 5.88 & $-0.15$ \\
+ & \texttt{01{+}09} & 2 & 48 & 85.71 & 14.29 & 15.03 & 15.13 & $-0.10$ \\
+ & \texttt{01{+}11} & 2 & 48 & 85.71 & 14.29 & 5.47 & 5.56 & $-0.10$ \\
+ & \texttt{02{+}09{+}11} & 3 & 48 & 85.71 & 14.29 & 22.69 & 22.94 & $-0.25$ \\
+ & \texttt{01{+}10} & 2 & 52 & 92.86 & 7.14 & 2.11 & 2.17 & $-0.06$ \\
+
+\bottomrule
+\end{tabular}
+\end{table}
+
+Two properties of the token measurement are worth stating. First, every one of
+the thirty-two differences $\Delta=R_{\text{act}}-R_{\text{pred}}$ is negative:
+the additive prediction $\sum_{i\in S}t_i$ is always slightly optimistic,
+because categories share a small number of tokens that the sum counts twice.
+Second, the effect is small, from $-0.06$ to $-1.01$ percentage points with a
+mean of $-0.28$, and it grows with $|S|$. Additive token reduction is therefore
+a good approximation with a consistent, bounded, one-sided bias.
+
+\subsection{Restoring the forty selections}
+
+Table~\ref{tab:hev-all40} maps every executed result back onto the original
+heuristic rows. A combination selected by several rows of the same model
+supplies the same measurement to each of them; measurements are never shared
+between models.
+
+\begin{table}[htbp]
+\centering
+\caption{All forty heuristic selections against the empirical result of the
+same model. $\Delta E=E_{\text{act}}-E_{\text{pred}}$ and
+$\Delta R=R_{\text{act}}-R_{\text{pred}}$. \emph{Sat.} is the row's own
+constraint: $E_{\text{act}}\le E$ for TMEB, $R_{\text{act}}\ge$ target for
+EMTT.}
+\label{tab:hev-all40}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{llrrlrrrrrrc}
+\toprule
+Model & Alg. & $\beta$ & Constr. & Categories & $E_{\text{pred}}$ & $E_{\text{act}}$ & $\Delta E$ & $R_{\text{pred}}$ & $R_{\text{act}}$ & $\Delta R$ & Sat. \\
+\midrule
+Qwen3-Coder-Next Q8\_0 & TMEB & 0 & 20pp & \texttt{01{+}02{+}06{+}07{+}09{+}10{+}11} & 19.64 & 32.14 & $+12.50$ & 34.96 & 34.64 & $-0.32$ & \textbf{no} \\
+ & TMEB & 0.4 & 10pp & \texttt{01{+}09{+}10{+}11} & 8.93 & 8.93 & $+0.00$ & 19.14 & 18.90 & $-0.24$ & yes \\
+ & TMEB & 0.61 & 30pp & \texttt{02{+}07{+}09{+}11} & 29.45 & 25.00 & $-4.45$ & 30.17 & 29.44 & $-0.73$ & yes \\
+ & TMEB & 0.8 & 5pp & \texttt{09{+}11} & 5.00 & 3.57 & $-1.43$ & 16.99 & 16.87 & $-0.12$ & yes \\
+ & TMEB & 1 & 60pp & \texttt{01{+}02{+}04{+}06{+}09{+}11} & 58.93 & 37.50 & $-21.43$ & 38.61 & 38.18 & $-0.43$ & yes \\
+ & EMTT & 0 & 20\% & \texttt{01{+}02{+}09{+}10{+}11} & 10.71 & 17.86 & $+7.14$ & 25.36 & 25.02 & $-0.34$ & yes \\
+ & EMTT & 0.4 & 20\% & \texttt{02{+}09{+}11} & 12.86 & 14.29 & $+1.43$ & 23.21 & 22.96 & $-0.25$ & yes \\
+ & EMTT & 0.61 & 20\% & \texttt{02{+}09{+}11} & 13.98 & 14.29 & $+0.30$ & 23.21 & 22.96 & $-0.25$ & yes \\
+ & EMTT & 0.8 & 20\% & \texttt{02{+}09{+}11} & 15.00 & 14.29 & $-0.71$ & 23.21 & 22.96 & $-0.25$ & yes \\
+ & EMTT & 1 & 30\% & \texttt{02{+}07{+}09{+}11} & 35.71 & 25.00 & $-10.71$ & 30.17 & 29.44 & $-0.73$ & \textbf{no} \\
+\midrule
+Claude Sonnet 4.6 & TMEB & 0 & 20pp & \texttt{01{+}02{+}03{+}07{+}09{+}10{+}11} & 19.64 & 44.64 & $+25.00$ & 37.72 & 36.71 & $-1.01$ & \textbf{no} \\
+ & TMEB & 0.4 & 30pp & \texttt{02{+}03{+}09{+}10} & 29.64 & 33.93 & $+4.29$ & 27.86 & 27.43 & $-0.43$ & \textbf{no} \\
+ & TMEB & 0.61 & 30pp & \texttt{02{+}07{+}09} & 29.14 & 26.79 & $-2.36$ & 25.06 & 24.73 & $-0.33$ & yes \\
+ & TMEB & 0.8 & 10pp & \texttt{09{+}10} & 10.00 & 10.71 & $+0.71$ & 13.34 & 13.19 & $-0.15$ & \textbf{no} \\
+ & TMEB & 1 & 60pp & \texttt{02{+}08{+}09} & 57.14 & 51.79 & $-5.36$ & 44.49 & 44.16 & $-0.32$ & yes \\
+ & EMTT & 0 & 10\% & \texttt{09{+}10{+}11} & 7.14 & 12.50 & $+5.36$ & 14.95 & 14.64 & $-0.31$ & yes \\
+ & EMTT & 0.4 & 30\% & \texttt{01{+}02{+}03{+}09{+}11} & 34.64 & 32.14 & $-2.50$ & 30.53 & 29.92 & $-0.61$ & \textbf{no} \\
+ & EMTT & 0.61 & 2\% & \texttt{10{+}11} & 7.54 & 7.14 & $-0.39$ & 2.29 & 2.12 & $-0.17$ & yes \\
+ & EMTT & 0.8 & 20\% & \texttt{02{+}09{+}11} & 24.29 & 17.86 & $-6.43$ & 20.16 & 19.88 & $-0.29$ & \textbf{no} \\
+ & EMTT & 1 & 20\% & \texttt{02{+}09{+}11} & 26.79 & 17.86 & $-8.93$ & 20.16 & 19.88 & $-0.29$ & \textbf{no} \\
+\midrule
+GPT-5.4-mini & TMEB & 0 & 10pp & \texttt{01{+}09{+}11} & 8.93 & 7.14 & $-1.79$ & 18.85 & 18.63 & $-0.22$ & yes \\
+ & TMEB & 0.4 & 20pp & \texttt{02{+}09} & 19.64 & 12.50 & $-7.14$ & 19.21 & 19.11 & $-0.10$ & yes \\
+ & TMEB & 0.61 & 30pp & \texttt{01{+}02{+}09{+}11} & 29.14 & 14.29 & $-14.86$ & 24.70 & 24.35 & $-0.35$ & yes \\
+ & TMEB & 0.8 & 30pp & \texttt{02{+}09{+}11} & 28.93 & 19.64 & $-9.29$ & 22.85 & 22.61 & $-0.25$ & yes \\
+ & TMEB & 1 & 60pp & \texttt{02{+}04{+}09{+}11} & 55.36 & 30.36 & $-25.00$ & 33.70 & 33.37 & $-0.33$ & yes \\
+ & EMTT & 0 & 5\% & \texttt{01{+}11} & 7.14 & 10.71 & $+3.57$ & 5.50 & 5.40 & $-0.09$ & yes \\
+ & EMTT & 0.4 & 20\% & \texttt{01{+}02{+}09} & 21.79 & 16.07 & $-5.71$ & 21.06 & 20.85 & $-0.21$ & yes \\
+ & EMTT & 0.61 & 20\% & \texttt{01{+}02{+}09} & 24.79 & 16.07 & $-8.71$ & 21.06 & 20.85 & $-0.21$ & yes \\
+ & EMTT & 0.8 & 20\% & \texttt{01{+}02{+}09} & 27.50 & 16.07 & $-11.43$ & 21.06 & 20.85 & $-0.21$ & yes \\
+ & EMTT & 1 & 30\% & \texttt{01{+}04{+}09{+}10{+}11} & 58.93 & 28.57 & $-30.36$ & 30.04 & 29.70 & $-0.34$ & \textbf{no} \\
+\midrule
+GLM-4.5-Air Q5\_K\_M & TMEB & 0 & 10pp & \texttt{01{+}10{+}11} & 8.93 & 17.86 & $+8.93$ & 5.88 & 5.73 & $-0.15$ & \textbf{no} \\
+ & TMEB & 0.4 & 20pp & \texttt{01{+}02{+}09} & 19.64 & 23.21 & $+3.57$ & 21.07 & 20.86 & $-0.21$ & \textbf{no} \\
+ & TMEB & 0.61 & 60pp & \texttt{02{+}03{+}09{+}11} & 59.98 & 41.07 & $-18.91$ & 31.34 & 31.02 & $-0.32$ & yes \\
+ & TMEB & 0.8 & 30pp & \texttt{02{+}09{+}11} & 29.64 & 14.29 & $-15.36$ & 22.94 & 22.69 & $-0.25$ & yes \\
+ & TMEB & 1 & 20pp & \texttt{01{+}09} & 17.86 & 14.29 & $-3.57$ & 15.13 & 15.03 & $-0.10$ & yes \\
+ & EMTT & 0 & 10\% & \texttt{01{+}02{+}10{+}11} & 12.50 & 19.64 & $+7.14$ & 11.82 & 11.56 & $-0.26$ & yes \\
+ & EMTT & 0.4 & 2\% & \texttt{01{+}10} & 7.50 & 7.14 & $-0.36$ & 2.17 & 2.11 & $-0.06$ & yes \\
+ & EMTT & 0.61 & 5\% & \texttt{01{+}11} & 12.20 & 14.29 & $+2.09$ & 5.56 & 5.47 & $-0.10$ & yes \\
+ & EMTT & 0.8 & 20\% & \texttt{01{+}02{+}09} & 26.79 & 23.21 & $-3.57$ & 21.07 & 20.86 & $-0.21$ & yes \\
+ & EMTT & 1 & 30\% & \texttt{02{+}03{+}09{+}11} & 73.21 & 41.07 & $-32.14$ & 31.34 & 31.02 & $-0.32$ & yes \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{TMEB: did the selections stay inside their error budgets?}
+
+For each selected TMEB row the question is whether
+$E_{\text{actual}}\le E_{\text{budget}}$.
+Table~\ref{tab:hev-tmeb} aggregates by model.
+
+\begin{table}[htbp]
+\centering
+\caption{TMEB empirical validation. A row is feasible when the measured error does not exceed the budget the heuristic was given.}
+\label{tab:hev-tmeb}
+\small
+\begin{tabular}{lrrrrrr}
+\toprule
+Model & Tested & Satisfied & Violated & Rate & Mean $|\Delta E|$ & Max violation \\
+\midrule
+Qwen3-Coder-Next Q8\_0 & 5 & 4 & 1 & 80\% & 7.9607 & 12.1429 \\
+Claude Sonnet 4.6 & 5 & 2 & 3 & 40\% & 7.5429 & 24.6429 \\
+GPT-5.4-mini & 5 & 5 & 0 & 100\% & 11.6143 & 0.0000 \\
+GLM-4.5-Air Q5\_K\_M & 5 & 3 & 2 & 60\% & 10.0678 & 7.8571 \\
+\midrule
+\textbf{All} & 20 & 14 & 6 & 70\% & 9.2964 & 24.6429 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Fourteen of the twenty TMEB selections stayed inside their budget, a
+$70\%$ satisfaction rate, but the rate is strongly model-dependent: GPT never
+violated its budget while Claude violated three of five. The mean absolute
+discrepancy between the predicted and the measured error is $9.30$~pp, an order
+of magnitude larger than the corresponding token discrepancy reported below.
+
+The violations are not spread evenly over $\beta$.
+Table~\ref{tab:hev-tmeb-beta} breaks the same twenty rows down by $\beta$.
+
+\begin{table}[htbp]
+\centering
+\caption{TMEB feasibility by $\beta$. Each cell aggregates the four models at
+that $\beta$. Every violation occurs at $\beta\le0.8$, and none at
+$\beta\in\{0.61,1\}$.}
+\label{tab:hev-tmeb-beta}
+\small
+\begin{tabular}{rrrrrr}
+\toprule
+$\beta$ & Tested & Satisfied & Violated & Mean $|\Delta E|$ & Max violation \\
+\midrule
+0 & 4 & 1 & 3 & 12.0535 & 24.6429 \\
+0.4 & 4 & 2 & 2 & 3.7500 & 3.9286 \\
+0.61 & 4 & 4 & 0 & 10.1429 & 0.0000 \\
+0.8 & 4 & 3 & 1 & 6.6965 & 0.7143 \\
+1 & 4 & 4 & 0 & 13.8393 & 0.0000 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The pattern is systematic. At $\beta=0$ the anchored model adds the individual
+category errors almost linearly, which understates the true damage of removing
+several categories at once: three of the four $\beta=0$ selections broke their
+budget, the worst being Claude at a $20\%$ budget with a measured error of
+$44.64\%$. As $\beta$ rises the model becomes progressively more pessimistic,
+and the predictions turn conservative rather than optimistic. At $\beta=1$ all
+four selections were feasible, and there the predictions overshoot heavily ---
+GPT was predicted $55.36\%$ and measured $30.36\%$. High $\beta$ therefore
+buys feasibility at the cost of leaving budget unused, while low $\beta$
+exploits the budget but does not respect it.
+
+\subsection{EMTT: did the selections meet their token targets?}
+
+For each selected EMTT row the question is whether
+$R_{\text{actual}}\ge R_{\text{target}}$.
+
+\begin{table}[htbp]
+\centering
+\caption{EMTT empirical validation. A row is satisfied when the measured token reduction reaches the target the heuristic was given.}
+\label{tab:hev-emtt}
+\small
+\begin{tabular}{lrrrrrr}
+\toprule
+Model & Tested & Satisfied & Missed & Rate & Mean $|\Delta R|$ & Max shortfall \\
+\midrule
+Qwen3-Coder-Next Q8\_0 & 5 & 4 & 1 & 80\% & 0.3616 & 0.5599 \\
+Claude Sonnet 4.6 & 5 & 2 & 3 & 40\% & 0.3335 & 0.1218 \\
+GPT-5.4-mini & 5 & 4 & 1 & 80\% & 0.2105 & 0.3041 \\
+GLM-4.5-Air Q5\_K\_M & 5 & 5 & 0 & 100\% & 0.1873 & 0.0000 \\
+\midrule
+\textbf{All} & 20 & 15 & 5 & 75\% & 0.2732 & 0.5599 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Fifteen of twenty EMTT selections met their target, a $75\%$ satisfaction rate.
+The five misses, however, are of an entirely different magnitude from the TMEB
+violations. The mean absolute token discrepancy is $0.27$~pp and the largest
+shortfall across all twenty rows is $0.56$~pp: the Qwen $\beta=1$ selection
+targeted $30\%$ and delivered $29.44\%$. Every miss is a direct consequence of
+the one-sided additive bias of $-0.28$~pp identified above, which pushes a
+combination predicted to clear its target marginally below it. No EMTT
+selection missed its target by a margin that would matter in practice, and a
+single percentage point of slack in the target would have removed every miss.
+
+\begin{table}[htbp]
+\centering
+\caption{EMTT target satisfaction by $\beta$.}
+\label{tab:hev-emtt-beta}
+\small
+\begin{tabular}{rrrrrr}
+\toprule
+$\beta$ & Tested & Satisfied & Missed & Mean $|\Delta R|$ & Max shortfall \\
+\midrule
+0 & 4 & 4 & 0 & 0.2509 & 0.0000 \\
+0.4 & 4 & 3 & 1 & 0.2803 & 0.0797 \\
+0.61 & 4 & 4 & 0 & 0.1797 & 0.0000 \\
+0.8 & 4 & 3 & 1 & 0.2363 & 0.1218 \\
+1 & 4 & 1 & 3 & 0.4189 & 0.5599 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Prediction quality}
+
+Table~\ref{tab:hev-quality} separates the accuracy of the two predicted
+quantities. The error model and the token model behave very differently. Token
+reduction is predicted to within a third of a percentage point on average and
+never worse than about one point, with a bias that is small and always in the
+same direction. The error model is accurate to roughly nine percentage points
+on average, with individual discrepancies exceeding twenty-five points, and its
+bias is strongly negative: the measured error is usually \emph{below} the
+prediction.
+
+\begin{table}[htbp]
+\centering
+\caption{Prediction quality per model over that model's ten selected rows.
+Bias is the signed mean of actual minus predicted, so a negative error bias
+means the heuristic over-predicts the damage.}
+\label{tab:hev-quality}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lrrrrrr}
+\toprule
+ & \multicolumn{3}{c}{Error (pp)} & \multicolumn{3}{c}{Token reduction (pp)} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+Model & MAE & Bias & Max & MAE & Bias & Max \\
+\midrule
+Qwen3-Coder-Next Q8\_0 & 6.01 & $-1.74$ & 21.43 & 0.366 & $-0.37$ & 0.729 \\
+Claude Sonnet 4.6 & 6.13 & $+0.94$ & 25.00 & 0.391 & $-0.39$ & 1.006 \\
+GPT-5.4-mini & 11.79 & $-11.07$ & 30.36 & 0.230 & $-0.23$ & 0.353 \\
+GLM-4.5-Air Q5\_K\_M & 9.56 & $-5.22$ & 32.14 & 0.196 & $-0.20$ & 0.318 \\
+\midrule
+\textbf{All} & 8.37 & $-4.27$ & 32.14 & 0.296 & $-0.30$ & 1.006 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Failure modes}
+
+Table~\ref{tab:hev-failures} classifies the $374$ failing task instances out of
+the $1792$ executed. The distribution differs sharply by model: Claude's
+failures are dominated by syntax and runtime errors, whereas for GPT the single
+largest category is a silently wrong answer that runs to completion.
+
+\begin{table}[htbp]
+\centering
+\caption{Failure classification over all executed task instances per model.}
+\label{tab:hev-failures}
+\small
+\begin{tabular}{lrrrrrr}
+\toprule
+Model & Units & Syntax & Runtime & Timeout & Mismatch & Total failed \\
+\midrule
+Qwen3-Coder-Next Q8\_0 & 392 & 11 & 37 & 0 & 30 & 78 \\
+Claude Sonnet 4.6 & 504 & 38 & 72 & 6 & 17 & 133 \\
+GPT-5.4-mini & 448 & 12 & 28 & 4 & 34 & 78 \\
+GLM-4.5-Air Q5\_K\_M & 448 & 11 & 43 & 5 & 26 & 85 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Per-model summary}
+
+Because a combination was executed only on the model that selected it, there is
+no full cross-model matrix and none is constructed here. Each model is
+summarised against its own ten selections.
+
+\paragraph{Qwen3-Coder-Next Q8\_0.} Ten selected rows collapsed to 7 executions. TMEB budget
+satisfaction 4/5, EMTT target satisfaction 4/5. Measured error ranged from
+$3.57\%$ on \texttt{09{+}11} to $37.50\%$ on \texttt{01{+}02{+}\allowbreak 04{+}06{+}09{+}11}.
+
+\paragraph{Claude Sonnet 4.6.} Ten selected rows collapsed to 9 executions. TMEB budget
+satisfaction 2/5, EMTT target satisfaction 2/5. Measured error ranged from
+$7.14\%$ on \texttt{10{+}11} to $51.79\%$ on \texttt{02{+}08{+}09}.
+
+\paragraph{GPT-5.4-mini.} Ten selected rows collapsed to 8 executions. TMEB budget
+satisfaction 5/5, EMTT target satisfaction 4/5. Measured error ranged from
+$7.14\%$ on \texttt{01{+}09{+}11} to $30.36\%$ on \texttt{02{+}04{+}09{+}11}.
+
+\paragraph{GLM-4.5-Air Q5\_K\_M.} Ten selected rows collapsed to 8 executions. TMEB budget
+satisfaction 3/5, EMTT target satisfaction 5/5. Measured error ranged from
+$7.14\%$ on \texttt{01{+}10} to $41.07\%$ on \texttt{02{+}03{+}09{+}11}.
+
+\subsection{Combinations selected independently by several models}
+
+Three category subsets happened to be selected by more than one model. Only
+those admit a genuine cross-model comparison, and only for the models that
+actually selected and executed them; no missing cell is imputed and no
+additional combination was executed to fill the table.
+
+\begin{table}[htbp]
+\centering
+\caption{The three subsets independently selected by more than one model, with
+each model's own measured error and its own measured token reduction.}
+\label{tab:hev-shared}
+\small
+\begin{tabular}{llrrrr}
+\toprule
+Categories & Model & corr./56 & $E_{\text{act}}$ (\%) & $R_{\text{act}}$ (\%) \\
+\midrule
+\texttt{02{+}09{+}11} & Qwen3-Coder-Next Q8\_0 & 48 & 14.29 & 22.96 \\
+ & Claude Sonnet 4.6 & 46 & 17.86 & 19.88 \\
+ & GPT-5.4-mini & 45 & 19.64 & 22.61 \\
+ & GLM-4.5-Air Q5\_K\_M & 48 & 14.29 & 22.69 \\
+\midrule
+\texttt{01{+}02{+}09} & GPT-5.4-mini & 47 & 16.07 & 20.85 \\
+ & GLM-4.5-Air Q5\_K\_M & 43 & 23.21 & 20.86 \\
+\midrule
+\texttt{01{+}11} & GPT-5.4-mini & 50 & 10.71 & 5.40 \\
+ & GLM-4.5-Air Q5\_K\_M & 48 & 14.29 & 5.47 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The subset \texttt{02{+}09{+}11} is the only one chosen by all four models, and
+it separates them cleanly: Qwen and GLM both lose eight tasks, Claude ten and
+GPT eleven, from an identical context reduction of roughly $20$--$23\%$ in each
+model's own tokens. The spread of $5.4$~pp in measured error for one fixed
+subset is a direct measurement of how model-specific the ablation response is,
+and it is the reason a combination selected for one model may not be reused as
+evidence for another.
+
+\subsection{Conclusions}
+
+\begin{enumerate}
+\item \textbf{TMEB budgets held in $70\%$ of cases} ($14/20$), but with a wide
+spread by model: $5/5$ for GPT, $4/5$ for Qwen, $3/5$ for GLM and $2/5$ for
+Claude. The largest overshoot was $24.64$~pp.
+
+\item \textbf{EMTT targets were met in $75\%$ of cases} ($15/20$), and the five
+misses are negligible in size: the largest shortfall over all twenty rows is
+$0.56$~pp.
+
+\item \textbf{The reliable $\beta$ values are the high ones.} Every TMEB
+violation occurred at $\beta\in\{0,0.4,0.8\}$ and the three worst at
+$\beta\le0.4$; $\beta=0.61$ and $\beta=1$ produced no violation at all. The
+cost of that safety is unused budget, largest at $\beta=1$, where predictions
+overshoot the measured error by up to $32$~pp. Among the values tested,
+$\beta=0.61$ gives the best balance: it violated no budget while remaining far
+less pessimistic than $\beta=1$.
+
+\item \textbf{Comments and whitespace dominate the selections.} Across the
+thirty-two executions category $09$ appears $26$ times, $11$ appears $23$,
+$02$ appears $20$ and $01$ appears $17$, while $05$ was never selected by any
+model. The heuristics concentrate on categories that are cheap in error and
+expensive in tokens.
+
+\item \textbf{The error prediction is the weak component}, with a mean absolute
+discrepancy of $9.30$~pp and a strong conservative bias: in $14$ of $20$ TMEB
+rows the measured error fell below the prediction.
+
+\item \textbf{Additive token reduction is accurate and predictably biased.} All
+thirty-two measured reductions fell below the additive sum, by $0.28$~pp on
+average and at most $1.01$~pp, the gap growing with $|S|$.
+
+\item \textbf{The results are model-dependent, not universal.} GPT satisfied
+every budget while Claude failed three of five, and one fixed subset produced
+errors from $14.29$ to $19.64\%$ across four models. Any deployment of these
+heuristics must be calibrated per model.
+\end{enumerate}
+
+\paragraph{Reproducibility.} Three of the Qwen combinations had been executed in
+an earlier calibration batch under the same configuration. Re-running them here
+reproduced the earlier counts exactly --- $48/56$, $46/56$ and $35/56$ --- which
+confirms that the generation and evaluation pipeline is deterministic and that
+the measurements in this section are stable.
+

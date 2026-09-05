@@ -1,0 +1,315 @@
+% =============================================================================
+% ablation_token_counts.tex
+%
+% Drop-in section reporting the model-specific code-only token counts for the
+% 616 ablated task-category variants of the 56-task benchmark.
+%
+% Required packages (already present in main.tex):
+%   \usepackage{booktabs}
+%   \usepackage{amsmath}
+%
+% Every figure is computed from the stored artifacts under
+% dont_archive/ablation_dataset/token_counts_v1/. Regenerate rather than
+% editing numbers by hand.
+% =============================================================================
+
+\section{Token Cost of Category Ablation}
+\label{sec:ablation-tokens}
+
+This section measures how much of a program's token budget each ablation
+category accounts for, separately for each of the four baseline models. It is a
+reproducibility record; all figures are computed from the stored measurement
+artifacts.
+
+\subsection{Scope}
+
+Every ablated variant produced in Section~\ref{sec:ablation} was measured with
+all four model-specific counting mechanisms:
+\begin{equation}
+616 \text{ variants} \times 4 \text{ models} = 2{,}464 \text{ measurements,}
+\end{equation}
+paired against the $56 \times 4 = 224$ validated baseline counts. What was
+counted is the exact contents of each variant's ablated Python source, read
+without normalisation. Titles, descriptions, input and output formats,
+instructions, prompt prefixes and suffixes, markdown fences, chat templates,
+tests, expected outputs, ground truth and metadata were all excluded. No model
+was asked to generate anything; the only network calls were official
+token-counting requests.
+
+\subsection{Counting Mechanisms}
+\label{sec:token-mechanisms}
+
+The four mechanisms are those validated on the 56-task baseline, recovered from
+the baseline counting script rather than from its documentation. They are
+deliberately not mathematically equivalent, so absolute counts are not
+comparable between models; every comparison in this section is within a single
+model, that model's baseline against that model's ablation.
+
+\begin{table}[h]
+\centering
+\caption{Model-specific token-counting mechanisms.}
+\label{tab:token-mechanisms}
+\small
+\begin{tabular}{lll}
+\toprule
+Model & Mechanism & Identifier / revision \\
+\midrule
+Qwen3-Coder-Next Q8\_0 & native tokenizer, \texttt{add\_special\_tokens=False}
+  & \texttt{Qwen/Qwen3-Coder-Next} \\
+ & & rev \texttt{a7fbcb5c0e12\ldots} \\
+GLM-4.5-Air Q5\_K\_M & native tokenizer, \texttt{add\_special\_tokens=False}
+  & \texttt{zai-org/GLM-4.5-Air} \\
+ & & rev \texttt{a24ceef6ce4f\ldots} \\
+GPT-5.4-mini & \texttt{responses.input\_tokens.count}, code as sole input
+  & \texttt{gpt-5.4-mini} \\
+Claude Sonnet 4.6 & \texttt{messages.count\_tokens}, code as sole content
+  & \texttt{claude-sonnet-4-6} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Qwen and GLM tokenize the raw string directly, with no special tokens and no
+chat template. GPT and Claude return official counts for a request whose entire
+payload is the code, so they include request-formatting tokens; this is why the
+Claude totals run roughly a quarter above the other three. Both local
+tokenizers were pinned by revision and loaded from the local cache, and
+reproduce the baseline totals exactly. The environment was Python 3.12.3,
+\texttt{transformers} 5.12.1, \texttt{tokenizers} 0.22.2, \texttt{openai}
+2.43.0 and \texttt{anthropic} 0.115.0.
+
+\subsection{Baseline Validation}
+
+Before any ablated variant was measured, all 224 baseline counts were
+recomputed and compared against the previously stored results. Every per-task
+count reproduced individually, not merely in total, and every source digest
+matched.
+
+\begin{table}[h]
+\centering
+\caption{Baseline reproduction. The baseline is each task's masked program
+exactly as stored.}
+\label{tab:token-baseline}
+\begin{tabular}{lrrr}
+\toprule
+Model & Recomputed & Stored & Mean per task \\
+\midrule
+Qwen3-Coder-Next Q8\_0 & 54{,}976 & 54{,}976 & 981.71 \\
+GPT-5.4-mini & 55{,}011 & 55{,}011 & 982.34 \\
+Claude Sonnet 4.6 & 68{,}472 & 68{,}472 & 1{,}222.71 \\
+GLM-4.5-Air Q5\_K\_M & 54{,}355 & 54{,}355 & 970.62 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Token Reduction by Category}
+
+For task $t$, category $c$ and model $m$, with $B(t,m)$ the baseline count and
+$A(t,c,m)$ the ablated count, the aggregate reduction over the 56 tasks is
+\begin{equation}
+R(c,m) = 100 \times
+  \frac{\sum_t B(t,m) - \sum_t A(t,c,m)}{\sum_t B(t,m)} .
+\label{eq:aggregate-reduction}
+\end{equation}
+Table~\ref{tab:token-main} reports tokens removed and $R(c,m)$.
+
+\begin{table}[h]
+\centering
+\caption{Tokens removed and aggregate reduction, 56 tasks per cell.}
+\label{tab:token-main}
+\small
+\begin{tabular}{lrrrrrrrr}
+\toprule
+& \multicolumn{2}{c}{Qwen} & \multicolumn{2}{c}{GPT}
+& \multicolumn{2}{c}{Claude} & \multicolumn{2}{c}{GLM} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(lr){8-9}
+Category & Removed & \% & Removed & \% & Removed & \% & Removed & \% \\
+\midrule
+Assignment/expression & 15{,}624 & 28.42 & 15{,}507 & 28.19 & 17{,}753 & 25.93 & 15{,}544 & 28.60 \\
+Comments & 7{,}322 & 13.32 & 7{,}347 & 13.36 & 8{,}667 & 12.66 & 7{,}222 & 13.29 \\
+Conditional headers & 6{,}006 & 10.92 & 5{,}967 & 10.85 & 7{,}472 & 10.91 & 5{,}969 & 10.98 \\
+Function/class signatures & 4{,}568 & 8.31 & 4{,}567 & 8.30 & 5{,}901 & 8.62 & 4{,}565 & 8.40 \\
+Return/control transfer & 3{,}826 & 6.96 & 3{,}828 & 6.96 & 4{,}451 & 6.50 & 3{,}818 & 7.02 \\
+Global declarations & 3{,}418 & 6.22 & 3{,}220 & 5.85 & 4{,}040 & 5.90 & 3{,}228 & 5.94 \\
+Loop headers & 3{,}070 & 5.58 & 3{,}071 & 5.58 & 3{,}862 & 5.64 & 3{,}066 & 5.64 \\
+Whitespace formatting & 2{,}020 & 3.67 & 2{,}005 & 3.64 & 1{,}100 & 1.61 & 2{,}019 & 3.71 \\
+I/O statements & 1{,}455 & 2.65 & 1{,}463 & 2.66 & 2{,}036 & 2.97 & 1{,}450 & 2.67 \\
+Import statements & 1{,}004 & 1.83 & 1{,}018 & 1.85 & 1{,}199 & 1.75 & 1{,}004 & 1.85 \\
+Blank lines & 177 & 0.32 & 187 & 0.34 & 468 & 0.68 & 174 & 0.32 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[h]
+\centering
+\caption{Ablated token totals. Baseline denominators are those of
+Table~\ref{tab:token-baseline}.}
+\label{tab:token-ablated}
+\begin{tabular}{lrrrr}
+\toprule
+Category & Qwen & GPT & Claude & GLM \\
+\midrule
+Import statements & 53{,}972 & 53{,}993 & 67{,}273 & 53{,}351 \\
+Global declarations & 51{,}558 & 51{,}791 & 64{,}432 & 51{,}127 \\
+Function/class signatures & 50{,}408 & 50{,}444 & 62{,}571 & 49{,}790 \\
+Conditional headers & 48{,}970 & 49{,}044 & 61{,}000 & 48{,}386 \\
+Loop headers & 51{,}906 & 51{,}940 & 64{,}610 & 51{,}289 \\
+I/O statements & 53{,}521 & 53{,}548 & 66{,}436 & 52{,}905 \\
+Return/control transfer & 51{,}150 & 51{,}183 & 64{,}021 & 50{,}537 \\
+Assignment/expression & 39{,}352 & 39{,}504 & 50{,}719 & 38{,}811 \\
+Comments & 47{,}654 & 47{,}664 & 59{,}805 & 47{,}133 \\
+Blank lines & 54{,}799 & 54{,}824 & 68{,}004 & 54{,}181 \\
+Whitespace formatting & 52{,}956 & 53{,}006 & 67{,}372 & 52{,}336 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Aggregate Versus Mean Per-Task Reduction}
+
+The aggregate of Equation~\ref{eq:aggregate-reduction} and the mean of the
+per-task reductions are different quantities, and they diverge in opposite
+directions depending on whether a category scales with program length.
+Import statements are close to a fixed cost, so they weigh more heavily in
+short programs and the mean exceeds the aggregate; assignment and expression
+operations scale with program size, and the relation reverses. For a token
+budget the aggregate is the appropriate figure; for the question of what a
+typical task saves, the mean is.
+
+\begin{table}[h]
+\centering
+\caption{Aggregate versus mean per-task reduction, percent.}
+\label{tab:token-agg-vs-mean}
+\small
+\begin{tabular}{lrrrrrrrr}
+\toprule
+& \multicolumn{2}{c}{Qwen} & \multicolumn{2}{c}{GPT}
+& \multicolumn{2}{c}{Claude} & \multicolumn{2}{c}{GLM} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(lr){8-9}
+Category & Agg. & Mean & Agg. & Mean & Agg. & Mean & Agg. & Mean \\
+\midrule
+Import statements & 1.83 & 2.25 & 1.85 & 2.29 & 1.75 & 2.20 & 1.85 & 2.28 \\
+Global declarations & 6.22 & 7.29 & 5.85 & 6.86 & 5.90 & 6.92 & 5.94 & 6.97 \\
+Function/class signatures & 8.31 & 7.93 & 8.30 & 7.91 & 8.62 & 8.30 & 8.40 & 8.02 \\
+Conditional headers & 10.92 & 11.39 & 10.85 & 11.27 & 10.91 & 11.32 & 10.98 & 11.44 \\
+Loop headers & 5.58 & 5.87 & 5.58 & 5.85 & 5.64 & 5.98 & 5.64 & 5.93 \\
+I/O statements & 2.65 & 3.31 & 2.66 & 3.32 & 2.97 & 3.71 & 2.67 & 3.34 \\
+Return/control transfer & 6.96 & 6.04 & 6.96 & 6.04 & 6.50 & 5.61 & 7.02 & 6.10 \\
+Assignment/expression & 28.42 & 27.89 & 28.19 & 27.64 & 25.93 & 25.10 & 28.60 & 28.05 \\
+Comments & 13.32 & 12.88 & 13.36 & 12.91 & 12.66 & 12.49 & 13.29 & 12.88 \\
+Blank lines & 0.32 & 0.55 & 0.34 & 0.57 & 0.68 & 1.06 & 0.32 & 0.55 \\
+Whitespace formatting & 3.67 & 3.76 & 3.64 & 3.73 & 1.61 & 1.69 & 3.71 & 3.80 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Median, minimum, maximum and standard deviation of both tokens removed and
+per-task percentage are recorded for all 44 model-category combinations in the
+stored summary table.
+
+\subsection{Category Ranking and Tokenizer Sensitivity}
+
+Ranked by aggregate reduction, Qwen, GPT and GLM agree completely. Claude
+agrees on ranks one to seven and on rank eleven, but places whitespace
+formatting tenth rather than eighth, lifting I/O statements and import
+statements one place each. Table~\ref{tab:token-cross} gives the spread across
+the four mechanisms.
+
+\begin{table}[h]
+\centering
+\caption{Cross-tokenizer spread of the aggregate reduction. Ranks are
+Qwen/GPT/Claude/GLM. Descriptive only: no count is averaged across tokenizers.}
+\label{tab:token-cross}
+\begin{tabular}{lrrrl}
+\toprule
+Category & Min \% & Max \% & Range & Ranks \\
+\midrule
+Assignment/expression & 25.93 & 28.60 & 2.67 & 1/1/1/1 \\
+Whitespace formatting & 1.61 & 3.71 & 2.11 & 8/8/10/8 \\
+Comments & 12.66 & 13.36 & 0.70 & 2/2/2/2 \\
+Return/control transfer & 6.50 & 7.02 & 0.52 & 5/5/5/5 \\
+Global declarations & 5.85 & 6.22 & 0.36 & 6/6/6/6 \\
+Blank lines & 0.32 & 0.68 & 0.36 & 11/11/11/11 \\
+I/O statements & 2.65 & 2.97 & 0.33 & 9/9/8/9 \\
+Function/class signatures & 8.30 & 8.62 & 0.32 & 4/4/4/4 \\
+Conditional headers & 10.85 & 10.98 & 0.13 & 3/3/3/3 \\
+Import statements & 1.75 & 1.85 & 0.10 & 10/10/9/10 \\
+Loop headers & 5.58 & 5.64 & 0.06 & 7/7/7/7 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Nine of the eleven categories agree within 0.7 percentage points across all
+four mechanisms, so for most categories the choice of tokenizer does not
+materially change the conclusion. The two exceptions are informative.
+Assignment and expression operations span 2.67 points, and whitespace
+formatting spans 2.11: Claude recovers only 1.61\% from removing redundant
+horizontal whitespace against roughly 3.7\% for the other three, which suggests
+its tokenizer already absorbs such whitespace efficiently. Rankings therefore
+cannot be assumed to transfer between tokenizers.
+
+A related caution applies to the Claude column throughout. Because
+\texttt{messages.count\_tokens} wraps the code in a request envelope, Claude
+removes more absolute tokens than any other model in every category while
+reporting a lower percentage, its denominator being some 24\% larger. This is a
+property of the counting mechanism, not evidence that the ablation saves less
+for that model.
+
+\subsection{A Known Offset in the Small Categories}
+\label{sec:token-offset}
+
+The baseline is each task's masked program exactly as stored, while the ablated
+variants descend from the prompt's visible region, which is that program with
+trailing whitespace stripped. For 42 of the 56 tasks the two strings differ, so
+a fixed offset is present in every category's measured reduction. Measured
+directly, it is 52 tokens for Qwen, GPT and GLM, and 118 for Claude.
+
+For eight of the eleven categories this is under 4\% of the measured reduction
+and can be disregarded. It is material in two places: blank lines, where the
+offset is a quarter to a third of the reported figure, and Claude's whitespace
+formatting, where it is 10.7\%. The blank-line and Claude whitespace cells
+should not be quoted without this qualification. No figure in this section has
+been adjusted for the offset.
+
+\subsection{Completeness and Integrity}
+
+An independent audit reloaded the result files and recomputed every derived
+quantity from the raw counts, rebuilt all 44 category totals from the per-task
+records, re-hashed every measured file, and verified that each measured file
+lies inside the audited ablation dataset and contains no prompt scaffolding.
+
+\begin{table}[h]
+\centering
+\caption{Completeness and integrity of the token-count analysis.}
+\label{tab:token-integrity}
+\begin{tabular}{lr}
+\toprule
+Condition & Result \\
+\midrule
+Ablation measurements & 2{,}464 / 2{,}464 \\
+Counts per model & 616 / 616 (all four) \\
+Baseline measurements & 224 / 224 \\
+Baseline validation failures & 0 \\
+Duplicate composite keys & 0 \\
+Missing measurements & 0 \\
+Calculation mismatches & 0 \\
+Category total mismatches & 0 \\
+Digest mismatches (672 files re-hashed) & 0 \\
+Files counted outside the audited dataset & 0 \\
+Files containing prompt text & 0 \\
+Negative token reductions & 0 \\
+Benchmark modifications & 0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Execution Policy}
+
+No model generation, benchmark program, test or evaluator was executed. The
+only network calls were official token-counting requests to the OpenAI and
+Anthropic APIs, which the measurement requires; no completion was ever
+requested.
+
+\subsection{Verdict}
+
+\begin{center}
+\fbox{\texttt{FINAL 56-TASK ABLATION TOKEN COUNT: PASS}}
+\end{center}

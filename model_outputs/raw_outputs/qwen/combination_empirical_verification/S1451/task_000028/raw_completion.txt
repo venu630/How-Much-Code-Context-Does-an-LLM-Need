@@ -1,0 +1,74 @@
+Looking at this problem, it's a bipartite matching problem where we need to find the maximum number of pairs between Blue and Red integers that share a common divisor > 1.
+
+The code appears to be implementing a Dinic's algorithm for maximum flow, with:
+- Source connected to Blue nodes
+- Blue nodes connected to Red nodes if they share a common divisor > 1
+- Red nodes connected to sink
+
+Let me analyze the missing parts:
+
+1. In `add_edge`, the second `rev` should be `len(self.G[from_]) - 1` (the index of the reverse edge in the from_ node's adjacency list)
+
+2. In `bfs`, we need to initialize level array, use a queue (likely `que = deque()`), and set levels properly
+
+3. In `dfs`, we need to implement the actual DFS with blocking flow
+
+4. In `max_flow`, we need the main loop that calls BFS and DFS repeatedly
+
+5. In the main loop, we need to:
+   - Read M, N
+   - Read Blue and Red sets
+   - Build the network
+   - For each blue and red pair, check if they share a common divisor > 1
+
+Let me fill in the missing parts:
+
+```python
+        self.V = v
+        self.G = [[] for _ in range(v)]
+        self.level = [0] * v
+        self.iter = [0] * v
+
+    def add_edge(self, from_, to, cap):
+        self.G[from_].append({'to':to,'cap':cap,'rev':len(self.G[to])})
+        self.G[to].append({'to':from_,'cap':0,'rev':len(self.G[from_]) - 1})
+
+    def bfs(self, s):
+        from collections import deque
+        que = deque()
+        self.level = [-1] * self.V
+        self.level[s] = 0
+        que.append(s)
+        while que:
+            v = que.popleft()
+            for e in self.G[v]:
+                if e['cap'] > 0 and self.level[e['to']] < 0:
+                    self.level[e['to']] = self.level[v] + 1
+                    que.append(e['to'])
+
+    def dfs(self, v, t, f):
+        if v == t:
+            return f
+        for i in range(self.iter[v], len(self.G[v])):
+            self.iter[v] = i
+            e = self.G[v][i]
+            if e['cap'] > 0 and self.level[v] < self.level[e['to']]:
+                d = self.dfs(e['to'], t, min(f, e['cap']))
+                if d > 0:
+                    e['cap'] -= d
+                    self.G[e['to']][e['rev']]['cap'] += d
+                    return d
+        return 0
+
+    def max_flow(self, s, t):
+        flow = 0
+        while True:
+            self.bfs(s)
+            if self.level[t] < 0:
+                return flow
+            self.iter = [0] * self.V
+            f = self.dfs(s, t, 10**10)
+            while f > 0:
+                flow += f
+                f = self.dfs(s, t, 10**10)
+```

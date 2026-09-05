@@ -1,0 +1,89 @@
+def input(): return sys.stdin.readline().strip()
+def list2d(a, b, c): return [[c] * b for i in range(a)]
+def list3d(a, b, c, d): return [[[d] * c for j in range(b)] for i in range(a)]
+def list4d(a, b, c, d, e): return [[[[e] * d for j in range(c)] for j in range(b)] for i in range(a)]
+def ceil(x, y=1): return int(-(-x // y))
+def INT(): return int(input())
+def MAP(): return map(int, input().split())
+def LIST(N=None): return list(MAP()) if N is None else [INT() for i in range(N)]
+def Yes(): print('Yes')
+def No(): print('No')
+def YES(): print('YES')
+def NO(): print('NO')
+sys.setrecursionlimit(  )
+INF = float('inf')
+MOD = 10 ** 9 + 7
+class SparseTable:
+    def __init__(self, A, func):
+          
+          
+          
+        while 1<<h < self.N:
+              
+            
+            
+        for i in range(2, self.N+1):
+                
+        for i in range(self.N):
+              
+        for i in range(1, h):
+            for j in range(self.N):
+                    
+    def get(self, l, r):
+        """ 区間[l,r)でのmin,maxを取得 """
+          
+        return self.func(self.dat[a][l], self.dat[a][r-(1<<a)])
+class SuffixArray:
+    def __init__(self, S):
+          
+          
+          
+            
+            
+            
+        self.build_sa()
+    def compare_sa(self, i, j):
+        if self.rank[i] == self.rank[j]:    
+        elif self.rank[i] < self.rank[j]:    
+        else:   
+                  
+                  
+        if ri == rj:   
+        elif ri < rj:   
+        else:   
+        return res1 or res2
+    def build_sa(self):
+        for i in range(N+1):
+              
+                    
+          
+        [MASK]
+    def build_lcp(self):
+            
+            
+        for i in range(self.N+1):
+              
+          
+          
+        for i in range(self.N):
+              
+            if h > 0:
+                  
+            while j+h < self.N and i+h < self.N:
+                if self.S[j+h] != self.S[i+h]:
+                    break
+                  
+              
+           
+    def getLCP(self, i, j):
+        return self.st.get(min(self.rsa[i], self.rsa[j]), max(self.rsa[i], self.rsa[j]))
+N = INT()
+S = input()
+sa = SuffixArray(S)
+sa.build_lcp()
+ans = 0
+for i in range(N):
+    for j in range(i+1, N):
+              
+           
+print(ans)

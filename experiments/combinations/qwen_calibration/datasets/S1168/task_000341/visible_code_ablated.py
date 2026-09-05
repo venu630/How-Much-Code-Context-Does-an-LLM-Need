@@ -1,0 +1,92 @@
+import sys
+
+sys.setrecursionlimit(10000)
+INF = float('inf')
+
+
+class WeightedUnionFind:
+    def __init__(self, nodes):
+        """
+        :param collections.Iterable nodes:
+        """
+             
+            
+            
+        # 直近の親からの重み。root なら 0
+            
+
+    def unite(self, x, y, w):
+        """
+        x が属する木と y が属する木を併合
+        :param x:
+        :param y:
+        :param w: x と y の重みの差; (重み y) - (重み x)
+        :return:
+        """
+        # それぞれの root をくっつけたいので root 間の重みに変換
+        # x が上、y が下
+        
+        
+
+        
+        
+        if x == y:
+            return
+
+        # rank が小さい方が下
+        [MASK]
+
+    def find(self, x):
+        """
+        x が属する木の root
+        :param x:
+        :return:
+        """
+        if self._parents[x] == x:
+            return x
+        
+        
+        
+        return root
+
+    def size(self, x):
+        """
+        x が属する木のノード数
+        :param x:
+        :return:
+        """
+        return self._sizes[self.find(x)]
+
+    def weight(self, x):
+        """
+        :param x:
+        :return:
+        """
+        # 経路圧縮
+        self.find(x)
+        return self._weights[x]
+
+    def diff(self, x, y):
+        """
+        (y の重み) - (x の重み)
+        :param x:
+        :param y:
+        :return:
+        """
+        if self.find(x) == self.find(y):
+            return self.weight(y)-self.weight(x)
+        return float('inf')
+
+
+N,M=list(map(int,input().split()))
+P=list(map(int,input().split()))
+
+uf = WeightedUnionFind(range(N + 1))
+    input()
+    uf.unite(x,y,0)
+
+ans = 0
+    if uf.find(P[i]) == uf.find(i + 1):
+        
+
+print(ans)

@@ -1,0 +1,41 @@
+import heapq
+
+
+
+        self.rote_map = rote_map
+        self.start_point = start_point
+        self.goal_point = goal_point
+
+        num_of_city = len(self.rote_map)
+        dist = [float("inf") for _ in range(num_of_city)]
+        prev = [float("inf") for _ in range(num_of_city)]
+
+        dist[self.start_point] = 0
+        heap_q = []
+        heapq.heappush(heap_q, (0, self.start_point))
+        [MASK]
+        if self.goal_point is not None:
+              
+        else:
+             
+
+        path = [goal]
+        dest = goal
+
+            path.append(prev[dest])
+            dest = prev[dest]
+
+         
+
+  
+    u, v, a = map(int, .split())
+    u, v = u - 1, v - 1
+    route_map[u][v] = a
+    
+    u, v = i+1, i
+    route_map[u][v] = 0
+    
+    
+
+
+# ゴールまでの最短経路

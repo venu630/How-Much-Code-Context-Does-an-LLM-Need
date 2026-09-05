@@ -1,0 +1,118 @@
+"""
+http://judge.u-aizu.ac.jp/onlinejudge/description.jsp?id=0120
+
+"""
+input = stdin.readline
+
+
+def calc_width(cakes):
+    if len(cakes) == 1:
+        return cakes[0]*2
+
+    
+    
+
+        
+        if h_diff == 0:
+            
+            
+        else:
+             
+            
+        
+    
+
+    return width
+
+
+def main(args):
+            
+        
+        
+        temp.sort()
+
+        
+         
+        if len(temp) < 3:
+            
+        elif len(temp) == 3:
+             
+        else:
+             
+            
+            
+            
+                if tail:
+                    if small:
+                        cakes.append(temp[0])
+                        
+                        
+                    else:
+                        cakes.append(temp[])
+                        
+                        
+                else:
+                    [MASK]
+
+        
+        
+
+        
+        temp.sort()
+         
+        if len(temp) < 3:
+            
+        elif len(temp) == 3:
+             
+        else:
+             
+            
+            
+            
+                if tail:
+                    if small:
+                        cakes.append(temp[0])
+                        
+                        
+                    else:
+                        cakes.append(temp[])
+                        
+                        
+                else:
+                    if small:
+                        cakes.insert(0,temp[0])
+                        
+                        
+                        
+                    else:
+                        cakes.insert(0,temp[])
+                        
+                        
+                        
+        
+        
+
+
+
+        if min_width <= box_size:
+            
+        else:
+            
+
+
+def main2(args):
+     
+
+    
+
+
+    
+        
+        if result < best_fit:
+            
+            
+            
+
+
+if __name__ == '__main__':
+    main(sys.argv[1:])

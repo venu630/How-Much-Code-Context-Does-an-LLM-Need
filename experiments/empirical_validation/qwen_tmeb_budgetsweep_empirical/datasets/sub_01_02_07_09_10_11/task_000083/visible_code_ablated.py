@@ -1,0 +1,82 @@
+sys.setrecursionlimit(10**6)
+
+def debug(*x):
+    global debug_indent
+    x=list(x)
+    indent=0
+    if x[0].startswith("enter") or x[0][0] == ">":
+        indent=1
+    if x[0].startswith("leave") or x[0][0] == "<":
+        debug_indent-=1
+    x[0]="  "*debug_indent+x[0]
+    print(*x, file=sys.stderr)
+    debug_indent+=indent
+def set_depth(depth):
+    global N,SEGTREE_SIZE,NONLEAF_SIZE
+    N=depth
+    SEGTREE_SIZE=1<<N
+    NONLEAF_SIZE=1<< (N-1)
+def point_set(table, pos, value, binop):
+    pos=pos+NONLEAF_SIZE
+    table[pos]=value
+    while pos > 1:
+        pos>>=1
+        table[pos]=binop(
+            table[pos*2],
+            table[pos*2+1],
+        )
+def range_reduce(table, left, right, binop, unity):
+    ret_left=unity
+    ret_right=unity
+    left+=SEGTREE_SIZE//2
+    right+=SEGTREE_SIZE//2
+    [MASK]
+     
+def main():
+    N,Q=map(int,input().split())
+    depth=N.bit_length()+1
+    set_depth(depth)
+    table= [INF]*SEGTREE_SIZE
+    for _q in range(Q):
+        q,x,y=map(int,input().split())
+        if q == 0:
+            point_set(table,x,y,min)
+        else:
+            print(range_reduce(table, x, y + 1, min, INF))
+def test_T1():
+    """
+    >>> as_input(T1)
+    >>> main()
+    1
+    2
+    """
+def _test():
+    doctest.testmod()
+def as_input(s):
+    "use in test, use given string as input file"
+    global read,input
+    f=io.StringIO(s.strip())
+    def input():
+         f.readline()
+    def read():
+         f.read()
+if (USE_NUMBA and sys.argv[-1] == 'ONLINE_JUDGE') or sys.argv[-1] == '-c':
+    print("compiling")
+    cc=CC('my_module')
+    cc.export('solve',solve.__doc__.strip().split()[0])(solve)
+    cc.compile()
+    exit()
+else:
+    input=sys.stdin.buffer.readline
+    read=sys.stdin.buffer.read
+    if (USE_NUMBA and sys.argv[-1] != '-p') or sys.argv[-1] == "--numba":
+        pass  
+    elif sys.argv[-1] == "-t":
+        print("testing")
+        _test()
+        sys.exit()
+    elif sys.argv[-1] != '-p' and len(sys.argv) == 2:
+        input_as_file=open(sys.argv[1])
+        input=input_as_file.buffer.readline
+        read=input_as_file.buffer.read
+    main()

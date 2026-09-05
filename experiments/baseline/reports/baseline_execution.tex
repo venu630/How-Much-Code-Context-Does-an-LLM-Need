@@ -1,0 +1,1151 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{amsmath}
+\usepackage{listings}
+\usepackage[hidelinks]{hyperref}
+\lstset{basicstyle=\ttfamily\footnotesize,frame=single,breaklines=true,columns=fullflexible}
+\title{Baseline Execution Record\\\\
+\large Four-Model Evaluation on the 454-Task Masked Code Completion Benchmark}
+\date{}
+\begin{document}
+\maketitle
+
+\begin{abstract}
+This document records how the four-model baseline was executed: the compute
+environment, the configuration management, the benchmark verification performed
+before any inference, the prompt construction, the generation and evaluation
+procedures, the verification applied to the outputs, and the results obtained.
+It is intended as a reproducibility record rather than as a paper. All figures
+are computed directly from the stored artifacts.
+\end{abstract}
+
+\section{Scope}
+
+Four models were evaluated on all 454 tasks of the benchmark: two served
+locally under Ollama and two accessed through vendor APIs. The methodology was
+recovered from a previously validated 198-task experiment and reapplied, with
+every necessary deviation documented in Section~\ref{sec:deviations}.
+
+\section{Compute Environment}
+
+\begin{table}[h]
+\centering
+\caption{Execution environment.}
+\begin{tabular}{ll}
+\toprule
+Component & Value \\
+\midrule
+Accelerators & 4 $\times$ NVIDIA L40S, 46\,GB each \\
+Local serving & Ollama, weights distributed across all four devices \\
+Server context length & 32{,}768 \\
+Python & 3.12.3 \\
+OpenAI client & 2.43.0 \\
+Anthropic client & 0.115.0 \\
+Long-running jobs & executed under \texttt{tmux}, resume-safe \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Ollama places a model on the fewest devices that can hold it, which left two
+GPUs idle. Device spreading was enabled so that both locally served models were
+distributed across all four accelerators. Because tensor partitioning affects
+the order of floating point reductions, outputs are not guaranteed to be
+bit-identical to a different device partition; the configuration was held fixed
+for all 454 tasks of both local models.
+
+\section{Configuration Management}
+
+Each model has a configuration file recording its identifier, endpoint, client
+library, every decoding parameter, the extraction procedure, the evaluation
+settings and the output locations. Parameters are recorded as a
+requested/supported/sent triple, so a parameter the interface does not expose is
+distinguishable from one that was deliberately omitted. Each parameter also
+carries a provenance entry naming the exact source it was recovered from.
+
+API credentials are stored separately with restricted permissions, are loaded
+into the environment at run time, and appear in no script, log, result file or
+report. Credential status is recorded only as configured or not configured.
+
+\section{Benchmark Verification}
+
+A read-only preflight was executed before any inference. It does not repair the
+benchmark; a failure halts the pipeline.
+
+\begin{table}[h]
+\centering
+\caption{Preflight results. All required checks passed.}
+\begin{tabular}{lr}
+\toprule
+Check & Result \\
+\midrule
+Manifest rows & 454 / 454 \\
+Unique task ids & 454 / 454 \\
+Unique problem ids & 454 / 454 \\
+Task directories & 454 / 454 \\
+Masked py present & 454 / 454 \\
+Description json present & 454 / 454 \\
+Tests json present & 454 / 454 \\
+One mask per task & 454 / 454 \\
+Five tests per task & 454 / 454 \\
+Distinct stdin per task & 454 / 454 \\
+Mask covered tasks & 454 / 454 \\
+Description leakage audit pass & 454 / 454 \\
+Expected output b64 consistent & 454 / 454 \\
+Expected output sha256 consistent & 454 / 454 \\
+Reconstruction sha matches original & 454 / 454 \\
+Ground truth absent from description & 454 / 454 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Beyond the structural counts, the preflight confirmed that every recorded
+expected output agreed with its stored base64 encoding and SHA-256 digest, that
+reconstructing each masked program from its ground truth reproduced the original
+file digest, and that no ground truth text appeared in any problem description.
+
+A prompt privacy inspection was run after prompt construction. It confirmed that
+the ground truth text does not appear in 444 of 454 prompts. In 10 tasks the exact
+masked span also occurs elsewhere in the same source file, so masking one
+occurrence leaves an identical copy visible. Those tasks were scored exactly
+like every other task. The check detects exact textual duplication only, so this
+count is a lower bound.
+
+\section{Model-Facing Input}
+
+One prompt was built per task from exactly two artifacts, the problem
+description and the masked program, and the identical prompt text was presented
+to all four models. The original program, the ground truth span, the tests and
+the task metadata were withheld. Prompts were scanned for private-artifact
+markers and none were found. Prompt length ranged from 1,680 to 10,268 characters
+and no prompt approached the configured context length.
+
+Prompts were written outside the benchmark directory, and a SHA-256 digest of
+each prompt, each masked program and each description was recorded, so the exact
+input to every generation is verifiable after the fact.
+
+\section{Sample Tasks as Presented to the Model}
+
+This section reproduces five tasks exactly as they were sent to
+Qwen3-Coder-Next Q8\_0. The same prompt text was sent to all four models. Each
+prompt is the complete, unedited string: a title, a problem description, an
+input and an output format, four instruction lines, and the masked program
+carrying a single \texttt{[MASK]} placeholder.
+
+The examples were chosen to cover all three masked node types and to be short
+enough to reproduce in full. Nothing has been abbreviated within an example.
+
+For each task the withheld ground truth is shown afterwards for the reader's
+reference only. It was not part of the prompt, and neither were the test inputs,
+the expected outputs, the unmasked program or the task metadata.
+
+\subsection{Example 1: task task\_000101, masked \texttt{For} at the first third}
+
+Problem p02537. The masked span covers lines 17 to 26 of the original program
+(10 lines), and 4 of the five tests execute the masked region.
+
+\begin{lstlisting}[caption={Prompt sent to the model, verbatim.}]
+Complete the missing code in the Python program.
+
+Problem title:
+Longest Increasing Subsequence with a Twist
+
+Problem description:
+Given a sequence of integers, find the length of the longest subsequence that can be formed by removing exactly K elements from the sequence. The remaining elements must be in strictly increasing order.
+
+Input format:
+The first line contains two integers N and K. The next N lines each contain an integer representing an element of the sequence.
+
+Output format:
+Print a single integer representing the maximum possible length of the strictly increasing subsequence after removing exactly K elements.
+
+The Python program contains exactly one [MASK] placeholder.
+Return only the Python code that should replace the placeholder.
+Do not return Markdown fences, explanations, or the complete program.
+Preserve the indentation required by the surrounding Python code.
+
+Python program:
+```python
+#!/usr/bin/env python3
+import sys
+sys.setrecursionlimit(10**6)
+INF = 10 ** 9 + 1  # sys.maxsize # float("inf")
+MOD = 10 ** 9 + 7
+
+
+def debug(*x):
+    print(*x, file=sys.stderr)
+
+
+def solve(N, K, AS):
+    candidates = [[0]]
+    for i in range(1, N):
+        A = AS[i]
+        new_candidates = []
+        [MASK]
+        candidates = new_candidates
+        candidates.sort(key=len, reverse=True)
+        # debug("candidates", candidates)
+    return len(candidates[0])
+
+
+def main():
+    # parse input
+    N, K = map(int, input().split())
+    AS = []
+    for i in range(N):
+        AS.append(int(input()))
+
+    print(solve(N, K, AS))
+
+
+# tests
+T1 = """
+10 3
+1
+5
+4
+3
+8
+6
+9
+7
+2
+4
+"""
+TEST_T1 = """
+>>> as_input(T1)
+>>> main()
+7
+"""
+
+T2 = """
+6 2
+5
+7
+3
+3
+3
+3
+"""
+TEST_T2 = """
+>>> as_input(T2)
+>>> main()
+5
+"""
+
+
+def _test():
+    import doctest
+    doctest.testmod()
+    g = globals()
+    for k in sorted(g):
+        if k.startswith("TEST_"):
+            doctest.run_docstring_examples(g[k], g, name=k)
+
+
+def as_input(s):
+    "use in test, use given string as input file"
+    import io
+    f = io.StringIO(s.strip())
+    g = globals()
+    g["input"] = lambda: bytes(f.readline(), "ascii")
+    g["read"] = lambda: bytes(f.read(), "ascii")
+
+
+input = sys.stdin.buffer.readline
+read = sys.stdin.buffer.read
+
+if sys.argv[-1] == "-t":
+    print("testing")
+    _test()
+    sys.exit()
+
+main()
+```
+\end{lstlisting}
+
+\begin{lstlisting}[caption={Withheld ground truth for the masked span. Not shown to the model.}]
+        for c in candidates:
+            if abs(AS[c[-1]] - A) <= K:
+                new_candidates.append(c[:])
+                c.append(i)
+                new_candidates.append(c)
+                break
+            else:
+                new_candidates.append(c)
+        else:
+            new_candidates.append([i])
+\end{lstlisting}
+
+\subsection{Example 2: task task\_000270, masked \texttt{For} at the last third}
+
+Problem p03046. The masked span covers lines 82 to 92 of the original program
+(11 lines), and 2 of the five tests execute the masked region.
+
+\begin{lstlisting}[caption={Prompt sent to the model, verbatim.}]
+Complete the missing code in the Python program.
+
+Problem title:
+Constructing a Sequence
+
+Problem description:
+Given two integers M and K, construct a sequence of length 2^(M+1) consisting of integers from 0 to 2^M - 1. The sequence must satisfy the condition that for every integer x in the range [0, 2^M - 1], the pair (x, x) appears exactly twice in the sequence. If no such sequence exists, output -1.
+
+Input format:
+Two integers M and K separated by a space.
+
+Output format:
+If a valid sequence exists, print the sequence elements separated by spaces. If no valid sequence exists, print -1.
+
+The Python program contains exactly one [MASK] placeholder.
+Return only the Python code that should replace the placeholder.
+Do not return Markdown fences, explanations, or the complete program.
+Preserve the indentation required by the surrounding Python code.
+
+Python program:
+```python
+# -*- coding: utf-8 -*-
+import sys
+# sys.setrecursionlimit(10**6)
+# buff_readline = sys.stdin.buffer.readline
+buff_readline = sys.stdin.readline
+readline = sys.stdin.readline
+
+INF = 2**62-1
+
+
+def read_int():
+    return int(buff_readline())
+
+
+def read_int_n():
+    return list(map(int, buff_readline().split()))
+
+
+def read_float():
+    return float(buff_readline())
+
+
+def read_float_n():
+    return list(map(float, buff_readline().split()))
+
+
+def read_str():
+    return readline().strip()
+
+
+def read_str_n():
+    return readline().strip().split()
+
+
+def error_print(*args):
+    print(*args, file=sys.stderr)
+
+
+def mt(f):
+    import time
+
+    def wrap(*args, **kwargs):
+        s = time.time()
+        ret = f(*args, **kwargs)
+        e = time.time()
+
+        error_print(e - s, 'sec')
+        return ret
+
+    return wrap
+
+
+
+@mt
+def slv(M, K):
+    if K >= 2**(M+1):
+        return [-1]
+
+    if K == 0:
+        ans = []
+        for i in range(2**M):
+            ans.append(i)
+            ans.append(i)
+        return ans
+
+    p = []
+    done = set()
+    for a in range(2**M):
+        if a in done:
+            continue
+        b = K ^ a
+        if b >= 2**M:
+            return [-1]
+        p.append((a, b))
+        done.add(a)
+        done.add(b)
+
+    if len(p) % 2 != 0:
+        return [-1]
+
+    ans = []
+    [MASK]
+
+    return ans
+
+
+
+def main():
+    M, K = read_int_n()
+    print(*slv(M, K))
+
+
+if __name__ == '__main__':
+    main()
+```
+\end{lstlisting}
+
+\begin{lstlisting}[caption={Withheld ground truth for the masked span. Not shown to the model.}]
+    for i in range(0, len(p), 2):
+        a, b = p[i]
+        c, d = p[i+1]
+        ans.append(a)
+        ans.append(b)
+        ans.append(c)
+        ans.append(d)
+        ans.append(b)
+        ans.append(a)
+        ans.append(d)
+        ans.append(c)
+\end{lstlisting}
+
+\subsection{Example 3: task task\_000298, masked \texttt{If} at the last third}
+
+Problem p03168. The masked span covers lines 91 to 102 of the original program
+(12 lines), and 5 of the five tests execute the masked region.
+
+\begin{lstlisting}[caption={Prompt sent to the model, verbatim.}]
+Complete the missing code in the Python program.
+
+Problem title:
+Probability of Exceeding Median
+
+Problem description:
+Given a sequence of probabilities, compute the probability that the sum of independent Bernoulli trials with these probabilities exceeds the median of the total number of trials.
+
+Input format:
+The first line contains an integer N, the number of probabilities. The second line contains N space-separated integers representing the probabilities.
+
+Output format:
+Print a single floating-point number representing the computed probability. The output must be formatted to three decimal places.
+
+The Python program contains exactly one [MASK] placeholder.
+Return only the Python code that should replace the placeholder.
+Do not return Markdown fences, explanations, or the complete program.
+Preserve the indentation required by the surrounding Python code.
+
+Python program:
+```python
+#!/usr/bin/env python3
+
+from collections import defaultdict
+from heapq import heappush, heappop
+import sys
+
+sys.setrecursionlimit(10**6)
+input = sys.stdin.buffer.readline
+INF = 10 ** 9 + 1  # sys.maxsize # float("inf")
+
+
+def debug(*x):
+    print(*x)
+
+
+def solve(N, probs):
+    "void()"
+    m = [0.0] * (N + 1)
+    m[0] = 1.0
+
+    for i in range(N):
+        n = [0.0] * (N + 1)
+        for j in range(N):
+            n[j + 1] += m[j] * probs[i]
+        for j in range(N + 1):
+            n[j] += m[j] * (1 - probs[i])
+        m = n
+    return sum(m[N // 2 + 1:])
+
+
+def main():
+    N = int(input())
+    probs = list(map(float, input().split()))
+    print(solve(N, probs))
+
+
+T1 = """
+3
+0.30 0.60 0.80
+"""
+
+
+def test_T1():
+    """
+    >>> as_input(T1)
+    >>> main()
+    0.612
+    """
+
+
+T3 = """
+5
+0.42 0.01 0.42 0.99 0.42
+"""
+
+
+def test_T3():
+    """
+    >>> as_input(T3)
+    >>> main()
+    0.3821815872
+    """
+
+
+def _test():
+    import doctest
+    doctest.testmod()
+
+
+def as_input(s):
+    "use in test, use given string as input file"
+    import io
+    global read, input
+    f = io.StringIO(s.strip())
+    input = f.readline
+    read = f.read
+
+
+USE_NUMBA = False
+if (USE_NUMBA and sys.argv[-1] == 'ONLINE_JUDGE') or sys.argv[-1] == '-c':
+    print("compiling")
+    from numba.pycc import CC
+    cc = CC('my_module')
+    cc.export('solve', solve.__doc__.strip().split()[0])(solve)
+    cc.compile()
+    exit()
+else:
+    input = sys.stdin.buffer.readline
+    read = sys.stdin.buffer.read
+
+    [MASK]
+
+    main()
+```
+\end{lstlisting}
+
+\begin{lstlisting}[caption={Withheld ground truth for the masked span. Not shown to the model.}]
+    if (USE_NUMBA and sys.argv[-1] != '-p') or sys.argv[-1] == "--numba":
+        # -p: pure python mode
+        # if not -p, import compiled module
+        from my_module import solve  # pylint: disable=all
+    elif sys.argv[-1] == "-t":
+        _test()
+        sys.exit()
+    elif sys.argv[-1] != '-p' and len(sys.argv) == 2:
+        # input given as file
+        input_as_file = open(sys.argv[1])
+        input = input_as_file.buffer.readline
+        read = input_as_file.buffer.read
+\end{lstlisting}
+
+\subsection{Example 4: task task\_000308, masked \texttt{If} at the middle third}
+
+Problem p03202. The masked span covers lines 58 to 76 of the original program
+(19 lines), and 4 of the five tests execute the masked region.
+
+\begin{lstlisting}[caption={Prompt sent to the model, verbatim.}]
+Complete the missing code in the Python program.
+
+Problem title:
+Minimum K for Valid Sequence
+
+Problem description:
+Given a sequence of integers, determine the smallest integer K such that the sequence can be partitioned into segments where each segment contains at most K distinct elements. The first element of the sequence is always 1.
+
+Input format:
+The first line contains an integer N, the length of the sequence. The second line contains N space-separated integers representing the sequence.
+
+Output format:
+A single integer representing the minimum value of K.
+
+The Python program contains exactly one [MASK] placeholder.
+Return only the Python code that should replace the placeholder.
+Do not return Markdown fences, explanations, or the complete program.
+Preserve the indentation required by the surrounding Python code.
+
+Python program:
+```python
+import bisect
+from collections import deque
+
+"""
+def pl(d,k):
+
+    now = d
+    ind = bisect.bisect_left(dlis,d)
+
+    while ind > 0:
+        dic[dlis[ind]] += 1
+
+        if dic[dlis[ind]] % k == 0:
+            dic[dlis[ind]] = 0
+        else:
+            break
+
+        ind -= 1
+
+    
+
+def able(k):
+
+    ndep = A[0]
+    for i in range(len(dlis)):
+        dic[dlis[i]] = 0
+
+    for i in range(N-1):
+        i += 1
+        if ndep < A[i]:
+            dic[A[i]] = 0
+            ndep = A[i]
+        else:
+            ndep = A[i]
+            pl(ndep,k)
+
+    print (dic,k)
+    if dic[dlis[0]] < k:
+        return True
+    else:
+        return False
+"""
+
+def updiv(a,b):
+    if a % b == 0:
+        return a // b
+    else:
+        return a // b + 1
+    
+
+def able(k):
+
+    nq = deque([1])
+    num = deque([0])
+
+    for i in range(N+1):
+
+        [MASK]
+        #print (k,A[i])
+        #print (nq)
+        #print (num)
+    
+    if num[0] <= k+1:
+        return True
+    else:
+        return False
+
+
+N = int(input())
+
+A = list(map(int,input().split()))
+A.append(1)
+
+l = 0
+r = N
+
+while r - l != 1 :
+
+    m = (l + r) // 2
+
+    if able(m):
+        r = m
+    else:
+        l = m
+
+print (r)
+```
+\end{lstlisting}
+
+\begin{lstlisting}[caption={Withheld ground truth for the masked span. Not shown to the model.}]
+        if len(nq) == 0 or nq[-1] < A[i]:
+            nq.append(A[i])
+            num.append(1)
+        elif nq[-1] == A[i]:
+            num[-1] += 1
+
+        else:
+
+            while len(nq) >= 2 and nq[-2] >= A[i]:
+                #print (num[-1] , (k ** (nq[-1] - nq[-2])))
+                num[-2] += num[-1] // (k ** (nq[-1] - nq[-2]))
+                nq.pop()
+                num.pop()
+
+            if nq[-1] == A[i]:
+                num[-1] += 1
+            else:
+                nq[-1] = A[i]
+                num[-1] = 2
+\end{lstlisting}
+
+\subsection{Example 5: task task\_000283, masked \texttt{While} at the middle third}
+
+Problem p03117. The masked span covers lines 60 to 70 of the original program
+(11 lines), and 2 of the five tests execute the masked region.
+
+\begin{lstlisting}[caption={Prompt sent to the model, verbatim.}]
+Complete the missing code in the Python program.
+
+Problem title:
+Red and Blue Stones
+
+Problem description:
+Given the number of red stones (r) and blue stones (b), determine the maximum number of stones that can be placed in a row such that the stones are arranged in a sequence of colors where the number of stones of each color increases by exactly one each time the color changes. The sequence must start with the color that has fewer stones remaining. If the counts of red and blue stones are equal, the sequence length is the count of stones plus one.
+
+Input format:
+Two integers r and b separated by a space.
+
+Output format:
+A single integer representing the maximum length of the sequence.
+
+The Python program contains exactly one [MASK] placeholder.
+Return only the Python code that should replace the placeholder.
+Do not return Markdown fences, explanations, or the complete program.
+Preserve the indentation required by the surrounding Python code.
+
+Python program:
+```python
+#!usr/bin/env python3
+from collections import defaultdict
+from heapq import heappush, heappop
+import math
+import bisect
+import random
+def LI(): return list(map(int, input().split()))
+def I(): return int(input())
+def LS(): return input().split()
+def S(): return list(input())
+def IR(n): return [I() for i in range(n)]
+def LIR(n): return [LI() for i in range(n)]
+def SR(n): return [S() for i in range(n)]
+def LSR(n): return [LS() for i in range(n)]
+mod = 1000000007
+
+#A
+"""
+n,k = LI()
+a = LI()
+if min(a) <= k:
+    print(-1)
+else:
+    ans = []
+    while max(a) > 0:
+        for i in range(n):
+            if a[i] > 0:
+                a[i] -= 1
+                ans.append(i+1)
+    print(len(ans))
+    for i in range(len(ans)-1):
+        print(ans[i],end = " ")
+    print(ans[-1])
+"""
+
+#B
+"""
+n = I()
+q = I()
+"""
+#C1
+
+#C2
+
+#D
+def f(n):
+    return n*(n+1)//2
+r,b = LI()
+ans = 0
+for i in range(1,1500000):
+    r -= f(i)
+    b -= f(i)
+    if r < 0 or b < 0:
+        r += f(i)
+        b += f(i)
+        break
+    ans += i+1
+a = max(r,b)
+c = min(r,b)
+[MASK]
+print(ans)
+#E
+
+#F
+
+#G
+
+#H
+
+#I
+
+#J
+
+#K
+
+#L
+
+#M
+
+#N
+
+#O
+
+#P
+
+#Q
+
+#R
+
+#S
+
+#T
+```
+\end{lstlisting}
+
+\begin{lstlisting}[caption={Withheld ground truth for the masked span. Not shown to the model.}]
+while a+c >= i:
+    for k in range(i+1):
+        if a >= i-k and c >= k:
+            a -= i-k
+            c -= k
+            ans += 1
+    i += 1
+    d = max(a,c)
+    e = min(a,c)
+    a = d
+    c = e
+\end{lstlisting}
+
+\section{Generation}
+
+Every task was a single sequential request. There is no script-level retry: a
+failed task is recorded as an error and left for a resume pass. Resume is by
+artifact existence, so an interrupted run continues without regenerating
+completed work. Raw responses were written to disk unmodified alongside per-task
+generation metadata.
+
+Each model was first exercised on a six-task pilot, balanced across the three
+masked node types, to confirm that the model loaded, the configuration was read,
+the response was preserved, the completion was extracted, the placeholder was
+substituted, evaluation ran and resume behaved. The evaluation harness was
+additionally validated by substituting the ground truth for the placeholder on
+the pilot tasks and confirming that all six passed all five tests.
+
+\begin{table}[h]
+\centering
+\caption{Generation over all 454 tasks. No task failed for any model.}
+\begin{tabular}{lrrrrr}
+\toprule
+Model & Tasks & Errors & Total (s) & Mean (s) & Max (s) \\
+\midrule
+Qwen3-Coder-Next Q8\_0 & 454 & 0 & 1,246.2 & 2.74 & 14.83 \\
+Claude Sonnet 4.6 & 454 & 0 & 4,071.3 & 8.97 & 23.00 \\
+GPT-5.4-mini & 454 & 0 & 474.6 & 1.05 & 3.68 \\
+GLM-4.5-Air Q5\_K\_M & 454 & 0 & 1,464.2 & 3.23 & 19.99 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Evaluation}
+
+Generation and evaluation are separated. Evaluation reads the frozen responses
+and never triggers a model call, so an evaluation change can be applied without
+regenerating anything. Generation results were not revised in light of
+evaluation outcomes.
+
+For each task the completion is extracted from the raw response, substituted for
+the placeholder line, and the complete program is parsed with the Python
+\texttt{ast} module. Programs that parse are executed once per test with the
+test input on standard input and an eight second timeout. A test passes when the
+process exits zero and its standard output matches the expected output after
+normalisation, in which the output is stripped and each line right-stripped. A
+non-zero exit fails the test regardless of output. A task is correct only at
+five of five.
+
+\subsection{Extraction}
+
+A raw response must be converted into a correctly indented fragment before it
+can be spliced in, so each response is expanded into several candidate
+reindentations, each candidate is evaluated independently, and the highest
+scoring candidate is reported. This selection is an upper bound over formatting
+recovery and is applied identically to every model.
+
+The recovered methodology supplied a different extractor per model, differing in
+both the base extractor and the transform set. Measurement showed this made
+extraction a confound: Claude Sonnet 4.6 scored 162 under its own extractor and 175 under the
+union of all four candidate sets, while the other three models were unaffected.
+The 13 recovered tasks were traced to the base extractor alone. That model
+returns substantially more surrounding prose than the others, and a base
+extractor selecting the longest fenced block occasionally selected an
+illustrative snippet from that prose rather than the answer.
+
+The baseline therefore uses a single unified extractor for all four models,
+formed from the union of all candidate sets. Because the union is a superset of
+every original set and the score is a maximum over candidates, no task can score
+lower. No extraction logic was reimplemented: the unified extractor imports the
+verbatim functions from the per-model modules. The superseded per-model results
+are retained and remain reproducible on demand.
+
+\begin{table}[h]
+\centering
+\caption{Effect of the extraction procedure. The unified procedure is used
+throughout.}
+\begin{tabular}{lrrr}
+\toprule
+Model & Per-model extractor & Unified extractor & Difference \\
+\midrule
+Qwen3-Coder-Next Q8\_0 & 147 / 454 & 147 / 454 & --- \\
+Claude Sonnet 4.6 & 162 / 454 & 175 / 454 & $+$13 \\
+GPT-5.4-mini & 153 / 454 & 153 / 454 & --- \\
+GLM-4.5-Air Q5\_K\_M & 113 / 454 & 113 / 454 & --- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Results}
+
+\begin{table}[h]
+\centering
+\caption{Task-level accuracy on all 454 tasks.}
+\begin{tabular}{lrrrr}
+\toprule
+Model & Correct & Accuracy & Parsed & Tests passed \\
+\midrule
+Qwen3-Coder-Next Q8\_0 & 147 / 454 & 0.3238 & 435 / 454 & 1,181 / 2,270 \\
+Claude Sonnet 4.6 & \textbf{175} / 454 & \textbf{0.3855} & 415 / 454 & 1,278 / 2,270 \\
+GPT-5.4-mini & 153 / 454 & 0.3370 & 436 / 454 & 1,233 / 2,270 \\
+GLM-4.5-Air Q5\_K\_M & 113 / 454 & 0.2489 & 437 / 454 & 1,004 / 2,270 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[h]
+\centering
+\caption{Distribution of tests passed per task.}
+\begin{tabular}{lrrrrrr}
+\toprule
+Model & 0/5 & 1/5 & 2/5 & 3/5 & 4/5 & 5/5 \\
+\midrule
+Qwen3-Coder-Next Q8\_0 & 123 & 53 & 45 & 41 & 45 & 147 \\
+Claude Sonnet 4.6 & 123 & 38 & 35 & 37 & 46 & 175 \\
+GPT-5.4-mini & 112 & 51 & 44 & 47 & 47 & 153 \\
+GLM-4.5-Air Q5\_K\_M & 153 & 56 & 53 & 39 & 40 & 113 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[h]
+\centering
+\caption{Accuracy by masked node type.}
+\begin{tabular}{lrrr}
+\toprule
+Model & \texttt{If} ($n=168$) & \texttt{For} ($n=169$) & \texttt{While} ($n=117$) \\
+\midrule
+Qwen3-Coder-Next Q8\_0 & 64\ (0.381) & 34\ (0.201) & 49\ (0.419) \\
+Claude Sonnet 4.6 & 70\ (0.417) & 40\ (0.237) & 65\ (0.556) \\
+GPT-5.4-mini & 59\ (0.351) & 42\ (0.249) & 52\ (0.444) \\
+GLM-4.5-Air Q5\_K\_M & 46\ (0.274) & 26\ (0.154) & 41\ (0.350) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[h]
+\centering
+\caption{Accuracy by mask position.}
+\begin{tabular}{lrrr}
+\toprule
+Model & First third ($n=133$) & Middle third ($n=116$) & Last third ($n=205$) \\
+\midrule
+Qwen3-Coder-Next Q8\_0 & 58\ (0.436) & 37\ (0.319) & 52\ (0.254) \\
+Claude Sonnet 4.6 & 66\ (0.496) & 49\ (0.422) & 60\ (0.293) \\
+GPT-5.4-mini & 60\ (0.451) & 45\ (0.388) & 48\ (0.234) \\
+GLM-4.5-Air Q5\_K\_M & 44\ (0.331) & 34\ (0.293) & 35\ (0.171) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[h]
+\centering
+\caption{Failure modes among tasks below 5/5, one primary reason per task.}
+\begin{tabular}{lrrrr}
+\toprule
+Model & Syntax failure & Runtime error & Timeout & Output mismatch \\
+\midrule
+Qwen3-Coder-Next Q8\_0 & 19 & 71 & 15 & 202 \\
+Claude Sonnet 4.6 & 39 & 61 & 8 & 171 \\
+GPT-5.4-mini & 18 & 69 & 12 & 202 \\
+GLM-4.5-Air Q5\_K\_M & 17 & 109 & 7 & 208 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Output Verification}
+
+Every model's result set was audited independently of the evaluation run. For
+each model the audit confirmed %d result records with %d unique task
+identifiers matching the manifest exactly, five tests recorded for every task,
+one stored result file and one stored raw response per task, no missing
+generation, no evaluator error, no task without a usable candidate, internal
+consistency between the pass count and the correctness flag, and node type and
+mask position counts matching the manifest.
+
+\begin{table}[h]
+\centering
+\caption{Test executions performed during evaluation, counting every candidate
+of every task.}
+\begin{tabular}{lr}
+\toprule
+Model & Test executions \\
+\midrule
+Qwen3-Coder-Next Q8\_0 & 2,905 \\
+Claude Sonnet 4.6 & 3,395 \\
+GPT-5.4-mini & 3,260 \\
+GLM-4.5-Air Q5\_K\_M & 3,170 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Findings}
+
+\paragraph{Accuracy.} Claude Sonnet 4.6 is highest at 38.5\%. The three leading models span
+6.2 percentage points and GLM-4.5-Air Q5\_K\_M trails. No model completes forty percent of the
+tasks, so the benchmark is not saturated.
+
+\paragraph{Node type.} All four models are weakest on \texttt{For} statements,
+by 19.6 to 31.9 percentage points relative to \texttt{While}. The effect holds
+without exception, so it is a property of the construct rather than of a model.
+
+\paragraph{Mask position.} Accuracy falls monotonically as the masked span moves
+later in the program, for every model. Final-third masks are the largest group
+(205 of 454) and the hardest for all four models.
+
+\paragraph{Failure modes.} Failures are dominated by programs that parse and run
+but produce the wrong output. Syntax failures and timeouts are comparatively
+rare, so the models fail mainly by misunderstanding the required behaviour
+rather than by emitting malformed code.
+
+\section{Derived Common-Solved Subset}
+
+A derived dataset was constructed from the tasks that every one of the four
+models completed successfully, that is, tasks on which all four passed all
+five tests. The purpose is to provide a set on which baseline competence is
+established for every model, so that any subsequent degradation can be
+attributed to a manipulation rather than to a model's inability to solve the
+task in the first place.
+
+Of the 454 tasks, 238 were solved by at least one model and 216 by no model.
+The four-way intersection contains 56 tasks.
+
+\begin{table}[h]
+\centering
+\caption{How many of the four models solved each task.}
+\begin{tabular}{lrr}
+\toprule
+Models solving the task & Tasks & Share of 454 \\
+\midrule
+4 & 56 & 12.3\% \\
+3 & 55 & 12.1\% \\
+2 & 72 & 15.9\% \\
+1 & 55 & 12.1\% \\
+0 & 216 & 47.6\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[h]
+\centering
+\caption{Composition of the 56-task common-solved subset against the source
+benchmark.}
+\begin{tabular}{lrrrr}
+\toprule
+Property & \multicolumn{2}{c}{Common-solved} & \multicolumn{2}{c}{Source} \\
+\midrule
+Masked \texttt{If} & 22 & 39.3\% & 168 & 37.0\% \\
+Masked \texttt{For} & 10 & 17.9\% & 169 & 37.2\% \\
+Masked \texttt{While} & 24 & 42.9\% & 117 & 25.8\% \\
+\midrule
+Mask in the first third & 25 & 44.6\% & 133 & 29.3\% \\
+Mask in the middle third & 14 & 25.0\% & 116 & 25.6\% \\
+Mask in the last third & 17 & 30.4\% & 205 & 45.2\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The subset is not a representative sample of the source benchmark, and this
+is inherent to its construction: requiring agreement from all four models
+makes every model's weakness an exclusion criterion. \texttt{For} statements
+fall from 37.2\% of the source to 17.9\% of the subset, and masks in the last
+third from 45.2\% to 30.4\%. Any per-construct analysis on this subset rests
+on small cells, 10 \texttt{For} tasks in particular, and should be read
+accordingly. Of the 56 tasks, 36 have all five tests covering the masked
+region.
+
+Task directories were copied from the source benchmark without modification
+and every copied file was verified by digest against its source. Original
+task identifiers are preserved, so each task remains traceable to its record
+in the full run, and each manifest row carries per-model evidence: the model
+identifier, the recorded score, the winning extraction candidate and the path
+to the raw response that earned inclusion.
+
+The subset was verified independently of its construction. Beyond the
+structural checks, the ground truth was substituted for the placeholder in
+all 56 tasks and passed all five tests in every case, and each model's stored
+response was re-evaluated against the copied files rather than the originals,
+reproducing 56 of 56 for all four models.
+
+\section{Deviations from the Recovered Methodology}
+\label{sec:deviations}
+
+\begin{enumerate}
+\item The prompt section carrying supplementary specification notes was removed,
+because the current descriptions contain no such field. Every other prompt line
+is unchanged.
+\item Test records changed shape and key naming between benchmark versions. The
+rename is applied when the tests are loaded, which leaves the evaluation
+function itself byte-identical to the validated original.
+\item Prompts and derived manifests are written outside the benchmark directory,
+which is treated as read-only.
+\item Paths in the derived manifest are absolute, removing a working-directory
+dependency present in the earlier implementation.
+\item Decoding parameters are read from configuration files rather than from
+code defaults. The values are identical to those recovered.
+\item Wall-clock timing is recorded for the model that previously lacked it, so
+generation statistics are reportable for all four models.
+\item The locally served models verify the served identifier and quantization
+before the first request, and all generators abort on a model mismatch, so a
+model cannot be substituted silently.
+\item Extraction was unified across models after measurement showed the
+per-model extractors made extraction a confound.
+\item Evaluation reports additionally break results down by node type and mask
+position and classify failure modes. This is reporting only and changes no pass
+or fail decision.
+\end{enumerate}
+
+\section{Retained Artifacts}
+
+For all 454 tasks and all four models the following are retained: the raw model
+response, per-task generation metadata including timings and token usage, the
+prompt digest, every candidate program produced during extraction, the per-task
+evaluation record including per-test outcomes, per-model summary tables and
+reports, the generation console logs, and the per-model configuration files.
+Results under the superseded per-model extractors are retained separately.
+
+The two locally served models are reproducible under the recorded settings. For
+the API-served models a seed is a best-effort hint, and no server-side build
+identifier was returned during the run, so the serving backend could not be
+verified as constant and exact reproduction is not guaranteed.
+
+\end{document}

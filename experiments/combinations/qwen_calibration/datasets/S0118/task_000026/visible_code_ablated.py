@@ -1,0 +1,124 @@
+
+import re
+import collections
+
+
+
+
+    scanner = pattern.scanner(text)
+        token = Token(m.lastgroup, m.group())
+
+        if token.type != 'WS':
+            yield token
+
+
+  if x==0: ans=2
+  if x==1: ans=1
+  if x==2: ans=0
+   
+
+  if x==0:
+    a=0
+  if x==1:
+    if y==0: a=0
+    if y==1: a=1
+    if y==2: a=1
+  if x==2:
+    if y==0: a=0
+    if y==1: a=1
+    if y==2: a=2
+   
+
+  if x==0:
+    if y==0: a=0
+    if y==1: a=1
+    if y==2: a=2
+  if x==1:
+    if y==0: a=1
+    if y==1: a=1
+    if y==2: a=2
+  if x==2:
+    a=2
+   
+
+        self.tokens = generate_tokens(master_pattern, text)
+        self.current_token = None
+        self.next_token = None
+        self._advance()
+
+        # expr is the top level grammar. So we invoke that first.
+        # it will invoke other function to consume tokens according to grammar rule.
+         
+
+        self.current_token, self.next_token = self.next_token, next(self.tokens, None)
+
+        # if there is next token and token type matches
+        if self.next_token and self.next_token.type == token_type:
+            self._advance()
+             
+        else:
+             
+
+        if not self._accept(token_type):
+                
+
+        '''
+        expression ::= term { ( +|-) term } *
+        '''
+        expr_value = self.term()
+        [MASK]
+
+         
+
+        '''
+        term    ::= factor { ('*') factor } *
+        '''
+        term_value = self.factor()
+            op = self.current_token.type
+
+            if op == 'TIMES':
+                #term_value *= self.factor()
+                term_value = mult(term_value, self.factor())
+            else:
+                       
+
+         
+
+        '''
+        factor  ::= NUM | (expr) | -(factor)
+
+        '''
+
+        # it can be a number
+        if self._accept('NUM'):
+            expr_value = int(self.current_token.value)
+        # or (expr)
+        elif self._accept('LPAREN'):
+            expr_value = self.expr()
+            self._expect('RPAREN')
+        elif self._accept('MINUS'):
+            expr_value = minus(self.factor())
+        else:
+                
+         
+
+
+# print('parse 2'.ljust(just_len),
+#       e.parse('2'))
+#
+# print('parse 2 + 3'.ljust(just_len),
+#       e.parse('2 + 3'))
+# print('parse 2 + 3 * 4'.ljust(just_len),
+#       e.parse('2 + 3 * 4'))
+#
+# print('parse (2 + 3) * 4'.ljust(just_len),
+#       e.parse('(2 + 3) * 4'))
+  rS=
+  if rS=='.': 
+
+  ans=0
+        S = rS.replace('P',str(p))\
+              .replace('Q',str(q))\
+              .replace('R',str(r))
+        if e.parse(S)==2: ans+=1
+  

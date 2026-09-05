@@ -1,0 +1,152 @@
+```python
+        self.val = val
+        self.size = 1
+        self.parent = None
+        self.left = None
+        self.right = None
+
+class SplayTree:
+    """Splay木を定義"""
+    def __init__(self):
+        self.root = None
+
+    def __getitem__(self, ind: int):  
+        return self.get_ptr(ind,self.root).val
+        
+    def __setitem__(self, ind: int, val):  
+        ptr = self.get_ptr(ind, self.root)
+        ptr.val = val
+        self.splay(ptr)
+
+    def __len__(self):  
+        return self.root.size if self.root is not None else 0
+
+    def update(self, ptr):
+        """部分木の情報を更新する"""
+        ptr.size = 1
+        if ptr.left is not None:
+            ptr.size += ptr.left.size
+        if ptr.right is not None:
+            ptr.size += ptr.right.size
+
+    def state(self, ptr):
+        """スプレー操作を行うときの状況判定
+        親が存在しない: 0
+        左の兄弟が存在する: 1
+        右の兄弟が存在する: -1
+        """
+        if ptr.parent is None:
+            return 0
+        if ptr.parent.left == ptr:
+            return 1
+        if ptr.parent.right == ptr:
+            return -1
+
+    def splay(self, ptr):
+        """ptrが根になるようにスプレー操作を行う"""
+        while ptr.parent is not None:
+            p = ptr.parent
+            pp = p.parent
+            if pp is None:
+                self.rotate(ptr)
+            else:
+                if self.state(p) == self.state(ptr):
+                    self.rotate(p)
+                    self.rotate(ptr)
+                else:
+                    self.rotate(ptr)
+                    self.rotate(ptr)
+
+    def rotate(self, ptr):
+        """木の回転を行う"""
+        p = ptr.parent
+        pp = p.parent
+        if ptr.left is not None:
+            c = ptr.left
+        else:
+            c = ptr.right
+            
+        if p.left == ptr:
+            if c is not None:
+                c.parent = p
+            p.right = c
+            ptr.left = p
+        else:
+            if c is not None:
+                c.parent = p
+            p.left = c
+            ptr.right = p
+            
+        ptr.parent = pp
+        p.parent = ptr
+        
+        if pp is not None and pp.left == p: 
+            pp.left = ptr
+        if pp is not None and pp.right == p: 
+            pp.right = ptr
+        
+        if c is not None:
+            c.parent = p
+        self.update(p)
+        self.update(ptr)
+
+    def get_ptr(self, ind, root):
+        """ind番目のポインタを取得する"""
+        ptr = root
+        while True:
+            l_size = ptr.left.size if ptr.left is not None else 0
+            if ind < l_size:
+                ptr = ptr.left
+            elif ind == l_size:
+                self.splay(ptr)
+                return ptr
+            else:
+                ind -= l_size + 1
+                ptr = ptr.right
+
+    def merge(self, lroot, rroot):
+        if lroot is None:
+            return rroot
+        if rroot is None:
+            return lroot
+        lroot = self.get_ptr(lroot.size - 1, lroot)
+        lroot.right = rroot
+        rroot.parent = lroot
+        self.update(lroot)
+        return lroot
+      
+    def split(self, left_cnt, root):
+        if left_cnt == 0:
+            return None,root
+        if left_cnt == root.size:
+            return root,None
+        ptr = self.get_ptr(left_cnt, root)
+        lroot = ptr.left
+        rroot = ptr
+        ptr.left = None
+        if lroot is not None:
+            lroot.parent = None
+        self.update(rroot)
+        return lroot,rroot
+      
+    def insert(self, ind, val):
+        """ind番目の値valの要素を挿入する"""
+        new_ptr = SplayNode(val)
+        if self.root is None:
+            self.root = new_ptr
+            return
+        lroot, rroot = self.split(ind, self.root)
+        if lroot is not None:
+            lroot = self.merge(lroot, new_ptr)
+        self.root = self.merge(lroot, rroot)
+    
+    def delete(self, ind):
+        """indの要素を削除する"""
+        ptr = self.get_ptr(ind, self.root)
+        lroot, rroot = self.split(ind, self.root)
+        if lroot is not None:
+            lroot = self.get_ptr(lroot.size - 1, lroot)
+            lroot.right = None
+        if rroot is not None:
+            rroot.parent = None
+        self

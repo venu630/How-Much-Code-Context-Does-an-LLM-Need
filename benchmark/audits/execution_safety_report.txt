@@ -1,0 +1,83 @@
+===============================================================================
+STAGE 8 - EXECUTION SAFETY REPORT
+===============================================================================
+
+  Every safeguard below was tested with a deliberately hostile probe
+  program. A safeguard is listed as ENABLED only because its probe was
+  observed to fire. Nothing here is claimed on the basis of the API
+  merely being available.
+
+-------------------------------------------------------------------------------
+PROBE RESULTS
+-------------------------------------------------------------------------------
+  probe                     result  safeguard demonstrated
+  ---------------------------------------------------------------------------
+  baseline_ok               PASS    normal program runs, reads stdin, exits 0
+  timeout_infinite_loop     PASS    infinite loop is killed by the wall-clock timeout
+  process_group_kill        PASS    child processes die with the group (killpg on the setsid leader)
+  memory_limit              PASS    4 GB allocation refused under the 2 GB RLIMIT_AS
+  process_limit_forkbomb    PASS    fork bomb blocked by RLIMIT_NPROC
+  file_size_limit           PASS    writing beyond RLIMIT_FSIZE is refused
+  network_blocked           PASS    outbound network connection blocked by the network namespace
+  stdout_capped             PASS    oversized stdout is capped on read-back
+  nonzero_exit_recorded     PASS    nonzero exit code is captured accurately
+  crash_recorded            PASS    uncaught exception recorded with nonzero exit and stderr
+  env_sanitized             PASS    no host environment variables leak into the child
+  cwd_isolated              PASS    runs in a private temp dir under dataset/, never in the raw corpus
+
+  probes passed: 12 / 12
+
+-------------------------------------------------------------------------------
+ENABLED SAFEGUARDS
+-------------------------------------------------------------------------------
+  subprocess with an argument list; shell=True is NEVER used
+  wall-clock timeout                  : 10 s
+  process-group kill on timeout       : os.setsid() + os.killpg(SIGKILL)
+  isolated temp working directory     : one per execution, removed after
+  environment sanitisation            : 7 vars only, nothing inherited
+  RLIMIT_AS    (memory)               : 2,147,483,648 bytes
+  RLIMIT_CPU   (cpu time)             : 15 s
+  RLIMIT_NPROC (processes)            : 2048
+  RLIMIT_FSIZE (file size)            : 67,108,864 bytes
+  RLIMIT_CORE  (core dumps)           : 0
+  network isolation                   : unshare --user --net  (available=True)
+  stdout cap                          : 1,048,576 bytes
+  stderr cap                          : 262,144 bytes
+  timeouts / crashes / nonzero exits  : all recorded per execution
+
+  stdout and stderr are redirected to FILES inside the isolated working
+  directory rather than pipes, so RLIMIT_FSIZE genuinely bounds them and
+  a runaway program cannot exhaust the harness's memory.
+
+-------------------------------------------------------------------------------
+LIMITATIONS - RECORDED, NOT GLOSSED OVER
+-------------------------------------------------------------------------------
+  privileged 'unshare -n' is NOT permitted on this host (Operation not
+    permitted). Network isolation is achieved with the user-namespace
+    form 'unshare --user --net', which was verified to work.
+  firejail  : NOT INSTALLED
+  bubblewrap: NOT INSTALLED
+  There is no filesystem-level read confinement: a program can still READ
+    paths it has permission to read. It cannot write outside its temp dir
+    in practice because cwd, HOME and TMPDIR all point there and
+    RLIMIT_FSIZE bounds writes, but this is not a hard chroot.
+
+-------------------------------------------------------------------------------
+EXECUTION LOCATION
+-------------------------------------------------------------------------------
+  sandbox root : /ourdisk/hpc/synergy/research6302/dont_archive/dataset/tmp_exec
+  raw corpus   : /ourdisk/hpc/synergy/research6302/dont_archive/PaperA_CodeNet_Completion
+  Programs are NEVER executed inside the raw corpus directory. The
+  sandbox asserts this on every run. Temp dirs live on /ourdisk
+  (8.5 TB free) rather than / (90% full).
+
+-------------------------------------------------------------------------------
+DETERMINISM CHOICE
+-------------------------------------------------------------------------------
+  PYTHONHASHSEED is deliberately NOT pinned. A program whose output
+  depends on set or dict iteration order will therefore produce differing
+  stdout across repeated runs and be REJECTED by the Stage 9 stability
+  check. Pinning the seed would conceal that fragility instead.
+
+  overall: ALL PROBES PASSED
+===============================================================================

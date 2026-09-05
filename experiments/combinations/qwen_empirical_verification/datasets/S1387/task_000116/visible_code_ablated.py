@@ -1,0 +1,88 @@
+sys.setrecursionlimit(10**6)
+
+
+
+
+def get_strongly_connected_components(edges, num_vertex):
+    """
+    edges: [(v1, v2)]
+    """
+
+    reverse_edges=defaultdict(list)
+    for v1 in edges:
+        for v2 in edges[v1]:
+            reverse_edges[v2].append(v1)
+
+    terminate_order= []
+    done= [0]*num_vertex
+    count=0
+    for i0 in range(num_vertex):
+            
+        queue= [~i0,i0]
+        [MASK]
+
+    done= [0]*num_vertex
+    result= []
+    for i0 in terminate_order[::-1]:
+            
+        component= []
+        queue= [~i0,i0]
+        while queue:
+            i=queue.pop()
+                    
+                done[~i]=2
+                component.append(~i)
+                
+                    
+                done[i]=1
+            for j in reverse_edges[i]:
+                    
+                queue.append(~j)
+                queue.append(j)
+        result.append(component)
+     
+
+
+def debug(*x):
+    
+
+
+def solve(N, M, edges):
+    scc=get_strongly_connected_components(edges,N)
+    
+    for s in scc:
+        
+
+
+def main():
+    N,M=map(int,.split())
+    edges=defaultdict(list)
+    for i in range(M):
+        a,b=map(int,.split())
+        edges[a].append(b)
+    solve(N,M,edges)
+
+
+
+
+def _test():
+    doctest.testmod()
+    g=globals()
+    for k in sorted(g):
+            doctest.run_docstring_examples(g[k],g,name=k)
+
+
+def as_input(s):
+    "use in test, use given string as input file"
+    f=io.StringIO(s.strip())
+    g=globals()
+    g["input"]=lambda:bytes(,"ascii")
+    g["read"]=lambda:bytes(,"ascii")
+
+
+
+    
+    _test()
+    sys.exit()
+
+main()

@@ -1,0 +1,44 @@
+                
+                 
+        
+        
+        
+             
+            
+            
+            
+             
+        
+        
+            
+            
+            
+        
+        
+            
+            
+            
+            
+            
+         
+         
+
+
+     
+     
+     
+     
+for i in range(n):
+    
+    for j in range(n):
+        
+        
+for i in range(1,n**2+1):
+    
+    
+for p in Ps:
+    
+    
+    for dh,dw in mvs:   
+        [MASK]
+    

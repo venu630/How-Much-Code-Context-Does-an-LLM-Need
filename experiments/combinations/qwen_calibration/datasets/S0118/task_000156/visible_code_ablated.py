@@ -1,0 +1,139 @@
+from math import gcd
+
+  
+  
+  
+
+        #####単位元######
+        self.ide_ele_min = 10**10
+        self.func = min
+
+        self.n = len(x)
+
+        #num_max:n以上の最小の2のべき乗
+        self.num_max =2**(self.n-1).bit_length()
+        self.x = [self.ide_ele_min]*2*self.num_max
+
+            self.x[i] = num
+            self.x[i] = self.func(self.x[i<<1],self.x[(i<<1) + 1])
+
+        i += self.num_max
+        self.x[i] = x
+            i = i//2
+            self.x[i] = self.func(self.x[i<<1],self.x[(i<<1) + 1])
+
+        res = self.ide_ele_min
+        if i>=j:
+             
+        i += self.num_max
+        j += self.num_max -1
+        [MASK]
+         
+
+
+        #####単位元######
+        self.ide_ele_min = 10**10 * -1
+        self.func = max
+
+        self.n = len(x)
+
+        #num_max:n以上の最小の2のべき乗
+        self.num_max =2**(self.n-1).bit_length()
+        self.x = [self.ide_ele_min]*2*self.num_max
+
+            self.x[i] = num
+            self.x[i] = self.func(self.x[i<<1],self.x[(i<<1) + 1])
+
+        i += self.num_max
+        self.x[i] = x
+            i = i//2
+            self.x[i] = self.func(self.x[i<<1],self.x[(i<<1) + 1])
+
+        res = self.ide_ele_min
+        if i>=j:
+             
+        i += self.num_max
+        j += self.num_max -1
+            if(i==j):
+                res = self.func(res,self.x[i])
+                
+            if(i&1):
+                res = self.func(res,self.x[i])
+                i += 1
+            if(not j&1):
+                res = self.func(res,self.x[j])
+                j -= 1
+            i = i>>1
+            j = j>>1
+         
+
+# aの最大値のindexを取得
+    if(i > max_num):
+        max_ind = ind
+        max_num = i
+
+# max_ind が先頭になるように順番を変更
+
+# Aiが大きい順に探索する。その順番を取得しておく。
+order.sort(reverse=True)
+
+# 累積和を作る。
+# cs1は普通のBiの累積和
+# cs2はi*Biの累積和
+
+    cs1_l[i] = cs1_l[i-1] + b[i]
+    cs2_l[i] = cs2_l[i-1] + b[i]*i
+
+    cs1_r[-(i+1)] = cs1_r[-i] + b[-i]
+    cs2_r[-(i+1)] = cs2_r[-i] + b[-i]*i
+
+# 1週して戻ってくる点を追加しておく
+a.append(a[0])
+b.append(b[0])
+
+# ゲームを終了する位置を記録・取得するためにセグ木を使う
+
+# すべての点について、終了するかしないかを記録しておく。
+
+# 終了しない場合の期待値計算の関数
+    left = seg_left.query(0,ind)
+    right = seg_right.query(ind+1,n+1)
+
+    div = right - left
+    wid_l = ind-left
+    wid_r = right-ind
+    # left-ind
+    base = cs2_l[ind] - cs2_l[left] - (cs1_l[ind] - cs1_l[left])*left
+    ex_l = base*2 * wid_r
+
+    # ind-right
+    base = cs2_r[ind] - cs2_r[right] - (cs1_r[ind] - cs1_r[right])*(n-right)
+    ex_r = base*2 * wid_l
+
+    ex = -ex_l - ex_r + b[ind]*wid_l*wid_r*2 + a[left]*wid_r + a[right]*wid_l
+
+     
+
+
+# Aiが大きい順に期待値計算をして、終了するかどうか判断。
+# A0は絶対に終了すべきなのでskip
+    if(ind==0):
+        
+
+    ex,div = calc_ex(ind)
+    if(ai*div > ex):
+        end[ind] = 1
+        seg_left.update(ind,ind)
+        seg_right.update(ind,ind)
+
+# 終了すべきポイントがわかったので期待値合計を計算
+    if(flag==1):
+        ans[ind] = (a[ind],1)
+    else:
+        ex,div = calc_ex(ind)
+        ans[ind] = (ex,div)
+
+    lcm = (lcm*div)//gcd(lcm,div)
+
+    ans_num += ex*(lcm//div)
+

@@ -1,0 +1,62 @@
+    """
+    最小費用流の ダイクストラ版
+    蟻本 P.203
+    """
+        
+            
+         
+         
+         
+        """
+        from から to へ向かう容量 cap, コスト cost の辺をグラフに追加
+        """
+        self.G[from_].append([to_,cap,cost,len(self.G[to_])])
+        self.G[to_].append([from_,0,,])
+        """
+        prevv,preve から 最大で流せる量を返す
+        :param s: 始点
+        :param t: 終点
+        :param f: 最大で流したい量
+        :return:
+        """
+        
+        
+        while v != s:
+            
+            
+            
+            
+         
+        """ capacity 更新 """
+        
+        while v != s:
+            
+            
+            
+            
+            
+            
+            
+        
+         
+         
+        while f > 0:
+             
+            for i in range(self.V):
+                
+            
+            heapq.heappush(que, (0,s))
+            [MASK]
+            if dist[t] == INF:  
+                
+            for v in range(self.V):
+                
+            
+            
+            
+            self._update_cap(s,t,d)
+         
+    input()
+for i in range(e):
+    mcf.add_edge( *[int(_)for _ in input().split()])
+print(mcf.solve(0,v-1,f))

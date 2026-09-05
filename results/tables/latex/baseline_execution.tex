@@ -1,0 +1,448 @@
+% =============================================================================
+% baseline_execution.tex
+%
+% Drop-in section for the paper draft recording how the four-model baseline was
+% executed on the 454-task mask-covered benchmark: environment, configuration,
+% verification, generation, evaluation and results.
+%
+% Required packages (already present in main.tex):
+%   \usepackage{booktabs}
+%   \usepackage{amsmath}
+%
+% Every figure in this section is computed directly from the stored run
+% artifacts by scripts/baseline_final454/59_write_baseline_execution_tex.py.
+% Regenerate rather than editing numbers by hand.
+% =============================================================================
+
+\section{Baseline Execution}
+\label{sec:baseline}
+
+This document records how the four-model baseline was executed: the compute
+environment, the configuration management, the benchmark verification performed
+before any inference, the prompt construction, the generation and evaluation
+procedures, the verification applied to the outputs, and the results obtained.
+It is intended as a reproducibility record rather than as a paper. All figures
+are computed directly from the stored artifacts.
+
+\subsection{Scope}
+
+Four models were evaluated on all 454 tasks of the benchmark: two served
+locally under Ollama and two accessed through vendor APIs. The methodology was
+recovered from a previously validated 198-task experiment and reapplied, with
+every necessary deviation documented in Section~\ref{sec:deviations}.
+
+\subsection{Compute Environment}
+
+\begin{table}[h]
+\centering
+\caption{Execution environment.}
+\begin{tabular}{ll}
+\toprule
+Component & Value \\
+\midrule
+Accelerators & 4 $\times$ NVIDIA L40S, 46\,GB each \\
+Local serving & Ollama, weights distributed across all four devices \\
+Server context length & 32{,}768 \\
+Python & 3.12.3 \\
+OpenAI client & 2.43.0 \\
+Anthropic client & 0.115.0 \\
+Long-running jobs & executed under \texttt{tmux}, resume-safe \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Ollama places a model on the fewest devices that can hold it, which left two
+GPUs idle. Device spreading was enabled so that both locally served models were
+distributed across all four accelerators. Because tensor partitioning affects
+the order of floating point reductions, outputs are not guaranteed to be
+bit-identical to a different device partition; the configuration was held fixed
+for all 454 tasks of both local models.
+
+\subsection{Configuration Management}
+
+Each model has a configuration file recording its identifier, endpoint, client
+library, every decoding parameter, the extraction procedure, the evaluation
+settings and the output locations. Parameters are recorded as a
+requested/supported/sent triple, so a parameter the interface does not expose is
+distinguishable from one that was deliberately omitted. Each parameter also
+carries a provenance entry naming the exact source it was recovered from.
+
+API credentials are stored separately with restricted permissions, are loaded
+into the environment at run time, and appear in no script, log, result file or
+report. Credential status is recorded only as configured or not configured.
+
+\subsection{Benchmark Verification}
+
+A read-only preflight was executed before any inference. It does not repair the
+benchmark; a failure halts the pipeline.
+
+\begin{table}[h]
+\centering
+\caption{Preflight results. All required checks passed.}
+\begin{tabular}{lr}
+\toprule
+Check & Result \\
+\midrule
+Manifest rows & 454 / 454 \\
+Unique task ids & 454 / 454 \\
+Unique problem ids & 454 / 454 \\
+Task directories & 454 / 454 \\
+Masked py present & 454 / 454 \\
+Description json present & 454 / 454 \\
+Tests json present & 454 / 454 \\
+One mask per task & 454 / 454 \\
+Five tests per task & 454 / 454 \\
+Distinct stdin per task & 454 / 454 \\
+Mask covered tasks & 454 / 454 \\
+Description leakage audit pass & 454 / 454 \\
+Expected output b64 consistent & 454 / 454 \\
+Expected output sha256 consistent & 454 / 454 \\
+Reconstruction sha matches original & 454 / 454 \\
+Ground truth absent from description & 454 / 454 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Beyond the structural counts, the preflight confirmed that every recorded
+expected output agreed with its stored base64 encoding and SHA-256 digest, that
+reconstructing each masked program from its ground truth reproduced the original
+file digest, and that no ground truth text appeared in any problem description.
+
+A prompt privacy inspection was run after prompt construction. It confirmed that
+the ground truth text does not appear in 444 of 454 prompts. In 10 tasks the exact
+masked span also occurs elsewhere in the same source file, so masking one
+occurrence leaves an identical copy visible. Those tasks were scored exactly
+like every other task. The check detects exact textual duplication only, so this
+count is a lower bound.
+
+\subsection{Model-Facing Input}
+
+One prompt was built per task from exactly two artifacts, the problem
+description and the masked program, and the identical prompt text was presented
+to all four models. The original program, the ground truth span, the tests and
+the task metadata were withheld. Prompts were scanned for private-artifact
+markers and none were found. Prompt length ranged from 1,680 to 10,268 characters
+and no prompt approached the configured context length.
+
+Prompts were written outside the benchmark directory, and a SHA-256 digest of
+each prompt, each masked program and each description was recorded, so the exact
+input to every generation is verifiable after the fact.
+
+\subsection{Generation}
+
+Every task was a single sequential request. There is no script-level retry: a
+failed task is recorded as an error and left for a resume pass. Resume is by
+artifact existence, so an interrupted run continues without regenerating
+completed work. Raw responses were written to disk unmodified alongside per-task
+generation metadata.
+
+Each model was first exercised on a six-task pilot, balanced across the three
+masked node types, to confirm that the model loaded, the configuration was read,
+the response was preserved, the completion was extracted, the placeholder was
+substituted, evaluation ran and resume behaved. The evaluation harness was
+additionally validated by substituting the ground truth for the placeholder on
+the pilot tasks and confirming that all six passed all five tests.
+
+\begin{table}[h]
+\centering
+\caption{Generation over all 454 tasks. No task failed for any model.}
+\begin{tabular}{lrrrrr}
+\toprule
+Model & Tasks & Errors & Total (s) & Mean (s) & Max (s) \\
+\midrule
+Qwen3-Coder-Next Q8\_0 & 454 & 0 & 1,246.2 & 2.74 & 14.83 \\
+Claude Sonnet 4.6 & 454 & 0 & 4,071.3 & 8.97 & 23.00 \\
+GPT-5.4-mini & 454 & 0 & 474.6 & 1.05 & 3.68 \\
+GLM-4.5-Air Q5\_K\_M & 454 & 0 & 1,464.2 & 3.23 & 19.99 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Evaluation}
+
+Generation and evaluation are separated. Evaluation reads the frozen responses
+and never triggers a model call, so an evaluation change can be applied without
+regenerating anything. Generation results were not revised in light of
+evaluation outcomes.
+
+For each task the completion is extracted from the raw response, substituted for
+the placeholder line, and the complete program is parsed with the Python
+\texttt{ast} module. Programs that parse are executed once per test with the
+test input on standard input and an eight second timeout. A test passes when the
+process exits zero and its standard output matches the expected output after
+normalisation, in which the output is stripped and each line right-stripped. A
+non-zero exit fails the test regardless of output. A task is correct only at
+five of five.
+
+\subsubsection{Extraction}
+
+A raw response must be converted into a correctly indented fragment before it
+can be spliced in, so each response is expanded into several candidate
+reindentations, each candidate is evaluated independently, and the highest
+scoring candidate is reported. This selection is an upper bound over formatting
+recovery and is applied identically to every model.
+
+The recovered methodology supplied a different extractor per model, differing in
+both the base extractor and the transform set. Measurement showed this made
+extraction a confound: Claude Sonnet 4.6 scored 162 under its own extractor and 175 under the
+union of all four candidate sets, while the other three models were unaffected.
+The 13 recovered tasks were traced to the base extractor alone. That model
+returns substantially more surrounding prose than the others, and a base
+extractor selecting the longest fenced block occasionally selected an
+illustrative snippet from that prose rather than the answer.
+
+The baseline therefore uses a single unified extractor for all four models,
+formed from the union of all candidate sets. Because the union is a superset of
+every original set and the score is a maximum over candidates, no task can score
+lower. No extraction logic was reimplemented: the unified extractor imports the
+verbatim functions from the per-model modules. The superseded per-model results
+are retained and remain reproducible on demand.
+
+\begin{table}[h]
+\centering
+\caption{Effect of the extraction procedure. The unified procedure is used
+throughout.}
+\begin{tabular}{lrrr}
+\toprule
+Model & Per-model extractor & Unified extractor & Difference \\
+\midrule
+Qwen3-Coder-Next Q8\_0 & 147 / 454 & 147 / 454 & --- \\
+Claude Sonnet 4.6 & 162 / 454 & 175 / 454 & $+$13 \\
+GPT-5.4-mini & 153 / 454 & 153 / 454 & --- \\
+GLM-4.5-Air Q5\_K\_M & 113 / 454 & 113 / 454 & --- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Results}
+
+\begin{table}[h]
+\centering
+\caption{Task-level accuracy on all 454 tasks.}
+\begin{tabular}{lrrrr}
+\toprule
+Model & Correct & Accuracy & Parsed & Tests passed \\
+\midrule
+Qwen3-Coder-Next Q8\_0 & 147 / 454 & 0.3238 & 435 / 454 & 1,181 / 2,270 \\
+Claude Sonnet 4.6 & \textbf{175} / 454 & \textbf{0.3855} & 415 / 454 & 1,278 / 2,270 \\
+GPT-5.4-mini & 153 / 454 & 0.3370 & 436 / 454 & 1,233 / 2,270 \\
+GLM-4.5-Air Q5\_K\_M & 113 / 454 & 0.2489 & 437 / 454 & 1,004 / 2,270 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[h]
+\centering
+\caption{Distribution of tests passed per task.}
+\begin{tabular}{lrrrrrr}
+\toprule
+Model & 0/5 & 1/5 & 2/5 & 3/5 & 4/5 & 5/5 \\
+\midrule
+Qwen3-Coder-Next Q8\_0 & 123 & 53 & 45 & 41 & 45 & 147 \\
+Claude Sonnet 4.6 & 123 & 38 & 35 & 37 & 46 & 175 \\
+GPT-5.4-mini & 112 & 51 & 44 & 47 & 47 & 153 \\
+GLM-4.5-Air Q5\_K\_M & 153 & 56 & 53 & 39 & 40 & 113 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[h]
+\centering
+\caption{Accuracy by masked node type.}
+\begin{tabular}{lrrr}
+\toprule
+Model & \texttt{If} ($n=168$) & \texttt{For} ($n=169$) & \texttt{While} ($n=117$) \\
+\midrule
+Qwen3-Coder-Next Q8\_0 & 64\ (0.381) & 34\ (0.201) & 49\ (0.419) \\
+Claude Sonnet 4.6 & 70\ (0.417) & 40\ (0.237) & 65\ (0.556) \\
+GPT-5.4-mini & 59\ (0.351) & 42\ (0.249) & 52\ (0.444) \\
+GLM-4.5-Air Q5\_K\_M & 46\ (0.274) & 26\ (0.154) & 41\ (0.350) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[h]
+\centering
+\caption{Accuracy by mask position.}
+\begin{tabular}{lrrr}
+\toprule
+Model & First third ($n=133$) & Middle third ($n=116$) & Last third ($n=205$) \\
+\midrule
+Qwen3-Coder-Next Q8\_0 & 58\ (0.436) & 37\ (0.319) & 52\ (0.254) \\
+Claude Sonnet 4.6 & 66\ (0.496) & 49\ (0.422) & 60\ (0.293) \\
+GPT-5.4-mini & 60\ (0.451) & 45\ (0.388) & 48\ (0.234) \\
+GLM-4.5-Air Q5\_K\_M & 44\ (0.331) & 34\ (0.293) & 35\ (0.171) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[h]
+\centering
+\caption{Failure modes among tasks below 5/5, one primary reason per task.}
+\begin{tabular}{lrrrr}
+\toprule
+Model & Syntax failure & Runtime error & Timeout & Output mismatch \\
+\midrule
+Qwen3-Coder-Next Q8\_0 & 19 & 71 & 15 & 202 \\
+Claude Sonnet 4.6 & 39 & 61 & 8 & 171 \\
+GPT-5.4-mini & 18 & 69 & 12 & 202 \\
+GLM-4.5-Air Q5\_K\_M & 17 & 109 & 7 & 208 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Output Verification}
+
+Every model's result set was audited independently of the evaluation run. For
+each model the audit confirmed %d result records with %d unique task
+identifiers matching the manifest exactly, five tests recorded for every task,
+one stored result file and one stored raw response per task, no missing
+generation, no evaluator error, no task without a usable candidate, internal
+consistency between the pass count and the correctness flag, and node type and
+mask position counts matching the manifest.
+
+\begin{table}[h]
+\centering
+\caption{Test executions performed during evaluation, counting every candidate
+of every task.}
+\begin{tabular}{lr}
+\toprule
+Model & Test executions \\
+\midrule
+Qwen3-Coder-Next Q8\_0 & 2,905 \\
+Claude Sonnet 4.6 & 3,395 \\
+GPT-5.4-mini & 3,260 \\
+GLM-4.5-Air Q5\_K\_M & 3,170 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Findings}
+
+\paragraph{Accuracy.} Claude Sonnet 4.6 is highest at 38.5\%. The three leading models span
+6.2 percentage points and GLM-4.5-Air Q5\_K\_M trails. No model completes forty percent of the
+tasks, so the benchmark is not saturated.
+
+\paragraph{Node type.} All four models are weakest on \texttt{For} statements,
+by 19.6 to 31.9 percentage points relative to \texttt{While}. The effect holds
+without exception, so it is a property of the construct rather than of a model.
+
+\paragraph{Mask position.} Accuracy falls monotonically as the masked span moves
+later in the program, for every model. Final-third masks are the largest group
+(205 of 454) and the hardest for all four models.
+
+\paragraph{Failure modes.} Failures are dominated by programs that parse and run
+but produce the wrong output. Syntax failures and timeouts are comparatively
+rare, so the models fail mainly by misunderstanding the required behaviour
+rather than by emitting malformed code.
+
+\subsection{Derived Common-Solved Subset}
+
+A derived dataset was constructed from the tasks that every one of the four
+models completed successfully, that is, tasks on which all four passed all
+five tests. The purpose is to provide a set on which baseline competence is
+established for every model, so that any subsequent degradation can be
+attributed to a manipulation rather than to a model's inability to solve the
+task in the first place.
+
+Of the 454 tasks, 238 were solved by at least one model and 216 by no model.
+The four-way intersection contains 56 tasks.
+
+\begin{table}[h]
+\centering
+\caption{How many of the four models solved each task.}
+\begin{tabular}{lrr}
+\toprule
+Models solving the task & Tasks & Share of 454 \\
+\midrule
+4 & 56 & 12.3\% \\
+3 & 55 & 12.1\% \\
+2 & 72 & 15.9\% \\
+1 & 55 & 12.1\% \\
+0 & 216 & 47.6\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[h]
+\centering
+\caption{Composition of the 56-task common-solved subset against the source
+benchmark.}
+\begin{tabular}{lrrrr}
+\toprule
+Property & \multicolumn{2}{c}{Common-solved} & \multicolumn{2}{c}{Source} \\
+\midrule
+Masked \texttt{If} & 22 & 39.3\% & 168 & 37.0\% \\
+Masked \texttt{For} & 10 & 17.9\% & 169 & 37.2\% \\
+Masked \texttt{While} & 24 & 42.9\% & 117 & 25.8\% \\
+\midrule
+Mask in the first third & 25 & 44.6\% & 133 & 29.3\% \\
+Mask in the middle third & 14 & 25.0\% & 116 & 25.6\% \\
+Mask in the last third & 17 & 30.4\% & 205 & 45.2\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The subset is not a representative sample of the source benchmark, and this
+is inherent to its construction: requiring agreement from all four models
+makes every model's weakness an exclusion criterion. \texttt{For} statements
+fall from 37.2\% of the source to 17.9\% of the subset, and masks in the last
+third from 45.2\% to 30.4\%. Any per-construct analysis on this subset rests
+on small cells, 10 \texttt{For} tasks in particular, and should be read
+accordingly. Of the 56 tasks, 36 have all five tests covering the masked
+region.
+
+Task directories were copied from the source benchmark without modification
+and every copied file was verified by digest against its source. Original
+task identifiers are preserved, so each task remains traceable to its record
+in the full run, and each manifest row carries per-model evidence: the model
+identifier, the recorded score, the winning extraction candidate and the path
+to the raw response that earned inclusion.
+
+The subset was verified independently of its construction. Beyond the
+structural checks, the ground truth was substituted for the placeholder in
+all 56 tasks and passed all five tests in every case, and each model's stored
+response was re-evaluated against the copied files rather than the originals,
+reproducing 56 of 56 for all four models.
+
+\subsection{Deviations from the Recovered Methodology}
+\label{sec:deviations}
+
+\begin{enumerate}
+\item The prompt section carrying supplementary specification notes was removed,
+because the current descriptions contain no such field. Every other prompt line
+is unchanged.
+\item Test records changed shape and key naming between benchmark versions. The
+rename is applied when the tests are loaded, which leaves the evaluation
+function itself byte-identical to the validated original.
+\item Prompts and derived manifests are written outside the benchmark directory,
+which is treated as read-only.
+\item Paths in the derived manifest are absolute, removing a working-directory
+dependency present in the earlier implementation.
+\item Decoding parameters are read from configuration files rather than from
+code defaults. The values are identical to those recovered.
+\item Wall-clock timing is recorded for the model that previously lacked it, so
+generation statistics are reportable for all four models.
+\item The locally served models verify the served identifier and quantization
+before the first request, and all generators abort on a model mismatch, so a
+model cannot be substituted silently.
+\item Extraction was unified across models after measurement showed the
+per-model extractors made extraction a confound.
+\item Evaluation reports additionally break results down by node type and mask
+position and classify failure modes. This is reporting only and changes no pass
+or fail decision.
+\end{enumerate}
+
+\subsection{Retained Artifacts}
+
+For all 454 tasks and all four models the following are retained: the raw model
+response, per-task generation metadata including timings and token usage, the
+prompt digest, every candidate program produced during extraction, the per-task
+evaluation record including per-test outcomes, per-model summary tables and
+reports, the generation console logs, and the per-model configuration files.
+Results under the superseded per-model extractors are retained separately.
+
+The two locally served models are reproducible under the recorded settings. For
+the API-served models a seed is a best-effort hint, and no server-side build
+identifier was returned during the run, so the serving backend could not be
+verified as constant and exact reproduction is not guaranteed.

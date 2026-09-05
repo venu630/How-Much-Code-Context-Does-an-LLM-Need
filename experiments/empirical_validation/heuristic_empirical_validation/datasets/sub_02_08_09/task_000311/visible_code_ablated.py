@@ -1,0 +1,82 @@
+from heapq import heappush, heappop, heapify
+from collections import deque, defaultdict, Counter
+import itertools
+from itertools import permutations, combinations
+import sys
+import bisect
+import string
+import math
+import time
+
+
+sys.setrecursionlimit(2147483647)
+
+
+def I(): return int(input())
+
+
+def MI(): return map(int, input().split())
+
+
+def LI(): return [int(i) for i in input().split()]
+
+
+def LI_(): return [int(i)-1 for i in input().split()]
+
+
+def StoI(): return [ord(i)-97 for i in input()]
+
+
+def ItoS(nn): return chr(nn+97)
+
+
+def input(): return sys.stdin.readline().rstrip()
+
+
+def show(*inp, end='\n'):
+    if show_flg:
+        print(*inp, end=end)
+
+
+sys.setrecursionlimit()
+
+
+def main():
+      input()
+      
+      
+          
+                   
+                   
+                   
+                     
+
+      
+    for i in range(L):
+        n.append(int(number[i]))
+
+      
+
+    for k in range(L):
+        for smaller in range(2):
+            for s in range(2):
+                for f in range(2):
+                    for t in range(2):
+                                            
+                        for m in li:
+                            if k + 2 == L:
+                                if s == 1 and f == 0 and t == 0 and m != 7:
+                                                            
+                                elif s == 0 and f == 1 and t == 0 and m != 5:
+                                                            
+                                elif s == 0 and f == 0 and t == 1 and m != 3:
+                                                            
+                                elif m != 0:
+                                                            
+                            [MASK]
+
+    print(dp[L][0][1][1][1] + dp[L][1][1][1][1])
+
+
+if __name__ == '__main__':
+    main()

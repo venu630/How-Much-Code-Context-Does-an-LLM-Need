@@ -1,0 +1,43 @@
+def getinputdata():
+    # 配列初期化
+    array_result = []
+    data = input()
+    array_result.append(data.split(" "))
+    flg = 1
+    try:
+        [MASK]
+    finally:
+        return array_result
+arr_data = getinputdata()
+n = int(arr_data[0][0])
+arr_result = []
+    arr_result.append(int(arr_data[v][0]))
+arr_result_desc = sorted(arr_result, reverse=True)    
+#print(arr_result_desc)
+ngsum = 0
+#for v in arr_result_desc:
+#
+##    print(mysum,v,ngsum)
+#    if (mysum + v + ngsum) % 10 != 0:
+#        
+#        
+##        print("true")
+#        mysum += v 
+#        mysum+=ngsum
+#        ngsum=0
+#        
+#    else:
+#        
+#        
+#        ngsum += v
+chkflg=True
+step=0
+    mysum = 0
+    cnt=len(arr_result_desc)-step
+#    print(cnt)
+        break
+            mysum+=arr_result_desc[i]
+#            print(mysum)
+                chkflg=False
+                step+=1
+print(mysum)

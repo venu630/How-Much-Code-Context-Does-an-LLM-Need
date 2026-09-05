@@ -1,0 +1,147 @@
+% =============================================================================
+% baseline_token_count.tex
+%
+% Drop-in section reporting model-specific token counts for the Python source
+% code of the 56-program common-solved set.
+%
+% Required packages (already present in main.tex):
+%   \usepackage{booktabs}
+%
+% Numbers are computed from results/token_counts_56_programs.csv by
+% scripts/count_tokens_write_tex.py. Regenerate rather than editing by hand.
+% =============================================================================
+
+\section{Code Token Counts Across Models}
+\label{sec:tokens}
+
+Each evaluated model segments the same source code differently, so the length
+of a task in tokens is model-specific. This section reports, for each of the
+56 programs in the common-solved set, how many tokens the Python source code
+alone represents to each of the four evaluated models.
+
+\subsection{What Was Counted}
+
+The measured string is the exact content of each task's masked program, the
+Python source that is embedded in the prompt. It was read without any
+normalisation: spaces, tabs, indentation, blank lines, comments, line endings
+and the presence or absence of a trailing newline are preserved as found. Of
+the 56 programs, 39 end with a newline and 17 do not, and that asymmetry was
+left intact rather than normalised away.
+
+Everything that is not source code was excluded: the problem title, the
+description, the input and output format statements, the completion
+instructions, markdown fences, system and user prompt scaffolding, test inputs,
+expected outputs, the withheld ground truth, the unmasked program, task
+metadata and any chat template. A single SHA-256 digest was computed per
+program and shared across all four counts, so it is verifiable after the fact
+that every tokenizer was applied to the identical string.
+
+In total the measured corpus is 173,510 characters across 7,438 lines of Python, a mean
+of 3098 characters and 133 lines per program.
+
+\subsection{Counting Mechanisms}
+
+Each model was measured with its own native or official mechanism. These are
+deliberately not the same procedure, and the difference matters when reading
+the totals.
+
+\begin{table}[h]
+\centering
+\caption{Token counting mechanism per model.}
+\small
+\begin{tabular}{lll}
+\toprule
+Model & Source & Mechanism \\
+\midrule
+Qwen3-Coder-Next Q8\_0 & \texttt{Qwen/Qwen3-Coder-Next} & native tokenizer, raw string \\
+GLM-4.5-Air Q5\_K\_M & \texttt{zai-org/GLM-4.5-Air} & native tokenizer, raw string \\
+GPT-5.4-mini & \texttt{gpt-5.4-mini} & official input-token count \\
+Claude Sonnet 4.6 & \texttt{claude-sonnet-4-6} & official token-counting API \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+For the two locally served models the raw source string was tokenized directly
+with special tokens disabled and no chat template applied, giving a direct
+code-token count. For the two API-served models the official counting endpoint
+was called with the code as the entire payload, no system prompt and no
+surrounding text. Those counts are therefore the model's native code-only
+request token count, and may include a small amount of request formatting that
+the direct tokenizations do not. The four figures are the most appropriate
+measure available for each model, but they are not mathematically equivalent
+and should not be treated as such.
+
+\subsection{Results}
+
+\begin{table}[h]
+\centering
+\caption{Code-only token counts over the 56 programs.}
+\begin{tabular}{lrrrrrr}
+\toprule
+Model & Total & Mean & Median & Min & Max & SD \\
+\midrule
+Qwen3-Coder-Next Q8\_0 & 54,976 & 981.7 & 840.5 & 329 & 2,224 & 459.8 \\
+GPT-5.4-mini & 55,011 & 982.3 & 859.0 & 334 & 2,240 & 460.3 \\
+Claude Sonnet 4.6 & 68,472 & 1222.7 & 1046.5 & 437 & 2,794 & 576.1 \\
+GLM-4.5-Air Q5\_K\_M & 54,355 & 970.6 & 836.5 & 325 & 2,221 & 457.6 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[h]
+\centering
+\caption{Relative token cost of the same code. Density is tokens per 100
+characters of source; the ratio is relative to the lowest total.}
+\begin{tabular}{lrrr}
+\toprule
+Model & Total tokens & Tokens per 100 chars & Ratio \\
+\midrule
+Qwen3-Coder-Next Q8\_0 & 54,976 & 31.68 & 1.011 \\
+GPT-5.4-mini & 55,011 & 31.70 & 1.012 \\
+Claude Sonnet 4.6 & 68,472 & 39.46 & 1.260 \\
+GLM-4.5-Air Q5\_K\_M & 54,355 & 31.33 & 1.000 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The lowest total is GLM-4.5-Air Q5\_K\_M at 54,355 tokens and the highest is Claude Sonnet 4.6 at 68,472 tokens, a
+difference of 26\%. The two locally served tokenizers and the OpenAI count
+agree closely, falling within 1.2\% of one another, while the Anthropic count
+is consistently higher across every program. Part of that gap is likely the
+request formatting noted above rather than segmentation of the code itself, and
+the two contributions were not separated. A larger token count reflects how a
+tokenizer divides the text; it carries no implication about model quality.
+
+\subsection{Validation and Reproducibility}
+
+All 224 measurements are present, one per program per model, and every count is
+positive. The digests were recomputed independently from disk and matched every
+row, the 56 programs produced 56 distinct hashes, and no measured string
+contained prompt scaffolding, a description, a test case or the unmasked
+program. Counting is performed by a single deterministic script that
+checkpoints per program, resumes on rerun, and aborts on any tokenizer or API
+failure rather than skipping a program.
+
+\begin{table}[h]
+\centering
+\caption{Software versions and resolved tokenizer revisions.}
+\small
+\begin{tabular}{ll}
+\toprule
+Component & Version or revision \\
+\midrule
+Python & 3.12.3 \\
+transformers & 5.12.1 \\
+tokenizers & 0.22.2 \\
+openai & 2.43.0 \\
+anthropic & 0.115.0 \\
+\midrule
+\texttt{Qwen/Qwen3-Coder-Next} & \texttt{a7fbcb5c0e12} \\
+\texttt{zai-org/GLM-4.5-Air} & \texttt{a24ceef6ce4f} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Per-program counts are retained in wide and long form alongside the aggregate
+summary, so any individual program can be inspected rather than only the
+totals.

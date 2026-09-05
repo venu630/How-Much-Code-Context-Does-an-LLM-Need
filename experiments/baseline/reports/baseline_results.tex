@@ -1,0 +1,325 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{listings}
+\usepackage[hidelinks]{hyperref}
+\lstset{basicstyle=\ttfamily\footnotesize,frame=single,breaklines=true,columns=fullflexible}
+\title{Four-Model Baseline on the 454-Task Masked Code Completion Benchmark}
+\date{}
+\begin{document}
+\maketitle
+
+\section{Benchmark}
+
+The benchmark contains 454 masked Python program completion tasks drawn from
+Project CodeNet. Each task is derived from a distinct problem, so the 454 tasks
+cover 454 unique problem identifiers with no problem appearing twice.
+
+Each task provides a program in which exactly one syntactic construct has been
+replaced by a single \texttt{[MASK]} placeholder, a natural language problem
+description, and five input/output tests. The masked construct is an \texttt{If},
+\texttt{For} or \texttt{While} statement. A task is counted correct only when the
+completed program passes all five tests.
+
+\begin{table}[h]
+\centering
+\caption{Composition of the 454-task benchmark.}
+\begin{tabular}{lrr}
+\toprule
+Property & Count & Share \\
+\midrule
+Masked node type: \texttt{If} & 168 & 37.0\% \\
+Masked node type: \texttt{For} & 169 & 37.2\% \\
+Masked node type: \texttt{While} & 117 & 25.8\% \\
+\midrule
+Mask position: First third & 133 & 29.3\% \\
+Mask position: Middle third & 116 & 25.6\% \\
+Mask position: Last third & 205 & 45.2\% \\
+\midrule
+Tasks with exactly one \texttt{[MASK]} & 454 & 100.0\% \\
+Tasks with exactly five tests & 454 & 100.0\% \\
+Tasks with five distinct test inputs & 454 & 100.0\% \\
+Tasks with $\geq 1$ mask-covering test & 454 & 100.0\% \\
+Tasks with all five tests mask-covering & 337 & 74.2\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+All 454 tasks passed a read-only preflight before any inference was run. The
+preflight verified the counts above and additionally confirmed that each
+recorded expected output agreed with its stored base64 encoding and SHA-256
+digest, that reconstructing every masked program from its ground truth
+reproduced the original file digest, and that no ground truth text appeared in
+any problem description.
+
+\section{Model-Facing Input}
+
+Each model received a single prompt per task built from exactly two artifacts:
+the problem description and the masked program. The original program, the
+ground truth for the masked span, the test inputs and expected outputs, and all
+task metadata were withheld. Prompts were audited for private-artifact markers
+and none were found. Prompt length ranged from 1,680 to 10,268 characters
+(approximately 420 to 2,567 tokens), well inside the 32,768 token context configured for
+the locally served models.
+
+The identical prompt text was presented to all four models:
+
+\begin{lstlisting}
+Complete the missing code in the Python program.
+
+Problem title:
+<title>
+
+Problem description:
+<description>
+
+Input format:
+<input_format>
+
+Output format:
+<output_format>
+
+The Python program contains exactly one [MASK] placeholder.
+Return only the Python code that should replace the placeholder.
+Do not return Markdown fences, explanations, or the complete program.
+Preserve the indentation required by the surrounding Python code.
+
+Python program:
+```python
+<masked program>
+```
+\end{lstlisting}
+
+\section{Models and Decoding Configuration}
+
+Two models were served locally with Ollama on four NVIDIA L40S GPUs
+(46\,GB each), with model weights distributed across all four devices. Two were
+accessed through their vendor APIs. Every generation was a single request per
+task, issued sequentially, with no automatic retry at the script level.
+
+\begin{table}[h]
+\centering
+\caption{Decoding configuration. A dash indicates a parameter that was not sent;
+``n/a'' indicates a parameter the interface does not expose.}
+\small
+\begin{tabular}{lcccc}
+\toprule
+Parameter & Qwen3-Coder-Next & Claude Sonnet 4.6 & GPT-5.4-mini & GLM-4.5-Air \\
+\midrule
+Serving & Ollama, local & Anthropic API & OpenAI API & Ollama, local \\
+Quantization & Q8\_0 & n/a & n/a & Q5\_K\_M \\
+Temperature & 0 & 0 & 0 & 0 \\
+Seed & 42 & n/a & 42 & 42 \\
+Top-$k$ & 1 & --- & n/a & 1 \\
+Top-$p$ & 1 & --- & 1 & 1 \\
+Context window & 32{,}768 & n/a & n/a & 32{,}768 \\
+Max output tokens & 1{,}024 & 1{,}024 & 1{,}024 & 1{,}024 \\
+Thinking / reasoning & n/a & not requested & not requested & disabled \\
+Requests per task & 1 & 1 & 1 & 1 \\
+Concurrency & 1 & 1 & 1 & 1 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Temperature was fixed at zero for all four models. The Anthropic Messages API
+exposes no seed parameter, and the OpenAI interface exposes no top-$k$
+parameter; these are recorded as unavailable rather than as applied controls.
+For the API-served models a seed is a best-effort hint and does not guarantee
+reproducibility, so no determinism claim is made for them.
+
+\section{Evaluation Protocol}
+
+Generation and evaluation were separated. Raw model responses were written to
+disk unmodified, together with per-task generation metadata, and evaluation was
+performed offline from those frozen responses. Generation results were never
+revised in light of evaluation outcomes.
+
+For each task the completion was extracted from the raw response, substituted
+for the \texttt{[MASK]} line, and the resulting complete program was parsed with
+the Python \texttt{ast} module. Programs that parsed were executed once per test
+with the test input supplied on standard input and an eight second timeout. A
+test passes when the process exits with status zero and its standard output
+matches the expected output after normalisation, in which the output is stripped
+and each line is right-stripped. A non-zero exit status fails the test
+regardless of output.
+
+Because models differ in how they format a code fragment, each response was
+expanded into several candidate reindentations, each was evaluated
+independently, and the highest scoring candidate was reported. The candidate set
+is model-specific and follows the previously validated methodology for each
+model. This selection rule is an upper bound over formatting recovery and is
+applied identically to all four models.
+
+\section{Results}
+
+\begin{table}[h]
+\centering
+\caption{Task-level accuracy on all 454 tasks. A task counts as correct only when
+all five tests pass.}
+\begin{tabular}{lrrrr}
+\toprule
+Model & Correct & Accuracy & Parsed & Tests passed \\
+\midrule
+Qwen3-Coder-Next Q8\_0 & 147 / 454 & 0.3238 & 435 / 454 & 1,181 / 2,270 \\
+Claude Sonnet 4.6 & \textbf{175} / 454 & \textbf{0.3855} & 415 / 454 & 1,278 / 2,270 \\
+GPT-5.4-mini & 153 / 454 & 0.3370 & 436 / 454 & 1,233 / 2,270 \\
+GLM-4.5-Air Q5\_K\_M & 113 / 454 & 0.2489 & 437 / 454 & 1,004 / 2,270 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[h]
+\centering
+\caption{Distribution of the number of tests passed per task.}
+\begin{tabular}{lrrrrrr}
+\toprule
+Model & 0/5 & 1/5 & 2/5 & 3/5 & 4/5 & 5/5 \\
+\midrule
+Qwen3-Coder-Next Q8\_0 & 123 & 53 & 45 & 41 & 45 & 147 \\
+Claude Sonnet 4.6 & 123 & 38 & 35 & 37 & 46 & 175 \\
+GPT-5.4-mini & 112 & 51 & 44 & 47 & 47 & 153 \\
+GLM-4.5-Air Q5\_K\_M & 153 & 56 & 53 & 39 & 40 & 113 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[h]
+\centering
+\caption{Accuracy by masked node type.}
+\begin{tabular}{lrrr}
+\toprule
+Model & \texttt{If} ($n=168$) & \texttt{For} ($n=169$) & \texttt{While} ($n=117$) \\
+\midrule
+Qwen3-Coder-Next Q8\_0 & 64\ (0.381) & 34\ (0.201) & 49\ (0.419) \\
+Claude Sonnet 4.6 & 70\ (0.417) & 40\ (0.237) & 65\ (0.556) \\
+GPT-5.4-mini & 59\ (0.351) & 42\ (0.249) & 52\ (0.444) \\
+GLM-4.5-Air Q5\_K\_M & 46\ (0.274) & 26\ (0.154) & 41\ (0.350) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[h]
+\centering
+\caption{Accuracy by position of the masked span within the program.}
+\begin{tabular}{lrrr}
+\toprule
+Model & First third ($n=133$) & Middle third ($n=116$) & Last third ($n=205$) \\
+\midrule
+Qwen3-Coder-Next Q8\_0 & 58\ (0.436) & 37\ (0.319) & 52\ (0.254) \\
+Claude Sonnet 4.6 & 66\ (0.496) & 49\ (0.422) & 60\ (0.293) \\
+GPT-5.4-mini & 60\ (0.451) & 45\ (0.388) & 48\ (0.234) \\
+GLM-4.5-Air Q5\_K\_M & 44\ (0.331) & 34\ (0.293) & 35\ (0.171) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[h]
+\centering
+\caption{Failure modes among tasks scoring below 5/5. Each task is assigned one
+primary reason.}
+\begin{tabular}{lrrrr}
+\toprule
+Model & Syntax failure & Runtime error & Timeout & Output mismatch \\
+\midrule
+Qwen3-Coder-Next Q8\_0 & 19 & 71 & 15 & 202 \\
+Claude Sonnet 4.6 & 39 & 61 & 8 & 171 \\
+GPT-5.4-mini & 18 & 69 & 12 & 202 \\
+GLM-4.5-Air Q5\_K\_M & 17 & 109 & 7 & 208 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[h]
+\centering
+\caption{Generation statistics. All 454 tasks completed for every model with no
+generation errors.}
+\begin{tabular}{lrrrrr}
+\toprule
+Model & Tasks & Errors & Total (s) & Mean (s) & Max (s) \\
+\midrule
+Qwen3-Coder-Next Q8\_0 & 454 & 0 & 1,246.2 & 2.74 & 14.83 \\
+Claude Sonnet 4.6 & 454 & 0 & 4,071.3 & 8.97 & 23.00 \\
+GPT-5.4-mini & 454 & 0 & 474.6 & 1.05 & 3.68 \\
+GLM-4.5-Air Q5\_K\_M & 454 & 0 & 1,464.2 & 3.23 & 19.99 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Discussion}
+
+\paragraph{Overall accuracy.} Claude Sonnet 4.6 achieves the highest task-level accuracy at
+38.5\%. The three leading models are separated by 28 tasks, or 6.2 percentage
+points, while GLM-4.5-Air Q5\_K\_M trails the field by a clear margin. No model completes even
+forty percent of the tasks, which indicates that the benchmark is far from
+saturated.
+
+\paragraph{Node type.} Every model performs worst on \texttt{For} statements.
+The gap relative to \texttt{While} ranges from 19.6 to 31.9 percentage points and
+holds for all four models, so it is a property of the construct rather than of a
+particular model. Reconstructing a \texttt{For} statement requires recovering both
+the iteration target and the loop body, whereas the surrounding code often
+constrains a conditional more tightly.
+
+\paragraph{Mask position.} Accuracy declines monotonically as the masked span
+moves later in the program, for every model without exception. Masks in the
+final third are the largest group in the benchmark (205 of 454 tasks) and are the
+hardest for all four models. Later masks tend to depend on more preceding
+program state, giving the model more context to interpret correctly and more
+opportunities for a mismatch.
+
+\paragraph{Failure modes.} Failures are dominated by programs that parse and run
+but produce the wrong output. Syntax failures and timeouts are comparatively
+rare. The models therefore fail mainly by misunderstanding the required
+behaviour rather than by producing malformed code, which is the more informative
+failure mode for a benchmark of this kind.
+
+\paragraph{Completion extraction.} Because a raw model response must be
+converted into an indented code fragment before it can be executed, the
+extraction procedure is itself an experimental variable. The four models were
+originally evaluated with model-specific extraction procedures that differed in
+both the base extractor and the set of reindentation transforms. To remove
+extraction as a confound, the results reported above use a single unified
+procedure, formed from the union of all four candidate sets and applied
+identically to every model. Since the union is a superset of each original
+candidate set and the score is a maximum over candidates, no task can score
+lower under the unified procedure.
+
+Table~\ref{tab:extraction} compares the two. Three of the four models are
+unaffected, which indicates their extraction was already saturated and that
+their failures are failures of program logic rather than of formatting
+recovery. Claude Sonnet 4.6 gains 13 tasks. The gain is attributable entirely to the base
+extractor rather than to any reindentation rule: this model returns
+substantially more surrounding prose than the others, and a base extractor that
+selects the longest fenced block occasionally selects an illustrative snippet
+from that prose instead of the answer. Reporting the model-specific numbers
+would therefore have penalised this model for a weaker extraction heuristic
+rather than for weaker generated code.
+
+\begin{table}[h]
+\centering
+\caption{Effect of the extraction procedure on task-level accuracy. The unified
+procedure is used for all results reported in this paper.}
+\label{tab:extraction}
+\begin{tabular}{lrrr}
+\toprule
+Model & Model-specific & Unified & Difference \\
+\midrule
+Qwen3-Coder-Next Q8\_0 & 147 / 454 & 147 / 454 & --- \\
+Claude Sonnet 4.6 & 162 / 454 & 175 / 454 & $+$13 \\
+GPT-5.4-mini & 153 / 454 & 153 / 454 & --- \\
+GLM-4.5-Air Q5\_K\_M & 113 / 454 & 113 / 454 & --- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Reproducibility.} Decoding parameters, endpoints, model identifiers
+and extraction procedures are recorded in per-model configuration files. Raw
+responses, per-task generation metadata, per-task evaluation records including
+per-test outcomes, and prompt digests are retained for all 454 tasks and all four
+models. The two locally served models are fully reproducible under the recorded
+settings; for the API-served models the seed is a best-effort hint and the
+serving backend could not be verified as constant, so exact reproduction is not
+guaranteed.
+
+\end{document}

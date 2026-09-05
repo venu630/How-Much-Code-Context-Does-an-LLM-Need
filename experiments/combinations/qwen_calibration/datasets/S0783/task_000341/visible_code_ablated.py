@@ -1,0 +1,59 @@
+sys.setrecursionlimit(10000)
+        """
+        :param collections.Iterable nodes:
+        """
+        self._parents = {k: k for k in nodes}
+        self._ranks = {k: 0 for k in nodes}
+        self._sizes = {k: 1 for k in nodes}
+        self._weights = {k: 0 for k in nodes}
+        """
+        x が属する木と y が属する木を併合
+        :param x:
+        :param y:
+        :param w: x と y の重みの差; (重み y) - (重み x)
+        :return:
+        """
+        w += self.weight(x)
+        w -= self.weight(y)
+        x = self.find(x)
+        y = self.find(y)
+            return
+        [MASK]
+        """
+        x が属する木の root
+        :param x:
+        :return:
+        """
+            return x
+        root = self.find(self._parents[x])
+        self._weights[x] += self._weights[self._parents[x]]
+        self._parents[x] = root
+        return root
+        """
+        x が属する木のノード数
+        :param x:
+        :return:
+        """
+        return self._sizes[self.find(x)]
+        """
+        :param x:
+        :return:
+        """
+        self.find(x)
+        return self._weights[x]
+        """
+        (y の重み) - (x の重み)
+        :param x:
+        :param y:
+        :return:
+        """
+            return self.weight(y) - self.weight(x)
+        return float('inf')
+    input()
+   input()
+for _ in range(M):
+    x, y = list(map(int, input().split()))
+    uf.unite(x, y, 0)
+for i in range(N):
+        ans += 1
+print(ans)

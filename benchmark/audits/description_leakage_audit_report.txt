@@ -1,0 +1,72 @@
+===============================================================================
+STAGE 14 - DESCRIPTION LEAKAGE AUDIT REPORT
+===============================================================================
+
+-------------------------------------------------------------------------------
+MASK-ONLY PRINCIPLE
+-------------------------------------------------------------------------------
+  A term appearing in BOTH masked.py and the removed region is VISIBLE CONTEXT,
+  not leakage. Only material unique to the removed region can have leaked. Every
+  identifier / constant / string-literal test compares against tokens present in
+  ground_truth.py and ABSENT from masked.py.
+
+-------------------------------------------------------------------------------
+CHECKS APPLIED
+-------------------------------------------------------------------------------
+  references to original.py / ground_truth.py / hidden / missing / removed code
+  verbatim code lines from the removed region
+  mask-only identifiers, mask-only numeric constants, mask-only string literals
+  shared 5-grams between description and removed region
+  algorithm / solution / pseudocode / step-by-step language
+  code-construct references (Python, def, line numbers, source code)
+  BARRIER: any mask-only ground-truth line present in the recorded prompt
+
+-------------------------------------------------------------------------------
+RESULTS
+-------------------------------------------------------------------------------
+  descriptions audited :   482
+  passed               :   447  (92.74 %)
+  flagged              :    35
+  BARRIER VIOLATIONS   :     0
+
+  reason counts among flagged:
+    mask_only_string_literal       18
+    mask_only_identifier           13
+    solution_language               5
+    artefact_reference              3
+    mask_only_constant              2
+
+-------------------------------------------------------------------------------
+DOMINANT LEAK: OUTPUT-VOCABULARY ENUMERATION
+-------------------------------------------------------------------------------
+  The most common genuine leak was a description listing the exact words the
+  program prints - e.g. 'four card', 'full house', 'straight', 'two pair' - where
+  those string literals occur ONLY inside the removed region. The model inferred
+  them from the finalized test outputs. This is leakage regardless of how it was
+  inferred: it hands the completion model part of the answer.
+
+-------------------------------------------------------------------------------
+TWO CORRECTIONS MADE TO THE AUDIT ITSELF
+-------------------------------------------------------------------------------
+  1. The first barrier implementation reported 131 violations. ALL 131 were FALSE
+     POSITIVES: it flagged ground-truth lines occurring in the prompt without
+     excluding lines that ALSO occur in masked.py - yet the prompt legitimately
+     CONTAINS masked.py, so ordinary lines such as 'N = int(input())' tripped it.
+     Corrected to require the line be absent from masked.py.
+     True barrier violations after correction: 0.
+  2. 'variable' and 'function' were removed from the code-reference term list. In
+     a problem statement these are ordinary domain words ('the variables P, Q and
+     R'); they falsely flagged 6 otherwise-clean descriptions.
+
+-------------------------------------------------------------------------------
+REPAIR POLICY - APPLIED WITHOUT WEAKENING
+-------------------------------------------------------------------------------
+  flagged, regenerated once      : 35
+  repaired and passing           : 7
+  still flagged -> TASK DROPPED  : 28
+
+  A description still flagged after one corrective regeneration caused the TASK
+  to be dropped. No requirement was relaxed to retain a task.
+
+  final descriptions passing : 454 / 482
+===============================================================================
