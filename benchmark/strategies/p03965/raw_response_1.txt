@@ -1,0 +1,47 @@
+Every input failed with ImportError, including the plain sample `gpg`, so the cause is almost certainly not the input data. Two candidates:
+
+- **My module's import.** It used `from hypothesis import strategies as st`; I've switched to `import hypothesis.strategies as st`, the form the rules name.
+- **The reference program itself.** It does `from fractions import gcd`, which no longer exists in Python 3.9 and later. If the validator runs a recent Python, the reference fails before reading stdin. If that is the cause, no generator change can fix it, and the reference or its runtime needs adjusting.
+
+The generator logic is otherwise unchanged:
+- It produces strings that satisfy (※).
+- Strings are capped at 18 characters because the reference's search can grow exponentially with length.
+- It stays marked unreachable, because the region is inside `dijkstra_heap`, which the program never calls.
+
+```python
+# MASK_UNREACHABLE
+import hypothesis.strategies as st
+
+EXAMPLES = [
+    "gpg\n",
+    "ggppgggpgg\n",
+    "g\n",
+    "gp\n",
+    "gg\n",
+    "gpgpgpgpgpgpgpgp\n",
+    "gggggggggggggggg\n",
+    "ggggggggpppppppp\n",
+    "gggpgpggpgpg\n",
+]
+
+
+@st.composite
+def _gen(draw):
+    n = draw(st.integers(min_value=1, max_value=18))
+    bits = draw(st.lists(st.booleans(), min_size=n, max_size=n))
+    gc = 0
+    pc = 0
+    out = []
+    for b in bits:
+        if b and pc + 1 <= gc:
+            out.append("p")
+            pc += 1
+        else:
+            out.append("g")
+            gc += 1
+    return "".join(out) + "\n"
+
+
+def inputs():
+    return _gen()
+```

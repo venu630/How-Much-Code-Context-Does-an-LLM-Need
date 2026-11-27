@@ -1,0 +1,69 @@
+Looking at this problem, I need to find the largest ball radius that can roll along a course (line segment) without hitting any rectangular parallelepiped blocks.
+
+For each block, I need to find the minimum distance from the course line segment to the block (in 2D, projected on the ground), and also consider the height constraint.
+
+The ball has radius `r`. It collides with a block if:
+1. The horizontal distance from the ball's center path to the block is less than `r` (the ball's center travels along the course at height `r`)
+2. The vertical distance: the ball collides if `r > h` (height of block) is not sufficient - actually the ball collides with the block if the 3D distance from ball center to block is less than `r`.
+
+The ball center is at height `r` above ground, moving along the course. The block is a rectangular parallelepiped with height `h`.
+
+For a ball of radius `r` rolling along the course:
+- The ball center is at height `r`
+- The block occupies x in [minx, maxx], y in [miny, maxy], z in [0, h]
+
+The ball collides if the distance from ball center to the nearest point on the block is < r.
+
+The nearest point on the block to the ball center (at position (cx, cy, r) where (cx,cy) is on the course segment):
+- Horizontal distance `d` = distance from (cx,cy) to the rectangle
+- Vertical: if r <= h, vertical distance is 0; if r > h, vertical distance is r - h
+
+Collision condition: `d² + max(0, r-h)² < r²`
+
+For each block, I need to find the minimum horizontal distance `k` from the course segment to the block rectangle, and the height `h`.
+
+The condition for no collision: `k² + max(0, r-h)² >= r²`
+
+If `k >= r`: no collision (ball passes by horizontally)
+If `k < r`:
+- If `r <= h`: collision (since `k < r` and vertical dist = 0)
+- If `r > h`: need `k² + (r-h)² >= r²` → `k² >= r²-(r-h)² = 2rh - h²` → `r <= (h² + k²)/(2h)`
+
+So for each block with horizontal distance `k` and height `h`:
+- If `k == 0` (course passes through block): max radius is 0
+- If `k < h` (when r=k, r<h so collision): max radius is `k` ... wait, let me reconsider.
+
+Actually if `k >= r`, no collision. So if `r <= k`, safe. But if `r > k` and `r <= h`, collision. If `r > h`, safe when `k² + (r-h)² >= r²` → `r <= (h²+k²)/(2h)`.
+
+So the maximum safe radius considering this block:
+- If `k == 0`: r = 0
+- Otherwise: r can be at most `k` (if k <= h, since for r in (k, h] there's collision), or `(h²+k²)/(2h)` if k > h... 
+
+Wait: if k >= h, then for r in (k, ...]: when r > h, need r <= (h²+k²)/(2h). And (h²+k²)/(2h) >= k when k >= h. So the constraint is r <= (h²+k²)/(2h).
+
+The `td` dictionary maps `h -> min k` over all blocks with that height. Then for each (h, k) pair, the max radius is min(k, (h²+k²)/(2h)) but considering the logic above.
+
+The code already handles `if k < h: r = k` and otherwise `r = (h²+k²)/(2h)`. So I need to compute `k` (min distance from course to block rectangle) for each block and store in `td[h] = min(td[h], k)`.
+
+```python
+for minx,miny,maxx,maxy,h in a:
+    # find minimum distance from segment sp-ep to rectangle [minx,maxx]x[miny,maxy]
+    corners = [(minx,miny),(minx,maxy),(maxx,miny),(maxx,maxy)]
+    edges = [
+        ((minx,miny),(maxx,miny)),
+        ((maxx,miny),(maxx,maxy)),
+        ((maxx,maxy),(minx,maxy)),
+        ((minx,maxy),(minx,miny)),
+    ]
+    k = inf
+    for c in corners:
+        k = min(k, distance3(sp, ep, c))
+    for e1,e2 in edges:
+        k = min(k, distance3(e1, e2, sp))
+        k = min(k, distance3(e1, e2, ep))
+        if kosa(sp,ep,e1,e2):
+            k = 0
+    if minx <= sx <= maxx and miny <= sy <= maxy:
+        k = 0
+    td[h] = min(td[h], k)
+```

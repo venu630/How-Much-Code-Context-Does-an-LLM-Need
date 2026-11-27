@@ -1,0 +1,83 @@
+I need to find the minimum number of explosions using binary search.
+
+Let me analyze the problem:
+- With `m` total explosions, each monster gets hit by B damage from all explosions, plus an extra (A-B) damage when it's the center.
+- If we do `m` explosions total, monster i needs to be centered at least `max(0, ceil((h_i - B*m) / (A-B)))` times.
+- The sum of all "center counts" must equal `m` (total explosions).
+
+So for a given `m`, we need:
+- sum of `ceil((h_i - B*m) / (A-B))` for all h_i where h_i > B*m ≤ m
+
+Binary search on `m`:
+- For each candidate `m`, check if the required center explosions ≤ m.
+
+Let me trace through the code:
+- `h_m` = remaining health after B*m damage (filtered to positive values)
+- We need sum of `ceil(h_i / (A-B))` ≤ m
+
+The binary search needs to find the minimum `m` where this condition holds.
+
+Looking at the existing code:
+- `ma = h[-1]//B` - this seems like an upper bound (if we only use B damage... but that's not right)
+- Actually upper bound should be larger. Let me think: worst case is ceil(h_i / B) for each... but with center explosions it's better.
+
+Wait, looking at the structure: binary search between `mi=0` and `ma`, with `m = (ma+mi)//2`. The mask replaces the binary search loop body.
+
+The condition: given `m` explosions, remaining health after B*m for each monster is `h_i - B*m`. Those still alive need center explosions = `ceil((h_i - B*m)/(A-B))`. Sum of these must be ≤ m.
+
+The code already computes `h_m` (for m) and `h_m1` (for m-1). This looks like it's doing a check to find the boundary.
+
+Actually, looking more carefully, the binary search loop is missing. The mask should be the binary search loop:
+
+```python
+while ma - mi > 1:
+    m = (ma + mi) // 2
+    h_m = [i - B*m for i in h]
+    h_m = h_m[bisect(h_m, 0):]
+    if count_turn(h_m, A-B) <= m:
+        ma = m
+    else:
+        mi = m
+
+m = ma
+h_m = [i - B*m for i in h]
+h_m = h_m[bisect(h_m, 0):]
+if count_turn(h_m, A-B) <= m:
+    m = ma
+else:
+    m = ma
+```
+
+Wait, let me reconsider. The final `print(m)` suggests m is already set. Let me write a proper binary search:
+
+```python
+while mi < ma:
+    m = (ma + mi) // 2
+    h_m = [i - B*m for i in h]
+    h_m = h_m[bisect(h_m, 0):]
+    if count_turn(h_m, A-B) <= m:
+        ma = m
+    else:
+        mi = m + 1
+
+m = ma
+```
+
+But the upper bound `ma = h[-1]//B` might be wrong. The answer could be up to `ceil(h_i/B)` which is `(h[-1]+B-1)//B`. Let me check sample 3: h_max=10^9, B=1, so ma=10^9. Answer is 8*10^8. That works.
+
+Sample 2: h_max=20, B=4, ma=5. Answer=4. That works.
+
+The mask replaces the binary search logic:
+
+```python
+while mi < ma:
+    m = (ma + mi) // 2
+    h_m = [i - B*m for i in h]
+    h_m = h_m[bisect(h_m, 0):]
+    if count_turn(h_m, A-B) <= m:
+        ma = m
+    else:
+        mi = m + 1
+
+m = ma
+```

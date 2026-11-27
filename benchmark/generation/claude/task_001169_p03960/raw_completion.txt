@@ -1,0 +1,45 @@
+Looking at the code, I need to fill in the `[MASK]` in the `solve` function that computes `cum1` and `cum2`.
+
+Looking at `solve_np` for reference:
+- `cums[0, 1:]` = cumulative sum of `(s1 == s2)`
+- `cums[h][h+1:]` = cumulative sum of `(s1[:-h] == s2[h:])`
+- `cums[-h][h+1:]` = cumulative sum of `(s1[h:] == s2[:-h])`
+
+In `solve`, `cum1[i]` represents the cumulative count when s1 is shifted down by i (s1 is i rows lower), and `cum2[i]` when s2 is shifted down by i.
+
+`cum1[i]` should be a list where `cum1[i][k]` = number of matching pairs in the first k positions when s1 is shifted down by i relative to s2.
+
+Looking at how `cums` is used:
+- `cums = cum1 + cum2[1:][::-1]`
+- `cums[i - j]` where i-j ranges from -H to H
+- `cum[~min(i,j)]` = `cum[-(min(i,j)+1)]` = last `min(i,j)+1` elements... wait, `~k = -(k+1)`, so `cum[~min(i,j)]` = `cum[-(min(i,j)+1)]`
+
+So `cum1[0]` corresponds to no shift (i=j=0 case, cums[0]), and `cum1[h]` corresponds to s1 shifted down by h (s2 is h rows ahead).
+
+For `cum1[h]`: s1 is h rows lower, so we compare `s1[:-h]` with `s2[h:]` (the overlapping region), cumulative sum with leading zeros for the non-overlapping part.
+
+`cum[~min(i,j)]` - when min(i,j)=0, we get `cum[-1]` = last element = total count. When min=k, we get `cum[-(k+1)]`.
+
+The cumulative arrays need to be built so that `cum[-(k+1)]` gives the count of matching pairs in the top `H-k` rows of the overlap.
+
+Let me construct `cum1` and `cum2`:
+
+- `cum1[0]` = `[0] + list((s1 == s2).cumsum())` — length H+1
+- `cum1[h]` for h>=1: s1 shifted down h, overlap is s1[:-h] vs s2[h:], size H-h. We need cumsum of length H+1 with h zeros at start.
+- `cum2[h]` for h>=1: s2 shifted down h, overlap is s1[h:] vs s2[:-h]
+
+```python
+    cum1 = []
+    cum2 = []
+    for h in range(H + 1):
+        if h == 0:
+            arr = [0] + list(np.cumsum(s1 == s2))
+        else:
+            match = np.concatenate([np.zeros(h, dtype=int), np.cumsum((s1[:-h] == s2[h:]).astype(int))])
+            arr = [0] + list(match)
+        cum1.append(arr)
+    for h in range(1, H + 1):
+        match = np.concatenate([np.zeros(h, dtype=int), np.cumsum((s1[h:] == s2[:-h]).astype(int))])
+        arr = [0] + list(match)
+        cum2.append(arr)
+```

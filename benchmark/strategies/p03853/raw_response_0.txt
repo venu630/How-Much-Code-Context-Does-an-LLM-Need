@@ -1,0 +1,43 @@
+The region of interest (lines 31–40) sits inside `fact2`, and `fact2` is never called. The main code only reads the input and prints each line twice. So no valid input can reach that region, and the module is marked `# MASK_UNREACHABLE`.
+
+The generator still produces valid inputs. The hand-written examples cover:
+- the three samples;
+- a 1×1 image;
+- full-size 100×100 grids of all `*` and all `.`;
+- single-row and single-column images;
+- an alternating pattern.
+
+The strategy draws H and W from 1 to 100, capped so the total is about 10,000 characters, and fills each row with `.` and `*`.
+
+```python
+# MASK_UNREACHABLE
+from hypothesis import strategies as st
+
+EXAMPLES = [
+    "2 2\n*.\n.*\n",
+    "1 4\n***.\n",
+    "9 20\n.....***....***.....\n....*...*..*...*....\n...*.....**.....*...\n...*.....*......*...\n....*.....*....*....\n.....**..*...**.....\n.......*..*.*.......\n........**.*........\n.........**.........\n",
+    "1 1\n.\n",
+    "1 1\n*\n",
+    "100 100\n" + ("*" * 100 + "\n") * 100,
+    "100 1\n" + ".\n" * 100,
+    "1 100\n" + ".*" * 50 + "\n",
+    "3 5\n.....\n*****\n.*.*.\n",
+]
+
+
+@st.composite
+def _gen(draw):
+    h = draw(st.integers(1, 100))
+    w = draw(st.integers(1, 100))
+    if h * w > 10000:
+        w = max(1, 10000 // h)
+    rows = []
+    for _ in range(h):
+        rows.append("".join(draw(st.lists(st.sampled_from(".*"), min_size=w, max_size=w))))
+    return f"{h} {w}\n" + "\n".join(rows) + "\n"
+
+
+def inputs():
+    return _gen()
+```

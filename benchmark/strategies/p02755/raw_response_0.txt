@@ -1,0 +1,54 @@
+The region of interest (the `x>y` comparison and both branches) runs for every valid input, so no special biasing is needed to reach it. To cover the different branches anyway, the generator mixes three kinds of pairs:
+
+- **Solvable pairs:** pick a price p in 1..1250, set A = floor(0.08p) and B = floor(0.1p), and keep the pair if 1 ≤ A ≤ B ≤ 100. This yields answers other than -1.
+- **Close pairs:** set B = A + small delta. These pairs land on both sides of the `x>y` comparison, so both branches get exercised.
+- **Arbitrary pairs:** any A ≤ B in range. These often give -1.
+
+Price and tax amounts are computed with integer arithmetic (`p*8//100`, `p//10`), so no floating-point rounding affects the generated values.
+
+```python
+from hypothesis import strategies as st
+
+EXAMPLES = [
+    "2 2\n",
+    "8 10\n",
+    "19 99\n",
+    "1 1\n",
+    "100 100\n",
+    "1 100\n",
+    "80 100\n",
+    "7 9\n",
+    "1 2\n",
+    "3 3\n",
+]
+
+
+@st.composite
+def _from_price(draw):
+    p = draw(st.integers(min_value=13, max_value=1259))
+    a = p * 8 // 100
+    b = p // 10
+    if a < 1 or b > 100 or a > b:
+        a = draw(st.integers(min_value=1, max_value=100))
+        b = draw(st.integers(min_value=a, max_value=100))
+    return f"{a} {b}\n"
+
+
+@st.composite
+def _near(draw):
+    a = draw(st.integers(min_value=1, max_value=100))
+    d = draw(st.integers(min_value=0, max_value=25))
+    b = min(100, a + d)
+    return f"{a} {b}\n"
+
+
+@st.composite
+def _any(draw):
+    a = draw(st.integers(min_value=1, max_value=100))
+    b = draw(st.integers(min_value=a, max_value=100))
+    return f"{a} {b}\n"
+
+
+def inputs():
+    return st.one_of(_from_price(), _near(), _any())
+```

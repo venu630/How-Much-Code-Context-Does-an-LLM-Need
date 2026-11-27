@@ -1,0 +1,64 @@
+The region of interest (the first `for j in range(N)` loop) runs for every valid input, because N ≥ 1 always enters it. So the generator only needs to produce valid inputs and keep them safe and fast on the reference program.
+
+- **Avoiding crashes on C = 50:** in `k_factor`, the C = 50 case is handled by its own branch (`C == 100-C`). Every other C uses `mod_div(c, 1 - 2c)`, and that divisor is non-zero exactly when C ≠ 50. So C = 50 cannot reach a division by zero. C = 100 is excluded by the constraint A + B ≥ 1.
+- **Factorial table bounds:** the largest index used is `fac[2N]`, which is within `MAX` = 200010 even at N = 100000.
+- **Keeping it fast:** each loop iteration does a couple of modular `pow` calls. The random generator therefore draws N from small values, a mid range up to 300, and occasionally up to 3000. The full N = 100000 case appears only in the hand-written examples.
+- **Coverage:** the probabilities mix fully random triples with the special cases C = 0, C = 50, A = 0, and B = 0.
+
+```python
+import hypothesis.strategies as st
+
+EXAMPLES = [
+    "1 25 25 50\n",
+    "4 50 50 0\n",
+    "1 100 0 0\n",
+    "100000 31 41 28\n",
+    "1 0 100 0\n",
+    "3 1 0 99\n",
+    "10 0 1 99\n",
+    "7 30 20 50\n",
+    "200 33 33 34\n",
+    "1000 1 1 98\n",
+]
+
+
+@st.composite
+def _probs(draw):
+    kind = draw(st.integers(0, 5))
+    if kind == 0:
+        # C = 0
+        A = draw(st.integers(0, 100))
+        return A, 100 - A, 0
+    if kind == 1:
+        # C = 50 special branch
+        A = draw(st.integers(0, 50))
+        return A, 50 - A, 50
+    if kind == 2:
+        # one of A, B zero
+        s = draw(st.integers(1, 100))
+        if draw(st.booleans()):
+            return s, 0, 100 - s
+        return 0, s, 100 - s
+    # general
+    C = draw(st.integers(0, 99))
+    A = draw(st.integers(0, 100 - C))
+    B = 100 - C - A
+    return A, B, C
+
+
+@st.composite
+def _gen(draw):
+    which = draw(st.integers(0, 9))
+    if which < 5:
+        N = draw(st.integers(1, 10))
+    elif which < 9:
+        N = draw(st.integers(1, 300))
+    else:
+        N = draw(st.integers(1, 3000))
+    A, B, C = draw(_probs())
+    return f"{N} {A} {B} {C}\n"
+
+
+def inputs():
+    return _gen()
+```

@@ -1,0 +1,79 @@
+Looking at the `getLines` function, I need to understand what it does:
+
+- It generates all combinations of `count` cut positions from `range_from` to `line_max`
+- It returns a list of lists, where each inner list has `count` positions
+
+The function builds combinations recursively. When `count == 0`, it returns `[[]]`. Otherwise, for each starting position `i`, it appends `i` to `datas` and needs to get the remaining combinations.
+
+The `[MASK]` is inside the loop where `datas` starts with `[i]`, and we need to extend it with sub-combinations of length `count-1` starting from `i+1`.
+
+Looking at the structure:
+```python
+for i in range(range_from, line_max+1):
+    datas = []
+    datas.append(i)
+    [MASK]
+    if len(datas) == count:
+        ret.append(datas)
+```
+
+The issue is that `datas` only has one element after `append(i)`, but we need `count` elements total. The `[MASK]` should get sub-combinations and extend `datas`, then add to `ret`.
+
+Actually, looking more carefully: after `[MASK]`, it checks `if len(datas) == count` and appends. So for `count == 1`, `datas` already has length 1, and it would be appended. For `count > 1`, we need to extend `datas` with recursive results.
+
+The `[MASK]` should recursively get lines of `count-1` from `i+1` onwards and extend `datas`, adding each complete combination to `ret`. But then the `if len(datas) == count` check after would only work for `count == 1`.
+
+So the `[MASK]` must handle the recursive case and add to `ret` directly for `count > 1`, while for `count == 1` the existing `if` handles it.
+
+The replacement should be:
+
+```python
+for sub in getLines(count-1, line_max, i+1):
+    ret.append(datas + sub)
+```
+
+But then the `if len(datas) == count` would also add `datas` (length 1) when `count == 1` since `getLines(0, ...)` returns `[[]]` and `datas + []` = `datas` which gets added in the loop... wait, that would double-add for `count == 1`.
+
+Let me reconsider: the `[MASK]` adds to `ret` for `count > 1`, and the `if` handles `count == 1`. So:
+
+```python
+for sub in getLines(count-1, line_max, i+1):
+    if count - 1 > 0:
+        ret.append(datas + sub)
+```
+
+Actually simpler: just do the recursive extension and `continue` to skip the `if` for count > 1, or make the `[MASK]` only run for count > 1:
+
+```python
+for sub in getLines(count - 1, line_max, i + 1):
+    ret.append(datas + sub)
+if count > 1:
+    continue
+```
+
+But that's two lines. The simplest single statement that works: since for `count==1`, `getLines(0,...)` returns `[[]]`, so `datas + []` = `[i]` which has length 1 = count, so the `if` would also add it — causing duplicates.
+
+The cleanest single-line fix that avoids the duplicate is to make the recursive call handle everything and skip the `if`:
+
+```python
+ret.extend([datas + sub for sub in getLines(count - 1, line_max, i + 1)]); continue
+```
+
+But that's hacky. Most likely the intended mask is simply:
+
+```python
+for sub in getLines(count - 1, line_max, i + 1):
+            ret.append(datas + sub)
+```
+
+and the `if len(datas) == count` is dead code (never true for count>1, and for count==1 the loop above already added it). Wait for count==1: `getLines(0, line_max, i+1)` = `[[]]`, so `datas + [] = [i]`, appended. Then `len(datas)==1==count` → appended again. Duplicate.
+
+So the mask must include a `continue`:
+
+`for sub in getLines(count - 1, line_max, i + 1):
+            ret.append(datas + sub)
+        continue`
+
+for sub in getLines(count - 1, line_max, i + 1):
+            ret.append(datas + sub)
+        continue

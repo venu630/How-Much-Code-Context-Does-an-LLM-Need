@@ -1,0 +1,51 @@
+Looking at the code, I need to understand what `second_dfs` does. It's doing a DFS from the root, trying to find a vertex where all pieces can be gathered optimally.
+
+For each vertex `v`, it considers all its neighbors (including parent via `pd, pc`). It computes the total distance and checks if the current vertex can be the gathering point.
+
+The `[MASK]` is inside the loop `for u in links[v]`, and after the check for the current vertex `v` being the optimal gathering point fails, we need to recurse into children.
+
+For each child `u`, we need to call `second_dfs(u, v, ...)` with the appropriate "parent distance" and "parent cost" - representing the contribution from the parent side (everything except the subtree of `u`).
+
+The parent's contribution to `u` would be:
+- `pd_new`: the total stones × distance from `u`'s perspective for everything outside `u`'s subtree = `dist - (us + ud) + s[v]` ... wait, let me think more carefully.
+
+From `u`'s perspective, the "parent side" has `stones[v] - us` stones (all stones except those in `u`'s subtree), and their distance from `u` is their distance from `v` plus 1.
+
+So `pd_new = (dist - (us + ud)) + (stones[v] - us)` ... hmm, `dist` already includes `us + ud` as one of the children_dists entries.
+
+Actually `dist` = sum of all `(us + ud)` for children + `pd` for parent side.
+The stones on the parent side from `v`'s view = `all_stones - us` (stones not in u's subtree).
+Distance from `u` to parent side = distance from `v` to parent side + 1 per stone = `(dist - (us + ud)) + (all_stones - us)`.
+
+For the cost: the parent cost from `u`'s perspective. We need to figure out `pc_new`.
+
+Looking at the pattern: when computing cost for a node, `cost = dist // 2` adjusted by the max child. The parent cost passed down should represent the operations achievable on the parent side.
+
+The parent-side dist from `u` = `dist - (us + ud) + (stones[v] - us)`.
+
+Let `new_pd = dist - (us + ud) + (stones[v] - us)`.
+
+For `pc_new`: similar to how `costs[v]` is computed but for the parent side. The parent side's cost would be `(dist - (us + ud)) // 2` adjusted... but we need to handle the max child on the parent side.
+
+Looking at the structure: if `md1` comes from `u`'s subtree, then the max on parent side is `md2`, else it's `md1`.
+
+Let me compute `new_pc`:
+- parent_dist = `dist - (us + ud)`  (sum of other children dists + pd)
+- If `(us + ud) == md1`: max on other side is `md2, mc2`
+- Else: max on other side is `md1, mc1`
+
+Then `new_pc = parent_dist // 2`, adjusted similarly.
+
+```python
+        new_pd = dist - (us + ud) + (stones[v] - us)
+        if (us + ud) == md1:
+            omd, omc = md2, mc2
+        else:
+            omd, omc = md1, mc1
+        parent_dist = dist - (us + ud)
+        new_pc = parent_dist // 2
+        omdf = omd - omc * 2
+        if new_pc - omc < omdf:
+            new_pc = parent_dist - omd + omc
+        second_dfs(u, v, new_pd, new_pc)
+```

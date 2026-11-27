@@ -1,0 +1,72 @@
+The region of interest (lines 49–58) is inside `examD`. The program's main block only calls `examE`, so no input can reach that region, and the module starts with `# MASK_UNREACHABLE`.
+
+The reference `examE` has a bug the generator must avoid. It builds its segment tree for size `T+1`, where `T` is the largest end time, and it writes to index `t+1`. When `T+1` is a power of two (for example `T = 3, 7, 15, 31, ...`), that index falls outside the array and the program crashes with an `IndexError`. So whenever the generated maximum end time hits one of those values, the generator shifts every time by +1. The shift keeps intervals on the same channel non-overlapping, and `T+2` cannot also be a power of two for any `T ≥ 2`.
+
+How the strategy builds an input:
+- Per channel, it draws sorted distinct time points and picks a subset of consecutive point pairs as programs. This guarantees no overlap on a channel while still allowing touching intervals (`t_i = s_j`).
+- End times are capped at about 1500 and the total number of programs at 200, because the reference's final loop is O(T log T).
+- The program order is randomly permuted.
+
+The hand-written examples cover the three samples, a single program, all 30 channels filled, 200 back-to-back programs on one channel, and a long interval with `T = 5000`.
+
+```python
+# MASK_UNREACHABLE
+from hypothesis import strategies as st
+
+
+def _is_pow2(x):
+    return x > 0 and (x & (x - 1)) == 0
+
+
+def _fmt(C, progs):
+    T = max(t for _, t, _ in progs)
+    if _is_pow2(T + 1):
+        progs = [(s + 1, t + 1, c) for s, t, c in progs]
+    lines = [f"{len(progs)} {C}"] + [f"{s} {t} {c}" for s, t, c in progs]
+    return "\n".join(lines) + "\n"
+
+
+EXAMPLES = [
+    "3 2\n1 7 2\n7 8 1\n8 12 1\n",
+    "3 4\n1 3 2\n3 4 4\n1 4 3\n",
+    "9 4\n56 60 4\n33 37 2\n89 90 3\n32 43 1\n67 68 3\n49 51 3\n31 32 3\n70 71 1\n11 12 3\n",
+    "1 1\n1 2 1\n",
+    "30 30\n" + "".join(f"1 100 {c}\n" for c in range(1, 31)),
+    "200 1\n" + "".join(f"{i} {i+1} 1\n" for i in range(1, 201)),
+    "1 30\n1 5000 17\n",
+    "6 3\n1 5 1\n5 9 2\n9 13 3\n2 4 2\n10 20 1\n13 17 3\n",
+]
+
+
+@st.composite
+def _gen(draw):
+    C = draw(st.integers(1, 30))
+    Tmax = draw(st.sampled_from([3, 10, 50, 300, 1500]))
+    progs = []
+    budget = draw(st.integers(1, 200))
+    used_channels = draw(st.integers(1, C))
+    for ci in range(used_channels):
+        if len(progs) >= budget:
+            break
+        c = draw(st.integers(1, C))
+        if any(p[2] == c for p in progs):
+            continue
+        k = draw(st.integers(2, min(Tmax, 40)))
+        pts = sorted(draw(st.sets(st.integers(1, Tmax), min_size=2, max_size=k)))
+        for a, b in zip(pts, pts[1:]):
+            if len(progs) >= budget:
+                break
+            if draw(st.booleans()):
+                progs.append((a, b, c))
+    if not progs:
+        c = draw(st.integers(1, C))
+        s = draw(st.integers(1, Tmax - 1))
+        t = draw(st.integers(s + 1, Tmax))
+        progs.append((s, t, c))
+    progs = draw(st.permutations(progs))
+    return _fmt(C, list(progs))
+
+
+def inputs():
+    return _gen()
+```

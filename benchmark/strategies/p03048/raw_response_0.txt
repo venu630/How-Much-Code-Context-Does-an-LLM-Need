@@ -1,0 +1,71 @@
+The region of interest is inside `bootstrap`'s `wrappedfunc`. `bootstrap` is never applied to any function in this program; `main` only does a direct double loop. So that region cannot run for any input, and the module is marked `# MASK_UNREACHABLE`.
+
+The generator still produces valid `R G B N` lines with every value in [1, 3000].
+
+**Keeping runs fast.** The reference program's double loop runs about (N/R)·(N/G)/2 iterations. For example, `1 1 1 3000` would be about 4.5 million. To keep each run fast, generated inputs are kept to roughly 1.2 million iterations or fewer. Any draw over that limit has N shrunk until it fits.
+
+**Mix of draws.** Draws are split between:
+- small N,
+- large values of R, G, B and N,
+- small R and G with a moderate N,
+- fully random values.
+
+The hand-picked examples cover:
+- both samples,
+- all-ones and all-maximum values,
+- N smaller than every box size,
+- a case where parity makes the answer 0,
+- a few large-but-bounded cases.
+
+```python
+# MASK_UNREACHABLE
+from hypothesis import strategies as st
+
+EXAMPLES = [
+    "1 2 3 4\n",
+    "13 1 4 3000\n",
+    "1 1 1 1\n",
+    "3000 3000 3000 3000\n",
+    "3000 3000 3000 1\n",
+    "7 11 13 3000\n",
+    "2 2 2 2999\n",
+    "1 1 1 1000\n",
+    "5 5 1 3000\n",
+]
+
+
+def _cost(r, g, n):
+    return (n // r + 1) * (n // g + 1) // 2 + n // r
+
+
+@st.composite
+def _gen(draw):
+    mode = draw(st.integers(0, 3))
+    if mode == 0:
+        r = draw(st.integers(1, 3000))
+        g = draw(st.integers(1, 3000))
+        b = draw(st.integers(1, 3000))
+        n = draw(st.integers(1, 50))
+    elif mode == 1:
+        r = draw(st.integers(1000, 3000))
+        g = draw(st.integers(1000, 3000))
+        b = draw(st.integers(1000, 3000))
+        n = draw(st.integers(1, 3000))
+    elif mode == 2:
+        r = draw(st.integers(1, 20))
+        g = draw(st.integers(1, 20))
+        b = draw(st.integers(1, 20))
+        n = draw(st.integers(1, 3000))
+    else:
+        r = draw(st.integers(1, 3000))
+        g = draw(st.integers(1, 3000))
+        b = draw(st.integers(1, 3000))
+        n = draw(st.integers(1, 3000))
+    while n > 1 and _cost(r, g, n) > 1200000:
+        n = n // 2
+    return "%d %d %d %d\n" % (r, g, b, n)
+
+
+def inputs():
+    return _gen()
+```

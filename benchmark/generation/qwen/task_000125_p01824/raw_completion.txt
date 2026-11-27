@@ -1,0 +1,131 @@
+Looking at the problem, I need to calculate the total surface area of a 3D object formed by unit cubes after some cubes are removed.
+
+The key insight is:
+1. Each unit cube has 6 faces
+2. When two cubes are adjacent, they share a face, so we lose 2 units of surface area (1 face from each cube)
+3. We need to count all exposed faces, including internal cavities
+
+Given the constraints (A, B, C up to 10^8, but N ≤ 1000), we can't iterate through all cubes. Instead, we should:
+- Calculate the surface area of the original solid
+- Subtract the surface area lost due to removed cubes and their neighbors
+
+Let me analyze the sample:
+- 2×2×2 cube has surface area 6 * 8 = 48, but adjacent faces are shared
+- Actually, a 2×2×2 cube has surface area 6 * (2×2) = 24 (each face is 2×2)
+- When we remove one corner cube, we lose its 3 external faces but expose 3 new internal faces from its neighbors, so net change is 0? But sample output is 24, same as original.
+
+Wait, let me recalculate:
+- Original 2×2×2 solid: surface area = 2*(2*2 + 2*2 + 2*2) = 24
+- Remove corner cube: the removed cube had 3 faces exposed, and its 3 neighbors each lose 1 face that was touching the removed cube, so those 3 faces become exposed. Net change: -3 (removed cube's faces) + 3 (newly exposed faces from neighbors) = 0. So total remains 24.
+
+For the second sample: 1×1×5 solid (a line of 5 cubes)
+- Original surface area: 2*(1*1) + 4*(1*5) = 2 + 20 = 22? No, each end cube has 5 faces exposed, middle cubes have 4 faces exposed.
+- Actually: 5 cubes in a line: 2 end cubes have 5 faces each, 3 middle cubes have 4 faces each: 2*5 + 3*4 = 10 + 12 = 22
+- Remove cubes at positions 1 and 3 (0-indexed): we have cubes at positions 0, 2, 4
+- Cube 0: 5 faces (exposed on left, top, bottom, front, back)
+- Cube 2: 4 faces (exposed on top, bottom, front, back) - left and right are adjacent to removed cubes
+- Cube 4: 5 faces
+- Total: 5 + 4 + 5 = 14? But sample says 18.
+
+Let me recalculate more carefully:
+For a single cube: 6 faces
+For two adjacent cubes: 6 + 6 - 2 = 10 (they share 1 face, so lose 2 surface units)
+
+1×1×5 solid (5 cubes in a line):
+- Total faces if separate: 5 * 6 = 30
+- Adjacent pairs: 4 pairs, each sharing 1 face → subtract 4 * 2 = 8
+- Total: 30 - 8 = 22
+
+After removing cubes at (0,0,1) and (0,0,3):
+- Remaining cubes: (0,0,0), (0,0,2), (0,0,4)
+- Adjacent pairs among remaining: only (0,0,2) is isolated (no neighbors), (0,0,0) and (0,0,4) have no neighbors
+- So 3 separate cubes: 3 * 6 = 18
+
+That matches the sample!
+
+So the algorithm:
+1. Start with total surface area = (A*B*C - N) * 6
+2. For each remaining cube, subtract 2 for each adjacent cube that also remains
+3. But since N is small (≤1000), we can iterate over the remaining cubes by considering the removed cubes and their neighbors
+
+Actually, a better approach:
+- Total surface area = 6 * (number of remaining cubes) - 2 * (number of adjacent remaining cube pairs)
+
+Since adjacent pairs are hard to count directly, we can:
+- For each removed cube, count how many of its 6 neighbors are also removed
+- The number of adjacent pairs among removed cubes = (sum over removed cubes of neighbor-removed-count) / 2
+- The number of adjacent pairs between removed and remaining cubes = (sum over removed cubes of neighbor-remaining-count)
+
+But we need adjacent pairs among remaining cubes.
+
+Alternative approach using inclusion-exclusion:
+- Total possible surface area if all cubes were separate: 6 * (A*B*C - N)
+- Subtract 2 for each pair of adjacent remaining cubes
+
+To count adjacent remaining cube pairs efficiently:
+- Total adjacent pairs in the original solid: we can calculate this
+- Subtract adjacent pairs that involve at least one removed cube
+
+But the original solid is huge (up to 10^24 cubes), so we need a smarter approach.
+
+Since N is small (≤1000), we can:
+1. Store all removed cubes in a set
+2. For each remaining cube that is adjacent to a removed cube (or on the boundary), calculate its contribution
+3. But remaining cubes could be huge in number
+
+Wait, the key insight is that only cubes that are adjacent to removed cubes or on the boundary of the original solid can have reduced surface area due to missing neighbors. All other remaining cubes are completely surrounded and contribute 6 each.
+
+But actually, in a large solid, most remaining cubes are internal and have 6 neighbors, so they contribute 0 to surface area (6 faces - 6 shared faces = 0). Only cubes with missing neighbors contribute.
+
+So:
+- Surface area = sum over all remaining cubes of (6 - number of remaining neighbors)
+
+Since N is small, the number of cubes that have at least one removed neighbor or are on the boundary is O(N) (specifically, at most 7*N: each removed cube has up to 6 neighbors, plus the removed cubes themselves).
+
+Algorithm:
+1. Store removed cubes in a set `removed`
+2. Create a set `candidates` containing:
+   - All removed cubes (to check their neighbors)
+   - All neighbors of removed cubes (to check remaining cubes that might have reduced surface area)
+   - All cubes on the boundary of the original solid? No, because internal cubes that are not adjacent to removed cubes have 6 neighbors and contribute 0
+3. For each cube in `candidates` that is not removed:
+   - Count how many of its 6 neighbors are also not removed
+   - Add (6 - neighbor_count) to surface area
+
+But we need to be careful: cubes that are far from removed cubes and not on the boundary of the original solid would have 6 neighbors, but if the original solid is finite, boundary cubes have fewer neighbors.
+
+Actually, for any cube at position (x,y,z):
+- Number of neighbors = number of directions where the neighbor is within [0,A-1]×[0,B-1]×[0,C-1]
+- This is: (1 if x>0 else 0) + (1 if x<A-1 else 0) + (1 if y>0 else 0) + (1 if y<B-1 else 0) + (1 if z>0 else 0) + (1 if z<C-1 else 0)
+
+So for each remaining cube, surface contribution = 6 - (number of remaining neighbors)
+
+But we can't iterate over all remaining cubes. However, only cubes that are either:
+- On the boundary of the original solid, OR
+- Adjacent to a removed cube
+
+can have fewer than 6 neighbors that are remaining.
+
+The number of such cubes is at most: boundary cubes + neighbors of removed cubes.
+
+Boundary cubes: 2*(A*B + B*C + A*C) - 4*(A+B+C) + 8, which could be huge.
+
+Wait, but if A, B, or C is 1, the boundary is smaller. Actually, the key is that for large A, B, C, the boundary is O(A*B + B*C + A*C), which could be up to 3*10^16, still too big.
+
+Let me reconsider the problem. The sample inputs suggest there's a pattern.
+
+Looking at the third sample: 3×3×3 cube, remove center cube (1,1,1)
+- Original surface area: 6 * 3 * 3 = 54
+- After removing center: the center was surrounded by 6 neighbors, so removing it exposes 6 new faces, so surface area = 54 + 6 = 60
+
+Yes! That matches.
+
+So the formula seems to be:
+- Start with surface area of original solid
+- For each removed cube, subtract its contribution to the external surface area (number of faces that were exposed before removal)
+- Add the number of neighbors that remain (because those faces become exposed)
+
+But the original solid's surface area is 2*(A*B + B*C + A*C).
+
+For a cube at (x,y,z) in the original solid:
+- Number of exposed faces = (1 if x==0 else 0) + (1 if x==A-1 else 0) + (1 if y==0 else 0) + (1 if y==B-

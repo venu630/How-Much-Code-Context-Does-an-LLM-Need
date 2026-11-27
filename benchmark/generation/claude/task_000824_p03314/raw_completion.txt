@@ -1,0 +1,70 @@
+Looking at the `compute_dp` function, I need to understand what it's computing:
+
+- It computes non-colorful sequences of length N that start with a sequence of `n` distinct colors
+- `dp[i, j]` represents sequences where after `i` additional characters, the suffix has `j` distinct colors
+- We need to transition from state `j` colors in the suffix window of size K
+
+The DP transition should handle:
+1. Adding a color that's already in the current window (stays at same color count, but we need to track the sliding window)
+2. Adding a new color (increases color count)
+
+Looking at the structure, `dp[i, j]` = number of non-colorful sequences of length `n+i` where the suffix (last K elements) has exactly `j` distinct colors.
+
+The transition from `dp[i]` to `dp[i+1]`:
+- From state `j`, we can add a color already in the window: `j` choices → stays at `j` (but we need to be careful about the window sliding)
+- From state `j`, we can add a new color: `K-j` choices → goes to `j+1`, but if `j+1 == K`, that would be colorful, so we exclude it
+
+Wait, looking at the similar pattern in `main`:
+- "色がかぶるときの遷移" (transition when color overlaps)
+- "色が追加されるときの遷移" (transition when color is added)
+
+The suffix window of size K: when we add a character, the window slides. The number of distinct colors in the new window depends on what falls out and what comes in.
+
+For the non-colorful DP with `n` initial distinct colors, the transition should be:
+- Add a color already in suffix (j choices): stays at j
+- Add a new color (K-j choices): goes to j+1, but j+1 must be < K (otherwise colorful)
+
+The accumulation pattern (from high k to low k) in main suggests carrying over counts. Let me implement the transition:
+
+```python
+for i in range(1, N):
+    new_dp = np.zeros((N, K), np.int64)
+    # transition: add color already in window (j choices) -> stays at j
+    # transition: add new color (K-j choices) -> goes to j+1 (only if j+1 < K)
+    for k in range(K - 1, 0, -1):
+        new_dp[i, k] += dp[i-1, k] * k % MOD  # same color
+        if k + 1 < K:
+            new_dp[i, k+1] += dp[i-1, k] * (K - k) % MOD  # new color
+```
+
+But looking at the existing code structure in `main` more carefully, the pattern used there processes transitions differently. The `compute_dp` function uses `dp[0, n] = 1` as initial state.
+
+The transition for each step:
+- From `j` colors: add one of `j` existing → stay at `j`  
+- From `j` colors: add one of `K-j` new → go to `j+1` (if `j+1 < K`)
+
+```python
+for i in range(1, N):
+    for k in range(K - 1, 0, -1):
+        dp[i, k] = (dp[i - 1, k] * k + dp[i - 1, k - 1] * (K - k + 1)) % MOD
+```
+
+Wait, `K - k + 1` would be the number of new colors when at `k-1` colors... Let me re-check: at state `k-1`, new colors = `K - (k-1)` = `K - k + 1`. Yes that's right.
+
+And for staying: at state `k`, same colors = `k` choices.
+
+But we must not reach `K` (colorful), so `k` goes up to `K-1`.
+
+```python
+for i in range(1, N):
+    for k in range(1, K):
+        dp[i, k] = (dp[i - 1, k] * k % MOD + (dp[i - 1, k - 1] * (K - k + 1) if k > 0 else 0)) % MOD
+```
+
+The answer replacing `[MASK]`:
+
+```python
+for i in range(1, N):
+    for k in range(K - 1, 0, -1):
+        dp[i, k] = (dp[i - 1, k] * k + dp[i - 1, k - 1] * (K - k + 1)) % MOD
+```

@@ -1,0 +1,102 @@
+Looking at the problem, I need to understand what `examE()` is supposed to compute.
+
+The problem asks for the sum of `f(S, T)` over all pairs of different binary sequences S and T of length N, where `f(S, T)` is the minimum cost to transform S into T using operations that flip bits with cost = D × C_i, where D is the current number of mismatched positions.
+
+Let me analyze the structure:
+
+1. For each pair (S, T), let k be the number of positions where S and T differ (Hamming distance).
+2. To transform S to T, we need to flip exactly those k positions.
+3. The key insight is that the optimal strategy is to flip the bits in increasing order of C_i (cheapest first), because when we flip a bit, the cost is (current number of mismatches) × C_i, and we want to minimize the sum.
+
+So if we sort the differing positions by their C_i values, and let the sorted costs be c_1 ≤ c_2 ≤ ... ≤ c_k, then the total cost is:
+c_1 × k + c_2 × (k-1) + ... + c_k × 1 = Σ_{i=1}^k c_i × (k - i + 1)
+
+Now, we need to sum this over all pairs (S, T) where S ≠ T.
+
+For each position i, how many times does C_i get multiplied by a certain factor across all pairs?
+
+Consider a fixed position i. For any pair (S, T), position i contributes to the cost if S_i ≠ T_i. Let's say among the k differing positions, position i has rank r (1-indexed from smallest to largest cost among the differing positions). Then position i contributes C_i × r to the cost for that pair.
+
+But instead of thinking about ranks, we can use linearity of expectation/summing: for each position i, we want to compute the total contribution of C_i across all pairs.
+
+For position i to be flipped in transforming S to T, we need S_i ≠ T_i. There are 2^(N-1) choices for the other N-1 positions in S, and 2^(N-1) choices for the other N-1 positions in T, so 2^(2N-2) pairs where S_i ≠ T_i.
+
+But we need to know: when position i is among the differing positions, what is the expected rank of C_i among the differing positions? Or more precisely, for each possible subset of positions that differ (containing position i), what is the rank of C_i in that subset?
+
+Let's sort all positions by C_i: let the sorted order be positions p_1, p_2, ..., p_N where C_{p_1} ≤ C_{p_2} ≤ ... ≤ C_{p_N}.
+
+For position p_j (the j-th smallest cost), when it's included in a set of k differing positions, its rank is the number of positions in that set that have index ≤ j in the sorted order.
+
+So for position p_j, its contribution to the total sum is:
+C_{p_j} × (sum over all subsets S ⊆ {1,...,N} that contain j, of (rank of j in S))
+
+The rank of j in subset S is 1 + (number of elements in S ∩ {1,2,...,j-1}).
+
+So for position p_j, the total contribution is:
+C_{p_j} × [number of subsets containing j + sum over i<j of (number of subsets containing both i and j)]
+
+Number of subsets containing j: 2^(N-1) (each of the other N-1 positions can be in or out)
+
+Number of subsets containing both i and j (for i < j): 2^(N-2)
+
+So the total multiplier for C_{p_j} is:
+2^(N-1) + (j-1) × 2^(N-2) = 2^(N-2) × (2 + j - 1) = 2^(N-2) × (j + 1)
+
+Wait, but we need to be careful: we're summing over all pairs (S, T) where S ≠ T, which means all non-empty subsets of differing positions. So subsets must be non-empty.
+
+Number of non-empty subsets containing j: 2^(N-1) - 0? Actually, for each position j, the number of subsets (including empty) containing j is 2^(N-1). Since we exclude the empty set, but the empty set doesn't contain j anyway, so it's still 2^(N-1).
+
+Number of non-empty subsets containing both i and j: 2^(N-2) (since i and j are fixed to be in, and the other N-2 can be anything; the subset is non-empty because it contains at least i and j).
+
+So the multiplier for C_{p_j} is:
+2^(N-1) + (j-1) × 2^(N-2) = 2^(N-2) × (2 + j - 1) = 2^(N-2) × (j + 1)
+
+But wait, let me verify with the sample: N=1, C=[10^9]
+
+For N=1, there's only one position p_1. The multiplier should be 2^(1-1) = 1? But we have 2 pairs (S,T) where S≠T, and in each pair, position 1 differs, and since there's only one differing position, the rank is 1, so contribution is 10^9 × 1 × 2 = 2×10^9.
+
+Hmm, my formula gives 2^(1-2) × (1+1) = 2^(-1) × 2 = 1, which is wrong.
+
+Let me reconsider. For N=1:
+- Subsets of differing positions: only {1} (non-empty subsets)
+- For subset {1}, rank of position 1 is 1
+- Number of pairs (S,T) that have exactly this subset as differing positions: 2 (S=0,T=1 and S=1,T=0)
+- So total contribution: C_1 × 1 × 2 = 2 × C_1
+
+For N=2:
+Positions sorted by cost: p_1 (smaller cost), p_2 (larger cost)
+
+Subsets:
+- {p_1}: rank of p_1 is 1, number of pairs: 2 (for the other position, S and T must be equal, so 2 choices: both 0 or both 1)
+- {p_2}: rank of p_2 is 1, number of pairs: 2
+- {p_1, p_2}: rank of p_1 is 1, rank of p_2 is 2, number of pairs: 2 (for the subset, the two positions differ, so S and T differ in exactly these positions; there are 2 ways to assign S values, and T is determined)
+
+So contributions:
+- p_1: C_1 × (1×2 + 1×2) = C_1 × 4
+- p_2: C_2 × (1×2 + 2×2) = C_2 × 6
+
+Total sum = 4×C_1 + 6×C_2
+
+For sample input 2: C=[5,8], so 4×5 + 6×8 = 20 + 48 = 68, but the expected output is 124. So my analysis is still wrong.
+
+Let me re-read the sample: "S = (0, 1), T = (1, 0)" has f(S,T) = 18.
+
+S=(0,1), T=(1,0): positions 1 and 2 differ. C_1=5, C_2=8.
+
+Option 1: flip position 1 first: cost = 2×5 = 10 (since 2 positions differ), then flip position 2: cost = 1×8 = 8, total = 18.
+Option 2: flip position 2 first: cost = 2×8 = 16, then flip position 1: cost = 1×5 = 5, total = 21.
+
+So optimal is 18, which is 5×2 + 8×1.
+
+So for subset {1,2}, the cost is min(C_1×2 + C_2×1, C_1×1 + C_2×2) = C_1×2 + C_2×1 if C_1 ≤ C_2.
+
+So the optimal strategy is to flip in increasing order of C_i, so for subset of size k, the cost is Σ_{i=1}^k c_i × (k - i + 1) where c_1 ≤ c_2 ≤ ... ≤ c_k.
+
+For N=2, C=[5,8] (so C_1=5 ≤ C_2=8):
+
+Subsets:
+- {1}: cost = 5×1, number of pairs: 2 (S and T differ only at position 1)
+- {2}: cost = 8×1, number of pairs: 2
+- {1,2}: cost = 5×2 + 8×1 = 18, number of pairs: 2 (S and T differ at both positions)
+
+Total sum

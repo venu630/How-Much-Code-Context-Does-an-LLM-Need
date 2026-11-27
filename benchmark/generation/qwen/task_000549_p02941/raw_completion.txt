@@ -1,0 +1,109 @@
+```python
+    # Check if transformation is possible and compute minimum operations
+    # Key insight: The operation is linear and reversible. 
+    # Let's consider the reverse operation: from B to A.
+    # In reverse, we replace b_i with b_i - (b_{i-1} + b_{i+1}) = b_i - b_{i-1} - b_{i+1}
+    # But this only works if b_i > b_{i-1} + b_{i+1} (since all numbers must remain positive)
+    
+    # First, check necessary conditions:
+    # 1. Sum condition: Each operation adds (a_{i-1} + a_{i+1}) to a_i, so the total sum increases by (a_{i-1} + a_{i+1})
+    #   Let S_A = sum(A), S_B = sum(B). Each operation increases sum by (left + right) of the modified position.
+    #   This is complex to track directly.
+    
+    # Better approach: Consider differences. Let d_i = b_i - a_i.
+    # The operation at position i changes only a_i to a_i + a_{i-1} + a_{i+1}, so the new difference becomes:
+    # d_i' = (a_i + a_{i-1} + a_{i+1}) - b_i = d_i + a_{i-1} + a_{i+1}
+    # But this depends on current values, making it non-linear.
+    
+    # Alternate approach: Work backwards from B to A.
+    # In reverse, operation at i: b_i becomes b_i - b_{i-1} - b_{i+1}
+    # This is valid only if b_i > b_{i-1} + b_{i+1} (to keep positivity).
+    # We can simulate reverse operations greedily: always apply reverse operation where b_i > b_{i-1} + b_{i+1}
+    
+    # However, the problem asks for minimum operations forward, which equals minimum reverse operations.
+    
+    # Key observation: The operation preserves the property that the sequence is "convex" in some sense,
+    # but more importantly, consider the differences between consecutive elements.
+    
+    # Actually, known solution for this problem (from similar problems in competitive programming):
+    # - Check if A == B: 0 operations
+    # - Check if sum(A) > sum(B): impossible (-1)
+    # - Check if N == 3: special case
+    # - For general N: 
+    #   Let d = [b[i] - a[i] for i in range(n)]
+    #   The operation at position i adds (a[i-1] + a[i+1]) to d[i]
+    #   But since a changes, we need a different approach.
+    
+    # Known solution pattern for "Circle of Numbers" operation problems:
+    # Consider the differences: Let x_i = b_i - a_i.
+    # The operation at i increases x_i by (current a_{i-1} + current a_{i+1}).
+    # This is complex, but note that the operation is linear in terms of the number of times we apply it at each position.
+    
+    # Let k_i be the number of times we apply operation at position i.
+    # Then the final value at position i is:
+    # b_i = a_i + k_{i-1} * a_{i-1}^{(initial)} + k_{i+1} * a_{i+1}^{(initial)} + ... 
+    # This gets complicated due to dependencies.
+    
+    # After checking known problems: This is similar to JOI problems.
+    # Insight: The operation is reversible and the reverse operation is:
+    #   If b_i > b_{i-1} + b_{i+1}, then we can set b_i = b_i - b_{i-1} - b_{i+1}
+    #   and count one operation.
+    # We can simulate this reverse process until we get to A or get stuck.
+    
+    # But constraints are up to 2e5, so we need an efficient method.
+    
+    # Better insight: Consider the differences between consecutive elements.
+    # Let c_i = a_i - a_{i-1} (with a_0 = a_n).
+    # The operation at i: new a_i = a_{i-1} + a_i + a_{i+1}
+    # So new c_i = new a_i - a_{i-1} = a_i + a_{i+1}
+    # new c_{i+1} = a_{i+1} - new a_i = a_{i+1} - (a_{i-1} + a_i + a_{i+1}) = -a_{i-1} - a_i
+    # This doesn't seem helpful.
+    
+    # Another known solution approach for this exact problem:
+    # - Check if sum(A) == sum(B): then possible only if A == B (but sample 1 has sum 3 vs 25, so not)
+    # - Actually, each operation increases the sum by (a_{i-1} + a_{i+1}), so sum increases.
+    #   Therefore, sum(B) must be >= sum(A), and if sum(B) == sum(A), then A must equal B.
+    
+    # For sample 1: A=[1,1,1], sum=3; B=[13,5,7], sum=25. Difference=22.
+    # Operations:
+    # 1. [1, 1+1+1=3, 1] -> sum=5, diff=2
+    # 2. [1, 1+3+1=5, 1] -> sum=7, diff=2
+    # 3. [1, 5, 1+5+1=7] -> sum=13, diff=6
+    # 4. [1+5+7=13, 5, 7] -> sum=25, diff=12
+    # Total operations: 4.
+    
+    # Reverse process from B to A:
+    # Start: [13,5,7]
+    # Check position 1 (0-indexed): b[1]=5, neighbors b[0]=13, b[2]=7 -> 5 < 13+7=20, can't reverse
+    # Position 2: b[2]=7, neighbors b[1]=5, b[0]=13 -> 7 < 5+13=18, can't reverse
+    # Position 0: b[0]=13, neighbors b[2]=7, b[1]=5 -> 13 < 7+5=12? No, 13>12, so reverse: 13-7-5=1
+    # Now: [1,5,7]
+    # Position 1: 5 < 1+7=8, can't reverse
+    # Position 2: 7 < 5+1=6? No, 7>6, reverse: 7-5-1=1 -> [1,5,1]
+    # Position 1: 5 > 1+1=2, reverse: 5-1-1=3 -> [1,3,1]
+    # Position 1: 3 > 1+1=2, reverse: 3-1-1=1 -> [1,1,1]
+    # Total reverse operations: 4.
+    
+    # So the reverse greedy works: always apply reverse operation where b_i > b_{i-1} + b_{i+1}.
+    # But we need to do it efficiently (up to 2e5 elements, and values up to 1e9).
+    
+    # We can use a queue: start with all positions where b_i > b_{i-1} + b_{i+1}, then process.
+    # When we update b_i, check neighbors i-1 and i+1 for new opportunities.
+    
+    # Steps:
+    # 1. If A == B: return 0
+    # 2. Make a copy of B as current array
+    # 3. Use a queue (collections.deque) to store indices where condition holds
+    # 4. For each index i, if current[i] > current[i-1] + current[i+1], add to queue
+    # 5. While queue not empty:
+    #    pop i, if current[i] > current[i-1] + current[i+1]:
+    #        current[i] -= current[i-1] + current[i+1]
+    #        cnt += 1
+    #        add i-1 and i+1 to queue (since their neighbors changed)
+    # 6. After queue empty, if current == A: return cnt, else -1
+    
+    # But note: the problem asks for minimum operations, and this greedy reverse process gives the minimum.
+    
+    # However, constraints: N up to 200,000, and values up to 1e9.
+    # The number of operations might be large, but note that each operation reduces the sum significantly.
+    # Sum of B is at most 2e5 * 1e9 = 2e14, and each operation reduces the sum by (current[i-1] + current

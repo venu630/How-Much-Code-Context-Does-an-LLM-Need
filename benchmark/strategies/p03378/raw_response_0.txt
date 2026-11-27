@@ -1,0 +1,53 @@
+The region of interest (lines 30–39) is inside `fact2`. The main program never calls `fact2`, so no valid input can reach it, and I mark the module `# MASK_UNREACHABLE`.
+
+Valid inputs:
+- A toll gate cannot be in Square N, so each `A_i` lies in 1..N−1 and differs from X.
+- Since M ≥ 1, there must be at least one free square besides X, which forces N ≥ 3.
+- The gates must be distinct and sorted, so M is at most N−2.
+
+The generator draws N in 3..100, picks X in 1..N−1, and takes a non-empty sorted subset of the remaining squares. The hand-written examples cover the minimum case, all gates on one side, the three samples, and the largest N with every allowed square filled.
+
+```python
+# MASK_UNREACHABLE
+from hypothesis import strategies as st
+
+
+def _fmt(n, x, a):
+    return f"{n} {len(a)} {x}\n{' '.join(map(str, a))}\n"
+
+
+EXAMPLES = [
+    "5 3 3\n1 2 4\n",
+    "7 3 2\n4 5 6\n",
+    "10 7 5\n1 2 3 4 6 8 9\n",
+    "3 1 1\n2\n",
+    "3 1 2\n1\n",
+    _fmt(100, 50, [i for i in range(1, 100) if i != 50]),
+    _fmt(100, 1, list(range(2, 100))),
+    _fmt(100, 99, list(range(1, 99))),
+    _fmt(100, 37, [99]),
+]
+
+
+@st.composite
+def _gen(draw):
+    n = draw(st.integers(min_value=3, max_value=100))
+    x = draw(st.integers(min_value=1, max_value=n - 1))
+    cand = [i for i in range(1, n) if i != x]
+    mode = draw(st.integers(min_value=0, max_value=3))
+    if mode == 0:
+        a = cand[:]
+    elif mode == 1:
+        left = [i for i in cand if i < x]
+        right = [i for i in cand if i > x]
+        side = left if (left and (not right or draw(st.booleans()))) else right
+        a = draw(st.lists(st.sampled_from(side), min_size=1, unique=True))
+    else:
+        a = draw(st.lists(st.sampled_from(cand), min_size=1, unique=True))
+    a = sorted(set(a))
+    return _fmt(n, x, a)
+
+
+def inputs():
+    return _gen()
+```

@@ -1,0 +1,47 @@
+Looking at the code, I need to understand what the `[MASK]` section should do.
+
+The context shows:
+1. `total_area_4` is initialized to 0
+2. `bi = -1` is set
+3. After the mask, `bi != -1` is asserted
+4. `bv` is used as `(bv - Points[0]).abs2()` for initial `maxl`/`minl`
+5. `bk` is used later
+
+The algorithm appears to be a rotating calipers / two-pointer approach for finding equal-area cuts. We need to find the initial position `bi` (and `bk`, `bv`) such that the cut from `Points[0]` to `bv` divides the polygon into two equal areas.
+
+The total area is `total_area_2`, so we need `total_area_4 = total_area_2 / 2` (half the area times 2).
+
+We need to walk along the polygon edges from vertex 0, accumulating area until we reach half the total area. The cut goes from `Points[0]` to some point `bv` on edge `bi`.
+
+The area of the polygon from `Points[0]` to a point on edge `bi` at parameter `bk` can be computed by summing triangle areas.
+
+```python
+    for bi in range(1, N - 1):
+        # Area of triangle Points[0], Points[bi], Points[bi+1] (times 2)
+        a = Points[bi] - Points[0]
+        b = Points[bi + 1] - Points[bi]
+        tri_area_2 = a.cross(b)
+        if total_area_4 + tri_area_2 >= total_area_2 // 2 + (total_area_2 % 2 != 0 and 0 or 0):
+            # Check if half area falls within this triangle
+            pass
+        total_area_4 += tri_area_2
+```
+
+Let me reconsider. `total_area_4` should accumulate until we find where half the total area is. The half area (times 2) is `total_area_2 / 2`. We need to find `bi` and `bk` such that the area from `Points[0]` cutting to `Points[bi] + bk*(Points[bi+1]-Points[bi])` equals half.
+
+The area of the sub-polygon `Points[0], Points[1], ..., Points[bi], bv` times 2 equals `total_area_2 / 2`.
+
+```python
+    for i in range(1, N - 1):
+        a = Points[i] - Points[0]
+        b = Points[i + 1] - Points[i]
+        tri_area_2 = a.cross(b)
+        if 2 * (total_area_4 + tri_area_2) >= total_area_2:
+            bi = i
+            # total_area_4 + bk * tri_area_2 = total_area_2 / 2
+            # bk = (total_area_2 / 2 - total_area_4) / tri_area_2
+            bk = Fraction(total_area_2 - 2 * total_area_4, 2 * tri_area_2)
+            bv = Points[bi] + bk * (Points[bi + 1] - Points[bi])
+            break
+        total_area_4 += tri_area_2
+```

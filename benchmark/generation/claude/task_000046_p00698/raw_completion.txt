@@ -1,0 +1,89 @@
+Looking at this problem, I need to implement the `solve` function that determines if there's a unique solution for the missing values.
+
+The approach:
+1. Repeatedly find equations with only one unknown variable - these can be solved directly
+2. If no progress is made but unknowns remain, there's no unique solution (return None)
+3. If all unknowns are determined, return them in order of occurrence
+
+Let me trace through the logic:
+- Build equations from rows and columns
+- If an equation has exactly 1 unknown, we can determine that unknown
+- Add it to `determined`, update cells, and repeat
+- If we get stuck with remaining unknowns, return None
+
+The `determined` dict maps `(irow, icol)` to value, and we need to return values sorted by key (which gives occurrence order since rows come first, then columns... wait, actually occurrence order in input means we need to track the order question marks appeared).
+
+Looking at the output format - "missing numbers in the occurrence order in the input data set" - this means the order they appear reading left-to-right, top-to-bottom in the grid.
+
+The `determined` dict with keys `(irow, icol)` sorted will give row-major order, which matches reading order. So `sorted(determined.items())` works correctly.
+
+Here's the solve implementation:
+
+```python
+while True:
+    eqs = equations(q)
+    progress = False
+    for eq in eqs:
+        # filter out already determined vars
+        remaining = [(r, c) for (r, c) in eq.vars if q.cells[r, c] is None]
+        known_sum = eq.sum
+        for (r, c) in eq.vars:
+            if q.cells[r, c] is not None and (r, c) in determined:
+                pass  # already counted in equations()
+        if len(remaining) == 1:
+            (r, c) = remaining[0]
+            val = eq.sum
+            # but eq.sum was computed with original cells, need to recheck
+            # Actually equations() recomputes based on current q.cells
+            # So remaining vars in eq are those where q.cells[r,c] is None
+            determined[(r, c)] = val
+            q.cells[r, c] = val
+            progress = True
+    
+    # Check if any unknowns remain
+    unknowns = [(r, c) for (r, c) in q.cells if q.cells[r, c] is None]
+    if not unknowns:
+        break
+    if not progress:
+        return None
+```
+
+Wait, `equations()` uses `q.cells` directly, so as we update `q.cells`, subsequent calls will reflect the changes. Let me write the clean version:
+
+```python
+while True:
+    eqs = equations(q)
+    progress = False
+    for eq in eqs:
+        if len(eq.vars) == 1:
+            (r, c) = eq.vars[0]
+            determined[(r, c)] = eq.sum
+            q.cells[r, c] = eq.sum
+            progress = True
+    
+    unknowns = [(r, c) for (r, c) in q.cells if q.cells[r, c] is None]
+    if not unknowns:
+        break
+    if not progress:
+        return None
+```
+
+This is the clean solution. The `equations()` function already filters out known cells and only includes unknowns in `eq.vars`, so if `len(eq.vars) == 1`, we have exactly one unknown.
+
+```python
+while True:
+    eqs = equations(q)
+    progress = False
+    for eq in eqs:
+        if len(eq.vars) == 1:
+            (r, c) = eq.vars[0]
+            determined[(r, c)] = eq.sum
+            q.cells[r, c] = eq.sum
+            progress = True
+    
+    unknowns = [(r, c) for (r, c) in q.cells if q.cells[r, c] is None]
+    if not unknowns:
+        break
+    if not progress:
+        return None
+```

@@ -1,0 +1,70 @@
+Looking at this problem, I need to find the maximum sum after M operations.
+
+Key insight:
+- Sort operations by C_j descending (already done)
+- For each operation (in order of decreasing C value), we can replace up to B_j of the smallest cards with C_j, but only if C_j is beneficial (i.e., C_j > the card values being replaced)
+
+The approach:
+- A is sorted ascending, B is the prefix sum array
+- BC is sorted by C descending
+- For each operation, we can replace up to `b` cards starting from `left` (the leftmost unprocessed cards)
+- We replace cards A[left], A[left+1], ..., A[left+k-1] with c if c > those values
+
+Let me trace through:
+- `left` tracks how many cards have been "upgraded" so far
+- For each operation (b, c) in descending order of c:
+  - We can replace up to b cards from position `left` to `left+b-1`
+  - But only cards where A[i] < c (since A is sorted, find how many from `left` are < c)
+  - The number of cards we replace is min(b, number of cards < c starting from left)
+
+Wait, let me reconsider. Since operations are sorted by c descending, and we process greedily:
+- For operation (b, c), we want to replace the smallest cards with c if c > those cards
+- The smallest cards are at positions 0..left-1 already handled (with higher c values, so they're fine)
+- Now we look at cards from `left` onwards
+
+Actually, since c values are decreasing, once we've replaced cards with a higher c, we don't want to overwrite them with lower c. So `left` tracks how many cards have been replaced already.
+
+For current operation (b, c):
+- We can replace up to b cards from position `left` (the smallest remaining)
+- Find how many of A[left..left+b-1] are less than c
+- Replace those (they benefit from replacement)
+
+The number of cards to replace: find the rightmost index in A where A[idx] < c, within range [left, left+b-1].
+
+Using bisect_left to find where c would be inserted = number of elements < c.
+Cards from `left` to min(left+b, bisect_left(A, c)) - 1 should be replaced.
+
+```python
+for bc in BC:
+    b, c = bc
+    # find how many cards from left can be improved
+    # cards A[left..] that are < c
+    id = bisect_left(A, c)  # all indices < id have A[i] < c
+    # we can replace from left to min(left+b, id) - 1
+    replace_end = min(left + b, id)
+    if replace_end > left:
+        # sum of replaced cards: B[replace_end] - B[left]
+        # new sum contribution: (replace_end - left) * c
+        ans += (replace_end - left) * c - (B[replace_end] - B[left])
+        left = replace_end
+```
+
+Let me verify with Sample 1:
+- N=3, M=2, A=[1,4,5] sorted, B=[0,1,5,10]
+- BC=[(1,5),(2,3)] sorted by c desc
+- ans=10, left=0
+- (1,5): bisect_left(A,5)=2, replace_end=min(0+1,2)=1, ans+=1*5-(1-0)=5-1=4→ans=14, left=1
+- (2,3): bisect_left(A,3)=1, replace_end=min(1+2,1)=1, no change
+- ans=14 ✓
+
+The mask replacement:
+
+```python
+for bc in BC:
+    b, c = bc
+    id = bisect_left(A, c)
+    replace_end = min(left + b, id)
+    if replace_end > left:
+        ans += (replace_end - left) * c - (B[replace_end] - B[left])
+        left = replace_end
+```

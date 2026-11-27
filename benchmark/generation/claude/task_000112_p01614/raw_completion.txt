@@ -1,0 +1,74 @@
+Looking at this problem, I need to find the maximum score achievable for each melody length using a combination of phrases.
+
+This is an unbounded knapsack-style DP problem where:
+- We need to fill exactly `w` length using phrases
+- Each phrase `i` has length range `[l_i, r_i]` and score `p_i`
+- We want to maximize total score
+
+The DP approach:
+- `dp[i][j]` = maximum score using phrases from 1..i to fill exactly length j
+- `dp[0][0] = 0` (base case: 0 length filled with 0 score)
+- `dp[0][j] = -INF` for j > 0 (can't fill non-zero length with no phrases)
+
+Wait, looking at the code structure, `dp` is an array of `N+1` SegTrees, each of size `mxm+1`.
+
+The transition: for each phrase i (1-indexed), for each length j:
+- `dp[i][j] = max(dp[i-1][j], max over k in [l_i, r_i] of dp[i-1][j-k] + p_i)`
+
+But since phrases can be used multiple times (unbounded), we need to allow reuse. Actually looking again - "The same phrase may be used any number of times."
+
+So this is unbounded knapsack. Let me think about the DP differently.
+
+Actually with SegTree, the query `dp[i-1].query(j-r_i, j-l_i+1)` gives the max of `dp[i-1][j-r_i .. j-l_i]`, then add `p_i`.
+
+But for unbounded use, we should use `dp[i]` (current row) instead of `dp[i-1]` for the query... but that complicates things.
+
+Wait, let me re-read: since phrases can be reused, we process all N phrases and allow multiple uses. One approach: iterate phrases one by one, and for each phrase allow unlimited use by using the current dp row.
+
+Actually, looking at the structure with N+1 SegTrees, it seems like it's doing a 2D DP where `dp[i]` represents using phrases 1..i. For unbounded knapsack with SegTree, we'd query from `dp[i]` (not `dp[i-1]`) to allow reuse.
+
+Let me initialize: `dp[0][0] = 0`, all others = -INF (use 0 to mean impossible, but 0 is also valid score... hmm).
+
+Looking at the final check `if min(ans) == 0: print(-1)` - so 0 means impossible, and valid scores are >= 1 (since p_i >= 1).
+
+So initialization: `dp[0][0] = 0` (already set by SegTree init=0), and for j>0, dp[0][j] = 0 meaning impossible. But dp[0][0]=0 means "possible with score 0".
+
+For unbounded knapsack: `dp[i][j] = max(dp[i-1][j], max_{k=l_i}^{r_i}(dp[i][j-k]) + p_i)` if dp[i][j-k] > 0.
+
+This is complex. Let me implement it:
+
+```python
+dp[0].update(0, 1)  # use 1 as sentinel for "reachable with score 0"... 
+```
+
+Actually simpler: treat 0 as unreachable, and offset scores. But p_i >= 1, so any reachable non-zero position has score >= 1. Only position 0 has score 0 but is reachable.
+
+Let me set dp[0][0] = -1 as sentinel meaning "reachable with score 0", but that breaks max. 
+
+Better: use a separate reachability. Actually let's just initialize dp[0][0] with a small positive sentinel and subtract later... 
+
+Given complexity, the mask likely initializes dp[0][0] and fills the DP:
+
+```python
+dp[0].update(0, 1)
+for i in range(1, N+1):
+    l, r, p = phrases[i-1]
+    for j in range(mxm+1):
+        val = dp[i-1].query(j, j+1)
+        dp[i].update(j, val)
+        if j >= l:
+            prev = dp[i].query(max(0, j-r), j-l+1)
+            if prev > 0:
+                dp[i].update(j, max(dp[i].query(j, j+1), prev + p))
+```
+
+dp[0].update(0, 1)
+for i in range(1, N+1):
+    l, r, p = phrases[i-1]
+    for j in range(mxm+1):
+        val = dp[i-1].query(j, j+1)
+        dp[i].update(j, val)
+        if j >= l:
+            prev = dp[i].query(max(0, j-r), j-l+1)
+            if prev > 0:
+                dp[i].update(j, max(dp[i].query(j, j+1), prev + p))

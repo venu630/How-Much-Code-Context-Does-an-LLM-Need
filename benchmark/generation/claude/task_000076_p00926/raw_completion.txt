@@ -1,0 +1,49 @@
+Looking at this problem, I need to find the minimum walking distance from entrance (position 0) to exit (position N+1), visiting shops with ordering constraints.
+
+Let me analyze the examples:
+- Sample 1: N=10, constraints: 3→7, 8→9, 2→5. Answer: 23
+- Sample 3: N=10, no constraints. Answer: 11 (just walk straight through)
+
+The key insight: she must visit all shops (or can she skip some?). Wait, re-reading: "she visits shops in order to purchase goods" - she needs to visit shops that have restrictions, but can visit others optionally. Actually, looking at sample 3 with no constraints and answer 11 = N+1, she just walks straight without visiting any shop.
+
+Wait, but with constraints she must visit certain shops. The constraints say shop c must be visited before shop d. So she must visit both c and d for each constraint.
+
+The problem is to find the minimum walking distance visiting all required shops (those mentioned in constraints) while satisfying ordering constraints.
+
+This is essentially: given a set of required shops with precedence constraints, find the optimal visiting order minimizing backtracking distance.
+
+The approach: We need to visit all shops mentioned in constraints. The order must satisfy all constraints. We want to minimize total distance walked.
+
+This looks like a TSP-like problem with ordering constraints, but N≤1000 and m≤500. 
+
+Let me think about DP. The state could be current position and set of visited shops - but that's exponential.
+
+Actually, looking at the code structure - the function `B()` is what's being called (not `C()`), and it reads N, m and the constraints. The `[MASK]` is inside `B()`.
+
+The current code computes a `dp` array that counts how many constraints "span" each position (like a difference array counting overlapping intervals). Then it seems to compute something with `flg`.
+
+Looking at the dp array: for each constraint (c,d), dp[c]+=1, dp[d]-=1, then prefix sum. So dp[i] = number of constraints where c≤i<d (intervals that cover position i).
+
+The answer seems to be: every time dp[i]>0, she needs to traverse that segment twice (once forward, once back). The base distance is N+1, and extra distance is 2 * (number of positions where backtracking is needed).
+
+For sample 1: constraints span [3,7), [8,9), [2,5). Positions with dp>0: 2,3,4,5,6,7,8. That's 7 positions needing extra traversal? But 11 + 2*6 = 23. Let me check: positions 2-6 covered by [2,5) or [3,7), position 7-8 covered by [8,9)... 
+
+Actually the extra walking = 2 * sum of segments that need backtracking. When dp[i]>0, she needs to walk that unit twice extra.
+
+For sample 1: dp after prefix sum at positions 1-10:
+- pos 2: +1 (from c=2), pos 3: +1 (from c=3), pos 5: -1 (from d=5), pos 7: -1 (from d=7), pos 8: +1, pos 9: -1
+- dp: [0,0,1,2,2,1,1,0,1,0,0] (1-indexed)
+- Positions where dp>0: 2,3,4,5,6,8 → 6 positions → 11 + 2*6 = 23 ✓
+
+Sample 2: constraints [8,9),[6,7),[2,4). dp at positions: 2:+1,4:-1,6:+1,7:-1,8:+1,9:-1
+- dp: [0,0,1,1,0,0,1,0,1,0,0] → positions 2,3,6,8 → 4 positions → 11+2*4=19 ✓
+
+Sample 3: no constraints, dp all 0, ans = 11 ✓
+
+So the mask should iterate and count positions where dp>0:
+
+```python
+for i in range(1, n+1):
+        if dp[i] > 0:
+            ans += 2
+```

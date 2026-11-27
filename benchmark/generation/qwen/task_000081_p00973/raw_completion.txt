@@ -1,0 +1,113 @@
+```python
+    total_area_4 = 0
+    bi = -1
+    for i in range(N):
+        # Find the first vertex such that the area from vertex 0 to i is at least half of total area
+        if i == 0:
+            continue
+        # Compute area of polygon from vertex 0 to i (using triangle fan from vertex 0)
+        area_2 = 0
+        for j in range(1, i):
+            a = Points[j] - Points[0]
+            b = Points[j + 1] - Points[j]
+            area_2 += a.cross(b)
+        # Add the triangle from Points[0], Points[i], Points[0] (but this is zero, so skip)
+        # Actually, we need area of polygon [0, 1, ..., i]
+        # Recompute properly:
+        area_2 = 0
+        for j in range(1, i):
+            area_2 += (Points[j] - Points[0]).cross(Points[j + 1] - Points[j])
+        # The area of triangle (0, i, i+1) is not included yet, but we want area up to vertex i
+        # Actually, area of polygon [0,1,...,i] = sum_{j=1}^{i-1} (P_j - P_0) × (P_{j+1} - P_j)
+        # But this is not standard. Let's use standard shoelace for polygon [0..i]
+        area_2 = 0
+        for j in range(i + 1):
+            area_2 += Points[j].cross(Points[(j + 1) % (i + 1)])
+        # But since we only have points 0..i, and it's not closed, better to compute:
+        # area_2 = sum_{j=0}^{i-1} (P_j × P_{j+1}) + (P_i × P_0)
+        area_2 = 0
+        for j in range(i):
+            area_2 += Points[j].cross(Points[j + 1])
+        area_2 += Points[i].cross(Points[0])
+        
+        if area_2 * 2 >= total_area_2:
+            bi = i
+            # Compute the exact fraction along edge [bi-1, bi] where area becomes half
+            # But for now, just set bi and break
+            break
+    
+    if bi == -1:
+        bi = N - 1
+    
+    # Now compute the exact bk for the starting position
+    # We need the area from vertex 0 to the cut point on edge [bi-1, bi] to be exactly half
+    # Let bk be the fraction along edge from Points[bi-1] to Points[bi]
+    # Area from vertex 0 to a point on edge [bi-1, bi] = area of polygon [0,1,...,bi-1] + area of triangle (0, bi-1, point)
+    # But better: area of polygon [0,1,...,bi-1, point] = half_total_area
+    
+    # Compute area of polygon [0,1,...,bi-1]
+    area_2_partial = 0
+    for j in range(bi):
+        area_2_partial += Points[j].cross(Points[j + 1])
+    area_2_partial += Points[bi - 1].cross(Points[0])
+    
+    # The remaining area needed: half_total_area - area_2_partial
+    # This must come from triangle (0, bi-1, point) where point = Points[bi-1] + bk * (Points[bi] - Points[bi-1])
+    # Area of triangle (0, bi-1, point) = (Points[bi-1] - Points[0]) × (point - Points[0]) / 2
+    # But we're using 2*area, so:
+    # needed = total_area_2 // 2 - area_2_partial
+    needed = total_area_2 // 2 - area_2_partial
+    
+    # Vector from Points[bi-1] to Points[bi]
+    edge_vec = Points[bi] - Points[bi - 1]
+    # Vector from Points[0] to Points[bi-1]
+    v0_to_bi1 = Points[bi - 1] - Points[0]
+    # Vector from Points[0] to point = v0_to_bi1 + bk * edge_vec
+    # Cross product: v0_to_bi1 × (v0_to_bi1 + bk * edge_vec) = v0_to_bi1 × (bk * edge_vec) = bk * (v0_to_bi1 × edge_vec)
+    cross_val = v0_to_bi1.cross(edge_vec)
+    if cross_val != 0:
+        bk = Fraction(needed, cross_val)
+    else:
+        bk = 0
+    
+    # Adjust bi to be the edge index: we'll use bi as the vertex index, and bk as the fraction along edge [bi-1, bi]
+    # But in the code, bi is used as the vertex index, and bk is the fraction along edge from Points[bi-1] to Points[bi]
+    # So we need to set bi to the vertex after the edge, i.e., if we're on edge (i-1, i), then bi = i
+    # So current setup is correct: bi is the "head" vertex of the edge
+    
+    # However, the code later uses Points[bi] and Points[(bi+1)%N], so we need to adjust:
+    # Actually, in the main loop, bi is used as the vertex index for the "b" side, and bk is the fraction along edge [bi-1, bi]
+    # So we need to set bi to the vertex that is the end of the edge, and bk is the fraction along that edge from start to end.
+    # So if we found that the half-area point is on edge (i-1, i), then bi = i, and bk is the fraction along that edge.
+    
+    # But in our calculation, we used Points[bi-1] and Points[bi], so bi should be the index of the second vertex of the edge.
+    # So the current bi is correct.
+    
+    # However, the code expects bk to be in [0,1), so if bk==1, we should increment bi and set bk=0.
+    if bk >= 1:
+        bi = (bi + 1) % N
+        bk = bk - 1
+    elif bk < 0:
+        # This shouldn't happen, but just in case
+        bi = (bi - 1) % N
+        bk = bk + 1
+    
+    # But note: the area calculation above might have sign issues. Since the polygon is counterclockwise, total_area_2 > 0.
+    # And area_2_partial should be less than half_total_area, so needed > 0, and cross_val should be positive if the polygon is convex and counterclockwise.
+    # For convex counterclockwise polygon, the cross product (Points[bi-1]-Points[0]) × (Points[bi]-Points[bi-1]) should be positive.
+    
+    # Actually, let's recompute bk more carefully:
+    # The area of polygon [0,1,...,bi-1, point] = area_2_partial + (Points[bi-1] - Points[0]) × (point - Points[0]) / 2 * 2
+    # But wait, the shoelace formula for polygon [0,1,...,bi-1, point] is:
+    # area_2 = sum_{j=0}^{bi-2} (Points[j] × Points[j+1]) + (Points[bi-1] × point) + (point × Points[0])
+    # = area_2_partial - (Points[bi-1] × Points[0]) + (Points[bi-1] × point) + (point × Points[0])
+    # = area_2_partial + (Points[bi-1] × (point - Points[0])) + (point × Points[0])
+    # = area_2_partial + Points[bi-1] × point - Points[bi-1] × Points[0] + point × Points[0]
+    # = area_2_partial + (Points[bi-1] - Points[0]) × point - Points[bi-1] × Points[0]
+    # But area_2_partial = sum_{j=0}^{bi-2} (Points[j] × Points[j+1]) + Points[bi-1] × Points[0]
+    # So area_2 = sum_{j=0}^{bi-2} (Points[j] × Points[j+1]) + (Points[bi-1] - Points[0]) × point
+    # = [area_2_partial - Points[bi-1] × Points[0]] + (Points[bi-1] - Points[0]) × point
+    # Let v = Points[bi-1] - Points[0]
+    # Then area_2 = (area_2_partial - Points[bi-1] × Points[0]) + v × point
+    # We want area_2 = total_area_2 / 2
+    # So v × point = total_area_2 / 2 - area_2_partial + Points[bi-1] × Points

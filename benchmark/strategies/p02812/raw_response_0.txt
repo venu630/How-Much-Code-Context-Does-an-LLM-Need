@@ -1,0 +1,58 @@
+The program never initialises `t` before the loop. If the first character of S is `B` or `C`, it evaluates `t==1` and raises `UnboundLocalError`. If the first character is anything else, line 96 or 105 assigns `t` before it is ever read. So every generated S starts with a letter other than `B` or `C`.
+
+The region (lines 94–105) runs on every valid input. The generator therefore aims for coverage of the branches inside it:
+
+- **Letters:** they are biased towards `A`/`B`/`C`, and extra `ABC` chunks are inserted, so the counting branch (`ans+=1`) is hit often.
+- **Near-misses:** these also appear, e.g. `ABAC`, `AABC`, `ABBC`, `ACB`, `BC`, `CAB`, so every branch and the reset to `t=0` are exercised.
+- **Length:** N stays within 3–50.
+
+```python
+import string
+from hypothesis import strategies as st
+
+UP = string.ascii_uppercase
+FIRST_OK = [c for c in UP if c not in "BC"]
+
+EXAMPLES = [
+    "10\nZABCDBABCQ\n",
+    "19\nTHREEONEFOURONEFIVE\n",
+    "33\nABCCABCBABCCABACBCBBABCBCBCBCABCB\n",
+    "3\nABC\n",
+    "3\nAAA\n",
+    "48\n" + "ABC" * 16 + "\n",
+    "50\n" + "ABC" * 16 + "AB\n",
+    "6\nABABCC\n",
+    "7\nAABBCCA\n",
+    "50\n" + "Z" * 50 + "\n",
+]
+
+
+@st.composite
+def _inputs(draw):
+    n = draw(st.integers(min_value=3, max_value=50))
+    letter = st.one_of(
+        st.sampled_from("ABC"),
+        st.sampled_from("ABC"),
+        st.sampled_from(UP),
+    )
+    pieces = []
+    total = 0
+    while total < n:
+        kind = draw(st.integers(min_value=0, max_value=3))
+        if kind == 0:
+            p = "ABC"
+        elif kind == 1:
+            p = draw(st.sampled_from(["AB", "ABAC", "AABC", "ABBC", "ACB", "BC", "CAB"]))
+        else:
+            p = draw(letter)
+        pieces.append(p)
+        total += len(p)
+    s = list("".join(pieces)[:n])
+    if s[0] in "BC":
+        s[0] = draw(st.sampled_from(FIRST_OK))
+    return f"{n}\n{''.join(s)}\n"
+
+
+def inputs():
+    return _inputs()
+```

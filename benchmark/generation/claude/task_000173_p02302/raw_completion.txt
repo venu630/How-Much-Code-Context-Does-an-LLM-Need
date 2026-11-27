@@ -1,0 +1,40 @@
+Looking at the code, I need to find the cross points where the cutting line intersects the polygon edges.
+
+The line is represented by direction vector `b` (from origin, since we subtracted A). A point on edge i is `P[i] + k * (P[(i+1)%N] - P[i])`.
+
+For intersection with the line through origin with direction `b`, I need to find where `b.cross(P[i] + k*(P[(i+1)%N] - P[i])) = 0`.
+
+That gives: `b.cross(P[i]) + k * b.cross(P[(i+1)%N] - P[i]) = 0`
+
+So `k = -b.cross(P[i]) / b.cross(P[(i+1)%N] - P[i])`
+
+The cross points should be stored with a sorting key. Looking at how they're used: `cross_points.sort()` and then we take `i1, k1` and `i2, k2`. The first element of the tuple is used for sorting.
+
+The sorting key should distinguish which side of the line the cross point is on. Looking at the reconstruction of Q: it goes from x2 to x1 collecting points on the left side (ccw side, where `b.cross(p) >= 0`).
+
+The cross points need to be sorted so that `cross_points[0]` corresponds to the entry point and `cross_points[1]` to the exit point of the left-hand region.
+
+A reasonable sorting key would be the sign of the cross product at the edge - specifically, we want to identify which intersection is which. Looking at the Q reconstruction: it starts at x2 (i2+1 going to i1), suggesting i2 is where we exit the left side and i1 is where we re-enter.
+
+The sort key could be `b.cross(P[i])` value - negative means the point is on the right, positive means left. At a crossing from right to left, `b.cross(P[i]) < 0` and `b.cross(P[(i+1)%N]) >= 0`. We want this to be `cross_points[0]` (i1). So sort key should be negative for this case.
+
+Actually, let me use `b.cross(P[i])` as sort key - when it's negative, the segment starts on the right side (crossing to left = entry into left region = i1). When positive, crossing from left to right = exit = i2.
+
+for i in range(N):
+    c0 = b.cross(P[i])
+    c1 = b.cross(P[(i + 1) % N])
+    denom = b.cross(P[(i + 1) % N] - P[i])
+    if denom != 0 and ((c0 < 0 and c1 >= 0) or (c0 > 0 and c1 <= 0) or (c0 >= 0 and c1 < 0) or (c0 <= 0 and c1 > 0)):
+        if denom != 0:
+            k = Fraction(-b.cross(P[i]), denom)
+            if 0 <= k <= 1:
+                cross_points.append((c0, i, k))
+
+The sort by c0: negative c0 first (entry into left = i1 at index 0), positive c0 second (exit = i2 at index 1). This matches the reconstruction.
+
+for i in range(N):
+    denom = b.cross(P[(i + 1) % N] - P[i])
+    if denom != 0:
+        k = Fraction(-b.cross(P[i]), denom)
+        if 0 <= k <= 1:
+            cross_points.append((b.cross(P[i]), i, k))

@@ -1,0 +1,98 @@
+Looking at the code, I need to understand what's happening:
+
+1. The algorithm manages "rectangles" where `H[x]` represents the height (number of sushi eaten) at position x, and `bit` tracks which positions are "right edges" of rectangles.
+2. For each operation with parameters `a` and `b`, we need to distribute `b` sushi dishes among customers 1..a, always picking the minimum.
+
+The key insight is that customers 1..a form groups with the same count. We need to figure out how to distribute `b` dishes optimally.
+
+Let me trace through the logic:
+- `n = get_sum(bit, a-1)` = number of rectangle boundaries before position `a`
+- `h = H[find_kth_element(bit, 1+n)]` = the height at position `a` (or the next boundary)
+- We ensure position `a` is a boundary
+
+Now we need to distribute `b` dishes. The customers with minimum dishes are at the leftmost rectangle. We need to fill them up level by level.
+
+The loop should:
+1. Find the current minimum height rectangle (leftmost group)
+2. Calculate how many dishes needed to fill it to the next level
+3. Either fill completely and move to next, or partially fill and stop
+
+```python
+        while b > 0:
+            # find the leftmost rectangle boundary (minimum height group)
+            # The minimum is at the first boundary position
+            left_pos = find_kth_element(bit, 1 + n)  # rightmost boundary of min group
+            # find the left edge of this group
+            left_n = get_sum(bit, left_pos - 1)  # boundaries to the left of left_pos
+            if left_n > 0:
+                left_edge = find_kth_element(bit, left_n)
+            else:
+                left_edge = 0
+            width = left_pos - left_edge  # number of customers in this group
+            h_cur = H[left_pos]
+            # next height level: height of the rectangle to the right
+            right_n = get_sum(bit, left_pos)
+            if right_n < get_sum(bit, r):
+                next_pos = find_kth_element(bit, right_n + 1)
+                h_next = H[next_pos]
+            else:
+                h_next = h_cur + (b + width - 1) // width  # won't overflow
+            needed = (h_next - h_cur) * width
+            if b >= needed:
+                b -= needed
+                H[left_pos] = h_next
+                # merge with right if same height
+                if H[left_pos] == h_next and right_n < get_sum(bit, r):
+                    # merge: remove left_pos boundary
+                    bit_raw[left_pos] = 0
+                    add(bit, left_pos, -1)
+                    H[left_pos] = 0
+            else:
+                full = b // width
+                rem = b % width
+                H[left_pos] = h_cur + full
+                if rem > 0:
+                    # split: first rem customers get one more
+                    new_boundary = left_edge + rem
+                    if not bit_raw[new_boundary]:
+                        bit_raw[new_boundary] = 1
+                        add(bit, new_boundary, 1)
+                    H[new_boundary] = h_cur + full + 1
+                b = 0
+```
+
+This is getting complex. Let me look at the simpler pattern - the mask likely handles the distribution of `b` sushi in a batch manner:
+
+```python
+        while b > 0:
+            left_pos = find_kth_element(bit, 1 + n)
+            left_n = get_sum(bit, left_pos - 1)
+            left_edge = find_kth_element(bit, left_n) if left_n > 0 else 0
+            width = left_pos - left_edge
+            h_cur = H[left_pos]
+            right_n = n + 1
+            if right_n <= get_sum(bit, r):
+                next_pos = find_kth_element(bit, right_n + 1)
+                h_next = H[next_pos]
+            else:
+                h_next = h_cur + (b + width - 1) // width
+            needed = (h_next - h_cur) * width
+            if b >= needed:
+                b -= needed
+                H[left_pos] = h_next
+                if bit_raw[left_pos] and left_pos != r:
+                    bit_raw[left_pos] = 0
+                    add(bit, left_pos, -1)
+                n = get_sum(bit, a - 1)
+            else:
+                full = b // width
+                rem = b % width
+                H[left_pos] = h_cur + full
+                if rem > 0:
+                    new_b = left_edge + rem
+                    if not bit_raw[new_b]:
+                        bit_raw[new_b] = 1
+                        add(bit, new_b, 1)
+                    H[new_b] = h_cur + full + 1
+                b = 0
+```

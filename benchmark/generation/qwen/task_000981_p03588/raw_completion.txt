@@ -1,0 +1,112 @@
+```python
+    if n > 1:list_.append(n)
+    if type_=="dict":
+        dic={}
+        for a in list_:
+            if a in dic:
+                dic[a]+=1
+            else:
+                dic[a]=1
+        return dic
+    elif type_=="list":
+        return list_
+    else:
+        return None
+def solve():
+    n = int(input())
+    facts = []
+    for _ in range(n):
+        a, b = map(int, input().split())
+        facts.append((a, b))
+    
+    # Sort facts by rank (A_i) in ascending order
+    facts.sort()
+    
+    # We want to maximize the total number of players.
+    # Let total = M. Then the ranks go from 1 (highest) to M (lowest).
+    # For a fact (A_i, B_i), it means that the player with rank A_i has score B_i.
+    # Since all scores are distinct positive integers, and higher rank means higher score,
+    # we must have: if A_i < A_j then B_i > B_j (strictly decreasing with rank).
+    
+    # However, the problem allows us to choose scores as long as the given facts hold.
+    # To maximize the number of players, we want to maximize M such that:
+    # - For each fact (A_i, B_i), the score at rank A_i is exactly B_i.
+    # - Scores are strictly decreasing with increasing rank (i.e., rank 1 has highest score, rank M has lowest).
+    # - All scores are positive integers.
+    
+    # Strategy:
+    # Let's consider the constraints between consecutive facts.
+    # Between two facts (A_i, B_i) and (A_j, B_j) where A_i < A_j, we need:
+    #   B_i > B_j (since higher rank means higher score)
+    #   And the number of players between them (A_j - A_i - 1) must be filled with scores
+    #   strictly between B_j and B_i. So we need at least (A_j - A_i - 1) distinct integers
+    #   in the interval (B_j, B_i), which means B_i - B_j - 1 >= A_j - A_i - 1,
+    #   i.e., B_i - B_j >= A_j - A_i.
+    
+    # But to maximize total players, we want to push the lowest possible score at the lowest rank.
+    # We can think greedily from the highest rank (rank 1) downward.
+    
+    # Alternate approach:
+    # Let M be the total number of players. Then:
+    # - For each fact (A_i, B_i), we must have B_i >= M - A_i + 1 (because the lowest possible score at rank A_i is 1, and scores decrease by at least 1 per rank).
+    #   Actually, the minimal possible score at rank k is 1, so the score at rank k must be at least 1, but to maximize M, we want to minimize the scores.
+    #   However, the constraints are: if rank i has score s_i, then s_1 > s_2 > ... > s_M >= 1.
+    #   So s_k >= M - k + 1 (since s_M >= 1, s_{M-1} >= 2, ..., s_k >= M - k + 1).
+    #   Therefore, for each fact (A_i, B_i), we must have B_i >= M - A_i + 1.
+    #   Rearranged: M <= B_i + A_i - 1.
+    
+    # So an upper bound for M is min_i (B_i + A_i - 1).
+    # But wait: is that sufficient? Let's check with sample 1:
+    #   Facts: (4,7), (2,9), (6,2)
+    #   For (4,7): M <= 7+4-1 = 10
+    #   For (2,9): M <= 9+2-1 = 10
+    #   For (6,2): M <= 2+6-1 = 7
+    #   So M <= 7, but the sample output is 8.
+    # So that bound is too tight.
+    
+    # Let's reconsider: the constraint is that scores must be strictly decreasing.
+    # For two facts (A_i, B_i) and (A_j, B_j) with A_i < A_j, we need B_i > B_j.
+    # Moreover, the number of scores between them must be at least (A_j - A_i - 1), so:
+    #   B_i - B_j >= A_j - A_i   (because we need B_i - 1, B_i - 2, ..., B_j + 1 to fill the gap, which is B_i - B_j - 1 numbers, and we need at least A_j - A_i - 1 numbers, so B_i - B_j - 1 >= A_j - A_i - 1 => B_i - B_j >= A_j - A_i)
+    
+    # So for consecutive facts (after sorting by A_i), we need B_i - B_j >= A_j - A_i.
+    # If this holds, then we can assign scores in between.
+    # For the entire set, the minimal M is determined by the last fact: M >= A_k + (B_k - 1) ??? Not exactly.
+    
+    # Actually, to maximize M, we want to minimize the scores as much as possible while satisfying:
+    # - s_{A_i} = B_i for each fact i
+    # - s_1 > s_2 > ... > s_M >= 1
+    
+    # We can set:
+    #   s_k = max( s_{k+1} + 1, ... ) but it's easier to go backwards.
+    # Let's define for each rank k, the minimal possible score s_k.
+    # We know s_{A_i} = B_i for each fact.
+    # For ranks not in facts, we want to minimize s_k to allow more ranks (i.e., larger M).
+    # But to maximize M, we want the lowest score (at rank M) to be as small as possible (ideally 1).
+    
+    # Better approach:
+    # Let M be the total number of players. Then:
+    #   For each fact (A_i, B_i), we must have:
+    #       B_i >= M - A_i + 1   [because the score at rank A_i must be at least the (M - A_i + 1)-th largest possible score, which is M - A_i + 1 if we use 1..M]
+    #   However, we are not constrained to use 1..M; we can use any distinct positive integers.
+    #   But to minimize the scores (to allow more players), we want to use the smallest possible scores.
+    #   The minimal configuration is to have scores: M, M-1, M-2, ..., 1.
+    #   In that case, the score at rank k is M - k + 1.
+    #   So for a fact (A_i, B_i), we need M - A_i + 1 <= B_i, i.e., M <= B_i + A_i - 1.
+    #   So M <= min_i (B_i + A_i - 1).
+    #   But again, sample 1: min(7+4-1, 9+2-1, 2+6-1) = min(10,10,7) = 7, but answer is 8.
+    
+    # Why is sample 1 answer 8?
+    #   Scores: 12,9,8,7,5,2,1,0 — wait, 0 is not positive! But the problem says "positive integers".
+    #   Let me check the problem statement: "All players had distinct scores, which are positive integers."
+    #   So 0 is invalid. The sample output must be using positive integers only.
+    #   Actually, the sample says: "12,9,8,7,5,2,1,0" — but 0 is not positive. This is a contradiction.
+    #   However, looking at the constraints: "0 <= B_i <= 10^9", and B_i can be 0.
+    #   But the problem says "positive integers". There's a discrepancy.
+    #   Re-read: "All players had distinct scores, which are positive integers." — so scores must be >=1.
+    #   But the sample includes 0. This suggests the problem might allow 0? Or is it a mistake?
+    #   Looking at Sample Input 3: "1 1000000000" and "1000000000 1" -> output 1000000001.
+    #   If we have 1000000001 players, the scores could be 1000000000, 999999999, ..., 1, 0 — again 0.
+    #   But the problem says "positive integers", so 0 should not be allowed.
+    #   However, the constraints say "0 <= B_i", and the sample outputs include 0.
+    #   This implies that the problem actually allows non-negative integers (i

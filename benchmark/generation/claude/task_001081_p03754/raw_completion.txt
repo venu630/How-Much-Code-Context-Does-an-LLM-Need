@@ -1,0 +1,61 @@
+Looking at the code, I need to understand what `dfs1` is doing. It's a post-order DFS that computes `dp_es_vwise` values for each vertex's edges (bottom-up computation on the tree).
+
+The function uses a stack-based iterative DFS. When we visit vertex `v` with parent `v_par`, for each child edge `e_local`, we need to:
+1. Push the current state back to continue after the child returns
+2. Push the child to be processed
+
+Looking at the structure:
+- `stack` contains `(v, v_par, i, ret_onloop)` tuples
+- When `i == len(es_vwise[v])`, we're done with vertex `v` and set `ret_return`
+- We need to process child `e_local[0]` and after it returns, use the result to update `dp_es_vwise[v][i]` and continue
+
+The `lift` and `merge` functions are defined in `dfs2`. But `dfs1` needs to compute `dp_es_vwise` bottom-up.
+
+Looking at `dfs2`, `dp_es_vwise[v][i]` stores the DP value for edge `i` of vertex `v`. In `dfs1`, for a leaf, `ret_onloop` stays as `e_init = (0,0)`. For internal nodes, after processing child `u`, we get back a value and store it in `dp_es_vwise[v][i]`.
+
+The `lift` function converts a subtree value: `lift(a, w)` = if `a[1]==0` return `(w,1)`, else return `(a[0]/a[1] + w, 1)`.
+
+For `dfs1`, we need to:
+1. Push current state `(v, v_par, i+1, merged_ret)` to continue after child
+2. Push child `(child, v, 0, e_init)` to process child
+
+After child returns (via `ret_return`), we need to store `lift(ret_return, w)` into `dp_es_vwise[v][i]` and merge into `ret_onloop`.
+
+But since the stack is iterative and we can't easily "get the return value", we need to handle this differently. The child pushes its result to `ret_return`, but we need to capture it.
+
+Looking more carefully: after child `(u, v, 0, e_init)` finishes, `ret_return` is set. Then the parent `(v, v_par, i+1, ...)` is popped. So we need to store the child's result before pushing the parent continuation.
+
+The pattern should be: push parent continuation first, then push child. When child finishes, `ret_return` holds child's value. But parent continuation needs that value...
+
+The solution: store the child result into `dp_es_vwise` directly when the child finishes, and the parent reads from there.
+
+```python
+            u = e_local[0]
+            w = e_local[1]
+            vpar_v[u] = None  # will be set when processing u
+            stack.append((v, v_par, i+1, ret_onloop))
+            stack.append((u, v, 0, e_init))
+            # After u finishes, ret_return has u's value
+            # But we need to store it in dp_es_vwise[v][i]
+            # This won't work directly...
+```
+
+Given the structure, the child result needs to be lifted and stored. Let me look at what happens after dfs1: `dp_es_vwise[v][i]` is used in `dfs2`. The child's dp value should be `lift(child_result, w)`.
+
+The missing code should push the child onto the stack and arrange for the result to be stored:
+
+```python
+            u = e_local[0]
+            w = e_local[1]
+            stack.append((v, v_par, i+1, ret_onloop))
+            stack.append((u, v, 0, e_init))
+```
+
+But we also need to store `dp_es_vwise[v][i]`. Since after child finishes `ret_return` is set, and then parent `(v,v_par,i+1,ret_onloop)` is popped - we need to update `dp_es_vwise` and `ret_onloop` with the child result before continuing. This suggests the continuation needs to capture `i` to do the update.
+
+```python
+            u = e_local[0]
+            w = e_local[1]
+            stack.append((v, v_par, i+1, ret_onloop))
+            stack.append((u, v, 0, e_init))
+```

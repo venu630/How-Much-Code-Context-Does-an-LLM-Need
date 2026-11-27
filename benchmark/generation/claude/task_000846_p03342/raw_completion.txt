@@ -1,0 +1,61 @@
+I need to find pairs (l, r) where XOR equals sum. 
+
+Key insight: XOR equals sum if and only if there are no carries in binary addition, which means no two numbers share a common bit (i.e., for every bit position, at most one number in the range has that bit set).
+
+This is equivalent to: for all pairs i, j in [l,r], A[i] & A[j] == 0 (when i ≠ j).
+
+The approach: use a sliding window. For a range [left, right], it's valid if XOR == sum. When we extend right, if the new element shares a bit with any element in the current window, we need to move left forward.
+
+The condition XOR == sum is equivalent to no two elements sharing any bit. We can maintain this with a sliding window tracking which bits are currently "used".
+
+Let me think about the sliding window:
+- Maintain current XOR and current SUM
+- XOR == SUM iff no carries, i.e., no bit overlap between any pair
+- When adding a[right], if a[right] & current_xor != 0, there's overlap, so we need to advance left
+
+Wait, `a[right] & current_xor != 0` means a[right] shares a bit with the XOR of [left..right-1]. But XOR of [left..right-1] having a bit set means an odd number of elements have that bit. So if a[right] has that bit, it could still be okay if exactly one element had it before (now two have it = carry).
+
+Actually, since in a valid window no two elements share a bit, the XOR equals the OR equals the sum. So current_xor = current_sum in a valid window, and each bit appears at most once.
+
+In a valid window, current_xor has a bit set iff exactly one element has it. So `a[right] & current_xor != 0` means a[right] shares a bit with some element in [left, right-1], making it invalid.
+
+Sliding window approach:
+- For each right, find the smallest left such that [left, right] is valid
+- The number of valid pairs ending at right is (right - left + 1)
+
+When a[right] & xor_so_far != 0, we need to advance left until the conflict is resolved.
+
+```python
+while left <= right and a[right] & xor != 0:
+    xor ^= a[left]
+    left += 1
+xor ^= a[right]
+ans += right - left + 1
+```
+
+Let me rewrite the full logic replacing the mask:
+
+The initial setup has left=0, right=0, total=a[0], xor=a[0], ans=1. This handles the first element. We need to iterate right from 1 to n-1.
+
+```python
+for right in range(1, n):
+    # Try to add a[right] to window
+    while left <= right and (a[right] & xor) != 0:
+        xor ^= a[left]
+        left += 1
+    xor ^= a[right]
+    ans += right - left + 1
+```
+
+Let me verify: initially left=0, right=0, xor=a[0], ans=1.
+- right=1: if a[1]&xor==0, xor^=a[1], ans += 2 (pairs: (0,1),(1,1))
+- This counts all valid subarrays ending at right.
+
+The mask replaces the loop body after initialization:
+
+for right in range(1, n):
+    while left <= right and (a[right] & xor) != 0:
+        xor ^= a[left]
+        left += 1
+    xor ^= a[right]
+    ans += right - left + 1

@@ -1,0 +1,115 @@
+To solve this problem, we need to find the optimal position for a heat source such that the time required to have at least K pieces of meat ready is minimized. The time for each piece of meat to be ready is given by the product of its hardness and the Euclidean distance from the heat source. 
+
+### Approach
+1. **Binary Search on Time**: The solution involves performing a binary search on the possible time values. For each candidate time `t`, we need to check if there exists a position (X, Y) such that at least K pieces of meat can be cooked within `t` seconds.
+2. **Geometric Interpretation**: For each meat piece `i`, the condition `c_i * sqrt((X - x_i)^2 + (Y - y_i)^2) <= t` can be rewritten as `sqrt((X - x_i)^2 + (Y - y_i)^2) <= t / c_i`. This defines a circle centered at (x_i, y_i) with radius `t / c_i`. The problem then reduces to checking if there exists a point (X, Y) that lies in the intersection of at least K such circles.
+3. **Checking Feasibility of Time `t`**: For each candidate time `t`, we need to determine if there exists a point (X, Y) that lies in at least K circles. This can be approached by considering the intersection points of the circles. The key observation is that the optimal point (X, Y) must lie at the intersection of at least two circles or at the center of one of the circles. Thus, we can check all pairwise intersection points of the circles along with the centers of the circles to see if any of these points lies in at least K circles.
+4. **Handling Edge Cases**: For each candidate time `t`, if any single circle's center can cover K or more pieces (i.e., the center of the circle for meat `i` lies within the circles of at least K-1 other meats), then `t` is feasible. Otherwise, we check all pairwise intersection points of the circles to see if any such point lies in at least K circles.
+
+### Solution Code
+```python
+#!usr/bin/env python3
+from collections import defaultdict,deque
+from heapq import heappush, heappop
+from itertools import permutations
+import sys
+import math
+import bisect
+def LI(): return [int(x) for x in sys.stdin.readline().split()]
+def I(): return int(sys.stdin.readline())
+def LS():return [list(x) for x in sys.stdin.readline().split()]
+def S():
+    res = list(sys.stdin.readline())
+    if res[-1] == "\n":
+        return res[:-1]
+    return res
+def IR(n):
+    return [I() for i in range(n)]
+def LIR(n):
+    return [LI() for i in range(n)]
+def SR(n):
+    return [S() for i in range(n)]
+def LSR(n):
+    return [LS() for i in range(n)]
+
+sys.setrecursionlimit(1000000)
+mod = 1000000007
+
+def solve():
+    n, k = LI()
+    p = []
+    for _ in range(n):
+        x, y, c = LI()
+        p.append((x, y, c))
+    
+    def dist(i, j):
+        return math.sqrt((p[i][0] - p[j][0])**2 + (p[i][1] - p[j][1])**2)
+    
+    def check(t):
+        # Check if there exists a point (X, Y) that is covered by at least K circles
+        # Each circle is (x_i, y_i) with radius t / c_i
+        candidates = []
+        # Add all centers
+        for i in range(n):
+            x, y, c = p[i]
+            r = t / c
+            candidates.append((x, y))
+        # Add all intersection points between every pair of circles
+        for i in range(n):
+            x1, y1, c1 = p[i]
+            r1 = t / c1
+            for j in range(i+1, n):
+                x2, y2, c2 = p[j]
+                r2 = t / c2
+                dx = x2 - x1
+                dy = y2 - y1
+                d = math.sqrt(dx*dx + dy*dy)
+                if d > r1 + r2 or d < abs(r1 - r2):
+                    continue
+                # Find intersection points
+                a = (r1*r1 - r2*r2 + d*d) / (2*d)
+                h = math.sqrt(r1*r1 - a*a)
+                xm = x1 + a * dx / d
+                ym = y1 + a * dy / d
+                # Two intersection points
+                x3 = xm - h * dy / d
+                y3 = ym + h * dx / d
+                candidates.append((x3, y3))
+                x4 = xm + h * dy / d
+                y4 = ym - h * dx / d
+                candidates.append((x4, y4))
+        # Check all candidate points
+        for (X, Y) in candidates:
+            cnt = 0
+            for i in range(n):
+                x, y, c = p[i]
+                if math.sqrt((X - x)**2 + (Y - y)**2) <= t / c + 1e-8:
+                    cnt += 1
+                    if cnt >= k:
+                        return True
+        return False
+    
+    left = 0.0
+    right = 1e18
+    for _ in range(100):
+        mid = (left + right) / 2
+        if check(mid):
+            right = mid
+        else:
+            left = mid
+    print("{0:.10f}".format(left))
+    return
+
+#Solve
+if __name__ == "__main__":
+    solve()
+```
+
+### Explanation
+1. **Binary Search Setup**: The binary search is initialized with `left` set to 0 and `right` set to a very large number (1e18). The search will run for 100 iterations to ensure sufficient precision.
+2. **Feasibility Check (check function)**: For each midpoint `mid` in the binary search, the function checks if there exists a point (X, Y) that lies within at least K circles. The circles are defined by each meat piece's coordinates and a radius of `mid / c_i`.
+3. **Candidate Points Generation**: The candidate points include all centers of the circles and all pairwise intersection points of the circles. These points are potential optimal positions for the heat source.
+4. **Checking Coverage**: For each candidate point, the function checks how many circles (meat pieces) include this point within their radius. If at least K circles include the point, the time `mid` is feasible.
+5. **Binary Search Adjustment**: Based on the feasibility check, the binary search narrows down the range to find the minimal feasible time, which is printed with a precision of 10 decimal places.
+
+This approach efficiently narrows down the optimal time using binary search and checks feasibility by leveraging geometric properties of circle intersections, ensuring both correctness and performance.

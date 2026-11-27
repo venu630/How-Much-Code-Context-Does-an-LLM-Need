@@ -1,0 +1,50 @@
+The region of interest is inside `calc_longest_distance`, and `main()` never calls that function, so no valid input can reach those lines. The module is therefore marked `# MASK_UNREACHABLE` and still generates correct inputs for the problem.
+
+How `inputs()` builds a case:
+- N is drawn from 1 to 100.
+- Scores are N distinct integers in 0..100.
+- City names come from a small pool so that cities repeat often.
+- Pool names are lowercase strings of length 1 to 10, and some pools are biased toward a small alphabet to produce names sharing prefixes (e.g. `a`, `aa`, `ab`).
+
+The hand-written examples cover:
+- both samples;
+- a single restaurant;
+- prefix ordering between city names;
+- the maximum N = 100 with scores 0..99 and repeating city names;
+- boundary scores 0 and 100;
+- 10-character names.
+
+```python
+# MASK_UNREACHABLE
+from hypothesis import strategies as st
+import string
+
+def _fmt(rows):
+    return str(len(rows)) + "\n" + "".join(f"{s} {p}\n" for s, p in rows)
+
+EXAMPLES = [
+    "6\nkhabarovsk 20\nmoscow 10\nkazan 50\nkazan 35\nmoscow 60\nkhabarovsk 40\n",
+    "10\n" + "".join(f"yakutsk {10*i}\n" for i in range(1, 11)),
+    "1\na 0\n",
+    "3\naa 5\na 100\nab 0\n",
+    _fmt([(("abcdefghij", "z", "a", "zz")[i % 4], i) for i in range(100)]),
+    "2\nzzzzzzzzzz 0\naaaaaaaaaa 100\n",
+    "4\nb 1\nba 2\nb 3\na 4\n",
+]
+
+@st.composite
+def _gen(draw):
+    n = draw(st.integers(1, 100))
+    scores = draw(st.permutations(list(range(101))))[:n]
+    alpha = draw(st.sampled_from(["ab", "abc", string.ascii_lowercase]))
+    name = st.text(alphabet=alpha, min_size=1, max_size=10)
+    pool = draw(st.lists(name, min_size=1, max_size=min(n, 8)))
+    rows = []
+    for i in range(n):
+        s = draw(st.sampled_from(pool))
+        rows.append((s, scores[i]))
+    return _fmt(rows)
+
+def inputs():
+    return _gen()
+```

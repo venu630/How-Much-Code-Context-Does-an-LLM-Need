@@ -1,0 +1,55 @@
+Every input failed with an ImportError, which happens before stdin is read. The likely cause is the reference program's `from fractions import gcd` at the top: `fractions.gcd` was removed in Python 3.9. No change to the inputs can fix that; the reference must run on Python ≤ 3.8 or be patched to `from math import gcd`.
+
+The inputs themselves are valid: a single line of 1 to 200 `B`/`W` characters ending in a newline. The region of interest sits inside `dijkstra_heap`, which the main program never calls, so `# MASK_UNREACHABLE` stays. The module below is the same generator, slightly tidied.
+
+```python
+# MASK_UNREACHABLE
+from hypothesis import strategies as st
+
+EXAMPLES = [
+    "BBW\n",
+    "BWBWBW\n",
+    "B\n",
+    "W\n",
+    "WB\n",
+    "BW\n",
+    "B" * 100 + "W" * 100 + "\n",
+    "W" * 200 + "\n",
+    "BW" * 100 + "\n",
+    "W" * 50 + "B" * 50 + "\n",
+]
+
+
+@st.composite
+def _gen(draw):
+    mode = draw(st.integers(0, 3))
+    if mode == 0:
+        s = draw(st.text(alphabet="BW", min_size=1, max_size=200))
+    elif mode == 1:
+        runs = draw(st.lists(st.integers(1, 20), min_size=1, max_size=20))
+        c = draw(st.sampled_from("BW"))
+        parts = []
+        for r in runs:
+            parts.append(c * r)
+            c = "W" if c == "B" else "B"
+        s = "".join(parts)[:200]
+    elif mode == 2:
+        a = draw(st.integers(0, 100))
+        b = draw(st.integers(0, 100))
+        if a + b == 0:
+            a = 1
+        s = "B" * a + "W" * b
+    else:
+        a = draw(st.integers(0, 100))
+        b = draw(st.integers(0, 100))
+        if a + b == 0:
+            b = 1
+        s = "W" * a + "B" * b
+    if not s:
+        s = "B"
+    return s + "\n"
+
+
+def inputs():
+    return _gen()
+```

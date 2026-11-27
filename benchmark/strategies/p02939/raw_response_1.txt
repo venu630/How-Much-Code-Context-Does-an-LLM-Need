@@ -1,0 +1,50 @@
+The ImportError comes from the reference program's own `from fractions import gcd`. That import was removed in Python 3.9, so the program fails at import time on every input. No change to the generated inputs can fix that error; it has to be resolved by running the reference under an older Python or by patching that import.
+
+The generator itself is unchanged and already follows the input format: one line of lowercase letters, length between 1 and 200, ending with a newline. The `# MASK_UNREACHABLE` marker stays because the region of interest is inside `dijkstra_heap`, which the program never calls.
+
+```python
+# MASK_UNREACHABLE
+from hypothesis import strategies as st
+
+EXAMPLES = [
+    "aabbaa\n",
+    "aaaccacabaababc\n",
+    "a\n",
+    "aa\n",
+    "ab\n",
+    "aaa\n",
+    "a" * 200 + "\n",
+    "ab" * 100 + "\n",
+    "aabbaabbccddeeaaaabbbb\n",
+    "abcdefghijklmnopqrstuvwxyz\n",
+]
+
+
+@st.composite
+def _runs(draw):
+    alpha = draw(st.sampled_from(["ab", "abc", "a", "abcdefghijklmnopqrstuvwxyz"]))
+    k = draw(st.integers(min_value=1, max_value=40))
+    parts = []
+    total = 0
+    for _ in range(k):
+        ch = draw(st.sampled_from(list(alpha)))
+        ln = draw(st.integers(min_value=1, max_value=6))
+        if total + ln > 200:
+            break
+        parts.append(ch * ln)
+        total += ln
+    if not parts:
+        parts = ["a"]
+    return "".join(parts) + "\n"
+
+
+@st.composite
+def _plain(draw):
+    alpha = draw(st.sampled_from(["ab", "abc", "abcdefghijklmnopqrstuvwxyz"]))
+    s = draw(st.text(alphabet=alpha, min_size=1, max_size=200))
+    return s + "\n"
+
+
+def inputs():
+    return st.one_of(_runs(), _plain())
+```

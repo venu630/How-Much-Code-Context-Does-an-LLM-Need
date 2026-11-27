@@ -1,0 +1,106 @@
+Looking at this problem, I need to find the minimum number of operations to transform array A into array B, where each operation on position i replaces A[i] with A[i-1] + A[i] + A[i+1].
+
+Key observations:
+1. Operations are irreversible (values only increase since all are positive)
+2. We need to work backwards: from B to A
+3. The reverse operation: if we "undo" an operation at position i, we replace B[i] with B[i] - B[i-1] - B[i+1]
+4. We should always undo the maximum element (greedy approach)
+
+For the reverse process:
+- We pick the largest element and subtract its neighbors
+- This is like the Euclidean algorithm
+
+For N=3, this is straightforward. For general N, we need to think carefully.
+
+The key insight: work backwards greedily. Always reduce the maximum element by subtracting its neighbors. This is similar to the Stern-Brocot / Euclidean algorithm approach.
+
+For efficiency with large values, when we reduce element i by its neighbors repeatedly, we can do it in bulk (like GCD steps): the number of times we can subtract = floor((b[i] - epsilon) / (b[i-1] + b[i+1])).
+
+Let me implement this with a max-heap:
+
+```python
+while not all(a[i] == b[i] for i in range(n)):
+    # find max in b, try to reduce it
+    # use heap
+```
+
+The algorithm:
+1. Use a max-heap on B values
+2. Repeatedly take the maximum element, subtract its two neighbors
+3. If result < corresponding A value, return -1
+4. Count operations (in bulk using division)
+
+```python
+import heapq
+
+# work backwards: reduce b to a
+# use max heap
+heap = [(-b[i], i) for i in range(n)]
+heapq.heapify(heap)
+b = list(b)
+
+while True:
+    if all(b[i] == a[i] for i in range(n)):
+        break
+    neg_val, i = heapq.heappop(heap)
+    val = -neg_val
+    left = b[(i-1) % n]
+    right = b[(i+1) % n]
+    s = left + right
+    if val <= a[i]:
+        # can't reduce
+        print(-1)
+        return
+    if s <= 0:
+        print(-1)
+        return
+    # reduce as much as possible
+    # new_val = val - k*s >= a[i], k = floor((val - a[i]) / s)
+    k = (val - a[i]) // s  # but need val - k*s >= a[i] and > 0
+    if k == 0:
+        k = 1
+    new_val = val - k * s
+    if new_val < a[i] or new_val <= 0:
+        print(-1)
+        return
+    cnt += k
+    b[i] = new_val
+    heapq.heappush(heap, (-new_val, i))
+```
+
+Wait, but neighbors change too. This is the tricky part - when we reduce element i, its neighbors' values affect future reductions. But neighbors haven't changed, so bulk reduction is valid here.
+
+Also need to handle the case where `new_val == a[i]` correctly.
+
+Let me refine: `k = (val - a[i]) // s`, if k=0 and val > a[i], we need at least 1 step but it might go below a[i].
+
+The replacement code:
+
+```python
+import heapq
+heap = [(-b[i], i) for i in range(n)]
+heapq.heapify(heap)
+
+while True:
+    if all(b[i] == a[i] for i in range(n)):
+        break
+    neg_val, i = heapq.heappop(heap)
+    val = -neg_val
+    if val != b[i]:
+        heapq.heappush(heap, (-b[i], i))
+        continue
+    left = b[(i-1) % n]
+    right = b[(i+1) % n]
+    s = left + right
+    if val <= a[i] or s <= 0:
+        cnt = -1
+        break
+    k = max(1, (val - a[i]) // s)
+    new_val = val - k * s
+    if new_val < a[i]:
+        cnt = -1
+        break
+    cnt += k
+    b[i] = new_val
+    heapq.heappush(heap, (-new_val, i))
+```

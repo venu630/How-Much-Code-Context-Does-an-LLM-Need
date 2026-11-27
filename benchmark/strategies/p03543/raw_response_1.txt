@@ -1,0 +1,80 @@
+The reference program does not solve the 4-digit "good number" problem in the statement. It reads a road-network format, so every previous input failed at the first line. The first line it reads is five counts `L C P D Q`. Then come:
+
+- **L road lines:** name, length, one-way flag. Flag `0` means two-way, which adds an `ES` direction.
+- **C crossing lines:** id, incoming directed road, outgoing directed road. Both must be existing directed roads such as `R0SE`.
+- **P parking lines:** a name containing `SE` or `ES`, a road name, and a distance from 0 to the road length. A parking spot only becomes a node if its direction exists on that road.
+- **D delivery lines:** three unused tokens.
+- **Q query lines:** type, start, end. Type `0` runs `shortest_path`, which is the region of interest. Its start and end must be existing node names, otherwise the program crashes. Type `1` just prints 100.
+
+The region of interest is reachable through any type-0 query, so `# MASK_UNREACHABLE` is removed. All edge weights are non-negative, so the shortest-path loop always terminates. Most generated queries are type 0, and their endpoints are drawn only from nodes that actually exist.
+
+```python
+from hypothesis import strategies as st
+
+EXAMPLES = [
+    "2 2 1 1 2\nR0 10 0\nR1 5 1\nC0 R0SE R1SE\nC1 R1SE R0ES\nP0SE R0 4\nD0 x y\n0 R0SE-S R1SE-E\n0 P0SE R0ES-S\n",
+    "1 0 0 0 1\nR0 1 1\n0 R0SE-S R0SE-E\n",
+    "1 0 0 0 1\nR0 3 0\n1 a b\n",
+    "1 0 0 0 1\nR0 3 1\n0 R0SE-E R0SE-S\n",
+    "1 0 0 0 1\nR0 3 0\n0 R0ES-E R0ES-E\n",
+    "1 1 2 0 2\nR0 10 0\nC0 R0SE R0ES\nP0ES R0 3\nP1SE R0 10\n0 R0SE-S P0ES\n0 P1SE R0ES-S\n",
+    "3 3 2 0 3\nR0 7 1\nR1 4 0\nR2 9 1\nC0 R0SE R1SE\nC1 R1SE R2SE\nC2 R2SE R1ES\nP0SE R2 5\nP1ES R1 0\n0 R0SE-S R1ES-S\n0 R0SE-S P0SE\n1 x y\n",
+]
+
+
+@st.composite
+def _gen(draw):
+    L = draw(st.integers(min_value=1, max_value=8))
+    roads = []
+    directed = []
+    nodes = []
+    for i in range(L):
+        length = draw(st.integers(min_value=1, max_value=100))
+        flag = draw(st.integers(min_value=0, max_value=1))
+        name = "R%d" % i
+        roads.append((name, length, flag))
+        directed.append(name + "SE")
+        nodes.append(name + "SE-S")
+        nodes.append(name + "SE-E")
+        if flag == 0:
+            directed.append(name + "ES")
+            nodes.append(name + "ES-E")
+            nodes.append(name + "ES-S")
+    C = draw(st.integers(min_value=0, max_value=15))
+    crossings = []
+    for j in range(C):
+        a = draw(st.sampled_from(directed))
+        b = draw(st.sampled_from(directed))
+        crossings.append("C%d %s %s" % (j, a, b))
+    P = draw(st.integers(min_value=0, max_value=10))
+    parkings = []
+    for j in range(P):
+        ri = draw(st.integers(min_value=0, max_value=L - 1))
+        name, length, flag = roads[ri]
+        d = draw(st.sampled_from(["SE", "ES"]))
+        dist = draw(st.integers(min_value=0, max_value=length))
+        pname = "P%d%s" % (j, d)
+        parkings.append("%s %s %d" % (pname, name, dist))
+        if d == "SE" or flag == 0:
+            nodes.append(pname)
+    D = draw(st.integers(min_value=0, max_value=3))
+    deliveries = ["D%d a b" % j for j in range(D)]
+    Q = draw(st.integers(min_value=1, max_value=10))
+    queries = []
+    for j in range(Q):
+        t = draw(st.sampled_from([0, 0, 0, 1]))
+        if t == 0:
+            s = draw(st.sampled_from(nodes))
+            e = draw(st.sampled_from(nodes))
+            queries.append("0 %s %s" % (s, e))
+        else:
+            queries.append("1 x y")
+    lines = ["%d %d %d %d %d" % (L, C, P, D, Q)]
+    lines += ["%s %d %d" % r for r in roads]
+    lines += crossings + parkings + deliveries + queries
+    return "\n".join(lines) + "\n"
+
+
+def inputs():
+    return st.one_of(_gen(), st.sampled_from(EXAMPLES))
+```

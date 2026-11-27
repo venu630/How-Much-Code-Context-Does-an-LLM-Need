@@ -1,0 +1,97 @@
+Looking at this problem, I need to find the maximum number of edges that can be added by repeatedly connecting vertices that are exactly 3 edges apart.
+
+Key insight: When we can connect vertices 3 edges apart, the graph eventually partitions into connected components where vertices can be grouped by parity (bipartite-like structure). 
+
+Let me think more carefully. The operation allows connecting u and v if there's a path of exactly 3 edges. This means:
+- If the graph is bipartite: vertices at even distance from each other can eventually all connect, and vertices at odd distance can eventually all connect. But with 3-edge paths, we connect vertices of the same parity (since 3 is odd... wait, no).
+
+Actually, in a bipartite graph with parts A and B: a path of 3 edges goes A→B→A→B, so it connects A to B. But we already might have edges between A and B. Hmm.
+
+Let me reconsider. The key observation is: after all operations, the graph's connected components are determined by 2-coloring (bipartiteness). 
+
+If the graph is **not bipartite** (has an odd cycle), then all vertices end up fully connected → N*(N-1)/2 total edges possible.
+
+If the graph **is bipartite** with parts of size `p` and `q` (p+q=N), then within each part, vertices can all connect to each other (via 3-edge paths within the bipartite structure), and between parts all edges already exist or can be added. Wait - in bipartite graph, 3-edge path connects same partition to opposite partition (odd number of steps). So we can add edges between the two partitions. But we can also connect same-partition vertices via 4-step paths... 
+
+Actually the key insight: vertices in the same partition of a bipartite component can reach each other in 2 steps (even), so 3-step paths connect opposite partitions. The reachable set via odd paths = opposite partition, via even paths = same partition.
+
+After analysis: In a bipartite component with parts of size p and q, the maximum edges = p*q (complete bipartite). In a non-bipartite component of size s, maximum edges = s*(s-1)/2.
+
+But components can merge! When we add an edge between two previously separate components, they merge.
+
+The correct approach: Use Union-Find where we track bipartiteness. Components that are non-bipartite become cliques. Bipartite components stay bipartite (complete bipartite).
+
+The [MASK] should implement the main loop that computes the answer based on connected components and their bipartiteness:
+
+```python
+    color = [-1] * (N + 1)
+    comp = {}  # node -> component representative
+    uf = list(range(N + 1))
+    rank = [0] * (N + 1)
+    is_bipartite = [True] * (N + 1)
+    part = [[0, 0] for _ in range(N + 1)]  # count of each color in component
+
+    def find(x):
+        while uf[x] != x:
+            uf[x] = uf[uf[x]]
+            x = uf[x]
+        return x
+
+    color[1] = 0
+    queue = deque([1])
+    part[1][0] = 1
+
+    # BFS to color and find components
+    visited = [False] * (N + 1)
+    for start in range(1, N + 1):
+        if visited[start]:
+            continue
+        color[start] = 0
+        queue = deque([start])
+        visited[start] = True
+        while queue:
+            u = queue.popleft()
+            r = find(u)
+            part[r][color[u]] += 1
+            for v in g[u]:
+                if not visited[v]:
+                    visited[v] = True
+                    color[v] = 1 - color[u]
+                    if find(v) != find(u):
+                        uf[find(v)] = find(u)
+                    queue.append(v)
+                else:
+                    if color[v] == color[u]:
+                        is_bipartite[find(u)] = False
+
+    for r in range(1, N + 1):
+        if find(r) == r:
+            p, q = part[r]
+            if is_bipartite[r]:
+                ans += p * q - (p * q)  # already counted in M? No...
+```
+
+This is getting complex. The answer is: total possible edges minus M.
+
+n*(n-1)//2 - M if non-bipartite, else p*q - M if bipartite (single component).
+
+```python
+    color = [-1] * (N + 1)
+    is_bip = True
+    color[1] = 0
+    cnt = [0, 0]
+    queue = deque([1])
+    while queue:
+        u = queue.popleft()
+        cnt[color[u]] += 1
+        for v in g[u]:
+            if color[v] == -1:
+                color[v] = 1 - color[u]
+                queue.append(v)
+            elif color[v] == color[u]:
+                is_bip = False
+    if is_bip:
+        ans = cnt[0] * cnt[1] - M
+    else:
+        ans = N * (N - 1) // 2 - M
+```

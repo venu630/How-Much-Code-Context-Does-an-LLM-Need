@@ -1,0 +1,124 @@
+```python
+import hypothesis.strategies as st
+
+
+def _fmt(datasets):
+    out = []
+    for g in datasets:
+        m = len(g)
+        n = len(g[0])
+        out.append("%d %d" % (n, m))
+        out.extend(g)
+    out.append("0 0")
+    return "\n".join(out) + "\n"
+
+
+def _rings(n, m, gap_every=0):
+    # concentric moat rings around center tower
+    g = [["." for _ in range(n)] for _ in range(m)]
+    cx, cy = n // 2, m // 2
+    for y in range(m):
+        for x in range(n):
+            d = min(x, y, n - 1 - x, m - 1 - y)
+            if d % 2 == 0:
+                g[y][x] = "#"
+    if gap_every:
+        for y in range(0, m, gap_every):
+            g[y][0] = "."
+    g[cy][cx] = "&"
+    return ["".join(r) for r in g]
+
+
+SAMPLE = """5 5
+.###.
+#...#
+#.&.#
+#...#
+.###.
+18 15
+..####....####....
+####..####....####
+#...............##
+.#.############.##
+#..#..........#.##
+.#.#.########.#.##
+#..#.#......#.#.##
+.#.#....&...#.#.##
+#..#........#.#.##
+.#.#.########.#.##
+#..#..........#.##
+.#.############.##
+#...............##
+.#################
+##################
+9 10
+#########
+........#
+#######.#
+#.....#.#
+#.###.#.#
+#.#&#.#.#
+#.#...#.#
+#.#####.#
+#.......#
+#########
+9 3
+###...###
+#.#.&.#.#
+###...###
+0 0
+"""
+
+EXAMPLES = [
+    SAMPLE,
+    _fmt([["&"]]),
+    _fmt([["#&#"], ["#", "&", "#"]]),
+    _fmt([["###", "#&#", "###"]]),
+    _fmt([_rings(61, 61)]),
+    _fmt([_rings(100, 100)]),
+    _fmt([["&" + "#" * 99]]),
+    _fmt([_rings(31, 21, 3), ["#####", "#...#", "#.&.#", "#...#", "#####"]]),
+]
+
+
+@st.composite
+def _random_grid(draw):
+    n = draw(st.integers(1, 30))
+    m = draw(st.integers(1, 30))
+    density = draw(st.sampled_from([0.0, 0.2, 0.4, 0.5, 0.6, 0.8, 1.0]))
+    k = int(density * 10)
+    pool = ["#"] * k + ["."] * (10 - k)
+    cells = draw(st.lists(st.sampled_from(pool), min_size=n * m, max_size=n * m))
+    tx = draw(st.integers(0, n - 1))
+    ty = draw(st.integers(0, m - 1))
+    cells[ty * n + tx] = "&"
+    return ["".join(cells[r * n:(r + 1) * n]) for r in range(m)]
+
+
+@st.composite
+def _ring_grid(draw):
+    n = draw(st.integers(1, 40))
+    m = draw(st.integers(1, 40))
+    g = [list(r) for r in _rings(n, m)]
+    # punch some holes / add noise
+    k = draw(st.integers(0, 10))
+    for _ in range(k):
+        x = draw(st.integers(0, n - 1))
+        y = draw(st.integers(0, m - 1))
+        if g[y][x] != "&":
+            g[y][x] = draw(st.sampled_from([".", "#"]))
+    return ["".join(r) for r in g]
+
+
+@st.composite
+def _dataset_list(draw):
+    cnt = draw(st.integers(1, 5))
+    ds = []
+    for _ in range(cnt):
+        ds.append(draw(st.one_of(_random_grid(), _ring_grid())))
+    return _fmt(ds)
+
+
+def inputs():
+    return _dataset_list()
+```

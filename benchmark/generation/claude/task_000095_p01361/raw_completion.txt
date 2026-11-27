@@ -1,0 +1,75 @@
+Looking at this problem, I need to understand what `ff(k)` is computing.
+
+The function `ff(k)` takes a bitmask `k` representing which potions are available. It should return the best state `(si, sh)` where:
+- `si` is how far through the damage sequence we got
+- `sh` is our remaining HP when we stopped (or finished)
+
+The base case `ff(0)` means no potions available - we just walk through damages until we die or finish, starting from the beginning.
+
+Wait, let me re-read. `ff(k)` returns `(si, sh)` - the furthest index we can reach and our HP at that point, using the potions indicated by bitmask `k`.
+
+The base case `ff(0)` returns `(si, sh)` computed from the initial walk (no potions used).
+
+For `ff(k)`, we try using each available potion `i` (where bit `i` is set in `k`). Using potion `i` means: at some point before damage index `si` (from `ff(k without potion i)`), we use potion `i` to recover `p[i]` HP (capped at `hm`), then continue.
+
+Actually, the approach seems to be: `ff(k)` = best reachable state using potions in bitmask `k`. We try removing each potion from the set, get the state without it, then apply that potion optimally.
+
+When we have state `(idx, hp)` and use a potion of value `p[i]`, we recover HP (capped at `hm`), then continue through damages from `idx` onward.
+
+Let me think about applying a potion to a state `(idx, hp)`:
+- New HP = min(hp + p[i], hm)
+- Then walk forward through dms starting at idx until HP drops to 0 or we finish
+
+So for `ff(k)`, we iterate over each bit `i` in `k`, compute `ff(k ^ (1<<i))` to get state without potion `i`, then apply potion `i` to that state and see if we get further.
+
+We want the maximum `(si, sh)` - furthest index, then highest HP.
+
+```python
+r = (0, sh)
+for i in range(pl):
+```
+
+We need to try each potion in the bitmask:
+
+```python
+            if not (k >> i & 1):
+                continue
+            prev = ff(k ^ (1 << i))
+            # Apply potion i to state prev
+            new_hp = min(prev[1] + p[i], hm)
+            # Walk forward from prev[0]
+            cur_hp = new_hp
+            cur_idx = prev[0]
+            for j in range(cur_idx, dl):
+                if dms[j] >= cur_hp:
+                    cur_idx = j
+                    break
+                cur_hp -= dms[j]
+            else:
+                cur_idx = dl
+                pass
+            if cur_idx > r[0] or (cur_idx == r[0] and cur_hp > r[1]):
+                r = (cur_idx, cur_hp)
+```
+
+Wait, but `sh` in the closure refers to the initial `sh` which changes. Let me re-examine... `sh` is the HP when we first stop (from the initial walk). The base case uses the pre-computed `(si, sh)`.
+
+The answer `r` should track the best `(index_reached, hp_at_that_point)`. Let me write the mask replacement:
+
+```python
+            if not (k >> i & 1):
+                continue
+            prev = ff(k ^ (1 << i))
+            new_hp = min(prev[1] + p[i], hm)
+            cur_hp = new_hp
+            cur_idx = prev[0]
+            for j in range(cur_idx, dl):
+                if dms[j] >= cur_hp:
+                    cur_idx = j
+                    break
+                cur_hp -= dms[j]
+            else:
+                cur_idx = dl
+            if cur_idx > r[0] or (cur_idx == r[0] and cur_hp > r[1]):
+                r = (cur_idx, cur_hp)
+```

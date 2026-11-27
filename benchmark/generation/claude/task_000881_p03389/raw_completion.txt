@@ -1,0 +1,110 @@
+Looking at the problem, I need to find the minimum number of operations to make A, B, C all equal.
+
+Let me analyze:
+- Operation 1: Choose two, increase both by 1 (1 operation, increases sum by 2)
+- Operation 2: Choose one, increase by 2 (1 operation, increases sum by 2)
+
+Both operations increase the total sum by 2, so the parity of the sum is preserved. The target value D must be at least max(A,B,C), and the sum 3*D must have the same parity as A+B+C.
+
+The number of operations needed: for each variable, we need to add (D - x) to it. The total "additions" needed are (D-A) + (D-B) + (D-C). Each operation contributes 2 to the total sum, so total operations = total_additions / 2.
+
+Wait, but the code after the mask computes:
+```
+ans += (D-A)//2
+ans += (D-B)//2
+ans += (D-C)//2
+```
+
+This counts operations of type 2 (increase one by 2). But operation 1 can handle two variables simultaneously. Let me think differently.
+
+If differences are (D-A), (D-B), (D-C), and we need to cover these using:
+- Op1: adds 1 to two chosen variables (costs 1 op)
+- Op2: adds 2 to one variable (costs 1 op)
+
+The minimum ops = total_sum_of_differences / 2, since each op adds exactly 2 to the total.
+
+Total differences = (D-A)+(D-B)+(D-C) = 3D - (A+B+C).
+
+So ans = (3D - (A+B+C)) / 2.
+
+But D must be chosen such that 3D - (A+B+C) is even (non-negative and even parity).
+
+Since 3D and A+B+C must have same parity: if (A+B+C) is even, 3D must be even, so D must be even. If (A+B+C) is odd, 3D must be odd, so D must be odd.
+
+So D = max(A,B,C), but adjusted for parity.
+
+The code after the mask does `(D-A)//2 + (D-B)//2 + (D-C)//2` which equals `(3D - A - B - C) / 2` only when all differences are even. Otherwise it floors each.
+
+Actually the code after the mask computes the answer assuming D is set correctly. The mask must set D to the right value (max, possibly incremented by 1 for parity).
+
+Let me verify with sample 1: A=2,B=5,C=4. max=5. Sum=11 (odd). 3*5=15 (odd). Same parity. D=5. (5-2)//2 + (5-5)//2 + (5-4)//2 = 1+0+0=1. But answer is 2.
+
+Hmm, that's wrong. Let me reconsider.
+
+Actually total ops = (3D - sum) / 2. For D=5: (15-11)/2 = 2. ✓
+
+The code computes floor division per element which loses info. The mask should compute it differently, or set D appropriately and compute total/2.
+
+The mask should replace the per-element computation approach. Let me re-read: the mask comes BEFORE `D = max(A,B,C)`. So the mask sets up something, then D is set, then per-element ops are added.
+
+Maybe the mask adjusts parity of D before the rest runs. If sum%2 != D%2... wait let me check: if (A+B+C)%2 != max%2... For sample1: sum=11 odd, max=5 odd, 3*5=15 odd. Same. But code gives 1 not 2.
+
+The per-element approach is wrong in general. The mask should compute the answer differently:
+
+```python
+D = max(A, B, C)
+if (A + B + C) % 2 != D % 2:
+    D += 1
+ans = (3 * D - A - B - C) // 2
+print(ans)
+```
+
+But the code after mask still runs... So the mask must override or the mask sets ans correctly and the rest is skipped? No, the structure shows mask then more code then print.
+
+The mask must be setting D correctly so the subsequent per-element sum works. Let me try: mask sets `D = max(A,B,C); if (A+B+C)%2 != D%2: D+=1` but then D is overwritten. 
+
+The mask must replace the whole logic and use `sys.exit()` or just set ans and the rest adds 0. If D is set so all differences are even, then `//2` works correctly.
+
+`if (A + B + C) % 2 != 0: D += 1` — but D isn't defined yet.
+
+The mask should be: `D = max(A, B, C) + (max(A, B, C) + A + B + C) % 2`
+
+Then the subsequent `D = max(A,B,C)` overwrites it. This doesn't work.
+
+The mask must set `ans` completely and the subsequent lines add 0 because D equals each variable. So mask sets D=A=B=C after computing ans. That seems hacky.
+
+Most likely the mask is: `D = max(A, B, C)` and then the subsequent line overwrites with same value, and the per-element sum is actually correct when combined with something in mask... 
+
+Let me just provide the parity fix before D is set:
+
+`if (A + B + C) % 2 == 1: A, B, C = A+1, B, C` — No this changes the problem.
+
+I think the answer is simply:
+
+`D = max(A, B, C) + (A + B + C + max(A, B, C)) % 2`
+
+and the next line `D = max(A,B,C)` is actually the mask's replacement target... wait, re-reading: the mask IS before `D = max(A,B,C)`.
+
+So the mask runs, then `D = max(A,B,C)` runs (possibly overwriting), then per-element. 
+
+Maybe the mask is empty-ish and the real fix is that the per-element sum `(D-A)//2 + (D-B)//2 + (D-C)//2` needs an extra term. The mask adds the remainder:
+
+`ans += ((D - A) + (D - B) + (D - C)) % 2` but D isn't defined yet.
+
+I think the intended solution is that the mask sets D with parity correction, and the `D = max(A,B,C)` line in the shown code is actually PART of the mask (i.e., the mask contains multiple lines and the shown `D = max(...)` is after the mask ends).
+
+Given the structure, the simplest fix: the mask adds the correction for when sum of differences is odd (which means we need one extra op). The mask should be:
+
+`if (A + B + C) % 2 == 1: ans += 1`
+
+Let me verify: Sample1: sum=11, odd → ans+=1. Then D=5, (3+0+1)//2... wait (5-2)//2=1, (5-5)//2=0, (5-4)//2=0. Total=1+1=2. ✓
+
+Sample2: A=2,B=6,C=3. sum=11, odd → ans+=1. D=6. (6-2)//2+(6-6)//2+(6-3)//2=2+0+1=3. Total=4. But answer is 5. ✗
+
+Hmm. Let me recalculate sample2: D=6, total=(18-11)/2=3.5 → not integer. Need D=7. (21-11)/2=5. ✓
+
+So D needs parity adjustment. With D=7: (7-2)//2+(7-6)//2+(7-3)//2=2+0+2=4≠5.
+
+The per-element floor approach is fundamentally flawed. The correct answer is always `(3D - A - B - C) // 2` with proper D.
+
+I think the mask replaces the entire computation

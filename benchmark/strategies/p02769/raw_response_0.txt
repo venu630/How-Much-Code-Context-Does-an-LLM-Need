@@ -1,0 +1,51 @@
+The region of interest (lines 47–58) is inside `GI`, a graph-reading helper that the program never calls. So no valid input can execute it, and the module is marked `# MASK_UNREACHABLE`.
+
+The generator still has to produce valid inputs. The program's real logic splits on `k >= n-1`:
+- If true, it uses a single closed-form combination.
+- Otherwise, it loops `k+1` times.
+
+The strategy draws from both regimes:
+- **`k >= n-1`:** `n` up to 200,000 and `k` up to 10^9. This only builds factorial tables of size about 4·10^5, which is fast.
+- **`k < n-1`:** the loop runs at most `n` times, so it stays cheap as well.
+
+The examples include all three samples plus boundary cases: `n = 3`, `k = n-1` exactly, `k = n-2`, and the largest values.
+
+```python
+# MASK_UNREACHABLE
+from hypothesis import strategies as st
+
+EXAMPLES = [
+    "3 2\n",
+    "200000 1000000000\n",
+    "15 6\n",
+    "3 1000000000\n",
+    "4 2\n",
+    "4 3\n",
+    "200000 2\n",
+    "200000 199999\n",
+    "200000 199998\n",
+    "10 9\n",
+]
+
+
+@st.composite
+def _gen(draw):
+    mode = draw(st.integers(0, 3))
+    if mode == 0:
+        n = draw(st.integers(3, 30))
+        k = draw(st.integers(2, 40))
+    elif mode == 1:
+        n = draw(st.integers(3, 200000))
+        k = draw(st.integers(max(2, n - 1), 10**9))
+    elif mode == 2:
+        n = draw(st.integers(4, 200000))
+        k = draw(st.integers(2, n - 2))
+    else:
+        n = draw(st.sampled_from([3, 4, 5, 199999, 200000]))
+        k = draw(st.sampled_from([2, 3, n - 2 if n - 2 >= 2 else 2, n - 1, n, 10**9]))
+    return f"{n} {k}\n"
+
+
+def inputs():
+    return _gen()
+```

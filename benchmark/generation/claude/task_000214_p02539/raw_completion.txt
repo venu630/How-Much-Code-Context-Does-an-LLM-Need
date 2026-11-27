@@ -1,0 +1,56 @@
+Looking at the NTT (Number Theoretic Transform) code, I need to fill in the butterfly operation inside the `ntt` method.
+
+The NTT butterfly operation works as follows:
+- For each level of the transform, we process blocks of size `2*M`
+- For each block, we apply the butterfly: `A[j] = A[j] + zeta * A[j+M]` and `A[j+M] = A[j] - zeta * A[j+M]`
+
+Looking at the structure, `A` has been bit-reversed, and we need to do the iterative butterfly operations using the precomputed `Zeta` arrays.
+
+The `Zeta[i]` contains the twiddle factors for level `i`, arranged as `powr[N//2::N//(1<<(i+1))]` which gives N/2 elements spaced appropriately.
+
+For each level `i` from 0 to lgN-1:
+- `M` doubles each time (starts at 1)
+- We reshape A into blocks and apply butterfly with the zeta factors
+
+The butterfly at level `i` processes pairs separated by `M`, with `N//(2*M)` blocks of size `2*M`. The zeta factors for level `i` are `Zeta[i]` which has `M` elements (the twiddle factors for one block, repeated across all blocks).
+
+```python
+for i in range(lgN):
+    A = A.reshape(-1, 2*M)
+    Z = Zeta[i]
+    A[:, M:] = (A[:, :M] - A[:, M:]) * Z % MOD
+    A[:, :M] = (A[:, :M] * 2 - A[:, M:]) % MOD
+    M <<= 1
+```
+
+Wait, let me reconsider. Standard butterfly:
+- `u = A[j]`, `v = A[j+M] * zeta`
+- `A[j] = u + v`, `A[j+M] = u - v`
+
+So:
+- `A[:, M:] *= Z; A[:, M:] %= MOD`
+- then `u = A[:, :M].copy()`, `A[:, :M] = (u + A[:, M:]) % MOD`, `A[:, M:] = (u - A[:, M:]) % MOD`
+
+```python
+for i in range(lgN):
+    A = A.reshape(-1, 2*M)
+    Z = Zeta[i]
+    A[:, M:] = A[:, M:] * Z % MOD
+    u = A[:, :M].copy()
+    A[:, :M] = (u + A[:, M:]) % MOD
+    A[:, M:] = (u - A[:, M:]) % MOD
+    M <<= 1
+```
+
+This is the standard iterative NTT butterfly operation.
+
+```python
+for i in range(lgN):
+    A = A.reshape(-1, 2*M)
+    Z = Zeta[i]
+    A[:, M:] = A[:, M:] * Z % MOD
+    u = A[:, :M].copy()
+    A[:, :M] = (u + A[:, M:]) % MOD
+    A[:, M:] = (u - A[:, M:]) % MOD
+    M <<= 1
+```

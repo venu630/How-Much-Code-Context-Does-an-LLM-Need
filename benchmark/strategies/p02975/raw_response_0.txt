@@ -1,0 +1,84 @@
+Valid inputs for this problem can never reach lines 91-100, so the module starts with `# MASK_UNREACHABLE`.
+
+**Why the region is unreachable:**
+- The statement's format puts a single integer `N` on the first line.
+- The reference program runs `N, M = map(int, input().split())` on that line. With only one value, it raises a `ValueError` before reaching lines 91-100. This happens for every input in the statement's format.
+- The reference program seems to solve a different problem: it reads an edge list and orients the edges.
+- Because of this mismatch, no valid input can run on it without an error. The generator therefore follows the problem statement exactly.
+
+**What the generator does:**
+- It produces `N` (3 to 200) and values `a_i` in `[0, 10^9]`.
+- It biases toward the cases that answer "Yes":
+  - all zeros;
+  - `N` divisible by 3 with one third zeros and two thirds a single value `x`;
+  - `N` divisible by 3 with equal counts of `x`, `y` and `x XOR y`.
+- It also covers near-misses and arbitrary arrays.
+
+```python
+# MASK_UNREACHABLE
+from hypothesis import strategies as st
+
+EXAMPLES = [
+    "3\n1 2 3\n",
+    "4\n1 2 4 8\n",
+    "3\n0 0 0\n",
+    "6\n0 0 5 5 5 5\n",
+    "3\n0 7 7\n",
+    "5\n0 0 0 0 0\n",
+    "6\n1000000000 1000000000 0 1000000000 0 1000000000\n",
+    "9\n3 5 6 3 5 6 3 5 6\n",
+    "4\n0 0 0 1\n",
+    "200\n" + " ".join(["0"] * 200) + "\n",
+]
+
+MAXV = 10**9
+
+
+@st.composite
+def _gen(draw):
+    mode = draw(st.integers(0, 6))
+    if mode == 0:
+        # all zeros
+        n = draw(st.integers(3, 200))
+        a = [0] * n
+    elif mode == 1:
+        # one third zeros, two thirds x
+        k = draw(st.integers(1, 66))
+        n = 3 * k
+        x = draw(st.integers(1, MAXV))
+        a = [0] * k + [x] * (2 * k)
+    elif mode == 2:
+        # x, y, x^y each k times
+        k = draw(st.integers(1, 66))
+        n = 3 * k
+        x = draw(st.integers(0, MAXV))
+        y = draw(st.integers(0, MAXV))
+        z = x ^ y
+        if z > MAXV:
+            z = x
+            y = 0
+        a = [x] * k + [y] * k + [z] * k
+    elif mode == 3:
+        # near-miss: start from a yes-case and perturb one element
+        k = draw(st.integers(1, 66))
+        n = 3 * k
+        x = draw(st.integers(1, 1000))
+        y = draw(st.integers(1, 1000))
+        a = [x] * k + [y] * k + [x ^ y] * k
+        i = draw(st.integers(0, n - 1))
+        a[i] = draw(st.integers(0, MAXV))
+    elif mode == 4:
+        # small values, arbitrary length
+        n = draw(st.integers(3, 30))
+        a = draw(st.lists(st.integers(0, 7), min_size=n, max_size=n))
+    else:
+        # arbitrary values
+        n = draw(st.integers(3, 200))
+        a = draw(st.lists(st.integers(0, MAXV), min_size=n, max_size=n))
+    a = draw(st.permutations(a))
+    return f"{n}\n" + " ".join(map(str, a)) + "\n"
+
+
+def inputs():
+    return _gen()
+```

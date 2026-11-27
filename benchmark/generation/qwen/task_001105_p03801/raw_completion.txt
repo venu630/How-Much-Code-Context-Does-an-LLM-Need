@@ -1,0 +1,89 @@
+```python
+for k in reversed(keys[:-1]):
+    if k == 0:
+        continue
+    # Number of piles with value >= k
+    cnt += counts[k]
+    # For each pile with value >= k, it contributes (k - prev_k) to the count of operations where it is the smallest index among max piles
+    # But we need to compute how many times each pile i is chosen when the current max is k
+    # Instead, we use the idea: when we go from level k+1 to k, the piles with value >= k are active
+    # The lexicographically smallest sequence is achieved by always picking the smallest index among the piles with current max stones.
+    # So for a given level k (from high to low), the piles that have value >= k form a set, and the smallest index in that set will be chosen for each of the (k - prev_k) steps at this level.
+    # However, the above approach is not directly giving per-index counts.
+    
+    # Alternative approach: 
+    # We note that the process is equivalent to: for each stone removal, we pick the smallest index among the piles with maximum remaining stones.
+    # This is equivalent to: sort the piles by (a_i, i) in descending order by a_i, ascending by i.
+    # Then, the sequence s is built by: at each step, pick the smallest index among the piles with current max value.
+    # 
+    # Insight: 
+    # Consider the piles sorted by value descending, and for same value by index ascending.
+    # Let the sorted list be b[0], b[1], ..., b[N-1] where b[i] = (value, index).
+    # Then, the first b[0].value steps: the max is b[0].value, and the smallest index among piles with value b[0].value is b[0].index.
+    # But wait: when we remove stones from b[0], its value becomes b[0].value-1, and then if there are other piles with value b[0].value, they become the max.
+    # 
+    # Actually, the lexicographically smallest sequence is obtained by always choosing the smallest index among the piles with the current maximum.
+    # This is equivalent to: 
+    #   Let f(k) = the smallest index among piles with a_i >= k.
+    #   Then, the number of times index i appears is the number of k such that f(k) = i.
+    #
+    # Why? Because for each "level" k (from max_value down to 1), the pile that is chosen at the moment when the maximum value becomes k is f(k).
+    # And since we go from max_value down to 1, and at each level k, we have (a_i >= k) for some piles, and the smallest index among them is chosen for each unit drop in the maximum value? 
+    # Actually, the number of times a pile i is chosen is the number of k in [1, a_i] such that i is the smallest index among all piles j with a_j >= k.
+    #
+    # So: 
+    #   ans[i] = number of k in [1, a_i] such that for all j < i, a_j < k OR (a_j >= k and j > i) is false -> i.e., i is the smallest index with a_j >= k.
+    #   This is equivalent to: k <= a_i and k > max{ a_j for j < i } (if there is any j < i with a_j >= k, then j would be chosen instead).
+    #
+    # Therefore: 
+    #   Let m_i = max{ a_j for j < i } (if no j < i, then m_i = 0)
+    #   Then, ans[i] = max(0, a_i - m_i)
+    #
+    # Let's verify with sample 1: 
+    #   N=2, A = [1,2]
+    #   i=0: m_0 = 0, ans[0] = max(0, 1-0)=1 -> but expected is 2 for pile 1 (which is index0? note: problem uses 1-indexed)
+    #   Wait: the problem says pile 1 and 2. In our array, A[0]=1 (pile1), A[1]=2 (pile2).
+    #   Expected: pile1 (index0) occurs 2 times, pile2 (index1) occurs 1 time.
+    #
+    #   For i=0: m_0 = 0, so ans[0] = 1 - 0 = 1 -> but expected 2.
+    #   For i=1: m_1 = max(a_0)=1, so ans[1] = 2-1 = 1 -> matches.
+    #
+    # Why is pile1 (index0) 2 times? 
+    #   Sequence: [2,1,1] -> so pile1 (index0) appears at positions 2 and 3 -> 2 times.
+    #
+    # Let's reexamine: 
+    #   k runs from 1 to max(a_i)=2.
+    #   k=2: which piles have a_i>=2? only pile2 (index1). So f(2)=1 (1-indexed) -> index1.
+    #   k=1: which piles have a_i>=1? both pile1 and pile2. The smallest index is pile1 (index0).
+    #   So for k=2: pile2 is chosen once; for k=1: pile1 is chosen once? but we have two removals at k=1? 
+    #
+    # Actually, the number of times a pile i is chosen is the number of k in [1, a_i] such that i is the smallest index among piles with a_j >= k.
+    # But note: when k=1, both piles have a_j>=1, so pile1 is chosen. However, how many steps correspond to k=1? 
+    #   The process: 
+    #       Initially: [1,2] -> max=2, so k=2: choose pile2, then remove one from pile2 -> [1,1]
+    #       Now max=1, so k=1: choose pile1, remove one from pile2 -> [1,0]
+    #       Now max=1 (only pile1), so choose pile1, remove one from pile1 -> [0,0]
+    #   So for k=1, we have two steps: both times the max is 1, and the smallest index with value 1 is pile1.
+    #
+    # Therefore, the number of steps at level k is not 1, but the number of piles that have value exactly k? 
+    # Actually, the number of steps where the maximum value is k is equal to the number of piles that have value >= k minus the number of piles that have value >= k+1? 
+    # But no: the maximum value drops from k+1 to k when we remove one stone from a pile that was at k+1. However, multiple piles might be at k+1, so we remove one from one of them, then the max might still be k+1 until all piles at k+1 become k.
+    #
+    # Correct insight: 
+    #   The number of steps where the maximum value is exactly k is: 
+    #       count_k = (number of piles with a_i >= k) - (number of piles with a_i >= k+1)
+    #   But wait, that's not right: the number of steps at maximum value k is the number of piles that have value k? 
+    #   Actually, no: when we have multiple piles at value k+1, we remove one from one of them, then the max is still k+1 until all piles at k+1 become k. So the number of steps at max value k+1 is the number of piles that have value >= k+1.
+    #
+    # Therefore, the total number of steps is sum_{k=1}^{max} (number of piles with a_i >= k) = sum a_i.
+    #
+    # Now, for a fixed k, during the steps where the maximum value is k, the pile chosen is always the smallest index among piles with a_i >= k.
+    # And how many steps have maximum value k? 
+    #   It is the number of piles that have a_i >= k, minus the number of piles that have a_i >= k+1? 
+    #   Actually, no: the maximum value is k for exactly (number of piles with a_i >= k) - (number of piles with a_i >= k+1) steps? 
+    #   Let's see: 
+    #       Initially, max = M. 
+    #       We remove one stone from a pile at M, then max is still M until all piles at M become M-1. 
+    #       So the number of steps at max value M is (number of piles with a_i >= M) = count_M.
+    #       Then max becomes M-1, and the number of steps at max value M-1 is (number of piles with a_i >= M-1) - (number of piles that were reduced from M to M-1? but actually, the piles that are at M-1 originally plus the ones that became M-1 from M) -> but the count of piles with a_i >= M-1 is fixed (original counts).
+    #

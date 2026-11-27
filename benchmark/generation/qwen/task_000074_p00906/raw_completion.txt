@@ -1,0 +1,139 @@
+Looking at the problem, this is about a 1D cellular automaton where each cell's next state depends on its left neighbor, itself, and right neighbor.
+
+The key insight is that for large T (up to 10^9), we need to use matrix exponentiation to compute the state after T steps efficiently.
+
+From the provided code structure, I can see that function `D()` is handling this problem. The code already sets up:
+1. A transition matrix `mat` where each row represents how the next state depends on current states
+2. Matrix exponentiation using `pow_matrix`
+3. Matrix multiplication using `mul_matrix`
+
+However, there's a bug in the matrix construction. Looking at the recurrence:
+```
+S(i, t+1) = (A × S(i-1, t) + B × S(i, t) + C × S(i+1, t)) mod M
+```
+
+This means:
+- Row i of the transition matrix should have: A at column i-1, B at column i, C at column i+1
+- But the current code has issues with indexing
+
+Let me trace through the sample: `5 7 1 3 2 1` with initial state `[0,1,2,0,1]`
+- At time 1: 
+  - S(0,1) = (A×S(-1,0) + B×S(0,0) + C×S(1,0)) mod 7 = (1×0 + 3×0 + 2×1) mod 7 = 2
+  - S(1,1) = (A×S(0,0) + B×S(1,0) + C×S(2,0)) mod 7 = (1×0 + 3×1 + 2×2) mod 7 = 7 mod 7 = 0
+  - S(2,1) = (A×S(1,0) + B×S(2,0) + C×S(3,0)) mod 7 = (1×1 + 3×2 + 2×0) mod 7 = 7 mod 7 = 0
+  - S(3,1) = (A×S(2,0) + B×S(3,0) + C×S(4,0)) mod 7 = (1×2 + 3×0 + 2×1) mod 7 = 4 mod 7 = 4
+  - S(4,1) = (A×S(3,0) + B×S(4,0) + C×S(5,0)) mod 7 = (1×0 + 3×1 + 2×0) mod 7 = 3
+
+So output should be `[2,0,0,4,3]` which matches the sample.
+
+The matrix should be:
+```
+[ B  C  0  0  0 ]   [S(0,t)]   [S(0,t+1)]
+[ A  B  C  0  0 ]   [S(1,t)]   [S(1,t+1)]
+[ 0  A  B  C  0 ] × [S(2,t)] = [S(2,t+1)]
+[ 0  0  A  B  C ]   [S(3,t)]   [S(3,t+1)]
+[ 0  0  0  A  B ]   [S(4,t)]   [S(4,t+1)]
+```
+
+But the current code has:
+```python
+mat[0][0] = b
+mat[0][1] = c
+for i in range(1,n-1):
+    mat[i][i-1] = a
+    mat[i][i] = b
+    mat[i][i+1] = c
+mat[n-1][-2] = a
+mat[n-1][-1] = b
+```
+
+This is almost correct, but for the last row, it should be `mat[n-1][n-2] = a` and `mat[n-1][n-1] = b`, which is what it does with `mat[n-1][-2]` and `mat[n-1][-1]`.
+
+The issue is that the matrix multiplication is being done incorrectly. Looking at the code:
+```python
+mat = pow_matrix(mat,t,m)
+mat = mul_matrix(mat,s2,m)
+```
+
+But `s2` is a column vector with shape (n,1), and after `pow_matrix(mat,t,m)`, we multiply the transition matrix raised to power t with the initial state vector.
+
+However, there's a bug in the final output loop:
+```python
+for i in mat[:-1]:
+    print(i[0],end = " ")
+print(mat[-1][0])
+```
+
+This assumes `mat` is a list of lists, but after `mul_matrix`, it should be correct.
+
+Wait, looking more carefully at the matrix multiplication function:
+```python
+def mul_matrix(a,b,m):
+    tb = tuple(zip(*b))
+    return [[dot(a_i,b_j)%m for b_j in tb] for a_i in a]
+```
+
+This should work correctly.
+
+But there's a critical issue: the matrix construction is wrong. The recurrence is:
+`S(i, t+1) = A*S(i-1,t) + B*S(i,t) + C*S(i+1,t)`
+
+So for row i, we need:
+- Column i-1: A (left neighbor)
+- Column i: B (self)
+- Column i+1: C (right neighbor)
+
+But the current code sets:
+- `mat[0][0] = b` (correct for S(0,t+1) = B*S(0,t) + C*S(1,t))
+- `mat[0][1] = c` (correct)
+- For i in range(1,n-1): `mat[i][i-1] = a`, `mat[i][i] = b`, `mat[i][i+1] = c` (correct)
+- `mat[n-1][-2] = a`, `mat[n-1][-1] = b` (correct for S(n-1,t+1) = A*S(n-2,t) + B*S(n-1,t))
+
+Actually, this looks correct. Let me check the sample again with the matrix:
+
+Initial state vector: [0,1,2,0,1]^T
+
+Matrix for n=5, A=1,B=3,C=2:
+```
+[3 2 0 0 0]
+[1 3 2 0 0]
+[0 1 3 2 0]
+[0 0 1 3 2]
+[0 0 0 1 3]
+```
+
+Multiplying:
+Row 0: 3*0 + 2*1 + 0*2 + 0*0 + 0*1 = 2 ✓
+Row 1: 1*0 + 3*1 + 2*2 + 0*0 + 0*1 = 7 mod 7 = 0 ✓
+Row 2: 0*0 + 1*1 + 3*2 + 2*0 + 0*1 = 7 mod 7 = 0 ✓
+Row 3: 0*0 + 0*1 + 1*2 + 3*0 + 2*1 = 4 ✓
+Row 4: 0*0 + 0*1 + 0*2 + 1*0 + 3*1 = 3 ✓
+
+So the matrix construction is correct.
+
+The issue must be in the matrix multiplication or the final output. Looking at the code again:
+
+```python
+s2 = [[s[i] for j in range(1)] for i in range(n)]
+```
+
+This creates a column vector, which is correct.
+
+But wait, the problem is that the matrix multiplication function `mul_matrix` expects matrices, and when we multiply the transition matrix with the state vector, we should get the new state vector.
+
+Actually, I think the code is mostly correct, but there's a subtle issue. Let me look at the sample output for the first dataset: `5 4 1 3 2 0` should output the initial state `0 1 2 0 1` since T=0.
+
+With T=0, `pow_matrix(mat,0,m)` should return the identity matrix, and multiplying identity matrix with the state vector should give the state vector itself.
+
+The matrix exponentiation function looks correct for identity matrix when n=0.
+
+But there's a bug in the matrix construction for the case when n=1. If n=1, then:
+- `mat[0][0] = b` is set
+- The loop `for i in range(1,n-1)` doesn't run (since range(1,0) is empty)
+- `mat[n-1][-2] = a` would be `mat[0][-2] = a`, but for n=1, mat[0] only has 1 element, so mat[0][-2] would be out of bounds.
+
+However, the problem states N > 0 and N ≤ 50, but doesn't specify N ≥ 2, so we need to handle N=1.
+
+But looking at the sample inputs, all have N ≥ 5, so maybe this isn't the issue.
+
+Actually,

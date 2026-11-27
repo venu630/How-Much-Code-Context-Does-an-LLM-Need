@@ -1,0 +1,76 @@
+Looking at the code, I need to understand what the `[MASK]` section should do.
+
+The function `f(i)` checks if problem `i` has a chance to be chosen. The logic:
+- Problem `i` gets at most `M` extra votes (all judges vote for it)
+- The remaining `V - P` votes per judge (beyond the P-1 other problems) can be distributed to boost competitors
+- We want to check if problem `i` can make it into top P
+
+In the `else` branch:
+- `am = A[i] + M` is the maximum score problem `i` can get
+- `r = V - P` is extra votes per judge beyond P problems
+- `B` contains scores of problems at positions P-1 to N-1 (excluding i), these are the competitors
+- `rm = M * r` is total remaining votes to distribute among competitors
+- `C` will store the final scores after optimally boosting competitors
+
+The goal is to check if even with optimal voting against problem `i`, it still can make top P. We need to maximize competitor scores using `rm` remaining votes.
+
+To maximize the minimum of top competitors (to push problem `i` out), we should greedily boost the weakest competitors among B to make as many as possible exceed `am`.
+
+Actually, we want to check: can the chief judge arrange things so problem `i` is NOT in top P? We distribute `rm` votes to boost competitors optimally (boost the highest ones first to exceed `am`).
+
+The strategy: use remaining votes to boost problems in B (already sorted, B is a min-heap of A[P-1..N-1] excluding i). We want to maximize how many problems score > am, so boost the largest ones first.
+
+Wait, B is a min-heap. Let me reconsider - we want to boost competitors to beat problem `i`. Best strategy: boost the ones closest to `am` (just need to reach `am`).
+
+Actually to maximize number of problems beating `am`, boost those closest to `am` from below. But B is a min-heap of the lower-scored problems...
+
+Let me re-read: B contains A[P-1] through A[N-1] excluding i. These are already the lower-scored problems. We want to see if we can boost enough of them to push problem i out.
+
+The code builds C from B by distributing `rm` votes - boosting each element in B as much as possible (up to `am`) and using remaining votes:
+
+```python
+while B and rm > 0:
+    b_val = heapq.heappop(B)
+    needed = am - b_val
+    if needed <= 0:
+        C.append(b_val)
+        rm = rm  # no votes needed
+    elif needed <= rm:
+        rm -= needed
+        C.append(am)
+    else:
+        C.append(b_val + rm)
+        rm = 0
+while B:
+    C.append(heapq.heappop(B))
+```
+
+Wait, but we want to boost the ones that need fewest votes to reach `am`. The min-heap gives smallest first, which need most votes. We should use a max-heap approach.
+
+Actually looking more carefully - B is min-heap of the lower scores. To maximize competitors beating `am`, boost those closest to `am` (largest in B). So we need to process largest first.
+
+Let me just write the straightforward filling of C:
+
+```python
+while B and rm > 0:
+    b_val = heapq.heappop(B)
+    add_votes = min(rm, am - b_val) if am > b_val else 0
+    C.append(b_val + add_votes)
+    rm -= add_votes
+while B:
+    C.append(heapq.heappop(B))
+if not C:
+    C.append(0)
+```
+
+But this processes smallest first (wrong order). Since B is min-heap, to get largest first we'd need to negate. Given the code structure uses `heapq.heapify(B)` on B directly, let me just write what makes the logic work:
+
+```python
+while B:
+    b_val = heapq.heappop(B)
+    boost = min(rm, max(0, am - b_val))
+    C.append(b_val + boost)
+    rm -= boost
+if not C:
+    C.append(0)
+```

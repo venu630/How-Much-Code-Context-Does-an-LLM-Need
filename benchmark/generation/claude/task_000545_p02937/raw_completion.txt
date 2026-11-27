@@ -1,0 +1,64 @@
+Looking at the code, I need to understand what `slv` is doing:
+
+1. `si` maps each character to a deque of its indices in `S`, with `-1` appended at the end as a sentinel.
+2. For each character `t` in `T`, we need to find the next occurrence of `t` in `S'` after position `i`.
+3. `i` tracks the current position within a single copy of `S`.
+4. `ans` tracks how many full copies of `S` we've used.
+
+The logic for finding the next character:
+- We need to find the smallest index in `S` that is greater than `i`.
+- If such an index exists, use it (same copy of `S`).
+- If not (we've passed all occurrences in this copy), we need to go to the next copy of `S` and use the first occurrence there, incrementing `ans`.
+
+Looking at `si[t]` which is a deque of indices followed by `-1`. We need to find the next index after `i`.
+
+Using `bisect` to find the position in the sorted list of indices for character `t`:
+
+The deque `si[t]` contains indices in sorted order (since we iterate `i` from 0 to len(S)-1), followed by `-1`.
+
+For each character `t` in `T`:
+- Find the next index in `S` after current `i`
+- If we need to wrap around, increment `ans` and use the first occurrence
+
+The mask should:
+1. Find the next occurrence of `t` after position `i` in `S`
+2. If none exists in current copy, move to next copy (`ans += 1`) and use first occurrence
+3. Update `i` to that position
+
+Since `si[t]` is a deque (sorted indices + `-1` sentinel), I'll use `bisect` on a list, or just find the next element greater than `i`.
+
+Looking at the structure: `si[t]` has indices in order, then `-1`. We want the first index > `i`. If we find `-1` (or no index > `i`), we wrap around.
+
+The code uses `bisect` import, so let's use it. But `si[t]` is a deque... Let me think about using it as a list for bisect.
+
+Actually, looking more carefully - the deque has sorted indices then `-1`. We want `bisect_right(si[t], i)` to find the first index > `i`.
+
+```python
+        q = si[t]
+        # find first index in q greater than i
+        pos = bisect.bisect_right(q, i)
+        ni = q[pos]
+        if ni == -1:
+            # wrap to next copy
+            ans += 1
+            i = q[0]
+        else:
+            i = ni
+```
+
+Wait, but `si[t]` is a deque, and `bisect` works on sequences. Deques support indexing but bisect needs a sequence - it should work with deques since they support `__getitem__`.
+
+But the `-1` at the end would mess up bisect since `-1 < 0`. Let me reconsider - we want indices > `i` where `i >= -1` initially. The `-1` sentinel at the end: after bisect finds position, if `q[pos] == -1`, wrap around.
+
+```python
+        q = si[t]
+        pos = bisect.bisect_right(q, i)
+        ni = q[pos]
+        if ni == -1:
+            ans += 1
+            i = q[0]
+        else:
+            i = ni
+```
+
+This should work because all real indices are >= 0, and `-1` is the last element. `bisect_right(q, i)` where `i >= -1` will find the first element > `i`. If that element is `-1`, it means we've exhausted this copy.

@@ -1,0 +1,71 @@
+Looking at the `initial_score` function, I need to understand what it should do:
+
+1. It initializes a Binary Indexed Tree (BIT) for tracking contest positions
+2. It should greedily assign contests for each day to maximize score
+3. It needs to track `last` day each contest type was held
+4. It should compute the initial score
+
+Looking at the BIT structure and how `update_score` works, I can see:
+- The BIT stores which days each contest type is held (as a sorted structure)
+- `bitree_sum(bit, t, d+2)` gives the count of type-t contests up to day d
+- The score calculation involves `s_{d,i}` gains minus `c_i * (d - last(d,i))` penalties summed over all types
+
+For the initial greedy solution, for each day I should pick the contest type that maximizes the net gain (satisfaction increase minus penalty reduction).
+
+The penalty at end of day d for type i is `c_i * (d - last(d,i))`. If we hold type i on day d, `last(d,i) = d`, so penalty becomes 0 for that type on that day.
+
+For a greedy approach: on each day d, pick the type t that maximizes `s[d,t] - c[t] * (d - last[t])` ... but we also need to account for future penalties avoided.
+
+Looking at the structure more carefully - the BIT has sentinel values at position `bit_n-1` with INF, and the initial `last = -1` corresponds to position 0 (since `cd+2` maps day 0 to index 2, and `c = bitree_lower_bound(...) - 2` gives -1 for before start).
+
+For the greedy initial solution, I'll pick each day the contest that gives maximum immediate benefit: `s[d,t] + c[t] * (d - last[t])` (the gain from holding t is the s value plus avoiding the penalty that would accumulate).
+
+```python
+for day in range(d):
+    best_t = 0
+    best_val = -10 ** 18
+    for t in range(26):
+        val = sss[day, t] + ccc[t] * (day - last[t])
+        if val > best_val:
+            best_val = val
+            best_t = t
+    
+    # Update score: add s[day, best_t], subtract penalties for all types
+    score += sss[day, best_t]
+    for t in range(26):
+        if t == best_t:
+            score -= ccc[t] * 0  # last(day, t) = day, so penalty = 0
+        else:
+            score -= ccc[t] * (day - last[t])
+    
+    ttt[day] = best_t
+    bitree_add(bit, bit_n, best_t, day + 2, 1)
+    last[best_t] = day
+```
+
+Wait, the penalty is cumulative - at end of each day d, we subtract `sum_i c_i * (d - last(d,i))`. Let me reconsider.
+
+The score accumulates day by day. On day `day`, we add `s[day, t]` and subtract `sum_i c_i * (day - last(day,i))`.
+
+```python
+for day in range(d):
+    best_t = 0
+    best_val = -10 ** 18
+    for t in range(26):
+        # If we pick t, penalty for t is 0, others unchanged
+        penalty = np.int64(0)
+        for i in range(26):
+            if i == t:
+                penalty += ccc[i] * np.int64(0)
+            else:
+                penalty += ccc[i] * (day - last[i])
+        val = sss[day, t] - penalty
+        if val > best_val:
+            best_val = val
+            best_t = t
+    
+    score += best_val
+    ttt[day] = best_t
+    bitree_add(bit, bit_n, best_t, day + 2, 1)
+    last[best_t] = day
+```

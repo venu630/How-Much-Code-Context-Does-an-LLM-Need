@@ -1,0 +1,44 @@
+Looking at the `examC` function, I need to figure out what the masked code does.
+
+The function has:
+- N items, each with a length L[i]
+- Three bamboos with target lengths A, B, C
+- A loop over all combinations (2 bits per item = 3 choices: assign to A, B, or C)
+- The mask is inside the inner loop over j (items)
+
+The loop variable `l` encodes 2 bits per item (since `loop = 1<<(2*N)`). For each item j, we extract 2 bits to decide which bamboo it goes to (0→A, 1→B, 2→C, 3→skip or invalid).
+
+Looking at the cost calculation:
+- `cost += abs(A-bamboo_A) + abs(B-bamboo_B) + abs(C-bamboo_C) - 30`
+- The `-30` suggests each item assigned costs something, and items contribute to bamboo lengths
+
+The 2 bits for item j would be `(l >> (2*j)) & 3`. Values 0,1,2 assign to bamboo A, B, C respectively. Value 3 might mean not assigned (but then cost would need to account for that).
+
+Actually, looking more carefully: each item must be assigned to one of three bamboos (0,1,2), and value 3 could be invalid/skipped. But the constraint checks `bamboo_A==0 or bamboo_B==0 or bamboo_C==0` to skip - meaning each bamboo must have at least one item.
+
+The cost seems to be the sum of absolute differences minus 30 (perhaps each item has cost 10 when assigned, so N=3 items → 30 total... but N varies).
+
+Wait, re-reading: cost starts at 0, then adds `abs(A-bamboo_A) + abs(B-bamboo_B) + abs(C-bamboo_C) - 30`. The `-30` is fixed regardless. Each bamboo_X accumulates L[j] values.
+
+The 2-bit encoding: bits `(l >> (2*j)) & 3` gives 0,1,2,3. For 0→add to bamboo_A, 1→add to bamboo_B, 2→add to bamboo_C, 3→don't add (but then cost += something for unused item, maybe 10 per item).
+
+Actually maybe: 0→A, 1→B, 2→C, and cost += 10 for each assigned item (so -30 accounts for exactly 3 items assigned). But that doesn't work for variable N.
+
+Let me reconsider: perhaps each item assigned costs 10, and `-30` is wrong... or the problem has exactly 3 items cut from bamboo and the rest are free.
+
+The simplest interpretation: 2 bits select which bamboo (0,1,2) and 3 means skip. The cost per assignment is just the bamboo length accumulation, and `-30` is a fixed offset in the problem scoring.
+
+The masked code assigns L[j] to the appropriate bamboo based on 2 bits:
+
+```python
+            bit = (l >> (2*j)) & 3
+            if bit == 0:
+                bamboo_A += L[j]
+                cost += 10
+            elif bit == 1:
+                bamboo_B += L[j]
+                cost += 10
+            elif bit == 2:
+                bamboo_C += L[j]
+                cost += 10
+```

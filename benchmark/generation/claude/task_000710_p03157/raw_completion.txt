@@ -1,0 +1,61 @@
+Looking at this problem, I need to find pairs of (black square, white square) that are connected through an alternating path.
+
+The key insight is: two squares can be connected through an alternating black-white path if and only if they are in the same "alternating connected component". 
+
+For the Union-Find approach: we should union squares that are adjacent AND of different colors (since the path alternates black-white). Wait, but that's not quite right either - we need to think more carefully.
+
+Actually, if two adjacent squares have different colors, they can directly reach each other. And transitivity through the union-find will handle longer paths. But we need to be careful: a black square adjacent to a white square can be unioned. Then that white square adjacent to another black square can also be unioned. This creates a component where all squares are reachable from each other via alternating paths.
+
+So the rule is: union two adjacent squares if they have **different** colors.
+
+Let me verify with Sample 1:
+```
+.#.
+..#
+#..
+```
+Adjacent pairs with different colors get unioned. This should give us components where black and white squares are mixed, and we count black*white for each component.
+
+Sample Output 1 is 10.
+
+Let me trace: The grid has squares connected when adjacent and different color. This seems correct.
+
+For Sample 3:
+```
+###
+###
+...
+###
+```
+The `...` row separates the top `###` from bottom `###`. The `...` squares are adjacent to `###` squares (different colors), so they get unioned with the top and bottom groups. But the bottom `###` is only adjacent to `...` which connects them all. So we'd have one big component with 9 black + 3 white = 12 squares, giving 9*3=27... but answer is 6.
+
+Hmm, wait. Let me reconsider. The `...` row connects top blacks to bottom blacks through white squares. So all blacks and whites form one component: 9+3=12, black=9, white=3, 9*3=27 ≠ 6.
+
+Wait, maybe we should only union adjacent squares of different colors where the path makes sense. Actually re-reading: the path must alternate starting from black. So black→white→black→... 
+
+Actually the condition is just that there EXISTS such a path. Two squares of different colors can be in the same component. Two squares of the same color can also be connected if there's an alternating path between them... but the problem asks for pairs (black, white).
+
+For Sample 3, answer is 6. With 9 black and 3 white in one component, 9*3=27≠6. So my union rule must be wrong.
+
+Maybe we should only union squares that are adjacent AND of **same** color? No that doesn't make sense for alternating paths.
+
+Wait - maybe union adjacent squares only if they have the **same** color. Then black squares form their own components and white squares form their own components. But then how do we count pairs?
+
+Actually, let me reconsider: for Sample 3, the `...` row separates top and bottom. Top blacks can reach the white `...` squares. Bottom blacks can also reach the `...` squares. But can top blacks reach bottom blacks through whites? Yes: top_black → white → bottom_black. So they're all connected. 9*3=27≠6.
+
+Hmm, let me recount Sample 3: `###/###/.../###` = 4 rows. Black squares: rows 1,2,4 = 9. White squares: row 3 = 3. But answer is 6. 
+
+Maybe the bottom `###` row (row 4) is NOT connected to the whites? Row 3 is `...` and row 4 is `###`. They ARE adjacent and different colors, so they'd be unioned... giving 9*3=27.
+
+Unless the answer for sample 3 means only 2 black squares per white square are reachable = 2*3=6. So maybe only the immediately adjacent blacks to each white count, meaning we should NOT union through alternating paths transitively for same-color squares?
+
+The mask should be the BFS/union part. Given the structure, the mask is likely:
+
+```python
+for i in range(h):
+    for j in range(w):
+        for di,dj in [(0,1),(1,0)]:
+            ni,nj = i+di,j+dj
+            if 0<=ni<h and 0<=nj<w and s[i][j] != s[ni][nj]:
+                uf.unite(i*w+j,ni*w+nj)
+```

@@ -1,0 +1,94 @@
+I need to analyze the algorithm to understand what the `[MASK]` should be.
+
+The approach:
+- `lmax` is a min-heap of the first N elements, `lsum` is their sum
+- `r` contains the last 2N elements with indices, sorted by value
+- `rsum` is the sum of the N smallest elements from the last 2N elements
+- `rmax` tracks which elements from the last 2N are in the "right half" (the N largest)
+- `sgt` is a segment tree for range minimum queries on `rmax`
+
+The idea: We iterate through possible "split points" between positions N and 2N (in the original array). At each step, we move one element from the left group to the right group.
+
+For each split point `k` (from N to 2N-1), we consider elements `a[0..k]` choosing N for the left half, and `a[k+1..3N-1]` choosing N for the right half.
+
+The loop should iterate over positions N to 2N-1 (indices in the last 2N elements, i.e., positions 0 to 2N-1 in `r`'s index space):
+
+At each step `i` (0 to N-1), we move position `i` from right to left:
+- The element at original index `i` in the last 2N elements (which is `a[n+i]`) gets added to the left pool
+- We update `lsum` by potentially swapping the minimum in `lmax` with `a[n+i]`
+- We update `rsum` by removing `a[n+i]` from the right pool if it was there
+
+Let me trace through: we iterate `i` from 0 to N-1. At each step, element `a[n+i]` can now be in the left half.
+
+For the right side: when we remove index `i` from consideration for the right half, if it was one of the N largest (in `rmax`), we need to replace it with the next smallest from the remaining.
+
+```python
+for i in range(n):
+    # consider adding a[n+i] to left half
+    v = a[n+i]
+    if v > lmax[0]:
+        lsum += v - lmax[0]
+        heapq.heapreplace(lmax, v)
+    
+    # remove index i from right pool
+    # check if index i was in rmax (i.e., rmax[i] != BIG)
+    if rmax[i] != BIG:
+        # it was in the top N, need to find replacement
+        # the replacement is the minimum in rmax that's still available
+        # but we need the minimum from positions i+1 to 2n-1 in rmax
+        # Actually rmax[i] being != BIG means it was selected for right half
+        rsum -= rmax[i]
+        rmax[i] = BIG
+        sgt.set(i, BIG)
+        # find minimum in remaining rmax (positions i+1 to 2n-1)
+        # but we need from the sorted r, the next element not in rmax
+        # The minimum available is the smallest in r[:n] that's at index > i
+        # Actually we need min of sgt over [i+1, 2n-1] among non-rmax... 
+        # Wait - we need to find the largest element NOT in rmax to add to rmax
+        # No: rsum was sum of N smallest, rmax has N largest
+        # removing index i from rmax means we need to add the next largest non-rmax element
+        # The non-rmax elements are r[:n], find max among those with index > i
+        pass
+    else:
+        # index i was in the bottom N (rsum), just remove it
+        rsum -= v
+        # add minimum of rmax to rsum (move smallest of rmax to bottom)
+        mn = sgt.query(i+1, 2*n)
+        rsum += mn
+        # remove mn from rmax
+        # find position of mn... use h
+        pos = h[mn].pop()
+        rmax[pos] = BIG
+        sgt.set(pos, BIG)
+    
+    mx = max(mx, lsum - rsum)
+```
+
+This logic handles both cases. Let me write the clean version:
+
+```python
+for i in range(n):
+    v = a[n+i]
+    if v > lmax[0]:
+        lsum += v - lmax[0]
+        heapq.heapreplace(lmax, v)
+    
+    if rmax[i] != BIG:
+        rsum -= rmax[i]
+        rmax[i] = BIG
+        sgt.set(i, BIG)
+        mn = sgt.query(i+1, 2*n)
+        rsum += mn
+        pos = h[mn].pop()
+        rmax[pos] = BIG
+        sgt.set(pos, BIG)
+    else:
+        rsum -= v
+        mn = sgt.query(i+1, 2*n)
+        rsum += mn
+        pos = h[mn].pop()
+        rmax[pos] = BIG
+        sgt.set(pos, BIG)
+    
+    mx = max(mx, lsum - rsum)
+```

@@ -1,0 +1,59 @@
+Looking at the dijkstra_heap function, I need to complete the main loop that processes edges using a heap.
+
+while len(edgelist) > 0:
+        info = heapq.heappop(edgelist)
+        a,b = info//(10**6), info%(10**6)
+        if used[b]:
+            d[b] = d[a] + a  # This doesn't look right, let me reconsider
+        
+Let me look more carefully at the structure. The edge list stores `a*(10**6)+b` where `a` is the weight and `b` is the destination. The source `s` has `d[s]=0`.
+
+Actually, looking at the heap entries: `heapq.heappush(edgelist, a*(10**6)+b)` where `a,b` come from `edge[s]` - so `a` is weight and `b` is neighbor node.
+
+The standard Dijkstra loop should:
+1. Pop minimum from heap
+2. Extract weight and node
+3. If node not yet finalized, finalize it
+4. Add neighbors to heap
+
+```python
+while len(edgelist) > 0:
+        info = heapq.heappop(edgelist)
+        a,b = info//(10**6), info%(10**6)
+        if used[b]:
+            d[b] = d[a] + a
+            used[b] = False
+            for c,e in edge[b]:
+                if used[e]:
+                    heapq.heappush(edgelist,(d[b]+c)*(10**6)+e)
+```
+
+Wait, the stored value is `weight*(10**6)+destination`, not `(dist_to_source + weight)*(10**6)+dest`. Let me reconsider - `a` extracted would be the edge weight, not the cumulative distance. This seems like a simplified version where the heap stores edge weight and destination, and `d[b] = d[source_of_edge] + weight`. But we don't store the source.
+
+Given the initial push uses edge weights directly, the `a` in the pop represents the edge weight used to reach `b`. So `d[b] = d[prev] + a` but we don't have `prev`. 
+
+Looking at the pattern more carefully - this seems to be a specific implementation where `a` is the cumulative distance (stored as cost in heap). Let me just write the standard completion:
+
+while len(edgelist) > 0:
+        info = heapq.heappop(edgelist)
+        a,b = info//(10**6), info%(10**6)
+        if used[b]:
+            d[b] = a
+            used[b] = False
+            for c,e in edge[b]:
+                if used[e]:
+                    heapq.heappush(edgelist,(d[b]+c)*(10**6)+e)
+
+This makes sense if the initial push should have been `(d[s]+a)*(10**6)+b` = `a*(10**6)+b` since `d[s]=0`.
+
+```python
+while len(edgelist) > 0:
+        info = heapq.heappop(edgelist)
+        a,b = info//(10**6), info%(10**6)
+        if used[b]:
+            d[b] = a
+            used[b] = False
+            for c,e in edge[b]:
+                if used[e]:
+                    heapq.heappush(edgelist,(d[b]+c)*(10**6)+e)
+```

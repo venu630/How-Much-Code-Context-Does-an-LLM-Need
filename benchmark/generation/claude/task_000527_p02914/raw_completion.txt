@@ -1,0 +1,57 @@
+Looking at the code, I need to find what's missing in the `ut()` method for the non-mod-2 case (the `if self.mod != 2:` branch).
+
+The structure shows a Gaussian elimination loop. The pattern in the mod-2 branch gives me a clue about what the non-mod-2 branch should look like. It needs to:
+1. Find a pivot in column `i+c`
+2. Swap rows if needed
+3. Eliminate below the pivot
+
+Looking at the loop structure:
+```python
+for i in range(self.N):
+    if i + c >= self.M:
+        break
+    [MASK]
+    break
+```
+
+The `break` at the end (after `[MASK]`) suggests this is inside a `while` loop that was masked. The mod-2 branch has:
+```python
+while not self.A2[i] & 2**(i+c):
+    for j in range(i+1, self.N):
+        if self.A2[j] & 2**(i+c):
+            self.A2[i], self.A2[j] = self.A2[j], self.A2[i]
+            break
+    else:
+        c += 1
+        if i + c == self.M:
+            break
+else:
+    self.pivot.append((i, i+c))
+    for j in range(i+1, self.N):
+        if self.A2[j] & 2**(i+c):
+            self.A2[j] ^= self.A2[i]
+    continue
+break
+```
+
+For the non-mod-2 case, the equivalent Gaussian elimination would use list-based rows. The `[MASK]` should be the analogous while loop for finding pivots and eliminating:
+
+```python
+            while not self.uptri[i][i+c]:
+                    for j in range(i+1, self.N):
+                        if self.uptri[j][i+c]:
+                            self.uptri[i], self.uptri[j] = self.uptri[j], self.uptri[i]
+                            break
+                    else:
+                        c += 1
+                        if i + c == self.M:
+                            break
+                else:
+                    self.pivot.append((i, i+c))
+                    t = pow(self.uptri[i][i+c], self.mod-2, self.mod)
+                    for j in range(i+1, self.N):
+                        if self.uptri[j][i+c]:
+                            tj = (self.uptri[j][i+c] * t) % self.mod
+                            self.uptri[j][i+c:] = [(aj - ai*tj) % self.mod for aj, ai in zip(self.uptri[j][i+c:], self.uptri[i][i+c:])]
+                    continue
+```

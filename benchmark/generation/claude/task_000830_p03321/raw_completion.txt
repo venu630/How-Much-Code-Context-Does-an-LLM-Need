@@ -1,0 +1,42 @@
+Looking at the code, I need to understand what the Union-Find section is doing. The code uses Union-Find to group cities that must be in the same state.
+
+The condition is: any two cities in the same state must be directly connected. This means if two cities are NOT connected by a road, they cannot be in the same state - they must be in different states.
+
+So the complement graph gives us the constraint: if there's no road between city i and city j, they must be in different states (like a 2-coloring problem on the complement graph).
+
+Wait, but the Union-Find here seems to be grouping cities that ARE connected. Let me re-read...
+
+Actually, looking more carefully: the condition says cities in the same state must ALL be directly connected to each other (forming a clique). 
+
+The Union-Find should group cities that must be together. If cities i and j are both connected to city k but not to each other, they can't be in the same state as k... 
+
+Actually, looking at the loop structure: for each pair (i, j), if they ARE connected by a road (`link[i][j]` is True), we might want to union them... but that's not quite right either.
+
+Let me think differently. The complement graph: if two nodes have no edge between them, they must be in different groups. This is a graph 2-coloring problem on the complement graph within each connected component of the complement graph.
+
+But the Union-Find here seems to be grouping nodes that are connected in the ORIGINAL graph. Looking at the `dic` usage - it iterates over connected components and tries to 2-color within each component based on non-edges.
+
+The Union-Find should union nodes i and j if `link[i][j]` is True (they share an edge in original graph), grouping them as potentially being in the same clique candidate.
+
+Wait, but actually the complement graph connectivity determines which nodes are constrained together. If i and j have NO edge, they must be in different states. The Union-Find on the complement graph would group nodes that are reachable via non-edges.
+
+Looking at the loop: `for i in range(N): for j in range(N):` - the mask should union i and j when they are connected, to find clique components. But actually for the 2-coloring to work on non-edges within a component...
+
+The union should happen when `link[i][j]` is True - grouping nodes that share an edge, so we can find maximal clique candidates. But more precisely, we need to union nodes that are in the same "complement-connected component."
+
+If `not link[i][j]` (no road between i and j), they must be in different states, so they're in the same constraint group - union them in the complement graph sense.
+
+The mask should union i and j when they are NOT connected (complement graph edges):
+
+```python
+if i != j and not link[i][j]:
+            pi = wantp(i)
+            pj = wantp(j)
+            if pi != pj:
+                if rank[pi] >= rank[pj]:
+                    p[pj] = pi
+                    rank[pi] += rank[pj]
+                else:
+                    p[pi] = pj
+                    rank[pj] += rank[pi]
+```

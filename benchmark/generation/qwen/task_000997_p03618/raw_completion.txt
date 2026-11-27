@@ -1,0 +1,167 @@
+Looking at the code, I can see it's trying to solve the problem of counting distinct strings obtainable by reversing at most one substring.
+
+The approach appears to be:
+1. Start with the original string (count = 1)
+2. Add the number of possible substrings that can be reversed: n*(n-1)//2 (but this should be n*(n+1)//2 for all substrings, or n*(n-1)//2 for substrings of length ≥2)
+3. Then subtract duplicates that occur when reversing different substrings gives the same result
+
+However, the current logic seems flawed. Let me analyze what the code is actually doing:
+
+- `ans += 1 + n*(n-1)//2` - This adds 1 for the original string, plus n*(n-1)//2
+- Then it sorts the string and counts consecutive identical characters
+- For each group of identical characters of count `c`, it subtracts `c*(c-1)//2`
+
+This looks like it's trying to use the formula for distinct permutations: total permutations / (factorials of repeated elements), but that's not applicable here.
+
+Wait, let me reconsider the problem. The key insight is:
+
+1. If we don't reverse anything, we get 1 string (the original)
+2. If we reverse a substring, we get different strings depending on which substring we reverse
+3. Two different reversals might produce the same string
+
+The correct approach is:
+- The number of distinct strings = 1 + (number of distinct strings obtained by reversing exactly one substring)
+
+But counting distinct reversals is tricky because different (i,j) pairs can produce the same result.
+
+Looking at the sample: "aatt" gives 5 results:
+- Original: "aatt"
+- Reverse [2,3]: "atat" 
+- Reverse [2,4]: "atta"
+- Reverse [1,4]: "ttaa"
+- Reverse [1,3]: "taat"
+
+The code seems to be using an approach based on the fact that reversing substring [i,j] gives the same result as reversing [i',j'] if and only if the substring A[i..j] is a palindrome and A[i'..j'] is the same palindrome, or some other symmetry.
+
+Actually, looking more carefully at the code structure, it seems like it's trying to count the number of distinct strings by considering that two reversals produce the same string if and only if the reversed substrings are symmetric in some way.
+
+But the most likely issue is that the code is trying to use the formula for the number of distinct substrings or something similar.
+
+Wait, I think I see the pattern. The code is trying to compute:
+
+Total = 1 + (number of substrings of length ≥2) - (duplicates)
+
+But the duplicates come from the fact that if we have repeated characters, reversing certain substrings might give the same result.
+
+Looking at the loop:
+```python
+p=''
+c=1
+s=sorted(s)
+for i in [1]+s+[0]:
+    if p==i:
+        c+=1
+    else:
+        ans-=c*(c-1)//2
+        c=1
+    p=i    
+```
+
+This is counting consecutive identical characters in the sorted string and subtracting c*(c-1)//2 for each group.
+
+This looks like it's trying to compute something related to the number of ways to choose two identical characters, but I'm not sure.
+
+Actually, let me think about what the correct answer should be:
+
+The number of distinct strings obtainable by reversing at most one substring equals:
+- 1 (for doing nothing) 
+- plus the number of distinct strings obtained by reversing exactly one substring
+
+Two reversals (i,j) and (i',j') produce the same string if and only if:
+- Either (i,j) = (i',j')
+- Or the reversal operations are symmetric in some way
+
+But there's a known result: the number of distinct strings obtainable by reversing at most one substring is equal to the number of distinct substrings of the form A[i..j] plus 1, but that's not quite right.
+
+Actually, I think the code is trying to use the following approach:
+
+The total number of possible reversals is n*(n+1)//2 (including the empty reversal which gives the original string). But some reversals produce the same string.
+
+The duplicates occur when reversing a palindrome gives the same string as not reversing it, or when reversing different palindromic substrings gives the same result.
+
+But looking at the code structure, it seems like it's computing:
+
+ans = 1 + n*(n-1)//2 - sum over characters of (count*(count-1)//2)
+
+For "aatt": n=4, so 1 + 4*3//2 = 1 + 6 = 7
+Sorted s = ['a','a','t','t']
+Groups: 'a' appears 2 times, 't' appears 2 times
+Subtract: 2*1//2 + 2*1//2 = 1 + 1 = 2
+So ans = 7 - 2 = 5 ✓
+
+For "xxxxxxxxxx": n=10, so 1 + 10*9//2 = 1 + 45 = 46
+Sorted s = ['x']*10
+Group: 'x' appears 10 times
+Subtract: 10*9//2 = 45
+So ans = 46 - 45 = 1 ✓
+
+For "abracadabra": n=11, so 1 + 11*10//2 = 1 + 55 = 56
+Count letters: a:5, b:2, r:2, c:1, d:1
+Subtract: 5*4//2 + 2*1//2 + 2*1//2 + 1*0//2 + 1*0//2 = 10 + 1 + 1 + 0 + 0 = 12
+So ans = 56 - 12 = 44 ✓
+
+So the formula is: ans = 1 + n*(n-1)//2 - sum_{each character} (count*(count-1)//2)
+
+This makes sense because:
+- n*(n-1)//2 is the number of substrings of length ≥2 (since there are n*(n+1)//2 total substrings, minus n single-character substrings which when reversed give the same string)
+- But wait, actually n*(n-1)//2 = C(n,2), which is the number of ways to choose 2 distinct positions, but that's not the number of substrings of length ≥2.
+
+Actually, the number of substrings of length ≥2 is n*(n-1)//2 + (n-1) = n*(n+1)//2 - n = n*(n-1)//2. Wait, no:
+- Number of substrings of length k is (n-k+1)
+- So total substrings of length ≥2 = sum_{k=2 to n} (n-k+1) = sum_{i=1 to n-1} i = n*(n-1)//2 ✓
+
+So the code is counting:
+- 1 for the original string (no reversal)
+- n*(n-1)//2 for all possible reversals of substrings of length ≥2
+- But then subtracting duplicates that occur when reversing different substrings gives the same result
+
+The duplicates occur when the string has repeated characters, and the formula subtracts C(count, 2) for each character, which accounts for the fact that reversing certain substrings will produce identical results.
+
+So the missing code in the GI function is likely just adding the edge to the graph. Given the context, it should be:
+
+```python
+        if not Directed:
+            g[inp[1]].append(inp[0])
+        g[inp[0]].append(inp[1])
+```
+
+But wait, the problem is about string reversal, not graphs. The GI function seems unrelated to the main problem solution.
+
+Looking at the code again, the main solution is at the bottom:
+
+```python
+s=input()
+n=len(s)
+
+ans+=1+n*(n-1)//2
+p=''
+c=1
+s=sorted(s)
+for i in [1]+s+[0]:
+    if p==i:
+        c+=1
+    else:
+        ans-=c*(c-1)//2
+        c=1
+    p=i    
+print(ans)
+```
+
+The issue is that `ans` is initialized to 0 at the top, then `ans += 1 + n*(n-1)//2`, so that's correct.
+
+The loop is trying to count character frequencies and subtract duplicates.
+
+The `[1]+s+[0]` is a trick to handle the first and last elements, but `s` is sorted, so it's sorting the characters.
+
+The problem is that `s` is being reassigned to `sorted(s)`, which changes it from a string to a list of characters.
+
+The loop uses `i` as the character, but `p` is initialized to `''` (empty string), and then compared to `i` which is a character. This should work.
+
+Actually, the issue is that the code is using `s` both as the input string and then reassigning it to sorted(s), which is fine.
+
+The missing part is likely in the GI function, but the problem says "Complete the missing code in the Python program" and there's only one [MASK] placeholder.
+
+Looking at the GI function:
+
+```python
+def GI(V,E,Directed=False,index=0

@@ -1,0 +1,56 @@
+The region of interest is inside `searchsorted`, and `main()` never calls that function, so no valid input can reach it. The module is therefore marked `# MASK_UNREACHABLE`, and the generator just produces valid `N K` pairs.
+
+The generator mixes several kinds of cases:
+- **Boundaries:** N = 0, K = 1, and values up to 10^18.
+- **N vs. K ordering:** N < K, N = K, and N a multiple of K.
+- **Near-half residues:** N mod K close to K/2, where `min(N, K - N)` is decided narrowly.
+- **Small values:** N and K both at most 20, so small cases come up often.
+
+```python
+# MASK_UNREACHABLE
+from hypothesis import strategies as st
+
+MAXV = 10**18
+
+EXAMPLES = [
+    "7 4\n",
+    "2 6\n",
+    "1000000000000000000 1\n",
+    "0 1\n",
+    "0 1000000000000000000\n",
+    "1000000000000000000 1000000000000000000\n",
+    "999999999999999999 1000000000000000000\n",
+    "500000000000000000 1000000000000000000\n",
+    "5 10\n",
+    "13 5\n",
+]
+
+
+@st.composite
+def _pair(draw):
+    mode = draw(st.integers(0, 4))
+    if mode == 0:
+        n = draw(st.integers(0, 20))
+        k = draw(st.integers(1, 20))
+    elif mode == 1:
+        n = draw(st.integers(0, MAXV))
+        k = draw(st.integers(1, MAXV))
+    elif mode == 2:
+        k = draw(st.integers(1, 10**9))
+        m = draw(st.integers(0, MAXV // k))
+        n = m * k
+    elif mode == 3:
+        k = draw(st.integers(1, 10**9))
+        m = draw(st.integers(0, (MAXV - k) // k))
+        r = k // 2 + draw(st.integers(-1, 1))
+        r = max(0, min(k - 1, r))
+        n = m * k + r
+    else:
+        n = draw(st.sampled_from([0, 1, MAXV, MAXV - 1]))
+        k = draw(st.sampled_from([1, 2, MAXV, MAXV - 1, 3]))
+    return f"{n} {k}\n"
+
+
+def inputs():
+    return _pair()
+```

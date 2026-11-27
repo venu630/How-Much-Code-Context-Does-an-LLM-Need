@@ -1,0 +1,85 @@
+The region of interest (lines 53–63) is inside function `B()`. The program only ever calls `F()`, so no input can reach that region and the module is marked `# MASK_UNREACHABLE`. The generator below targets the actual problem that `F()` solves.
+
+- **Valid formulas:** it builds them from the grammar. Each number is at most 10 bits, so its value is below 1024. A parenthesised group always contains an operation, never a bare number.
+- **Unreadable characters:** it then replaces 0 to 5 characters with `.`.
+- **Arbitrary strings:** it also generates strings over the full alphabet, so the "no valid filling, output -1" case gets exercised.
+- **Runtime:** the reference tries all 7^k fillings of k dots and parses each one. To keep that fast, total length is capped at about 60 characters, and at about 40 when there are many dots.
+
+```python
+# MASK_UNREACHABLE
+import string
+import itertools
+import math
+from hypothesis import strategies as st
+
+EXAMPLES = [
+    "000\n",
+    "0.0\n",
+    "...\n",
+    "(1.1)\n",
+    "0-1.\n",
+    "1\n",
+    ".\n",
+    "1111111111*1.\n",
+    "(1+1)*(10-1)+.1.\n",
+    "((1+10)*(11-1))-1..01*.\n",
+    ".....\n",
+    "1+1-1*1+1-1*1+1-1*1+1-1*1+1-1*1+1-1*1+1-1*1+1-1*1+1-1*1+1-1*1+1-1*1+1-1*1+1-1*1+1-1*1+1-1*1+1-1*1\n",
+]
+
+
+@st.composite
+def _number(draw):
+    L = draw(st.integers(1, 10))
+    return "".join(draw(st.lists(st.sampled_from("01"), min_size=L, max_size=L)))
+
+
+@st.composite
+def _expr(draw, budget):
+    # returns an expression string per the BNF
+    if budget <= 1 or draw(st.integers(0, 3)) == 0:
+        return draw(_number())
+    kind = draw(st.integers(0, 2))
+    op = draw(st.sampled_from("+-*"))
+    left = draw(_expr(budget // 2))
+    right = draw(_expr(budget // 2))
+    if kind == 0:
+        return "(" + left + op + right + ")"
+    return left + op + right
+
+
+@st.composite
+def _formula(draw):
+    mode = draw(st.integers(0, 3))
+    if mode == 0:
+        L = draw(st.integers(1, 30))
+        s = "".join(draw(st.lists(st.sampled_from("01+-*()."), min_size=L, max_size=L)))
+        # limit dots to 5
+        out = []
+        dots = 0
+        for c in s:
+            if c == ".":
+                if dots >= 5:
+                    c = "1"
+                else:
+                    dots += 1
+            out.append(c)
+        return "".join(out)
+    budget = draw(st.integers(1, 16))
+    s = draw(_expr(budget))
+    ndots = draw(st.integers(0, 5))
+    maxlen = 60 if ndots <= 3 else 40
+    if len(s) > maxlen:
+        s = draw(_number())
+    chars = list(s)
+    if ndots > 0:
+        positions = draw(st.lists(st.integers(0, len(chars) - 1), min_size=0,
+                                  max_size=ndots, unique=True))
+        for p in positions:
+            chars[p] = "."
+    return "".join(chars)
+
+
+def inputs():
+    return _formula().map(lambda s: s + "\n")
+```

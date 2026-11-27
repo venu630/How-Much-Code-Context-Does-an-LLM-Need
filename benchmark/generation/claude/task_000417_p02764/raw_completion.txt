@@ -1,0 +1,117 @@
+Looking at this problem, I need to find the minimum time T such that at least K pieces of meat are ready.
+
+For a given time T, piece i is ready if the heat source is within distance T/c_i from (x_i, y_i). So each piece of meat defines a circle of radius r_i = T/c_i centered at (x_i, y_i).
+
+The heat source can satisfy K pieces if there exists a point covered by at least K circles. This is equivalent to asking: is there a point in the intersection of at least K circles?
+
+To check if K circles have a common intersection point, we can use the fact that if such a point exists, we can find it by checking intersections of circle boundaries. The optimal point lies either at an intersection of two circle boundaries, or at the center of a circle (when radius is 0, but that's a special case).
+
+The approach:
+1. Binary search on T
+2. For each T, check if K circles have a common point
+3. To check: for each pair of circles, compute their intersection points, and for each intersection point, count how many circles contain it. Also check circle centers.
+
+The check function: given T, compute circles, then check if any point (intersection of two circles, or a circle center) is covered by at least K circles.
+
+Let me implement the check:
+
+```python
+def feasible(t):
+    circles = [(p[i][0], p[i][1], t/p[i][2]) for i in range(n)]
+    
+    def count_cover(px, py):
+        cnt = 0
+        for cx, cy, r in circles:
+            if (px-cx)**2 + (py-cy)**2 <= r*r + 1e-9:
+                cnt += 1
+        return cnt
+    
+    # Check centers
+    for cx, cy, r in circles:
+        if count_cover(cx, cy) >= k:
+            return True
+    
+    # Check pairwise intersections
+    for i in range(n):
+        for j in range(i+1, n):
+            x1,y1,r1 = circles[i]
+            x2,y2,r2 = circles[j]
+            dx = x2-x1
+            dy = y2-y1
+            dist = (dx**2+dy**2)**0.5
+            if dist == 0:
+                continue
+            if dist > r1+r2+1e-9 or dist < abs(r1-r2)-1e-9:
+                continue
+            a = (r1**2 - r2**2 + dist**2)/(2*dist)
+            h2 = r1**2 - a**2
+            if h2 < 0:
+                h2 = 0
+            h = h2**0.5
+            mx = x1 + a*dx/dist
+            my = y1 + a*dy/dist
+            px1 = mx + h*dy/dist
+            py1 = my - h*dx/dist
+            px2 = mx - h*dy/dist
+            py2 = my + h*dx/dist
+            if count_cover(px1, py1) >= k:
+                return True
+            if count_cover(px2, py2) >= k:
+                return True
+    return False
+```
+
+Then binary search on T.
+
+The [MASK] should be the binary search loop:
+
+```python
+    for _ in range(100):
+        m = (l+r)/2
+        if feasible(m):
+            r = m
+        else:
+            l = m
+    l = r
+```
+
+Wait, looking at the code structure, after the [MASK], it prints `l`. So the binary search should set `l` to the answer. Let me write the complete replacement:
+
+```python
+    def feasible(t):
+        circles = [(p[i][0], p[i][1], t/p[i][2]) for i in range(n)]
+        def count_cover(px, py):
+            cnt = 0
+            for cx, cy, r in circles:
+                if (px-cx)**2 + (py-cy)**2 <= r*r + 1e-9:
+                    cnt += 1
+            return cnt
+        for cx, cy, r in circles:
+            if count_cover(cx, cy) >= k:
+                return True
+        for i in range(n):
+            for j in range(i+1, n):
+                x1,y1,r1 = circles[i]
+                x2,y2,r2 = circles[j]
+                dx,dy = x2-x1,y2-y1
+                dist = (dx**2+dy**2)**0.5
+                if dist < 1e-12: continue
+                if dist > r1+r2+1e-9 or dist < abs(r1-r2)-1e-9: continue
+                a = (r1**2-r2**2+dist**2)/(2*dist)
+                h2 = max(0, r1**2-a**2)
+                h = h2**0.5
+                mx,my = x1+a*dx/dist, y1+a*dy/dist
+                for sign in [1,-1]:
+                    ppx = mx+sign*h*dy/dist
+                    ppy = my-sign*h*dx/dist
+                    if count_cover(ppx,ppy) >= k:
+                        return True
+        return False
+    for _ in range(100):
+        m = (l+r)/2
+        if feasible(m):
+            r = m
+        else:
+            l = m
+    l = r
+```

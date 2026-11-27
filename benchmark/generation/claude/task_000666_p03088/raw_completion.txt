@@ -1,0 +1,55 @@
+Looking at this problem, I need to track the last 3 characters placed to check if AGC (or patterns that could become AGC with one adjacent swap) would be formed.
+
+Let me encode characters: A=0, C=1, G=2, T=3
+
+The forbidden patterns are:
+- AGC itself (direct substring)
+- Any string where swapping two adjacent characters creates AGC somewhere
+
+If we have AGC at positions i,i+1,i+2, that's forbidden.
+Also forbidden are strings where one adjacent swap creates AGC:
+- Swapping positions i,i+1 in XYZ gives YXZ = AGC, so XYZ = GAC
+- Swapping positions i+1,i+2 in XYZ gives XZY = AGC, so XYZ = ACG
+
+So the forbidden 3-character patterns are: AGC, GAC, ACG
+
+With the DP state being the last 3 characters (encoded as indices 0-3, with 3 meaning "no character yet / boundary"), I need to avoid adding a character that creates any of these forbidden trigrams.
+
+Let me map: A=0, C=1, G=2, T=3
+
+Forbidden trigrams (as tuples of indices):
+- AGC = (0, 2, 1)
+- GAC = (2, 0, 1)  
+- ACG = (0, 1, 2)
+
+The DP: dp[n][i][j][k] = number of strings of length n where the last three characters are i, j, k (using index 3 as placeholder for "not yet placed").
+
+When adding a new character `c`, the new state becomes (j, k, c), and we need to check if (j, k, c) is forbidden... but wait, we also need to check if the swap between position n-1 and n creates a forbidden pattern involving earlier characters.
+
+Actually, the forbidden trigrams only involve 3 consecutive characters. When we add character `c` at position n, the new trigrams formed are:
+- (k, c, ?) - not complete yet
+- (j, k, c) - this is the new complete trigram
+
+So we just need to check that (j, k, c) is not in {AGC, GAC, ACG}.
+
+The state (i, j, k) with i being the character 3 positions back, j being 2 positions back, k being the last character. When we add new character `c`, we check if (j, k, c) is forbidden.
+
+```python
+forbidden = {(0,2,1), (2,0,1), (0,1,2)}  # AGC, GAC, ACG
+
+for n in range(N):
+    for i in range(4):
+        for j in range(4):
+            for k in range(4):
+                if dp[n][i][j][k] == 0:
+                    continue
+                for c in range(4):
+                    # Check if adding c creates a forbidden trigram
+                    if (j, k, c) in forbidden:
+                        continue
+                    # Also need to check (i, j, k) was already valid (it was, by induction)
+                    # But wait, when n=0, i=j=k=3 (boundary), so (j,k,c) = (3,3,c) not forbidden
+                    # When n=1, i=3, j=3, k=some char, (j,k,c)=(3,k,c) not forbidden
+                    # When n=2, i=3, j=some, k=some, (j,k,c) checked
+                    dp[n+1][j][k][c] = (dp[n+1][j][k][c] + dp[n][i][j][k]) % mod
+```

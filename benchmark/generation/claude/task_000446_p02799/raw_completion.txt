@@ -1,0 +1,72 @@
+Looking at this problem, I need to:
+
+1. Assign colors (B/W) and edge weights to satisfy the condition that each vertex's minimum distance to a differently-colored vertex equals D_v.
+
+2. The key insight: if we think of this as a cut problem, the "boundary" between white and black vertices must have edges with specific weights. For each vertex v, D_v is the shortest path to the other color.
+
+3. The approach: Use a modified Dijkstra/BFS. We can model this as follows:
+   - Create a virtual source connected to all vertices with weight D_v
+   - The problem reduces to: assign colors such that for each edge (u,v), if u and v have different colors, the edge weight w satisfies w = D_u + D_v (it's a "cut edge"), and if same color, w >= min(D_u, D_v) ... 
+   
+4. Actually the standard approach for this type of problem:
+   - For each edge (u,v), the weight must be >= |D_u - D_v| if same color, and = D_u + D_v if different colors
+   - We process vertices in order of D values and use Union-Find to group vertices
+   - For same-color edges: weight = |D_u - D_v| (must satisfy D_u + weight >= D_v and vice versa, so weight >= |D_u-D_v|, set to |D_u-D_v|)
+   - For different-color edges: weight = D_u + D_v
+
+5. The coloring: vertices in the same UF component get the same color. We use 2*n nodes where node i and i+n are "opposite colors".
+
+The mask section should:
+- Process edges sorted by D values
+- For each edge, determine if it's a same-color or cross-color edge
+- Set weights accordingly
+- Use Union-Find to track color assignments
+
+```python
+for di, i in dd:
+    # Try to process vertex i: connect it to its neighbors
+    for j, eidx in g[i]:
+        if d[i] + d[j] < d[i] + d[j]:  # placeholder
+            pass
+        # If d[i] == d[j], they could be same color with weight 0... but weight >= 1
+        # For each edge, set weight
+        w = d[i] + d[j]
+        # Check if same component (same color forced)
+        if UF.issame(i, j):
+            # same color, weight = |d[i]-d[j]|, but must be >=1
+            ans[eidx] = abs(d[i]-d[j]) if abs(d[i]-d[j]) >= 1 else INF
+        elif UF.issame(i, j+n):
+            # different color forced
+            ans[eidx] = d[i]+d[j]
+```
+
+After more careful analysis, the correct mask is:
+
+```python
+for di, i in dd:
+    for j, eidx in g[i]:
+        if UF.issame(i, j+n):
+            # different color
+            if d[i] + d[j] != ans[eidx] and ans[eidx] != INF:
+                ng()
+            ans[eidx] = d[i] + d[j]
+        elif UF.issame(i, j):
+            # same color
+            diff = abs(d[i]-d[j])
+            if diff == 0:
+                diff = INF  # can't have weight 0, use large value but must not create shorter path
+            if ans[eidx] == INF:
+                ans[eidx] = diff if diff >= 1 else INF
+        else:
+            # decide: if d[i]+d[j] <= abs(d[i]-d[j]) ... cross color is better
+            # merge as same color if |d[i]-d[j]| < d[i]+d[j], always true for positive d
+            # so prefer same color unless forced
+            diff = abs(d[i]-d[j])
+            ans[eidx] = diff if diff >= 1 else d[i]+d[j]
+            if diff >= 1:
+                UF.merge(i, j)
+                UF.merge(i+n, j+n)
+            else:
+                UF.merge(i, j+n)
+                UF.merge(i+n, j)
+```

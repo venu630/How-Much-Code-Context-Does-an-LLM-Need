@@ -1,0 +1,114 @@
+import itertools
+from collections import deque,defaultdict,Counter
+from itertools import accumulate
+import bisect
+from heapq import heappop,heappush
+from fractions import gcd
+from copy import deepcopy
+import math
+import queue
+#import numpy as np
+#import sympy as syp(素因数分解とか)
+Mod = 1000000007
+import sys
+
+sys.setrecursionlimit(100000) 
+  
+def sieve_of_eratosthenes(n):
+    if not isinstance(n,int):
+        raise TypeError("n is not int")
+    if n<2:
+        raise ValueError("n is not effective")
+    prime = [1]*(n+1)
+    for i in range(2,int(math.sqrt(n))+1):
+        if prime[i] == 1:
+            for j in range(2*i,n+1):
+                if j%i == 0:
+                    prime[j] = 0
+    res = []
+    for i in range(2,n+1):
+        if prime[i] == 1:
+            res.append(i)
+    return res
+
+def factorial(i):
+    if i == 1:
+        return 1
+    else:
+        return i*factorial(i-1)
+ 
+class UnionFind:
+    def __init__(self,n):
+        self.parent = [i for i in range(n+1)]
+        self.rank = [0 for i in range(n+1)]
+    
+    def findroot(self,x):
+        if x == self.parent[x]:
+            return x
+        else:
+            y = self.parent[x]
+            y = self.findroot(self.parent[x])
+            return y
+    
+    def union(self,x,y):
+        px = self.findroot(x)
+        py = self.findroot(y)
+        if px < py:
+            self.parent[py] = px
+        else:
+            self.parent[px] = py
+ 
+    def same_group_or_no(self,x,y):
+        return self.findroot(x) == self.findroot(y)
+
+
+class Dijkstra:
+ 
+    def __init__(self, rote_map, start_point, goal_point=None):
+        self.rote_map = rote_map
+        self.start_point = start_point
+        self.goal_point = goal_point
+ 
+    def execute(self):
+        num_of_city = len(self.rote_map)
+        dist = [float("inf") for _ in range(num_of_city)]
+        prev = [float("inf") for _ in range(num_of_city)]
+ 
+        dist[self.start_point] = 0
+        heap_q = []
+        heapq.heappush(heap_q, (0, self.start_point))
+        route_count = [0 for _ in range(num_of_city)]
+        route_count[self.start_point] = 1
+        [MASK]
+ 
+        if self.goal_point is not None:
+            return self._get_path(self.goal_point, prev)
+        else:
+            return dist, route_count
+ 
+    def _get_path(self, goal, prev):
+        path = [goal]
+        dest = goal
+ 
+        while prev[dest] != float("inf"):
+            path.append(prev[dest])
+            dest = prev[dest]
+ 
+        return list(reversed(path))
+
+        
+def main(): #startline--------------------------------------------
+    s = input()
+    abcd = [i for i in s]
+    op = ["-","-","-"]
+    for i in range(1<<3):
+        for j in range(3):
+            if (i>>j)&1:
+                op[j] = "+"
+        if eval(abcd[0]+op[0]+abcd[1]+op[1]+abcd[2]+op[2]+abcd[3]) == 7:
+            print(abcd[0]+op[0]+abcd[1]+op[1]+abcd[2]+op[2]+abcd[3]+"=7")
+            exit()
+        op = ["-","-","-"]
+if __name__ == "__main__":
+    main() #endline===============================================
+    

@@ -1,0 +1,63 @@
+Looking at this problem, I need to find the LIS for each path from vertex 1 to vertex k in a tree.
+
+The approach uses DFS with a Fenwick tree (BIT) that maintains the LIS dp values. The key insight is:
+- When we visit a node, we compute its LIS value using the BIT (which stores the best LIS ending at each value along the current path)
+- When we backtrack, we undo the update to the BIT
+
+The `b` list in `dfs` seems to track what was previously in the BIT at position `a[start]` so we can restore it on backtrack.
+
+Let me analyze the FenwickTree:
+- `update(idx, True, x)` appends `max(x, last)` to the stack at that position (going forward)
+- `update(idx, False, x)` pops from the stack (going backward/backtracking)
+- `query(end)` gets max value in range [0, end)
+
+For LIS: when at node with value `v = a[start]`, the LIS length = `query(v) + 1`, then we update position `v` with this value.
+
+The `visited` flag means we've started processing this node (pushed children). The `finished` flag means we're done and backtracking.
+
+When `visited[start]` is False: compute dp, update BIT, mark visited, push children.
+When `visited[start]` is True (returning): undo BIT update, mark finished.
+
+The `b` list tracks the previous value at `a[start]` before update, needed for... actually looking at the FenwickTree update with `fl=True`, it appends `max(x, self.bit[idx][-1])`, so we just need to pop on backtrack with `fl=False`.
+
+Here's the mask replacement:
+
+```python
+        if not visited[start]:
+            visited[start] = True
+            v = a[start]
+            prev = tree.query(v)
+            dp[start] = prev + 1
+            tree.update(v, True, dp[start])
+            stack.append(start)  # push again for backtracking
+            for nb in graph[start]:
+                if not visited[nb]:
+                    stack.append(nb)
+        elif not finished[start]:
+            finished[start] = True
+            stack.pop()
+            tree.update(a[start], False, 0)
+        else:
+            stack.pop()
+```
+
+Wait, but I'm pushing `start` again before children - let me reconsider. The standard iterative DFS pattern here: when we first see a node (not visited), we mark it, compute dp, update BIT, push it again (for backtrack), then push children. When we see it again (visited but not finished), we backtrack.
+
+```python
+        if not visited[start]:
+            visited[start] = True
+            v = a[start]
+            prev = tree.query(v)
+            dp[start] = prev + 1
+            tree.update(v, True, dp[start])
+            stack.append(start)
+            for nb in graph[start]:
+                if not visited[nb]:
+                    stack.append(nb)
+        elif not finished[start]:
+            finished[start] = True
+            stack.pop()
+            tree.update(a[start], False, 0)
+        else:
+            stack.pop()
+```

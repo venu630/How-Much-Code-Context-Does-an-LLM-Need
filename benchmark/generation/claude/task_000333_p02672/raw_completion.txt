@@ -1,0 +1,49 @@
+Looking at the `placer` function, I need to understand what it does:
+
+- It takes a letter `lettre`, a count `n` (how many times it appears), a list of possible positions `poss`, and a `printme` flag
+- It should return a list of positions where `lettre` is placed, and the number of queries used
+
+The function needs to find which `n` positions out of `poss` contain the letter `lettre`. It does this by binary search / divide and conquer.
+
+The strategy: place `lettre` in some subset of `poss` positions and query. The edit distance tells us how many of those positions are correct (or rather, we need to figure out positions).
+
+Actually, looking more carefully: we have a string `ss` being built. We need to find which positions in `poss` contain `lettre`. We can test by placing `lettre` at a subset of positions and seeing how many matches we get.
+
+The approach: binary search on positions. Place `lettre` at the first half of `poss`. The number of `lettre`s correctly placed tells us how many are in the first half.
+
+To count how many of `lettre` are in a subset of positions: construct a string where those positions have `lettre` and others have something else (like 'a', but if lettre is 'a', use 'b'). The edit distance from S would be `lenstr - (matches)`, but it's more complex.
+
+Actually, a cleaner approach: fill all positions with `lettre`, then the edit distance = `lenstr - n` (positions without `lettre`). To find which positions: use divide and conquer. Test with `lettre` in first half of candidates, count how many land there.
+
+The number of `lettre` in a subset: build a string with `lettre` at those positions and a fixed "other" character elsewhere. The edit distance = (positions with `lettre` not in subset) + (positions in subset without `lettre`) = (n - k) + (len(subset) - k) where k = number of `lettre` in subset. So `k = (n + len(subset) - edit_distance) / 2`.
+
+Wait, but we need a baseline. If we fill everything with a non-`lettre` char, edit distance = n. If we fill subset with `lettre` and rest with non-`lettre`, edit distance = (n-k) + (|subset|-k) = n + |subset| - 2k. So k = (n + |subset| - dist) / 2.
+
+```python
+    other = 'b' if lettre != 'b' else 'a'
+    
+    def count_in_subset(subset):
+        s = [other] * lenstr
+        for p in subset:
+            s[p] = lettre
+        dist = wheretotest("".join(s))
+        k = (n + len(subset) - dist) // 2
+        return k
+    
+    def solve(positions, count):
+        if count == 0:
+            return [], 0
+        if count == len(positions):
+            return positions, 0
+        if len(positions) == count:
+            return positions, 0
+        mid = len(positions) // 2
+        left = positions[:mid]
+        k = count_in_subset(left)
+        queries = 1
+        left_result, lq = solve(left, k)
+        right_result, rq = solve(positions[mid:], count - k)
+        return left_result + right_result, queries + lq + rq
+    
+    return solve(poss, n)
+```

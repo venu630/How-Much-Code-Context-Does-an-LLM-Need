@@ -1,0 +1,60 @@
+The program's helper `f(n)` works out to n², so the bisect picks the largest i ≤ N with i² ≤ M. The loop in lines 109–118 then handles the leftover `rem = M - i²` pairs. So the region runs exactly when M is not a perfect square.
+
+**Safety.** When M is not a square, `rem` is at most 2i. Both `A[j]` and `A[i]` stay in range because j ≤ i < N whenever `rem > 0`. N = 1 and M = N² are also safe, since `rem` is 0 there and `A[i]` is never read.
+
+**Generator.** Most draws pick a base k and set M = k² + r with 1 ≤ r ≤ 2k, capped at N², which forces the region to run. Other draws use a perfect-square M or any M in [1, N²] for variety.
+
+```python
+import math
+import string
+import itertools
+from hypothesis import strategies as st
+
+
+def _fmt(n, m, a):
+    return f"{n} {m}\n" + " ".join(map(str, a)) + "\n"
+
+
+EXAMPLES = [
+    "5 3\n10 14 19 34 33\n",
+    "9 14\n1 3 5 110 24 21 34 5 3\n",
+    "9 73\n67597 52981 5828 66249 75177 64141 40773 79105 16076\n",
+    "1 1\n100000\n",
+    "2 3\n1 1\n",
+    "2 4\n5 7\n",
+    "3 8\n100 1 1\n",
+    "4 6\n100000 100000 100000 100000\n",
+    _fmt(200, 39999, [((i * 7919) % 100000) + 1 for i in range(200)]),
+    _fmt(200, 40000, [100000 - i for i in range(200)]),
+]
+
+
+@st.composite
+def _gen(draw):
+    n = draw(st.one_of(st.integers(1, 5), st.integers(1, 30), st.integers(1, 200)))
+    mode = draw(st.integers(0, 9))
+    nn = n * n
+    if mode <= 6 and n >= 2:
+        # non-square M: k^2 + r, 1 <= r <= 2k
+        k = draw(st.integers(1, n - 1))
+        r = draw(st.integers(1, 2 * k))
+        m = min(k * k + r, nn)
+        if m == nn:
+            m = nn - 1
+    elif mode == 7:
+        k = draw(st.integers(1, n))
+        m = k * k
+    else:
+        m = draw(st.integers(1, nn))
+    small = draw(st.booleans())
+    if small:
+        elem = st.integers(1, 10)
+    else:
+        elem = st.integers(1, 100000)
+    a = draw(st.lists(elem, min_size=n, max_size=n))
+    return _fmt(n, m, a)
+
+
+def inputs():
+    return _gen()
+```

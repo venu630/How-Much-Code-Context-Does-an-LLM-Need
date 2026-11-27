@@ -1,0 +1,98 @@
+```python
+# Calculate the minimum hours needed for the breaking exam
+# We need: point_Taka + c_i * a_i >= point_Aoki - c_i * b_i
+# => c_i * (a_i + b_i) >= point_Aoki - point_Taka
+# But we have point_Taka already includes (x - b_i) * u for this exam in test[0]
+# Actually, test[0] = b_i * l_i + (x - b_i) * u_i for exam i
+# So remaining deficit = point_Aoki - (point_Taka + test[0]) + b_i * l_i + (x - b_i) * u_i
+# Wait, let's recompute properly:
+
+# After adding all previous exams with max possible contribution (x - b)*u, 
+# and current exam we consider using full capacity (x - b)*u, but we might not need full
+# Actually, the loop breaks when point_Taka + test[0] >= point_Aoki
+# So deficit before this exam was: point_Aoki - (point_Taka) > 0
+# After adding test[0] (which is b*l + (x-b)*u for this exam), we have enough
+
+# But actually, we need to find the minimal hours for this exam
+# Let deficit = point_Aoki - point_Taka (before adding current exam's contribution)
+# For exam i, if we study h hours (0 <= h <= x - b_i), our score becomes b_i + h
+# Contribution to A - B = c_i * (b_i + h) - c_i * b_i = c_i * h
+# But wait, we also choose c_i! We want to maximize efficiency (h per hour of study)
+# For exam i, the best c_i to choose is u_i (max possible) to get most "bang for buck"
+# So each hour of study on exam i gives u_i points toward A-B
+
+# However, we already used l_i for previous exams and u_i for current exam in test[0]
+# Actually test[0] = b_i * l_i + (x - b_i) * u_i = contribution when using min c for others and max c for this
+# But we need to be careful: point_Aoki = sum(b_i * l_i) for all i
+# point_Taka after processing exams 0..i-1 with max contribution is sum_{j in 0..i-1} (b_j * l_j + (x - b_j) * u_j)
+# Then for exam i, we need: point_Taka + c_i * a_i >= point_Aoki
+# => c_i * a_i >= point_Aoki - point_Taka
+# But a_i = b_i + h_i, and c_i can be chosen in [l_i, u_i]
+
+# To minimize h_i, we should choose c_i as large as possible (u_i) since it gives more weight
+# So we need: u_i * (b_i + h_i) >= point_Aoki - point_Taka
+# => h_i >= ceil( (point_Aoki - point_Taka - u_i * b_i) / u_i )
+# But h_i >= 0 and h_i <= x - b_i
+
+# However, note: point_Taka already includes the contribution from exam i as b_i * l_i + (x - b_i) * u_i
+# But that's not right - in the loop, we're adding test[0] which is for exam i, but we haven't actually added it yet
+# Let me retrace: 
+#   tests = [(b * l + (x - b) * u, i) for ...] sorted descending
+#   point_Taka starts at 0
+#   For each test in descending order:
+#       if point_Taka + test[0] >= point_Aoki: break
+#       else: point_Taka += test[0]
+# So when we break, point_Taka is the sum of contributions from exams processed so far (excluding current exam i)
+# And test[0] is the max contribution for exam i (using c_i = u_i and full score x)
+
+# Therefore, deficit = point_Aoki - point_Taka
+# For exam i, if we use c_i = u_i and score a_i, we get u_i * a_i
+# We need: point_Taka + u_i * a_i >= point_Aoki
+# => u_i * a_i >= deficit
+# => a_i >= ceil(deficit / u_i)
+# But a_i = b_i + h_i, so h_i >= max(0, ceil(deficit / u_i) - b_i)
+# And h_i <= x - b_i
+
+# However, we can also choose c_i < u_i, but since we want minimal h_i, using max c_i is best
+# So minimal h_i = max(0, ceil(deficit / u_i) - b_i)
+
+# But wait: deficit = point_Aoki - point_Taka
+# And we need u_i * a_i >= deficit, so a_i >= ceil(deficit / u_i)
+# Since a_i must be integer, a_i >= (deficit + u_i - 1) // u_i
+# So h_i = max(0, max( (deficit + u_i - 1) // u_i, b_i ) - b_i) = max(0, (deficit + u_i - 1) // u_i - b_i)
+
+# However, note: a_i cannot exceed x, so h_i = min(x - b_i, max(0, (deficit + u_i - 1) // u_i - b_i))
+
+# But actually, since we're breaking at the first exam where adding max contribution suffices,
+# deficit <= test[0] = b_i * l_i + (x - b_i) * u_i
+# And we need u_i * a_i >= deficit
+# Since a_i <= x, u_i * x >= u_i * b_i + u_i * (x - b_i) >= b_i * l_i + (x - b_i) * u_i >= deficit? Not necessarily
+# But in practice, since test[0] = b_i*l_i + (x-b_i)*u_i is the max contribution for exam i, and deficit <= test[0],
+# and u_i * x = u_i * b_i + u_i * (x - b_i) >= b_i * l_i + (x - b_i) * u_i only if u_i * b_i >= b_i * l_i, i.e., u_i >= l_i which is true
+# So u_i * x >= test[0] >= deficit, so it's feasible
+
+# Therefore:
+deficit = point_Aoki - point_Taka
+# We need u_i * a_i >= deficit, a_i >= b_i, a_i <= x
+# Minimal a_i = max(b_i, ceil(deficit / u_i))
+# But since deficit > 0 (otherwise we wouldn't need this exam), and deficit <= test[0] = b_i*l_i + (x-b_i)*u_i
+# ceil(deficit / u_i) might be less than b_i? Let's check: deficit <= b_i*l_i + (x-b_i)*u_i
+# ceil(deficit / u_i) <= ceil( (b_i*l_i + (x-b_i)*u_i) / u_i ) = ceil( b_i*l_i/u_i + x - b_i )
+# Since l_i <= u_i, b_i*l_i/u_i <= b_i, so this is <= b_i + x - b_i = x, which is fine
+# But ceil(deficit / u_i) could be < b_i? Only if deficit < b_i * u_i
+# But deficit = point_Aoki - point_Taka, and point_Aoki includes b_i * l_i for this exam, point_Taka doesn't include this exam yet
+# So deficit >= b_i * l_i (since other exams in point_Aoki are nonnegative and point_Taka is sum of contributions from other exams which are at least b_j * l_j)
+# Actually, point_Aoki = sum_j b_j * l_j
+# point_Taka = sum_{j in processed} (b_j * l_j + (x - b_j) * u_j)
+# So deficit = point_Aoki - point_Taka = sum_{j not processed} b_j * l_j - sum_{j in processed} (x - b_j) * u_j
+# This could be negative? No, because we break when point_Taka + test[0] >= point_Aoki, and before that point_Taka < point_Aoki
+# But actually, point_Taka could be larger than point_Aoki? No, because we break when point_Taka + test[0] >= point_Aoki, and before that point_Taka < point_Aoki (since we only add if not broken)
+# Wait, the condition is: if point_Taka + test[0] >= point_Aoki: break
+# So before the break, point_Taka < point_Aoki (otherwise we would have broken earlier)
+# And after adding test[0], we have enough
+
+# Actually, let's compute deficit = point_Aoki - point_Taka (positive)
+# For exam i, the minimal contribution needed is deficit
+# With c_i = u_i, we need a_i such that u_i * a_i >= deficit
+# So a_i >= ceil(deficit / u_i)
+# Since a_i =

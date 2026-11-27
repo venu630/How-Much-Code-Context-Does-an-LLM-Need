@@ -1,0 +1,47 @@
+Looking at the code, I need to understand what the `area` list is building and what the `[MASK]` section should do.
+
+The `area` list is built by iterating over sorted row keys. Each entry in `area` is a list starting with the row index `i`. Looking at how `area` is used later:
+- `area[i][0]` is checked against `-1` or used as a row index
+- `area[i][1]` is used as a multiplier
+
+The pattern seems to be:
+- When there's a gap between rows (more than 1 apart), those intermediate rows are "uniform" (no black squares), so they get a special marker `-1` with a count of how many such rows there are
+- When a row has black squares, it gets its actual row index
+
+Looking at the column loop for reference:
+- When `j == pre+2`: adds one uniform column with marker, uses `area[i][1]` if `area[i][0] == -1` else `1`
+- When `j > pre+2`: multiplies by `(j-pre-1)` for uniform columns
+
+So for rows, similarly:
+- If `i == pre+2`: there's exactly one uniform row between `pre` and `i`, add it with marker `-1` and count `1`
+- If `i > pre+2`: there are `(i-pre-1)` uniform rows, add with marker `-1` and count `(i-pre-1)`
+
+Also need to update `top` and `bottom` for the gap rows before adding the current row.
+
+Looking at the structure after the gap handling, `area.append([i])` adds the current row (with black squares). The gap rows should be added before this.
+
+For the gap rows, the `top` and `bottom` need to be updated too. Let me trace through:
+
+Before the gap handling, `top` is the count of white squares above, `bottom` is count below. For gap rows (uniform rows with `w` white squares each):
+- If `i == pre+2`: one gap row, add `[-1, 1]` to area, update top/bottom
+- If `i > pre+2`: `(i-pre-1)` gap rows, add `[-1, i-pre-1]` to area, update top/bottom
+
+The `ans` update for row gaps (similar to column gaps):
+```
+ans += (i-pre-2)*top*bottom + ...
+```
+
+Wait, looking at the column loop more carefully, the `ans` update handles the contribution of uniform strips. For rows, similar logic applies but the column loop already handles the full 2D case. Actually, looking again - the row loop builds `area` (the "compressed" row structure) and the column loop builds `area2` (the full compressed grid) and computes `ans`.
+
+So the row loop's `[MASK]` just needs to handle gap rows by appending to `area`:
+
+```python
+    if i == pre+2:
+        top += w
+        bottom -= w
+        area.append([-1, 1])
+    elif i > pre+2:
+        top += (i-pre-1)*w
+        bottom -= (i-pre-1)*w
+        area.append([-1, i-pre-1])
+```

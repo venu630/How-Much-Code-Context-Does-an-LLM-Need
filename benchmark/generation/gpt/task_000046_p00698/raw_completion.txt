@@ -1,0 +1,92 @@
+    eqs = equations(q)
+    vars_set = set()
+    for e in eqs:
+        vars_set.update(e.vars)
+
+    changed = True
+    while changed:
+        changed = False
+        for e in eqs:
+            unknown = [v for v in e.vars if v not in determined]
+            if len(unknown) == 0:
+                if e.sum != 0:
+                    return None
+            elif len(unknown) == 1:
+                v = unknown[0]
+                determined[v] = e.sum - sum(determined[x] for x in e.vars if x in determined)
+                changed = True
+
+    eqs = equations(q)
+    for e in eqs:
+        e_unknown = [v for v in e.vars if v not in determined]
+        if len(e_unknown) == 0:
+            if e.sum != 0:
+                return None
+        elif len(e_unknown) == 1:
+            v = e_unknown[0]
+            determined[v] = e.sum - sum(determined[x] for x in e.vars if x in determined)
+
+    remaining = [v for v in vars_set if v not in determined]
+    if not remaining:
+        return [v for _, v in sorted(determined.items())]
+
+    index = {v: i for i, v in enumerate(remaining)}
+    m = len(remaining)
+    A = []
+    b = []
+    for e in equations(q):
+        row = [0] * m
+        s = e.sum
+        for v in e.vars:
+            if v in determined:
+                s -= determined[v]
+            else:
+                row[index[v]] += 1
+        if any(row):
+            A.append(row)
+            b.append(s)
+
+    n = len(A)
+    if n == 0:
+        return None
+
+    # Gaussian elimination over rationals using integers
+    from fractions import Fraction
+    mat = [list(map(Fraction, A[i])) + [Fraction(b[i])] for i in range(n)]
+    r = 0
+    pivots = []
+    for c in range(m):
+        pivot = None
+        for i in range(r, n):
+            if mat[i][c] != 0:
+                pivot = i
+                break
+        if pivot is None:
+            continue
+        mat[r], mat[pivot] = mat[pivot], mat[r]
+        pv = mat[r][c]
+        for j in range(c, m + 1):
+            mat[r][j] /= pv
+        for i in range(n):
+            if i != r and mat[i][c] != 0:
+                factor = mat[i][c]
+                for j in range(c, m + 1):
+                    mat[i][j] -= factor * mat[r][j]
+        pivots.append(c)
+        r += 1
+
+    for i in range(n):
+        if all(mat[i][j] == 0 for j in range(m)) and mat[i][m] != 0:
+            return None
+
+    if len(pivots) < m:
+        return None
+
+    sol = [Fraction(0)] * m
+    for i, c in enumerate(pivots):
+        sol[c] = mat[i][m]
+    for v, i in index.items():
+        x = sol[i]
+        if x.denominator != 1:
+            return None
+        determined[v] = int(x)

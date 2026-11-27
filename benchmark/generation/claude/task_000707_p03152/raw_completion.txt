@@ -1,0 +1,54 @@
+Looking at this problem, I need to figure out the number of ways to fill an N×M grid with integers 1 to N×M such that row i has maximum A_i and column j has maximum B_j.
+
+Key observations:
+1. A values must all be distinct (each row has a unique maximum), and B values must all be distinct.
+2. The sets of A values and B values must satisfy: if a value appears in both A and B, it's at the intersection of that row and column (it's both a row max and column max).
+3. Values that appear only in A are row maxima but not column maxima.
+4. Values that appear only in B are column maxima but not row maxima.
+5. Values in neither A nor B are "free" cells.
+
+Let me think more carefully. Sort all values. Process them from smallest to largest. For each value v:
+- If v is in A only: it must be placed in its row, but not in any column where it would be the column max. The number of available columns is M - (number of B values ≤ v that have been "used"). Actually, it needs to go in a column whose B value > v. The count of such columns is M - B_cnt (where B_cnt is number of B values ≤ v so far, after processing v).
+- If v is in B only: similarly, it must go in a row whose A value > v. Count = N - A_cnt.
+- If v is in both A and B: it must go at the intersection of its specific row and column. There's exactly 1 choice (but we need to verify consistency - the row's A and column's B must both equal v). Actually since A and B sets are distinct values, each value in the intersection corresponds to exactly one row and one column. So 1 way.
+- If v is in neither: it can go in any cell that isn't "claimed" by a row/column max constraint. The free cells at step v are cells where both the row's A > v and column's B > v. That count is (N - A_cnt) * (M - B_cnt) - (number of intersection values > v)... 
+
+Actually, let me reconsider. The number of free positions available for value v (not in A or B) is: cells where row max > v AND column max > v. That's (N - A_cnt) * (M - B_cnt) minus the number of values in both A and B that are > v (those intersection cells are reserved). But actually those cells aren't reserved yet - they just need their specific value eventually.
+
+The free cells count for "neither" values: (N - A_cnt) * (M - B_cnt) - intersection_remaining, where intersection_remaining = number of values in A∩B that are > v.
+
+For each value v processed in order, the number of choices is:
+- Both A and B: must check it's the same cell (always 1 way, since sets are distinct)
+- Only A: (M - B_cnt) choices (columns with B > v), minus intersection values > v... wait no.
+- Only B: (N - A_cnt) choices
+- Neither: (N - A_cnt)*(M - B_cnt) - intersection_remaining
+
+Let me verify with sample 1: A={3,4}, B={3,4}, intersection={3,4}. All values in both sets, so answer should account for that. But sample output is 2... 
+
+After more careful analysis: values in A∩B have 1 choice each. Values only in A: choices = (M - B_cnt). Values only in B: choices = (N - A_cnt). Values in neither: choices = (N-A_cnt)*(M-B_cnt) - |A∩B with value > current|.
+
+```python
+    AB = A_set & B_set
+    all_vals = sorted(set(A) | set(B) | set(range(1, N*M+1)))
+    # Process 1..N*M in order
+    inter_remaining = len(AB)
+    for v in range(1, N*M+1):
+        in_A = v in A_set
+        in_B = v in B_set
+        if in_A and in_B:
+            inter_remaining -= 1
+            A_cnt += 1
+            B_cnt += 1
+            # 1 way
+        elif in_A:
+            choices = M - B_cnt
+            ans = ans * choices
+            A_cnt += 1
+        elif in_B:
+            choices = N - A_cnt
+            ans = ans * choices
+            B_cnt += 1
+        else:
+            choices = (N - A_cnt) * (M - B_cnt) - inter_remaining
+            ans = ans * choices
+```

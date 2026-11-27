@@ -1,0 +1,37 @@
+Looking at this problem, I need to construct sequences `a` and `b` such that:
+- `a` is strictly increasing
+- `b` is strictly decreasing  
+- `a[p[i]] + b[p[i]]` is strictly increasing in the order given by permutation Q
+
+The approach using segment trees seems to be:
+- For each consecutive pair in the permutation order, ensure the sum condition holds
+- When moving from position `prev` to `cur` in the permutation, we need `a[cur] + b[cur] > a[prev] + b[prev]`
+
+The segment tree approach: `STA.get(i)` gives the value of `a[i]` and `STB.get(i)` gives `b[i]`. Initially `a[i] = i` (increasing) and `b[i] = N-1-i` (decreasing).
+
+For consecutive elements in the permutation Q, if `a[prev] + b[prev] >= a[cur] + b[cur]`, we need to add some value. 
+
+Looking at the structure: when going from `prev` to `cur` in permutation order, we need `a[cur] + b[cur] > a[prev] + b[prev]`. 
+
+The key insight: we can add a range update. If the current sum at `cur` is not greater than at `prev`, we add to all positions `>= cur` in `a` (to maintain increasing) and subtract from positions... 
+
+Actually, looking more carefully: `STA.add(l, r, val)` adds to a range. The segment tree's `get(i)` accumulates values from leaf to root, so it's a point-query with range-updates.
+
+For each step from `prev` to `cur`:
+- Compute current sums
+- If sum at `cur` <= sum at `prev`, we need to increase sum at `cur` without breaking other constraints
+- We can add to `a[cur:]` (range `[cur, N)`) to increase `a[cur]` while keeping `a` increasing
+- Or add to `b[:cur+1]` ... but that would affect `b` ordering
+
+The simplest fix: add `(sum_prev - sum_cur + 1)` to `a[cur:]` via `STA.add(cur, N, delta)` to make sum at `cur` exactly `sum_prev + 1`.
+
+Let me trace: `sum_cur = STA.get(cur) + STB.get(cur)`, `sum_prev = STA.get(prev) + STB.get(prev)`. If `sum_cur <= sum_prev`, add `sum_prev - sum_cur + 1` to `STA` range `[cur, N)`.
+
+for i in range(1, N):
+    cur = P[i]
+    sum_prev = STA.get(prev) + STB.get(prev)
+    sum_cur = STA.get(cur) + STB.get(cur)
+    if sum_cur <= sum_prev:
+        delta = sum_prev - sum_cur + 1
+        STA.add(cur, N, delta)
+    prev = cur

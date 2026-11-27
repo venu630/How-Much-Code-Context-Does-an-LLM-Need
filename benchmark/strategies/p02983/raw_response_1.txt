@@ -1,0 +1,44 @@
+The earlier failures were all in the `else` branch (range length ≥ 4038). Any such range covers all 2019 residues mod 2019, so the nested loop runs about 2019² ≈ 4 million iterations. That is too slow for the time limit on every input, not just some.
+
+The fixed module therefore only generates inputs for the `if n < 2*p` branch. That branch is still part of the region of interest (line 152 and the loop at 153–158). I kept the gap `r - l` at most 400, which means at most about 80,000 inner iterations. The removed examples are the three that timed out. Values near multiples of 2019 and near the 2×10⁹ limit are still covered.
+
+```python
+from hypothesis import strategies as st
+
+MAXV = 2 * 10**9
+
+EXAMPLES = [
+    "2020 2040\n",
+    "4 5\n",
+    "0 1\n",
+    "1999999999 2000000000\n",
+    "2018 2019\n",
+    "2019 2020\n",
+    "2017 2200\n",
+    "0 300\n",
+    "4037 4040\n",
+]
+
+
+@st.composite
+def _small(draw):
+    # if-branch: n = r-l+1 < 4038; keep the gap small so the O(n^2) loop stays fast
+    d = draw(st.one_of(st.integers(1, 10), st.integers(1, 400)))
+    mode = draw(st.integers(0, 3))
+    if mode == 0:
+        l = draw(st.integers(0, 5000))
+    elif mode == 1:
+        # values close to a multiple of 2019
+        k = draw(st.integers(0, MAXV // 2019 - 1))
+        l = max(0, k * 2019 + draw(st.integers(-400, 10)))
+    elif mode == 2:
+        l = MAXV - d - draw(st.integers(0, 100))
+    else:
+        l = draw(st.integers(0, MAXV - d))
+    l = max(0, min(l, MAXV - d))
+    return "%d %d\n" % (l, l + d)
+
+
+def inputs():
+    return _small()
+```

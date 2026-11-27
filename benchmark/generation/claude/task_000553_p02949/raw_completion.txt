@@ -1,0 +1,65 @@
+Looking at this problem, I need to find the maximum score when traveling from vertex 1 to vertex N, where score = coins_collected - T*P.
+
+The key insight is that each edge with coins C_i costs P per minute, so the net gain per edge traversal is C_i - P. We want to maximize the total net gain from vertex 1 to vertex N.
+
+This becomes a longest path problem on a directed graph with edge weights (C_i - P).
+
+The `dfs` function needs to:
+1. Do a DFS/Bellman-Ford style relaxation to find the maximum path value
+2. Detect positive cycles (which would mean infinite score → return -1)
+
+Looking at the code structure:
+- `dp[i]` = maximum coins (net of P*time) to reach vertex i
+- `f[i]` = state flag (1=unvisited, 0=in-progress/visited)
+- If we find a positive cycle reachable from vertex 1 that can also reach vertex N, output -1
+
+The DFS approach here seems to be doing relaxation. Let me think about what the mask should do:
+
+The `dfs(x, f)` function traverses from vertex x. For each neighbor y with weight w:
+- If dp[y] < dp[x] + w, we should update dp[y] and continue DFS
+- If we detect a cycle with positive gain, we should set dp to infinity
+
+The flag `f` tracks visited state. `f[0] = 0` means vertex 0 is being processed.
+
+For detecting positive cycles and propagating infinity:
+
+```python
+if dp[y] < dp[x] + w:
+    if f[y] == 0:  # back edge = cycle
+        dp[y] = float("inf")
+    else:
+        dp[y] = dp[x] + w
+        f[y] = 0
+        dfs(y, f)
+        f[y] = 1
+```
+
+Wait, but if dp[y] becomes inf, we need to propagate that. Let me reconsider.
+
+If we're at x and y is currently being visited (f[y] == 0), we found a cycle. If dp[x] + w > dp[y], this cycle is profitable, so set dp[y] = inf.
+
+If dp[y] is already inf, propagate inf forward.
+
+```python
+if f[y] == 0 or dp[y] < dp[x] + w:
+    if f[y] == 0:
+        dp[y] = float("inf")
+    else:
+        dp[y] = dp[x] + w
+    f[y] = 0
+    dfs(y, f)
+    f[y] = 1
+```
+
+But this might not correctly propagate infinity. Let me think again - if dp[x] is inf, then dp[x] + w is inf, so dp[y] will become inf too, which is correct.
+
+The condition should be: if we can improve dp[y], update it and recurse. If y is in current path (f[y]==0), it's a cycle - mark as inf.
+
+if dp[y] < dp[x] + w:
+    if f[y] == 0:
+        dp[y] = float("inf")
+    else:
+        dp[y] = dp[x] + w
+    f[y] = 0
+    dfs(y, f)
+    f[y] = 1

@@ -1,0 +1,57 @@
+Looking at the code, I need to understand what's happening in the merge step.
+
+The code sorts children by their `ret` array length, then merges smaller children into the largest one. Before merging, each child's `ret` array is multiplied by `2^(mmm)` to account for the "free" choices at already-processed levels.
+
+The merge operation needs to combine two `ret` arrays. When merging child `i` into the largest child (`len_c_ret[-1]`), we need to:
+1. For each position in child `i`'s ret array, add it to the corresponding position in the largest child's ret array
+2. But we need to account for the interaction: if child `i` has 1 marble at some depth and the largest child also has 1 marble at that same depth, they cancel out
+
+The merge formula: when combining two dp arrays `A` and `B`:
+- `new[k] = A[0]*B[k] + A[k]*B[0]` (one from each, the other has none at that level)
+- But `A[0]` and `B[0]` represent "no marble surviving" cases
+
+Wait, looking more carefully: `ret[maxd-d]` = number of ways where exactly 1 marble survives at relative depth index. `ret[0]` would be... actually the array is indexed by `maxd - depth`, so index 0 is the deepest level.
+
+The merge needs to combine two children's dp arrays. For each depth level k:
+- New ways to have 1 marble: (ways A has 1) * (ways B has 0) + (ways A has 0) * (ways B has 1)
+- Ways to have 0: everything else
+
+Since `dp[0] = total - dp[1]`, and total for child with `nc` marbles placed freely is `2^nc`:
+
+For merging child `i` into `len_c_ret[-1]`:
+- The total ways for child i = `2^(nc_i)` (already scaled by xxxx factor)
+- For each position k: `merged[k] = last[k] * (total_i - ret_i[k]) + ret_i[k] * (total_last - last[k])`
+
+But `total_last` changes as we merge... Let me think differently.
+
+After the xxxx multiplication, each `ret[k]` represents ways with 1 marble at level k, and total = `2^nc` (with the xxxx factor applied, total becomes `2^nc * 2^mmm`).
+
+For merging child i (with total `ti = 2^(nc_i) * 2^(mmm_i)`) into last:
+
+```python
+for k in range(len(len_c_ret[i][2])):
+    # contribution: last has 1 at k, child_i has 0 at k; plus last has 0 at k, child_i has 1 at k
+    merged[k] = last[k] * (ti - ret_i[k]) + ret_i[k] * (total_last - last[k])
+```
+
+where `total_last` is tracked separately.
+
+```python
+total_last = pow(2, len_c_ret[-1][1] + len_c_ret[-1][3], mod)
+for i in range(len(len_c_ret) - 1):
+    ti = pow(2, len_c_ret[i][1] + len_c_ret[i][3], mod)
+    # extend last if needed
+    while len(len_c_ret[-1][2]) < len(len_c_ret[i][2]):
+        len_c_ret[-1][2].insert(0, 0)
+    offset = len(len_c_ret[-1][2]) - len(len_c_ret[i][2])
+    new_last = []
+    for k in range(len(len_c_ret[-1][2])):
+        if k < offset:
+            val = len_c_ret[-1][2][k] * ti % mod
+        else:
+            ri = len_c_ret[i][2][k - offset]
+            val = (len_c_ret[-1][2][k] * (ti - ri) + ri * (total_last - len_c_ret[-1][2][k])) % mod
+        new_last.append(val)
+    len_c_ret[-1][2] = new_last
+    total_last = total_last * ti % mod
+```

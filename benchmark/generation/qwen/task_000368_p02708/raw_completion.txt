@@ -1,0 +1,92 @@
+Looking at the problem, I need to understand what the code is trying to do and what the missing part should be.
+
+The problem is about counting the number of possible values of the sum when choosing K or more integers from the sequence: 10^100, 10^100+1, ..., 10^100+N.
+
+Let me analyze the mathematical structure:
+
+The numbers are: a_i = 10^100 + i for i = 0, 1, 2, ..., N.
+
+If we choose a subset S of size x (where x ≥ K), the sum is:
+sum = x * 10^100 + sum_{i in S} i
+
+So the possible sums are determined by the possible values of sum_{i in S} i, since x * 10^100 is just a constant offset.
+
+The question becomes: how many distinct values can sum_{i in S} i take, where S is a subset of {0, 1, ..., N} with |S| ≥ K?
+
+For a fixed size x, what are the possible sums of x distinct elements from {0, 1, ..., N}?
+
+- Minimum sum: 0 + 1 + 2 + ... + (x-1) = x(x-1)/2
+- Maximum sum: (N-x+1) + (N-x+2) + ... + N = x*(2N - x + 1)/2
+
+And importantly, all integer values between min and max are achievable! This is because we can incrementally increase the sum by 1 by replacing elements.
+
+So for size x, the number of possible sums is:
+max_sum - min_sum + 1 = [x*(2N - x + 1)/2] - [x(x-1)/2] + 1 = x*(N - x + 1) + 1
+
+Wait, let me recalculate:
+max_sum = x*(2N - x + 1)/2
+min_sum = x*(x-1)/2
+Difference = x*(2N - x + 1)/2 - x*(x-1)/2 = x/2 * [(2N - x + 1) - (x-1)] = x/2 * (2N - 2x + 2) = x*(N - x + 1)
+
+So number of sums for size x = x*(N - x + 1) + 1
+
+But wait, looking at the sample: N=3, K=2
+
+For x=2: 2*(3-2+1)+1 = 2*2+1 = 5 sums
+For x=3: 3*(3-3+1)+1 = 3*1+1 = 4 sums  
+For x=4: 4*(3-4+1)+1 = 4*0+1 = 1 sum
+
+Total = 5+4+1 = 10, which matches!
+
+But looking at the provided code:
+```python
+for x in range(k, n + 2):
+    ans += x * n - (x - 1) * x + 1
+```
+
+Let me simplify the expression: x*n - (x-1)*x + 1 = x*n - x^2 + x + 1 = x*(n - x + 1) + 1
+
+Yes! That's exactly what I derived: x*(N - x + 1) + 1
+
+So the code is correct for the main logic. But there's a [MASK] in the dijkstra_heap function. Let me look at that function:
+
+```python
+def dijkstra_heap(s, edge, n):
+    #始点sから各頂点への最短距離
+    d = [10**20] * n
+    used = [True] * n #True:未確定
+    d[s] = 0
+    used[s] = False
+    edgelist = []
+    for a,b in edge[s]:
+        heapq.heappush(edgelist,a*(10**6)+b)
+    [MASK]
+    return d
+```
+
+This is a standard Dijkstra's algorithm implementation using a heap. The missing part should be the main loop of Dijkstra's algorithm.
+
+Standard Dijkstra's algorithm:
+1. Initialize distances and used array
+2. Add edges from source to priority queue
+3. While there are nodes to process:
+   - Extract minimum distance node
+   - Mark it as processed
+   - Update distances to neighbors
+
+Looking at the initialization, they're using a clever encoding: a*(10**6)+b where a is the distance and b is the node.
+
+The missing code should be the main loop that processes nodes from the heap.
+
+```python
+    while edgelist:
+        cost_node = heapq.heappop(edgelist)
+        cost = cost_node // (10**6)
+        node = cost_node % (10**6)
+        if used[node]:
+            used[node] = False
+            d[node] = cost
+            for a,b in edge[node]:
+                if used[b]:
+                    heapq.heappush(edgelist, (cost + a) * (10**6) + b)
+```

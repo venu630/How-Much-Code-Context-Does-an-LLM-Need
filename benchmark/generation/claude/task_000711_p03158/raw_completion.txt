@@ -1,0 +1,75 @@
+Looking at this problem, I need to simulate the card game for each query x.
+
+**Key observations:**
+- Takahashi always takes the largest remaining card (turns 1, 3, 5, ... i.e., odd turns)
+- Aoki takes the card closest to x (ties broken by smallest)
+- Cards are sorted: A[0] < A[1] < ... < A[N-1]
+
+**Pattern analysis:**
+- Turn 1: Takahashi takes A[N-1] (largest)
+- Turn 2: Aoki takes card closest to x from remaining
+- Turn 3: Takahashi takes largest remaining
+- ...
+
+After Takahashi takes A[N-1], Aoki picks some card at index `p` (0-indexed in original array, among remaining). Then Takahashi takes the next largest (A[N-2] if p != N-2, else A[N-3]), etc.
+
+Let me think differently. After Takahashi takes A[N-1], the remaining cards are A[0..N-2]. Aoki picks the closest to x. Say Aoki picks index `p`. Now remaining is A[0..N-2] minus A[p]. Takahashi takes the largest of these, which is A[N-2] if p < N-2, else A[N-3].
+
+The pattern: Takahashi takes every other card from the top, except when Aoki "disrupts" by taking from the top region.
+
+Let me think about it as: cards are taken in pairs. In each pair, Takahashi takes the largest available, then Aoki takes closest to x. 
+
+After careful analysis: Aoki always picks the same card (closest to x) regardless of what Takahashi took before (since Takahashi takes from the top). Aoki's choice `p` is fixed. Then:
+- Takahashi gets: A[N-1], and then alternating from top of remaining after removing A[p]
+- The remaining after removing A[N-1] and A[p] are taken: Takahashi gets positions N-2, N-4, ... (skipping p's position)
+
+Let me find Aoki's pick index `p` (in 0-indexed A). Then Takahashi gets A[N-1] plus every other card from the remaining N-1 cards (excluding A[p]), starting from the top.
+
+The remaining cards after removing A[p] from A[0..N-2] are: A[0..p-1] + A[p+1..N-2]. Takahashi takes indices (from this list) at positions len-1, len-3, len-5, ... i.e., even positions from the end (0-indexed from end: 0, 2, 4...).
+
+The remaining list has N-1 elements. Takahashi takes ceil((N-1)/2) of them... actually floor((N-1)/2) since Aoki goes first among these... wait, Aoki already took one. Among the N-1 remaining (after Takahashi's first pick), Aoki picks one, leaving N-2. Then they alternate: Takahashi, Aoki, ... Takahashi gets ceil((N-2)/2) = (N-2+1)//2 cards from these.
+
+Using prefix sums to compute Takahashi's sum efficiently:
+
+```python
+import bisect
+
+ans_list = []
+for x in X:
+    # Find Aoki's pick: closest to x in A[0..N-2]
+    idx = bisect.bisect_left(A, x, 0, N-1)
+    # candidates: idx-1 and idx (within 0..N-2)
+    if idx == 0:
+        p = 0
+    elif idx >= N-1:
+        p = N-2
+    else:
+        if x - A[idx-1] <= A[idx] - x:
+            p = idx-1
+        else:
+            p = idx
+    
+    # Remaining after removing A[N-1] and A[p]: 
+    # left part: A[0..p-1], right part: A[p+1..N-2]
+    # Combined length: N-2, Takahashi takes from top: positions N-3, N-5,... (0-indexed)
+    # Sum of even-indexed from end in combined array
+    # Use prefix sums: sea (even positions 0,2,4..) and soa (odd positions)
+    # Combined array positions: 0..p-1 then p+1..N-2
+    # Length = N-2, Takahashi takes indices N-3, N-5,... from combined
+    
+    total = A[N-1]
+    combined_len = N - 2
+    # Takahashi takes floor(combined_len/2) cards at positions combined_len-1, combined_len-3,...
+    # These are positions with (combined_len-1-i) even, i.e., same parity as combined_len-1
+    parity = (combined_len - 1) % 2  # parity of positions Takahashi takes
+    # In left part A[0..p-1]: indices 0..p-1, take those with index%2==parity
+    # In right part A[p+1..N-2]: indices in combined are p..N-3, take those with index%2==parity
+    for i in range(combined_len - 1, -1, -2):
+        orig = i if i < p else i + 1
+        total += A[orig]
+    ans_list.append(total)
+
+print('\n'.join(map(str, ans_list)))
+```
+
+But this is O(N) per query. Need O(log N). Let me use the prefix sums properly:

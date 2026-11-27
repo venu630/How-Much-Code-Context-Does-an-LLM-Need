@@ -1,0 +1,76 @@
+I need to find the maximum sum of absolute differences between adjacent elements.
+
+The key insight: when we sort the array, the optimal arrangement alternates between taking from the high end and low end. Each element (except the two extremes) contributes twice to the sum - once going up and once going down. The minimum and maximum each contribute once.
+
+Actually, let me think more carefully. The answer is: 2 * (sum of upper half - sum of lower half), where we split sorted array in half.
+
+For sorted array A[0] <= A[1] <= ... <= A[N-1]:
+- Elements in the upper half each contribute +2 to the sum
+- Elements in the lower half each contribute -2 to the sum  
+- The two endpoints contribute once each
+
+Wait, let me verify with example 1: [1,2,3,6,8] sorted
+Upper half (indices 2,3,4): 3,6,8 → but median...
+
+Actually the formula is: each element contributes based on how many times it appears as a "peak" or "valley". In optimal arrangement, elements alternate high-low-high. Each interior element contributes twice (once as difference with left, once with right). 
+
+The maximum sum = 2 * (sum of top ⌊N/2⌋ elements - sum of bottom ⌊N/2⌋ elements).
+
+Example 1: [1,2,3,6,8], N=5, ⌊5/2⌋=2
+Top 2: 6+8=14, Bottom 2: 1+2=3, Answer = 2*(14-3) = 22? But answer is 21.
+
+Let me reconsider. The answer = 2*sum(upper half) - 2*sum(lower half) where we split at middle, but for odd N the middle element contributes 0.
+
+For N=5: top 2 = [6,8], bottom 2 = [1,2], middle = [3]
+2*(6+8-1-2) = 2*11 = 22 ≠ 21.
+
+Let me try: each element's contribution = 2*A[i] if i >= ceil(N/2), -2*A[i] if i < floor(N/2), 0 for middle.
+
+Hmm, let me look at the deque-based approach in the code. It uses a deque with sorted array and alternates taking from front/back.
+
+The code has `prev = (A[0], A[0])` and `flag=1`, `q = deque(A[1:])`.
+
+The approach seems to be: greedily pick from either end of the sorted deque, choosing whichever gives larger absolute difference.
+
+```python
+while q:
+    left = abs(q[0] - prev[0]) + abs(q[0] - prev[1])
+    right = abs(q[-1] - prev[0]) + abs(q[-1] - prev[1])
+    if left > right:
+        val = q.popleft()
+    else:
+        val = q.pop()
+    ans += max(abs(val - prev[0]), abs(val - prev[1]))
+    prev = (val, prev[0] if abs(val - prev[0]) > abs(val - prev[1]) else prev[1])
+```
+
+Wait, this seems complex. Let me think about the simpler formula approach.
+
+For [1,2,3,6,8]: answer 21.
+2*(8+6) - 2*(1+2) = 28-6=22, not 21.
+(8-1)+(8-2)+(6-1)+(6-2) = 7+6+5+4=22, not 21.
+
+Arrangement 3,8,1,6,2: |3-8|+|8-1|+|1-6|+|6-2| = 5+7+5+4=21.
+
+Each element's contribution: 3→once, 8→twice, 1→twice, 6→twice, 2→once.
+= 3 + 16 + 2 + 12 + 2 = ... no, with signs: -3+8+8-1-1+6+6-2 ... 
+
+The answer = 2*(sum of top half) - 2*(sum of bottom half) where for N elements, top ⌊N/2⌋ and bottom ⌊N/2⌋.
+
+N=5, floor(5/2)=2: 2*(8+6) - 2*(1+2) = 22. Still 22.
+
+But expected 21. Let me just implement the greedy deque approach that fits the existing code structure:
+
+```python
+while q:
+    if abs(q[0] - prev[0]) + abs(q[0] - prev[1]) >= abs(q[-1] - prev[0]) + abs(q[-1] - prev[1]):
+        val = q.popleft()
+    else:
+        val = q.pop()
+    gain = max(abs(val - prev[0]), abs(val - prev[1]))
+    ans += gain
+    if abs(val - prev[0]) >= abs(val - prev[1]):
+        prev = (val, prev[0])
+    else:
+        prev = (val, prev[1])
+```

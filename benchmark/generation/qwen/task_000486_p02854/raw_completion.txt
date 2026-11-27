@@ -1,0 +1,109 @@
+Looking at the code, I can see this is a problem about finding the minimum cost to make the bar divisible into two equal parts by cutting at some notch.
+
+The key insight is:
+- We need to find a position where the sum of sections to the left equals the sum to the right
+- Let total = sum(A). We need total to be even, otherwise it's impossible (but constraints say integers, and we can modify lengths)
+- Actually, we can change lengths, so we want to find the best cut position i (after i-th section, so left part has sections 1..i, right has i+1..N)
+
+For each possible cut position k (between section k and k+1, where k from 1 to N-1), we want:
+- left_sum = A[0] + A[1] + ... + A[k-1]
+- right_sum = A[k] + A[k+1] + ... + A[N-1]
+- We want left_sum == right_sum after modifications
+
+But we can modify the sections. The cost to make left_sum = right_sum = X is the sum of absolute differences between current lengths and target lengths, but we need to find the optimal X.
+
+Actually, a simpler approach: for each cut position k (0-indexed, cut after k-th section, so left has sections 0..k-1, right has k..N-1), let:
+- left_sum = prefix_sum[k] = A[0] + ... + A[k-1]
+- right_sum = total - left_sum
+
+We need left_sum == right_sum, so we need left_sum = right_sum = total/2.
+
+But we can change the sections. The minimum cost to make left_sum = right_sum is |left_sum - right_sum| / 2? No, that's not right.
+
+Wait, let me think again. If we want left_sum = right_sum = X, then:
+- We need to increase/decrease sections on left to make their sum X
+- We need to increase/decrease sections on right to make their sum X
+
+The minimum cost is the minimum total modifications to make left_sum = right_sum.
+
+Actually, the minimum cost to make left_sum = right_sum is |left_sum - right_sum| / 2? No.
+
+Let d = left_sum - right_sum. If d > 0, we need to reduce left_sum by d/2 and/or increase right_sum by d/2. The minimum cost is |d|/2, but only if |d| is even? No, because we can adjust individual sections.
+
+Actually, the minimum cost to make two sums equal is |left_sum - right_sum| / 2, but since we can only change by integer amounts, and the total change needed is |left_sum - right_sum|, and each operation changes total sum by ±1, but we need left_sum = right_sum, so the total sum after modification must be even, and we need left_sum = right_sum = (original_total + net_change)/2.
+
+But there's a simpler way: the minimum cost to make left_sum = right_sum is |left_sum - right_sum| / 2, but this is only true if we can adjust both sides. Actually, no.
+
+Let me reconsider: if left_sum > right_sum, we need to either:
+- Decrease left_sum by some amount
+- Increase right_sum by some amount
+- Or both
+
+The minimum cost is achieved when we do exactly (left_sum - right_sum) / 2 operations if left_sum > right_sum, but only if the difference is even? No.
+
+Actually, the minimum cost to make left_sum = right_sum is ceil(|left_sum - right_sum| / 2)? No.
+
+Wait, let's think of it as: we want left_sum - right_sum = 0. Currently it's d = left_sum - right_sum. Each operation:
+- If we increase a left section by 1: d increases by 1
+- If we decrease a left section by 1: d decreases by 1
+- If we increase a right section by 1: d decreases by 1
+- If we decrease a right section by 1: d increases by 1
+
+So each operation changes d by ±1. To make d = 0, we need |d| operations. But wait, that's not right either because we can only decrease sections that are at least 2.
+
+But the problem says we can shrink sections of length at least 2, so if a section is 1, we can't shrink it. However, the minimum cost might still be |d| / 2? No.
+
+Let me look at the sample: [2,4,3], total=9. We want to cut after 2 sections (k=2), so left = [2,4] sum=6, right=[3] sum=3, d=3. The answer is 3.
+
+If we cut after 1 section: left=[2] sum=2, right=[4,3] sum=7, d=-5, cost would be 5.
+
+If we cut after 2 sections: d=3, cost=3.
+
+So the cost is |d|? But that doesn't match intuition.
+
+Wait, in the sample explanation, they did 3 operations and ended up with [1,2,3], cut after 2 sections: left=1+2=3, right=3, equal.
+
+Original left_sum (after 2 sections) = 2+4=6, right_sum=3. Difference=3. They did 3 operations to make them equal.
+
+So cost = |left_sum - right_sum|? But that can't be right because if left_sum=5, right_sum=3, difference=2, we could decrease left by 1 and increase right by 1, cost=2, which equals |d|.
+
+Actually, yes! Each operation changes the difference by 2? No:
+- Decrease left by 1: d decreases by 1
+- Increase right by 1: d decreases by 1
+- So to change d by 1, cost=1.
+
+To make d=0 from d=k, we need |k| operations.
+
+But wait, in the sample, d=6-3=3, cost=3. That matches.
+
+But let's check another case: [1,1], total=2. Cut after 1 section: left=1, right=1, d=0, cost=0. Correct.
+
+[1,3], total=4. Cut after 1: left=1, right=3, d=-2. We need to increase left by 1 (cost 1) or decrease right by 1 twice (cost 2) or one of each (cost 2). Minimum cost is 1? But we can only increase left (from 1 to 2) cost 1, then left=2, right=3, still not equal. Wait, no: after increasing left to 2, left=2, right=3, d=-1. Then we need to increase left again to 3 (cost 1 more) or decrease right to 2 (cost 1). So total cost 2, which equals |d|=2.
+
+Yes! So the minimum cost for a given cut position k is |left_sum - right_sum|.
+
+But wait, in the sample explanation, they didn't just do |d| operations on one side; they did a combination. But the total cost is still |d|.
+
+Actually, no: to make left_sum = right_sum, we need left_sum - right_sum = 0. Currently it's d. Each operation on left changes d by ±1, each operation on right changes d by ∓1. So to change d by -d, we need |d| operations total.
+
+So for each cut position k (1 ≤ k ≤ N-1), the cost is |prefix_sum[k] - (total - prefix_sum[k])| = |2*prefix_sum[k] - total|.
+
+Then the answer is the minimum of this over all k.
+
+But let's check the sample:
+- k=1: prefix_sum[1] = 2, |2*2 - 9| = |4-9| = 5
+- k=2: prefix_sum[2] = 2+4=6, |12-9| = 3
+Minimum is 3. Correct.
+
+Sample 2: [100,104,102,105,103,103,101,105,104,102,104,101], total = let's compute: 
+100+104=204, +102=306, +105=411, +103=514, +103=617, +101=718, +105=823, +104=927, +102=1029, +104=1133, +101=1234.
+
+We need to find k where 2*prefix_sum[k] = 1234, i.e., prefix_sum[k] = 617.
+
+Let's compute prefix sums:
+k=1: 100
+k=2: 204
+k=3: 306
+k=4: 411
+k=5: 514
+k=6: 617 → yes! So cost = |2*617

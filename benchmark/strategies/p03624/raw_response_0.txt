@@ -1,0 +1,46 @@
+The region of interest (lines 32–41) sits inside `fact2`, and `fact2` is never called anywhere in the program. The main code only reads the string, collects its letters into a set, and prints the result. So no valid input can execute that region, and the module is marked `# MASK_UNREACHABLE`.
+
+The generator itself still covers the problem's edge cases:
+- single-character strings (`a` and `z`);
+- the full alphabet, including a reversed and repeated version;
+- the alphabet with only `z` missing;
+- a long string of one repeated letter;
+- random strings drawn from either the full alphabet or a random subset of it.
+
+```python
+# MASK_UNREACHABLE
+from hypothesis import strategies as st
+import string
+
+EXAMPLES = [
+    "atcoderregularcontest\n",
+    "abcdefghijklmnopqrstuvwxyz\n",
+    "fajsonlslfepbjtsaayxbymeskptcumtwrmkkinjxnnucagfrg\n",
+    "a\n",
+    "z\n",
+    "abcdefghijklmnopqrstuvwxy\n",
+    "zyxwvutsrqponmlkjihgfedcbazyxwvutsrqponmlkjihgfedcba\n",
+    "b" * 200 + "\n",
+]
+
+
+@st.composite
+def _gen(draw):
+    mode = draw(st.integers(0, 3))
+    if mode == 0:
+        letters = string.ascii_lowercase
+    else:
+        sub = draw(st.lists(st.sampled_from(string.ascii_lowercase), min_size=1, max_size=26, unique=True))
+        letters = "".join(sub)
+    if mode == 3:
+        perm = draw(st.permutations(list(string.ascii_lowercase)))
+        extra = draw(st.text(alphabet=letters, min_size=0, max_size=100))
+        s = "".join(perm) + extra
+    else:
+        s = draw(st.text(alphabet=letters, min_size=1, max_size=200))
+    return s + "\n"
+
+
+def inputs():
+    return _gen()
+```

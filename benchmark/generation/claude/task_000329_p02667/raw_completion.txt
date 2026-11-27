@@ -1,0 +1,39 @@
+Looking at the code, I need to figure out what the `[MASK]` section should do.
+
+The comment says "1に挟まれた0を1箇所1つずつ残して全て除くまでのスコア" which means "Score until removing all zeros sandwiched between 1s, leaving one at each location one by one."
+
+Looking at the context:
+- `zeros_splitting_odd_ones` contains counts of zeros between odd-ones groups
+- `is_added_init` tracks whether each odd-one group is in an "added" (odd position) state initially
+- `acc_added_init` is the accumulated count of ones that are initially added from right
+
+The loop needs to process each group of zeros between the odd ones (indices 1 to len-1, excluding the last which is handled separately).
+
+For each zero group at position `i` (1-indexed in `zeros_splitting_odd_ones`, from index 1 to `odd_ones-1`):
+- We have `zso` zeros to remove (all but 1, since we leave 1)
+- Actually, we remove `zso - 1` zeros from each internal group (leaving 1), but wait - looking at the structure, `zeros_splitting_odd_ones[1:-1]` are the internal zeros.
+
+For each internal zero group with count `zso`:
+- We remove `zso - 1` zeros (leaving 1 to split the odd ones)
+- Each zero removal: the score depends on how many odd-ones are to the right that are "added"
+
+The variable `ad` tracks the current parity state. For each internal zero group at index `i`:
+- `acc_added_init[i]` = number of odd-ones to the right (including current position's right) that are initially added
+- We remove `zso - 1` zeros alternating between positions
+
+For `zso - 1` zeros removed from group `i`:
+- Half go as `zso1 = (zso-1)//2`, half as `zso0 = (zso-1) - zso1`
+- Score contribution: `acc_added_init[i] * zso0 + (odd_ones - i - acc_added_init[i]) * zso1`
+
+Wait, let me re-examine. `acc_added_init[i]` counts from position `i` rightward. The ones to the right of group `i` are `odd_ones - i` total, with `acc_added_init[i]` being added.
+
+```python
+        for i in range(1, odd_ones):
+            zso = zeros_splitting_odd_ones[i]
+            zso -= 1  # leave one zero
+            zso1 = zso // 2
+            zso0 = zso - zso1
+            ans += acc_added_init[i] * zso0
+            ans += (odd_ones - i - acc_added_init[i]) * zso1
+            ad ^= (zeros_splitting_odd_ones[i] % 2) ^ 1
+```

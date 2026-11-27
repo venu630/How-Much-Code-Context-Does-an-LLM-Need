@@ -1,0 +1,39 @@
+The region of interest (lines 30–39) is the body of `fact2`, and `fact2` is never called. The main program only reads `N` and `T` and then simulates the songs, so no valid input can reach that region. The module therefore starts with `# MASK_UNREACHABLE` and still generates correct inputs.
+
+The reference program costs about 3^N × |T| × N per run, so the generator keeps 3^N × |T| at or below roughly 20,000. In practice this means `N` from 1 to 7 and `|T|` capped by `20000 // 3^N`, which still covers all-`S`, all-`R` and mixed strings.
+
+```python
+# MASK_UNREACHABLE
+from hypothesis import strategies as st
+
+EXAMPLES = [
+    "1\nSRS\n",
+    "2\nRRSRSSSSR\n",
+    "3\nSRSRRSRRRSRRRR\n",
+    "1\nS\n",
+    "1\nR\n",
+    "4\nSSSSSSSS\n",
+    "5\nRRRRRRRRRRRRRRRRRRRR\n",
+    "6\nSRSRSRSRSR\n",
+    "7\nRS\n",
+]
+
+
+@st.composite
+def _gen(draw):
+    n = draw(st.integers(min_value=1, max_value=7))
+    maxlen = max(1, min(200, 20000 // (3 ** n)))
+    length = draw(st.integers(min_value=1, max_value=maxlen))
+    mode = draw(st.integers(min_value=0, max_value=3))
+    if mode == 0:
+        t = "S" * length
+    elif mode == 1:
+        t = "R" * length
+    else:
+        t = "".join(draw(st.lists(st.sampled_from("SR"), min_size=length, max_size=length)))
+    return f"{n}\n{t}\n"
+
+
+def inputs():
+    return _gen()
+```

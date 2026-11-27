@@ -1,0 +1,43 @@
+Looking at the code, I need to implement the `binary_expression` function that computes the binary representation of `A[i]` and stores bits in positions `pos`, `pos+1`, ..., `pos+29`.
+
+The idea is: for each bit position `n` from 0 to 29, determine if bit `n` is set in `A[i]`. We do this by checking if `A[i] >= 2^n` after subtracting all higher bits already accounted for... wait, let me think differently.
+
+We track `x_pos` = sum of powers of 2 that we've determined are in `A[i]` so far (starting from highest bit). For each bit `n` from 29 down to 0:
+- Compute `y = x + 2^n`
+- If `y <= A[i]` (i.e., `A[i] < y` is false, meaning `NOT (A[i] < y)`), then bit `n` is set, so `x += 2^n` and store 1 at `pos+n`
+- Otherwise store 0
+
+We need `a_plus_one = A[i] + 1` to check `y <= A[i]` as `y < A[i]+1`.
+
+So for each bit n from 29 down to 0:
+- `y_pos = x_pos + 2^n`
+- bit = `(y_pos < a_plus_one)` i.e., `2^n + x < A[i]+1` means `x + 2^n <= A[i]`
+- store bit at `pos+n`
+- `x_pos += bit * 2^n` — but we can't multiply... 
+- Instead: new_x = x + bit_value where bit_value = bit * 2^n
+
+We can compute: if bit=1, x becomes x+2^n; if bit=0, x stays x.
+We can do: `ADD(x_pos, POW+n, y_pos)` then `LT(y_pos, a_plus_one, bit_slot)` ... wait `LT(y_pos, a_plus_one, bit_slot)` gives 1 if `y_pos < a_plus_one`.
+
+Then to conditionally add: we need `bit * 2^n`. We can store the bit at `pos+n`, then multiply bit by `2^n` by repeated doubling... but bit is 0 or 1, so `bit + bit = 2*bit`, etc. We need `bit * 2^n` which requires n doublings of bit.
+
+Let me use a temporary location for `bit * 2^n`:
+
+For each bit n (29 down to 0):
+- `ADD(x_pos, POW+n, y_pos)` → y_pos = x + 2^n
+- `LT(y_pos, a_plus_one, pos+n)` → pos+n = 1 if x+2^n <= A[i], else 0  (this is the bit)
+- Copy bit to temp, double it n times to get bit*2^n
+- Add to x_pos
+
+```python
+        for n in range(29, -1, -1):
+            ADD(x_pos, POW + n, y_pos)
+            LT(y_pos, a_plus_one, pos + n)
+            # compute bit * 2^n in a temp location
+            bit_val = TMP + 3
+            ADD(pos + n, 2, bit_val)  # bit_val = bit (since a[2]=0, bit+0=bit)
+            for _ in range(n):
+                ADD(bit_val, bit_val, bit_val)
+            # now bit_val = bit * 2^n
+            ADD(x_pos, bit_val, x_pos)
+```

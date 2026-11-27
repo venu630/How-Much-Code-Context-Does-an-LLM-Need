@@ -1,0 +1,49 @@
+Looking at the code, I need to understand the structure:
+
+- Nodes are tuples `(0, suffix)` meaning "we need to match this suffix on the left side" or `(1, prefix)` meaning "we need to match this prefix on the right side"
+- State `(0, S)` means the left side has an unmatched suffix `S` that needs to be matched from the right
+- State `(1, S)` means the right side has an unmatched prefix `S` that needs to be matched from the left
+
+For the `[MASK]` part (handling state `(0, S)` - left side has unmatched suffix `S`):
+- We're trying to add string `s` to the right side
+- If `len(s) <= len(S)`: check if `s` reversed matches the end of `S`, then transition to `(0, S[:len(S)-len(s)])` or `(0, "")` if equal length
+- If `len(s) > len(S)`: check if the last `len(S)` chars of `s` reversed match `S`, then transition to `(1, s[:len(s)-len(S)])` ... wait, let me think again.
+
+State `(0, S)`: left side has extra suffix `S` hanging. We add string `s` on the right. The right side of `s` needs to match `S` from right to left.
+
+- If `len(s) <= len(S)`: check if `s[j] == S[len(S)-len(s)+j]`... Actually looking at the `(1, S)` case for reference: it checks `s[j] == S[-j-1]` meaning s matches the reverse of S's end.
+
+For `(0, S)`: S is a suffix on the left that needs matching. Adding `s` on the right: we check if `s` matches the reverse of the tail of `S`.
+- If `len(s) <= len(S)`: check `s[j] == S[len(S)-len(s)+j]`... hmm, but looking at symmetry with the `(1,S)` case.
+
+Actually for `(0, S)`: S is unmatched on the left (it's a suffix). New string `s` added to right must match from right end of S going left. So `s[j] == S[len(S)-1-j]` for j in range(len(s)).
+
+If `len(s) <= len(S)`: next is `(0, S[:len(S)-len(s)])` or `(0,"")` if equal
+If `len(s) > len(S)`: next is `(1, s[len(S):])`... wait, reversed? Next is `(1, reversed portion)`.
+
+Looking at the `(1,S)` case: it checks `s[j]==S[-j-1]` which is s[j] == S reversed at j. And transitions to `(0, s[len(S):])`.
+
+By symmetry for `(0,S)`: check `s[j] == S[-j-1]` for j in range(min(len(s),len(S))), and:
+- `len(s) <= len(S)`: next = `(0, S[:len(S)-len(s)])` 
+- `len(s) > len(S)`: next = `(1, s[len(S):])`
+
+```python
+if len(s)<=len(S):
+                check=all(s[j]==S[-j-1] for j in range(len(s)))
+                if check:
+                    if len(s)==len(S):
+                        next_node=(0,"")
+                    else:
+                        next_node=(0,S[:len(S)-len(s)])
+                    next_id=iddata[next_node]
+                    edge[i].append((next_id,c))
+            else:
+                check=all(s[j]==S[-j-1] for j in range(len(S)))
+                if check:
+                    if len(s)==len(S):
+                        next_node=(1,"")
+                    else:
+                        next_node=(1,s[len(S):])
+                    next_id=iddata[next_node]
+                    edge[i].append((next_id,c))
+```

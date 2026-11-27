@@ -1,0 +1,87 @@
+Looking at the `calc` function, it needs to determine which contestants can win a match between two sub-brackets `w1` and `w2`.
+
+Each sub-bracket result `w` is a set of possible winners (contestants who could potentially win that sub-bracket given their win counts).
+
+Let me trace through the logic:
+- A person `p` is represented as a set `{p}` (they are the only possible winner of their "sub-bracket")
+- `calc(w1, w2)` should return the set of contestants who could win the match between the winner of w1 and the winner of w2
+
+For a contestant to win the overall match, they need to:
+1. Win their own sub-bracket
+2. Beat someone from the other sub-bracket
+
+The key insight: we need to check if the win counts are consistent. Each match produces exactly one win. 
+
+Looking at the overall structure: `parse_winner` returns a set of possible winners. A person `p` can be in the result of `calc(w1, w2)` if:
+- `p` is in `w1` AND there exists someone in `w2` who could be the finalist (i.e., someone from w2 appears there)
+- OR `p` is in `w2` AND there exists someone in `w1`
+
+But we also need to track wins. The `f` dictionary stores expected wins. 
+
+Actually, looking more carefully: the result needs to check if the declared wins are consistent. The `calc` function should return the set of people who *could* be the winner of that bracket given the win constraints.
+
+A person `p` from `w1` can win the combined bracket if:
+- `p` can win `w1` (p ∈ w1)
+- `p` beats someone from `w2`, meaning `p` gets one win from this match
+- Someone from `w2` is a valid finalist (w2 is non-empty)
+
+But we need to track wins. Let me reconsider: each element in the returned set represents a possible winner. The winner of `calc(w1, w2)` must have won this match (1 win here) plus won their sub-bracket.
+
+The person `p` can win the combined bracket if `p ∈ w1` and `f[p] > 0` (they have wins to account for this match), and we need to decrement... but this is recursive.
+
+Actually, the simplest interpretation: `calc(w1, w2)` returns the set of people who could validly win the combined bracket. Person `p` from `w1` can win if `p ∈ w1` and `f[p] >= 1` (since they need at least one win for beating someone from w2). But the sub-bracket wins are already counted.
+
+Looking at the final check: `if f[w]` means the overall winner must have 0 wins declared (wait, that seems wrong). Actually `w` is a set, and `f[w]` doesn't make sense unless `w` is a string.
+
+So `calc` must return a single string (the valid winner) or use some other structure. Given `f["0"] = 100000` as a sentinel, perhaps `calc` returns a person name or "0" if invalid.
+
+The function should return the set of valid winners. Let me implement it to return a frozenset, and adjust... but `f[w]` at the end suggests `w` is a single character.
+
+Given the final check `if f[w]` where `w` is the result of `parse_winner`, `calc` must return a single person. It should return the person who can validly win (with 0 remaining wins at the top level).
+
+```python
+result = set()
+for p in w1:
+    if f[p] > 0:
+        f[p] -= 1
+        result.add(p)
+        f[p] += 1
+for p in w2:
+    if f[p] > 0:
+        f[p] -= 1
+        result.add(p)
+        f[p] += 1
+return result
+```
+
+But then `f[w]` won't work since `w` is a set. The final winner set should contain only people with `f[p] == 0`.
+
+```python
+result = set()
+for p in w1:
+    if f[p] > 0:
+        result.add(p)
+for p in w2:
+    if f[p] > 0:
+        result.add(p)
+return result
+```
+
+And the final check becomes checking if any person in `w` has `f[p] == 0`. Let me re-read... `if f[w]: print("No") else: print("Yes")` - so `w` must be iterable and falsy when valid.
+
+The answer:
+
+```python
+result = set()
+for p in w1:
+    if f[p] > 0:
+        f[p] -= 1
+        result.add(p)
+        f[p] += 1
+for p in w2:
+    if f[p] > 0:
+        f[p] -= 1
+        result.add(p)
+        f[p] += 1
+return result
+```

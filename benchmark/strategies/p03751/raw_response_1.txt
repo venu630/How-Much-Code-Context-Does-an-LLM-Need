@@ -1,0 +1,56 @@
+The reference program does not solve the handle-name problem. It is a tree-rerooting program, so the generator must produce the input that program actually parses:
+
+- **Input format:** the first line is `n`. It is followed by exactly `n-1` lines `s t`, each a directed edge from parent `s` to child `t`.
+- **Why the previous inputs failed:** string inputs gave `ValueError`, because a handle such as `tourist` cannot be parsed as an integer edge line.
+- **Why `n = 1` fails:** with no edges, the closure variable `e` read by `dfs1` is never assigned, so it raises `NameError`.
+- **Why vertex 1 must be the root:**
+  - If vertex 1 were someone's child, `dfs2` would call `lift(None, ...)` at the root and crash.
+  - If vertex 1 had no children, printing its answer would divide by zero.
+- **How the generator builds trees:** it uses `n` from 2 to 200. It builds a valid rooted tree at vertex 1 with edges pointing parent → child, randomly relabels vertices 2..n, and shuffles the edge order.
+
+The region of interest (the loop over a vertex's outgoing edges in `dfs1`) runs on every such input, so `# MASK_UNREACHABLE` is not needed. The `e_local[0] == v_par` branch inside it is never taken, because edges only point to children.
+
+```python
+from hypothesis import strategies as st
+
+EXAMPLES = [
+    "2\n1 2\n",
+    "3\n1 2\n1 3\n",
+    "4\n1 2\n2 3\n2 4\n",
+    "4\n1 2\n2 4\n4 3\n",
+    "5\n1 2\n1 3\n1 4\n1 5\n",
+    "6\n1 2\n2 3\n3 4\n4 5\n5 6\n",
+    "7\n1 5\n5 3\n1 7\n7 2\n7 4\n3 6\n",
+    "8\n3 8\n1 3\n1 2\n2 4\n4 5\n4 6\n6 7\n",
+]
+
+
+@st.composite
+def _inputs(draw):
+    n = draw(st.integers(min_value=2, max_value=200))
+    shape = draw(st.sampled_from(["random", "path", "star", "caterpillar"]))
+    parents = []
+    for i in range(2, n + 1):
+        if shape == "path":
+            p = i - 1
+        elif shape == "star":
+            p = 1
+        elif shape == "caterpillar":
+            p = draw(st.integers(min_value=max(1, i - 2), max_value=i - 1))
+        else:
+            p = draw(st.integers(min_value=1, max_value=i - 1))
+        parents.append((p, i))
+    # relabel vertices 2..n with a permutation, keep 1 as root
+    perm = draw(st.permutations(list(range(2, n + 1))))
+    mapping = {1: 1}
+    for idx, v in enumerate(range(2, n + 1)):
+        mapping[v] = perm[idx]
+    edges = [(mapping[p], mapping[c]) for p, c in parents]
+    edges = draw(st.permutations(edges))
+    lines = [str(n)] + ["%d %d" % (s, t) for s, t in edges]
+    return "\n".join(lines) + "\n"
+
+
+def inputs():
+    return _inputs()
+```

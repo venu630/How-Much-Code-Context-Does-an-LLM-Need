@@ -1,0 +1,75 @@
+The region of interest is the trial-division loop in `p_num`. It runs for every N ≥ 2: with tmp = 2, the condition tmp < sqrt(a) + 1 holds even for a = 2, since sqrt(2) + 1 ≈ 2.41. Only N = 1 skips it, because the program exits early. The region is therefore reachable, and almost every input exercises it.
+
+The real constraint is speed. The loop keeps going until tmp passes sqrt of whatever cofactor is left, and each step calls `np.sqrt`. A prime near 10^12 would cost about 10^6 iterations, which is slow, so the generator avoids leaving a large prime cofactor. It builds N in five ways:
+
+- **Small values:** plain integers up to 10^6.
+- **Medium values:** integers up to 10^10, where the worst case is about 10^5 iterations.
+- **Smooth values:** products of small prime powers capped at 10^12. These reach the size limit while staying fast.
+- **Bounded prime cofactor:** a prime up to about 10^9 times a small multiplier, which caps the loop at about 32,000 iterations.
+- **Two primes:** a product of two primes up to 10^5, whose cofactor after removing the smaller one is at most 10^5.
+
+The hand-picked examples cover N = 1, the given samples, small primes, pure prime powers, and 10^12 itself.
+
+```python
+import math
+from hypothesis import strategies as st
+
+SMALL_PRIMES = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97]
+MEDIUM_PRIMES = [101, 997, 7919, 104729, 1299709, 15485863, 179424673, 1000000007, 998244353]
+
+LIMIT = 10**12
+
+EXAMPLES = [
+    "24\n",
+    "1\n",
+    "64\n",
+    "1000000007\n",
+    "997764507000\n",
+    "2\n",
+    "1000000000000\n",
+    "549755813888\n",
+    "963761198400\n",
+    "3\n",
+]
+
+
+@st.composite
+def smooth(draw):
+    k = draw(st.integers(1, 6))
+    n = 1
+    for _ in range(k):
+        p = draw(st.sampled_from(SMALL_PRIMES))
+        e = draw(st.integers(1, 15))
+        for _ in range(e):
+            if n * p > LIMIT:
+                break
+            n *= p
+    return n
+
+
+@st.composite
+def with_medium_prime(draw):
+    p = draw(st.sampled_from(MEDIUM_PRIMES))
+    m = draw(st.integers(1, LIMIT // p))
+    m = min(m, draw(st.integers(1, 1000)))
+    return p * m
+
+
+@st.composite
+def two_primes(draw):
+    a = draw(st.sampled_from(SMALL_PRIMES + MEDIUM_PRIMES[:4]))
+    b = draw(st.sampled_from(SMALL_PRIMES + MEDIUM_PRIMES[:4]))
+    return a * b
+
+
+def inputs():
+    s = st.one_of(
+        st.integers(1, 10**6),
+        st.integers(1, 10**10),
+        smooth(),
+        with_medium_prime(),
+        two_primes(),
+        st.sampled_from([1, 2, 3, 4, 6, 8, 12, 16, 30, 36, 64, 720720]),
+    )
+    return s.map(lambda n: f"{n}\n")
+```

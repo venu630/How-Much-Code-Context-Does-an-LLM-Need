@@ -1,0 +1,43 @@
+Looking at this problem, I need to understand the DP formulation:
+
+- `dp[i][x]` = minimum score when we've processed up to index `i`, and the last operation that sets 1s extends to position `x` (meaning positions from some `l` to `x` are set to 1 by the chosen operation, or `x=0` meaning no current operation active).
+
+The state `dp[i][x]` where `x >= i` means position `i` is covered (set to 1), and `x < i` means position `i` is not covered (set to 0).
+
+Let me think about the transitions:
+
+- `tmp[x]` represents the minimum cost where the "coverage ends at x" (0-indexed: x=0 means no coverage).
+- Initially `tmp[0] = 0`, others are infinity.
+
+For each position `i` (1 to N):
+1. First, handle the cost of position `i` given current state:
+   - If `x < i` (position i is 0): cost += `b[i-1]` (1 if b[i]=1, mismatch)
+   - If `x >= i` (position i is 1): cost += `1 - b[i-1]` (1 if b[i]=0, mismatch)
+
+2. Then, for each operation starting at `l=i` with right endpoint `r`, we can transition: `dp[i][r] = min over x<r of dp[i][x]` (we pick the operation, so coverage extends to r).
+
+So at each step `i`:
+- Add `b[i-1]` to all states where `x < i` (indices 0 to i-1)
+- Add `1-b[i-1]` to all states where `x >= i` (indices i to N)
+- For each operation `(i, r)`: `dp[i][r] = min(dp[i][r], min over x in [0,r) of dp[i][x])`
+
+The segment tree stores `dp[*][x]` for x from 0 to N.
+
+After adding costs, for each `r` in `rlis[i]`, we do:
+- `new_val = rmq_LST(0, r, tree, lazy)` (minimum over x < r)
+- `upd_point_LST(r, min(current_val_at_r, new_val), tree, lazy)`
+
+```python
+for i in range(1, N+1):
+    # positions with x < i are "not covered" at position i: cost b[i-1]
+    add_LST(0, i, b[i-1], tree, lazy)
+    # positions with x >= i are "covered" at position i: cost 1-b[i-1]
+    add_LST(i, N+1, 1-b[i-1], tree, lazy)
+    # for each operation starting at i with right endpoint r
+    for r in rlis[i]:
+        # best we can do by choosing this operation: min dp over x in [0, r)
+        best = rmq_LST(0, r, tree, lazy)
+        cur = getfrom_index_LST(r, tree, lazy)
+        if best < cur:
+            upd_point_LST(r, best, tree, lazy)
+```

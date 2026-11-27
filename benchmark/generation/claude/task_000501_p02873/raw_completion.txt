@@ -1,0 +1,59 @@
+Looking at this problem, I need to find the minimum sum of a good sequence.
+
+The key insight is: for a sequence of consecutive `<` or `>`, the optimal values form a "mountain" or "valley" pattern. 
+
+Let me analyze the groups `g`. Each group is `[direction, count]` where count is how many consecutive same characters there are.
+
+For example, `<>>` gives groups: `[['<', 1], ['>', 2]]`
+
+The sequence needs to go up for `<` and down for `>`. The minimum values at peaks/valleys are determined by how many steps we need to go up or down.
+
+Let me think about this differently. The value at each position is determined by how far it is from a local minimum. 
+
+For a run of `<` of length `o`, the values go 0,1,2,...,o (contributing o*(o+1)/2 to the sum, but the last element is shared with next group).
+
+Actually, let me think about the contribution of each group:
+- A group of `<` with count `o`: values rise from some base. The minimum contribution (ignoring connections) is 0+1+...+o = o*(o+1)/2, but the starting value depends on the previous group.
+- A group of `>` with count `o`: values fall. Minimum is o+(o-1)+...+1+0 = o*(o+1)/2.
+
+At transitions between groups, the peak/valley value is shared. When `<` meets `>`, the peak value is max(left_count, right_count). When `>` meets `<`, the valley is 0.
+
+Let me reconsider: each group of `<` with length `o` contributes 1+2+...+o = o*(o+1)/2 to the sum (the rising part), and the starting element of the group is 0 (valley). Each group of `>` with length `o` contributes o+(o-1)+...+1 = o*(o+1)/2, and the ending element is 0.
+
+At a `<` to `>` transition, the peak is shared. The peak value from `<` side is `o_left`, from `>` side is `o_right`. We need peak = max(o_left, o_right). The `<` group already counted o_left, so we add max(o_left, o_right) - o_left if right is larger. Similarly for the `>` group.
+
+So the algorithm:
+- For each group, add `o*(o+1)/2` to sum
+- At each `<`>`>` transition (peak), add `max(prev_o, curr_o) - prev_o` (the extra needed at the peak)
+- Valleys are 0, no adjustment needed
+
+Let me trace `<>>`: groups = `[['<',1], ['>',2]]`
+- `<` group: 1*2/2 = 1, c=1
+- `>` group: 2*3/2 = 3, at transition peak = max(1,2)=2, add 2-1=1, c=2
+- Total = 1+3+1 = 5? But answer is 3.
+
+Hmm, let me reconsider. The `>` group sum includes the peak. Peak for `>` of length 2 is 2, contributing 2+1+0=3. But peak for `<` of length 1 is 1. We need peak=2, so add 1. Total = 1+3+1=5. But sequence is (0,2,1,0), sum=3.
+
+The `<` group sum = 0+2 = 2 (not 1), `>` group sum = 2+1+0=3, but peak shared: total = 0+2+1+0=3.
+
+So each group contributes its internal sum, and the boundary elements are shared. Let me recount:
+- `<` group length 1: elements are [0, peak]. Sum contribution without peak = 0. Peak = max(1, 2) = 2.
+- `>` group length 2: elements are [peak, 1, 0]. Sum contribution without peak = 1+0=1.
+- Total = 0 + 2 + 1 = 3. ✓
+
+So: for `<` group of length o: contributes 0+1+...+(o-1) = o*(o-1)/2 (excluding peak)
+For `>` group of length o: contributes (o-1)+...+1+0 = o*(o-1)/2 (excluding peak)
+Each peak = max(left_o, right_o)
+
+```python
+for i, (d, o) in enumerate(g):
+    s += o * (o - 1) // 2
+    if d == '<':
+        c = o
+    else:
+        peak = max(c, o)
+        s += peak
+        c = 0
+if g[-1][0] == '<':
+    s += c
+```

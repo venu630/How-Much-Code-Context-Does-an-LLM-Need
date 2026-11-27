@@ -1,0 +1,141 @@
+Looking at the problem, this is about finding the minimum number of banknotes used in a transaction where:
+- You pay an amount ≥ N
+- The clerk gives back change = (amount paid) - N
+- Both you and the clerk use optimal combinations of banknotes (powers of 10)
+- We want to minimize total banknotes used (yours + clerk's)
+
+Key insight: Since banknotes are powers of 10, representing numbers is like digit representation. The optimal way to represent a number with powers of 10 is to use digits (e.g., 36 = 3×10 + 6×1, using 9 banknotes), but we can also use "carry" operations.
+
+For example, for 36:
+- Direct payment: 36 = 3×10 + 6×1 = 9 banknotes
+- But if we pay 40 (4×10), change = 4, so clerk gives 4×1 = 4 banknotes, total = 4 + 4 = 8
+
+The key is that for each digit, we can either:
+1. Pay exactly that digit (cost = digit)
+2. Pay (10 - digit) extra in the next higher denomination and get change (cost = 10 - digit)
+
+But we need to consider carries - if we choose option 2 for a digit, it affects the next higher digit.
+
+This is a classic dynamic programming problem on digits. Let dp[i][0] be the minimum cost for digits 0..i-1 with no carry to digit i, and dp[i][1] be the minimum cost with a carry (i.e., we've overpaid by 10^i, so the next digit needs to account for this).
+
+For each digit d (from least significant to most significant):
+- With no incoming carry:
+  - Pay exactly d: cost = d, no carry out
+  - Pay 10-d extra: cost = 10-d, carry out 1 (since we paid 10 more, which is like adding 1 to next digit)
+- With incoming carry (effective digit = d+1):
+  - Pay exactly d+1: cost = d+1, no carry out
+  - Pay 10-(d+1) extra: cost = 9-d, carry out 1
+
+Wait, but the problem is asking for the minimum total banknotes, and the sample shows 36 → 8, 91 → 3.
+
+For 91:
+- If we pay 100 (1 banknote), change = 9, but 9 would be 9 banknotes, total = 10
+- If we pay 100 + 1 = 101 (2 banknotes), change = 10 (1 banknote), total = 3 ✓
+
+So the optimal strategy is to consider that we can overpay by using higher denominations.
+
+Actually, this is equivalent to: for each digit position, we can either:
+- Use the digit as-is (cost = digit)
+- Or "borrow" from the next higher digit: pay (10 - digit) in the current position as change, but this requires paying 1 extra in the next higher position (cost = 10 - digit, but adds 1 to next digit)
+
+This is exactly the "digit DP" for this problem.
+
+Let me think about the state: dp[i][carry] where i is the digit position (from right to left), carry is 0 or 1 (whether we have an extra 1 to add to current digit due to previous overpayment).
+
+For digit d at position i:
+- If carry = 0:
+  - Option 1: pay d banknotes, no carry to next: cost = d
+  - Option 2: pay (10 - d) banknotes as change, but this means we overpaid by 10, so carry = 1 to next: cost = 10 - d
+- If carry = 1 (effective digit is d+1):
+  - If d+1 == 10: then it's like carry=1 to next, cost = 0 (since 10 in current digit is 1 in next digit)
+  - Option 1: pay (d+1) banknotes, no carry: cost = d+1
+  - Option 2: pay (9-d) banknotes as change, carry=1: cost = 9-d
+
+Base case: at the most significant digit, if carry=1, we need to pay 1 more banknote.
+
+But looking at the sample code structure, it seems like they're processing digits from left to right (most significant to least), and there's some flag logic.
+
+Looking at the provided code for examE(), it processes the string S (which is N as a string), creates index4 and index5 arrays, and then has a loop where [MASK] is.
+
+Given the context and the sample inputs, this is likely the "Payment" problem from AtCoder ABC 155 E - Payment.
+
+The standard solution for ABC 155 E is:
+
+```python
+s = input()
+n = len(s)
+dp0 = 0  # no carry
+dp1 = 1  # carry (we've overpaid by 1 at current position)
+
+for i in range(n):
+    d = int(s[i])
+    # no carry to this position
+    ndp0 = min(dp0 + d, dp1 + d + 1)
+    # carry to this position (we have extra 1 from previous overpayment)
+    ndp1 = min(dp0 + (10 - d), dp1 + (10 - (d + 1)))
+    dp0, dp1 = ndp0, ndp1
+
+print(min(dp0, dp1 + 1))
+```
+
+But wait, the problem statement says "minimum possible number of total banknotes used by you and the clerk", which is exactly ABC 155 E.
+
+Looking at the provided code structure, it's processing digits and has index4 and index5 arrays, but the standard solution is simpler.
+
+Actually, re-reading the code, it seems like they're trying to do something with rounding (index4 for digits ≤4, index5 for digits ≥5), but the standard solution is cleaner.
+
+Given the sample: 
+- N=36: answer=8
+- N=91: answer=3
+
+For 91:
+- dp0=0, dp1=1 initially
+- d=9: ndp0 = min(0+9, 1+9+1) = min(9,11)=9; ndp1 = min(0+(10-9), 1+(10-(9+1))) = min(1,1)=1
+- d=1: ndp0 = min(9+1, 1+1+1) = min(10,3)=3; ndp1 = min(9+(10-1), 1+(10-(1+1))) = min(18,10)=10
+- Then min(dp0, dp1+1) = min(3, 11) = 3 ✓
+
+So the standard solution works.
+
+But looking at the provided code, it has index4 and index5 arrays, and then a loop with [MASK]. The code seems to be trying to handle rounding up/down for each digit.
+
+Actually, there's another approach: for each digit, we can either round down (pay exactly) or round up (pay 10-digit and get change). The index4 and index5 arrays seem to be tracking whether rounding up/down is beneficial.
+
+But given the structure, the [MASK] should be the core DP update.
+
+Looking at the code more carefully:
+- It processes digits from right to left (N-1 to 0)
+- index4 and index5 seem to be flags for rounding behavior
+- Then in the final loop, it processes left to right (0 to N-1)
+
+The standard solution for ABC 155 E is:
+
+```python
+s = input()
+n = len(s)
+dp0 = 0  # no carry
+dp1 = 1  # carry
+
+for i in range(n):
+    d = int(s[i])
+    dp0, dp1 = min(dp0 + d, dp1 + d), min(dp0 + (10 - d), dp1 + (9 - d))
+
+print(min(dp0, dp1 + 1))
+```
+
+Wait, let me verify the recurrence again:
+
+When we have no carry coming in:
+- We can pay d banknotes, no carry out: cost d
+- We can overpay by (10-d) banknotes, which creates a carry out: cost (10-d)
+
+When we have a carry coming in (so effective digit is d+1):
+- If d+1 == 10, then it's just a carry out, cost 0
+- Otherwise, we can pay (d+1) banknotes, no carry out: cost (d+1)
+- Or overpay by (9-d) banknotes, creating another carry out: cost (9-d)
+
+So the recurrence should be:
+
+```python
+for d in digits:
+    new_dp0 = min(dp0 + d, dp1 + d + 1)  # if we had carry, effective digit is d+1, pay d+1
+    new_dp1 = min(dp0 + (10 - d), dp1 + (9 - d))  # if we had carry, effective digit is d+1, overpay by 9

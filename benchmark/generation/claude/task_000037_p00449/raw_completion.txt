@@ -1,0 +1,66 @@
+Looking at the code, I need to fill in the `main` function's loop body. The `main` function uses a different approach than `main2` - it uses Floyd-Warshall style with a `costs` matrix and `updated` flag.
+
+Looking at the structure:
+- `d` is a list of adjacency dicts (graph)
+- `costs` is an n+1 × n+1 distance matrix
+- `updated` tracks if new ships were added
+
+For query (type 0): run dijkstra from source if needed, then answer
+For ship info (type 1): update the graph
+
+The `main` function seems to use `dijkstra` (which takes source and graph, returns distances array). For each query, it needs to compute shortest path from `a` to `b`.
+
+Looking at the pattern, `main` likely recomputes dijkstra from the source when needed. The `updated` flag means we need to rerun dijkstra.
+
+The mask replaces the entire inner loop body. Let me reconstruct it:
+
+```python
+            if data[0] == 0:
+                a, b = data[1], data[2]
+                if updated:
+                    for i in range(1, n+1):
+                        costs[i] = dijkstra(i, d)
+                    updated = False
+                if costs[a][b] == float('inf'):
+                    print(-1)
+                else:
+                    print(costs[a][b])
+            else:
+                c, e_from, e_to = data[1], data[2], data[3]
+                if e_from in d[c]:
+                    d[c][e_from] = min(d[c][e_from], e_to)
+                else:
+                    d[c][e_from] = e_to
+                if c in d[e_from]:
+                    d[e_from][c] = min(d[e_from][c], e_to)
+                else:
+                    d[e_from][c] = e_to
+                updated = True
+```
+
+Wait, the variable names: `data[1]=c, data[2]=d_island, data[3]=e` for type 1. But `d` is already used as the graph. Let me re-read... `d = [{} for _ in range(n+1)]` is the graph (poorly named).
+
+```python
+            if data[0] == 0:
+                a, b = data[1], data[2]
+                if updated:
+                    for i in range(1, n+1):
+                        res = dijkstra(i, d)
+                        costs[i] = res
+                    updated = False
+                if costs[a][b] == float('inf'):
+                    print(-1)
+                else:
+                    print(costs[a][b])
+            else:
+                c, dd, e = data[1], data[2], data[3]
+                if dd in d[c]:
+                    d[c][dd] = min(d[c][dd], e)
+                else:
+                    d[c][dd] = e
+                if c in d[dd]:
+                    d[dd][c] = min(d[dd][c], e)
+                else:
+                    d[dd][c] = e
+                updated = True
+```

@@ -1,0 +1,95 @@
+Looking at the problem, this is about grouping rabbits to maximize the total score from compatible pairs in the same group.
+
+The key insight is that we can use bitmask dynamic programming. Since N ≤ 16, we can represent subsets of rabbits using bitmasks from 0 to 2^N - 1.
+
+For each subset (represented by a bitmask), we can precompute the score contribution if all rabbits in that subset are grouped together. Then we use DP where `dp[mask]` represents the maximum score achievable by partitioning the rabbits in `mask` into groups.
+
+The recurrence is:
+- `dp[0] = 0` (empty set has score 0)
+- For each mask, we iterate through all submasks `submask` of `mask`, and consider grouping the rabbits in `submask` together, with the remaining rabbits `mask ^ submask` optimally grouped:
+  `dp[mask] = max(dp[mask], dp[mask ^ submask] + score[submask])`
+
+However, we need to be careful to only consider non-empty submasks, and we can optimize by only considering submasks that include the lowest set bit (to avoid duplicate partitions).
+
+Looking at the provided code structure for `examU()`, it seems to be implementing exactly this approach, but the `[MASK]` placeholder is where the DP initialization and main loop should be.
+
+Wait, let me re-examine the code. The `examU()` function already has some code written:
+
+```python
+def examU():
+    N = I()
+    A = [LI() for _ in range(N)]
+    mask = 2**N
+    cst = [0]*mask
+    for i in range(mask):
+        cur = 0
+        for j in range(N):
+            for k in range(j+1,N):
+                if i&(1<<j)==(1<<j) and i&(1<<k)==(1<<k):
+                    cur += A[j][k]
+        cst[i] = cur
+    dp = [0]*mask
+    for m in range(mask):
+        maskT = m
+        while(maskT > 0):
+            cur = dp[m-maskT] + cst[maskT]
+            dp[m] = max(dp[m], cur)
+            maskT = (maskT - 1) & m
+#            print(m,maskT)
+#    print(dp)
+    ans = dp[-1]
+    print(ans)
+    return
+```
+
+This looks like it's already implementing the subset DP approach. But there's a critical issue: the `dp` array is initialized to all zeros, but we need `dp[0] = 0` and then build up from there. The current code might work, but let me check the logic.
+
+Actually, looking more carefully, the issue is that `dp` is initialized as `[0]*mask`, which means all values are 0. But for the DP to work correctly, we need to ensure that we only consider valid partitions. The current loop iterates through all masks `m` and all submasks `maskT` of `m`, computing `cur = dp[m-maskT] + cst[maskT]`.
+
+However, there's a subtle bug: when `maskT == m`, then `m - maskT = 0`, and `dp[0]` should be 0, which is correct. But the initialization `dp = [0]*mask` means `dp[0] = 0`, which is correct.
+
+Wait, but the problem is that the DP might not be computed in the right order. We need to compute `dp[mask]` after all its submasks have been computed. Since we're iterating `m` from 0 to `mask-1`, and for each `m` we consider submasks `maskT` of `m`, this should be fine because `m - maskT` is always less than `m` (when `maskT > 0`).
+
+Actually, I think the code is almost correct, but there's a subtle issue: the initialization should ensure `dp[0] = 0`, and the rest should be computed. But since `dp = [0]*mask`, `dp[0] = 0` is already set.
+
+Let me check with the sample: N=3, A = [[0,10,20],[10,0,-100],[20,-100,0]]
+
+The optimal grouping is {1,3}, {2}, which corresponds to mask 101 (binary) = 5, with submasks 101 and 010.
+
+For mask 5 (101), we consider submasks: 001, 100, 101.
+- submask 001: dp[4] + cst[1]
+- submask 100: dp[1] + cst[4]
+- submask 101: dp[0] + cst[5]
+
+cst[1] = 0 (only rabbit 1)
+cst[4] = 0 (only rabbit 3)
+cst[5] = A[0][2] = 20 (rabbits 1 and 3)
+
+So dp[5] = max(dp[4] + 0, dp[1] + 0, dp[0] + 20) = max(dp[4], dp[1], 20)
+
+For mask 1 (001): dp[1] = max(dp[0] + cst[1]) = 0
+For mask 4 (100): dp[4] = max(dp[0] + cst[4]) = 0
+
+So dp[5] = max(0, 0, 20) = 20, which is correct.
+
+The code seems to be working, but let me check if there's an issue with the initialization. Actually, the code looks correct as is, but the problem says there's a `[MASK]` placeholder to fill. Looking at the code again, I notice that the `dp` array is initialized as `dp = [0]*mask`, but for the DP to work correctly, we need to ensure that `dp[0] = 0` and other values are computed properly.
+
+Wait, I think I see the issue. The code as written might not work correctly because when we compute `dp[m]`, we're using `dp[m-maskT]` which might not have been computed yet if we're not iterating in the right order. But since we're iterating `m` from 0 to `mask-1`, and `m-maskT` is always less than `m` (for `maskT > 0`), this should be fine.
+
+Actually, looking more carefully at the code, I think the issue is that the initialization should be `dp = [-inf]*mask` or something similar, but no, since we're maximizing and all scores can be negative, we need to be careful.
+
+Wait, no. The correct approach is to initialize `dp[0] = 0` and then for each mask, compute the maximum over all ways to partition it. The current code does this, but there's a subtle issue: when `maskT == 0`, we skip it because the while loop condition is `maskT > 0`. So we're only considering non-empty submasks, which is correct.
+
+Actually, I think the code is correct as is, but the problem says there's a `[MASK]` placeholder. Let me look at the code again. Oh, I see! The code has `dp = [0]*mask`, but this is wrong because for some masks, the optimal partition might involve negative scores, and we want to ensure we're taking the maximum correctly.
+
+Actually, no. The issue is that `dp` should be initialized to negative infinity for all masks except 0, but since we're maximizing and all scores can be negative, we need to be careful.
+
+Wait, let me think again. The correct initialization is `dp[0] = 0` and `dp[mask] = -inf` for mask != 0, but since we're iterating through all masks in order and computing the maximum, the current approach of `dp = [0]*mask` might work because we're updating `dp[m]` with `max(dp[m], cur)`.
+
+Actually, I think the code is correct, but the problem says there's a `[MASK]` placeholder. Looking at the code, I notice that the `dp` array is initialized as `dp = [0]*mask`, but this is wrong because for some masks, the optimal partition might not be 0. For example, if all scores are negative, we want to partition each rabbit into its own group, giving a score of 0, but if there are positive scores, we want to group rabbits together.
+
+Wait, no. The score for a group is the sum of a[i][j] for all pairs in the group. If we put each rabbit in its own group, the score is 0. So the maximum score is at least 0.
+
+But looking at Sample Input 2: N=2, A = [[0,-10],[-10,0]]. The optimal is to put each rabbit in its own group, giving score 0. If we put them together, we get -10. So the answer is 0.
+
+The current code would compute cst[1] = 0, cst[2] = 0, cst[3] = A[0][1] = -10. Then for mask 3 (11), dp[3] = max(dp[2] + cst[1], dp[1] +

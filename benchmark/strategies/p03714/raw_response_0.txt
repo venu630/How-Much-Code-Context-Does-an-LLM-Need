@@ -1,0 +1,54 @@
+The quoted lines 107-118 are `BSTNode.insert`, and no valid input can reach them:
+
+- The tree is built as `AVL(MinBSTNode)`, so every node is a `MinBSTNode`. That includes the pseudoroot created in `BST.delete`.
+- `BST.insert` calls `self.root.insert(node)` on a `MinBSTNode`, which runs the overriding `MinBSTNode.insert`.
+- `MinBSTNode.insert` recurses only into children that are also `MinBSTNode` objects, and it never calls `super().insert`.
+
+So the module is marked `# MASK_UNREACHABLE`, and the generator just produces valid inputs. It mixes small and large N, wide value ranges, and narrow ranges that force many repeated values.
+
+```python
+# MASK_UNREACHABLE
+from hypothesis import strategies as st
+
+
+def _fmt(n, arr):
+    return f"{n}\n{' '.join(map(str, arr))}\n"
+
+
+EXAMPLES = [
+    "2\n3 1 4 1 5 9\n",
+    "1\n1 2 3\n",
+    "3\n8 2 2 7 4 6 5 3 8\n",
+    "1\n1000000000 1 1000000000\n",
+    _fmt(5, [7] * 15),
+    _fmt(10, list(range(1, 31))),
+    _fmt(10, list(range(30, 0, -1))),
+    _fmt(60, [(i * 7919) % 1000000000 + 1 for i in range(180)]),
+    _fmt(66, [1000000000 - (i * 104729) % 1000 for i in range(198)]),
+]
+
+
+@st.composite
+def _gen(draw):
+    n = draw(st.one_of(st.integers(1, 4), st.integers(1, 66)))
+    mode = draw(st.integers(0, 3))
+    if mode == 0:
+        vals = st.integers(1, 10**9)
+    elif mode == 1:
+        vals = st.integers(1, 5)
+    elif mode == 2:
+        vals = st.integers(1, 100)
+    else:
+        vals = st.sampled_from([1, 10**9, 10**9 - 1, 2])
+    arr = draw(st.lists(vals, min_size=3 * n, max_size=3 * n))
+    order = draw(st.integers(0, 3))
+    if order == 1:
+        arr.sort()
+    elif order == 2:
+        arr.sort(reverse=True)
+    return _fmt(n, arr)
+
+
+def inputs():
+    return _gen()
+```

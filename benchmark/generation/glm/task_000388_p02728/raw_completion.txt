@@ -1,0 +1,117 @@
+```python
+    import os, sys
+    from numba import njit, types
+    from numba.extending import overload, register_jitable
+    import numpy as np
+
+    # Helper to get global mod value for numba functions
+    @register_jitable
+    def get_mod():
+        return 10**9+7
+
+    # Overload pow_mod for numba
+    @overload(pow_mod)
+    def ol_pow_mod(base, exp):
+        mod_val = get_mod()
+        def impl(base, exp):
+            exp %= mod_val - 1
+            res = 1
+            while exp:
+                if exp % 2:
+                    res = res * base % mod_val
+                base = base * base % mod_val
+                exp //= 2
+            return res
+        return impl
+
+    # Overload comb_cunstruct for numba
+    @overload(comb_cunstruct)
+    def ol_comb_cunstruct(n):
+        mod_val = get_mod()
+        def impl(n):
+            fac = np.empty(n+1, dtype=np.int64)
+            facinv = np.empty(n+1, dtype=np.int64)
+            fac[0] = f = 1
+            for i in range(1, n+1):
+                f = f * i % mod_val
+                fac[i] = f
+            f = pow_mod(f, -1)
+            for i in range(n, -1, -1):
+                facinv[i] = f
+                f = f * i % mod_val
+            return fac, facinv
+        return impl
+
+    # Overload comb for numba
+    @overload(comb)
+    def ol_comb(n, r, fac, facinv):
+        mod_val = get_mod()
+        def impl(n, r, fac, facinv):
+            if r < 0 or r > n:
+                return 0
+            return fac[n] * facinv[r] % mod_val * facinv[n-r] % mod_val
+        return impl
+
+    # Overload rerooting for numba
+    @overload(rerooting)
+    def ol_rerooting(n, edges, fac, facinv):
+        mod_val = get_mod()
+        identity = (1, 0)
+        def merge(a, b):
+            return a[0] * b[0] % mod_val * comb(a[1] + b[1], a[1], fac, facinv) % mod_val, a[1] + b[1]
+        def add_node(value, idx):
+            return value[0], value[1] + 1
+
+        G = [[0]*0 for _ in range(n)]
+        G_idxs = [[0]*0 for _ in range(n)]
+        for idx_edges in range(n-1):
+            a, b = edges[idx_edges]
+            G_idxs[a].append(len(G[b]))
+            G_idxs[b].append(len(G[a]))
+            G[a].append(b)
+            G[b].append(a)
+
+        parents = np.empty(n, dtype=np.int64)
+        order = np.empty(n, dtype=np.int64)
+        idx_order = 0
+        stack = [0]
+        parents[0] = -1
+        while stack:
+            v = stack.pop()
+            p = parents[v]
+            order[idx_order] = v
+            idx_order += 1
+            for u in G[v]:
+                if p != u:
+                    stack.append(u)
+                    parents[u] = v
+
+        subtree_res = [[identity]*len(Gv) for Gv in G]
+        for v in order[:0:-1]:
+            p = parents[v]
+            result = identity
+            for idx_Gv, (u, subtree_res_v_i) in enumerate(zip(G[v], subtree_res[v])):
+                if p == u:
+                    parent_idx = idx_Gv
+                else:
+                    result = merge(result, subtree_res_v_i)
+            idx_p2v = G_idxs[v][parent_idx]
+            subtree_res[p][idx_p2v] = add_node(result, v)
+
+        results = [identity] * n
+        for v in order:
+            subtree_res_v = subtree_res[v]
+            cum = identity
+            cum_from_tail = [identity]
+            for r in subtree_res_v[:0:-1]:
+                cum = merge(r, cum)
+                cum_from_tail.append(cum)
+            cum_from_tail.reverse()
+            cum = identity
+            for r, cum_t, u, idx_u2v in zip(subtree_res_v, cum_from_tail, G[v], G_idxs[v]):
+                result = add_node(merge(cum, cum_t), v)
+                subtree_res[u][idx_u2v] = result
+                cum = merge(cum, r)
+            results[v] = add_node(cum, v)
+        return np.array(results)
+```

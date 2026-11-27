@@ -1,0 +1,49 @@
+Looking at the code, I need to understand what's happening at the `[MASK]` position.
+
+The code is parsing morae from the input string. When `c0` is a consonant, it needs to handle the case where the consonant might be doubled (sokuon) or followed by 'y', etc.
+
+Looking at the context:
+- `cc` is set to `None` (will hold the sokuon consonant if present)
+- Then it accesses `s[i+1]` to get `c1`
+
+The `[MASK]` is between `cc = None` and `c1 = s[i+1]`. 
+
+Looking at the hatsuon (moraic nasal "ん") case: when `c0 == 'n'`, it could be a hatsuon. The hatsuon is written as a single "n", but when followed by a vowel or "y", an apostrophe is placed after it. So we need to check if this 'n' is a hatsuon.
+
+A hatsuon 'n' is:
+- followed by an apostrophe (then vowel/y)
+- followed by another consonant that's not 'y' or 'w' (and not forming a mora)
+- at end of phrase
+
+But looking at the structure, the code handles consonants generally. The `[MASK]` likely handles the hatsuon case - when `c0 == 'n'` and the next character indicates it's a hatsuon (not part of a mora).
+
+Looking at the hatsuon: it's written as 'n' alone. When followed by a vowel or 'y', there's an apostrophe. So if `s[i+1]` is `'` (apostrophe), or if `c0 == 'n'` and `s[i+1]` is not a vowel and not a consonant that would form a mora with 'n'...
+
+Actually, looking more carefully: the hatsuon needs special handling. When `c0 == 'n'` and the next char is `'` (apostrophe before vowel/y), or when `c0 == 'n'` and it's at end, or when followed by another consonant (not y/w).
+
+The `[MASK]` should handle the hatsuon case - detect if this 'n' is a hatsuon and if so, append it and continue:
+
+```python
+            if c0 == 'n' and (i+1 >= L or s[i+1] not in vs and s[i+1] != 'y' or (i+1 < L and s[i+1] == "'")):
+                if i+1 < L and s[i+1] == "'":
+                    t.append((None, None, 'n', None))
+                    i += 2
+                else:
+                    t.append((None, None, 'n', None))
+                    i += 1
+                continue
+```
+
+Wait, but hatsuon is a vowel-like mora with no consonant prefix. Let me reconsider - hatsuon 'n' should be stored as `(None, None, 'n', None)` and the loop should `continue`.
+
+The `[MASK]` should be:
+
+```python
+            if c0 == 'n' and (i+1 >= L or s[i+1] == "'" or (s[i+1] not in vs and s[i+1] != 'y')):
+                if i+1 < L and s[i+1] == "'":
+                    i += 2
+                else:
+                    i += 1
+                t.append((None, None, 'n', None))
+                continue
+```

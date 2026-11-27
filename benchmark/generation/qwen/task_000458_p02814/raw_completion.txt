@@ -1,0 +1,151 @@
+Looking at the problem, I need to find semi-common multiples of an array A. A semi-common multiple X must satisfy X = a_k * (p + 0.5) for some non-negative integer p, for every element a_k in A.
+
+This means X = a_k * p + a_k/2, so X ≡ a_k/2 (mod a_k) for each k.
+
+Let me rewrite this condition:
+- X = a_k * (p + 0.5) = (a_k/2) * (2p + 1)
+- So X must be an odd multiple of a_k/2
+
+Let b_k = a_k / 2. Then X must be an odd multiple of b_k for each k.
+
+This means X = b_k * (2p_k + 1) for some integer p_k ≥ 0.
+
+For X to be a semi-common multiple of all elements, X must be a common multiple of all b_k's, but with the additional constraint that X/b_k is odd for each k.
+
+Let L = lcm(b_1, b_2, ..., b_N). Then any common multiple of all b_k's is a multiple of L.
+
+But we need X/L to be such that X/b_k = (X/L) * (L/b_k) is odd for each k.
+
+Since L/b_k is an integer, let's denote c_k = L/b_k. Then we need (X/L) * c_k to be odd for all k.
+
+For this to be possible, all c_k must have the same parity (all odd), because if c_k is even for some k, then (X/L) * c_k would be even regardless of X/L.
+
+Actually, more precisely: for (X/L) * c_k to be odd for all k, we need:
+1. c_k must be odd for all k (otherwise the product is even)
+2. X/L must be odd (to make the product odd when c_k is odd)
+
+So the condition is that all c_k = L/b_k must be odd, which means L must contain exactly the same power of 2 as each b_k. In other words, all b_k must have the same power of 2 in their prime factorization.
+
+Let me check with the sample: A = [6, 10], so b = [3, 5]. Both are odd (2^0), so same power of 2. L = lcm(3,5) = 15. Then c_1 = 15/3 = 5 (odd), c_2 = 15/5 = 3 (odd). So X must be an odd multiple of 15: 15, 45, 75, ... Among 1 to 50: 15, 45 → count = 2. Correct!
+
+Now, what if the b_k have different powers of 2? For example, A = [4, 6], so b = [2, 3]. Then b_1 has 2^1, b_2 has 2^0. L = lcm(2,3) = 6. c_1 = 6/2 = 3 (odd), c_2 = 6/3 = 2 (even). Then for X = 6 * t, we have X/b_1 = 6t/2 = 3t (odd if t odd), X/b_2 = 6t/3 = 2t (always even). So no solution.
+
+So the algorithm is:
+1. Let b_i = a_i // 2 for each i
+2. Check if all b_i have the same power of 2 in their prime factorization (i.e., v2(b_i) is constant for all i)
+3. If not, answer is 0
+4. If yes, let L = lcm(b_1, ..., b_N), then the semi-common multiples are exactly the odd multiples of L: L, 3L, 5L, ...
+5. Count how many odd multiples of L are in [1, M]
+
+Looking at the code structure, the function `examD()` is reading N, M and array A.
+
+The code already computes `flag` which seems to be counting the power of 2 in A[0], but it's not quite right. Let me see what's needed.
+
+Actually, looking at the code:
+```python
+    flag = 0
+    for i in range(1,32):
+        if A[0]%(2**i)==0:
+            flag +=1
+        else:
+            break
+```
+
+This counts how many times 2 divides A[0], but we need to check the power of 2 in b_i = a_i//2.
+
+Since a_i is even, let a_i = 2 * b_i. Then the power of 2 in a_i is 1 + power of 2 in b_i.
+
+So if we let v2(x) be the 2-adic valuation (highest power of 2 dividing x), then v2(b_i) = v2(a_i) - 1.
+
+For all b_i to have the same v2, all a_i must have the same v2 (since v2(b_i) = v2(a_i) - 1).
+
+So we need to check if v2(a_i) is the same for all i.
+
+Let me rewrite the code properly:
+
+```python
+    # Check if all a_i have the same power of 2
+    def v2(x):
+        cnt = 0
+        while x % 2 == 0:
+            cnt += 1
+            x //= 2
+        return cnt
+    
+    base_v2 = v2(A[0])
+    for i in range(1, N):
+        if v2(A[i]) != base_v2:
+            print(0)
+            return
+    
+    # Now compute b_i = a_i // 2
+    B = [a // 2 for a in A]
+    
+    # Compute L = lcm(B)
+    cur = B[0]
+    for i in range(1, N):
+        cur = lcm(cur, B[i])
+        if cur > M:  # if L > M, then no multiples in range
+            print(0)
+            return
+    
+    # Count odd multiples of cur in [1, M]
+    # Odd multiples are cur, 3*cur, 5*cur, ...
+    # The k-th odd multiple is (2k-1)*cur
+    # We need (2k-1)*cur <= M
+    # So 2k-1 <= M//cur
+    # k <= (M//cur + 1) // 2
+    max_odd = M // cur
+    ans = (max_odd + 1) // 2
+    print(ans)
+```
+
+But looking at the existing code structure, it seems like the code is trying to do something similar but with a different approach. Let me see what the current code does:
+
+```python
+    flag = 0
+    for i in range(1,32):
+        if A[0]%(2**i)==0:
+            flag +=1
+        else:
+            break
+```
+
+This computes how many times 2 divides A[0], but it's counting from 1, so if A[0] is divisible by 2^k, flag = k.
+
+Then the code has `[MASK]` and then continues with computing LCM of A (not B).
+
+Wait, looking more carefully at the code after the mask:
+```python
+    [MASK]
+    cur = A[0]
+    for i in range(1,N):
+        cur = lcm(cur,A[i])
+        if cur>2*M:
+            print(0)
+            return
+    ans = 1 + (M-cur//2)//cur
+    print(ans)
+```
+
+The final formula `ans = 1 + (M-cur//2)//cur` suggests that they're computing something like counting numbers of the form cur/2 + k*cur.
+
+If X = cur/2 + k*cur = cur*(k + 1/2), then X is a semi-common multiple if cur is the LCM of the a_i's.
+
+But wait, for X to be a semi-common multiple, we need X = a_i * (p_i + 0.5) = a_i/2 + p_i * a_i.
+
+So X ≡ a_i/2 (mod a_i) for each i.
+
+This is a system of congruences. By Chinese Remainder Theorem, this has a solution iff for any i, j, we have a_i/2 ≡ a_j/2 (mod gcd(a_i, a_j)).
+
+But a_i/2 ≡ a_j/2 (mod gcd(a_i, a_j)) means (a_i - a_j)/2 ≡ 0 (mod gcd(a_i, a_j)), so a_i - a_j ≡ 0 (mod 2*gcd(a_i, a_j)).
+
+Alternatively, let's consider the condition more carefully.
+
+Let L = lcm(a_1, a_2, ..., a_N). Then X must satisfy X ≡ a_i/2 (mod a_i) for each i.
+
+This system has a solution iff for all i, j, a_i/2 ≡ a_j/2 (mod gcd(a_i, a_j)).
+
+a_i/2 ≡ a_j/2 (mod gcd(a_i, a_j)) 
+<=> (a_i - a_j)/2 is divisible by gcd(a_i, a_j)
+<=> a_i - a_j is divisible by 2*g

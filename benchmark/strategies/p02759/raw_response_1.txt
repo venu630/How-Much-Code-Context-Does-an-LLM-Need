@@ -1,0 +1,73 @@
+The reference program does not read this problem's input. After reading `n`, it reads `n` more lines, each with `2n` integers taken as `(r, c)` pairs. A pair is either `-1 -1` or coordinates with `1 ≤ r, c ≤ n`. This is a different grid problem (it looks like a "Nash Matrix" style task). With a lone `N` the next line read is empty, so `int()` raises the `ValueError` you saw.
+
+I've rewritten the module so every input matches what the program actually parses. Any such input runs without error; it prints either `VALID` with a grid or `INVALID`. The generator has five modes:
+- all `-1 -1`
+- every cell pointing to one fixed target
+- each row pointing to its own first cell
+- a random mix of `-1 -1` and coordinates
+- a random mix built around some self-pointing (`X`) cells
+
+`n` is capped at 25, which keeps each input to about 5,000 characters.
+
+The region of interest is still unreachable because `GI` is never called, so the module keeps `# MASK_UNREACHABLE`.
+
+```python
+# MASK_UNREACHABLE
+from hypothesis import strategies as st
+
+EXAMPLES = [
+    "1\n1 1\n",
+    "1\n-1 -1\n",
+    "2\n1 1 1 1\n1 1 1 1\n",
+    "2\n-1 -1 -1 -1\n-1 -1 -1 -1\n",
+    "2\n1 1 -1 -1\n2 2 2 2\n",
+    "3\n-1 -1 -1 -1 -1 -1\n-1 -1 2 2 -1 -1\n-1 -1 -1 -1 -1 -1\n",
+    "3\n1 1 1 1 1 1\n2 1 2 1 2 1\n3 1 3 1 3 1\n",
+    "3\n3 3 1 2 -1 -1\n2 2 3 1 1 1\n-1 -1 2 3 3 3\n",
+]
+
+
+def _fmt(n, grid):
+    lines = [str(n)]
+    for row in grid:
+        lines.append(" ".join(f"{r} {c}" for (r, c) in row))
+    return "\n".join(lines) + "\n"
+
+
+@st.composite
+def _grid(draw):
+    n = draw(st.integers(min_value=1, max_value=25))
+    mode = draw(st.integers(min_value=0, max_value=4))
+    grid = []
+    if mode == 0:
+        grid = [[(-1, -1)] * n for _ in range(n)]
+    elif mode == 1:
+        tr = draw(st.integers(min_value=1, max_value=n))
+        tc = draw(st.integers(min_value=1, max_value=n))
+        grid = [[(tr, tc)] * n for _ in range(n)]
+    elif mode == 2:
+        grid = [[(i + 1, 1)] * n for i in range(n)]
+    elif mode == 3:
+        cell = st.one_of(
+            st.just((-1, -1)),
+            st.tuples(st.integers(1, n), st.integers(1, n)),
+        )
+        grid = [[draw(cell) for _ in range(n)] for _ in range(n)]
+    else:
+        for i in range(n):
+            row = []
+            for j in range(n):
+                k = draw(st.integers(min_value=0, max_value=3))
+                if k == 0:
+                    row.append((-1, -1))
+                elif k == 1:
+                    row.append((i + 1, j + 1))
+                else:
+                    row.append((draw(st.integers(1, n)), draw(st.integers(1, n))))
+            grid.append(row)
+    return _fmt(n, grid)
+
+
+def inputs():
+    return _grid()
+```

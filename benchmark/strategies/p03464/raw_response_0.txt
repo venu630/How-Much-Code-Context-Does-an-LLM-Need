@@ -1,0 +1,51 @@
+The region of interest (lines 31-42) sits inside `serch`, and nothing ever calls `serch`. No input can reach it, so the module starts with `# MASK_UNREACHABLE`.
+
+The generator still has to produce valid inputs for the main program, which runs two binary searches over `0 … 2 + K·max(A)`:
+
+- **Speed:** each search step calls `f`, which loops over all K values, and there are about 60 steps. With K capped at 200 this stays fast.
+- **Valid answers:** the answer is only possible when the last value is 2, so the generator often forces `A_K = 2`. It also favours small values so that valid (non-`-1`) answers come up often.
+- **Other inputs:** large values up to 10^9 are still mixed in, to cover the `-1` case and big boundaries.
+
+```python
+# MASK_UNREACHABLE
+from hypothesis import strategies as st
+
+EXAMPLES = [
+    "4\n3 4 3 2\n",
+    "5\n3 4 100 3 2\n",
+    "10\n2 2 2 2 2 2 2 2 2 2\n",
+    "1\n2\n",
+    "1\n3\n",
+    "1\n1000000000\n",
+    "3\n1000000000 1000000000 2\n",
+    "6\n2 3 5 7 11 2\n",
+    "200\n" + " ".join(["1000000000"] * 199 + ["2"]) + "\n",
+    "5\n7 7 7 7 7\n",
+]
+
+
+@st.composite
+def _gen(draw):
+    k = draw(st.integers(min_value=1, max_value=200))
+    mode = draw(st.sampled_from(["small", "mixed", "large", "tiny"]))
+    if mode == "tiny":
+        val = st.integers(min_value=2, max_value=4)
+    elif mode == "small":
+        val = st.integers(min_value=2, max_value=20)
+    elif mode == "large":
+        val = st.integers(min_value=2, max_value=10**9)
+    else:
+        val = st.one_of(
+            st.integers(min_value=2, max_value=10),
+            st.integers(min_value=2, max_value=10**9),
+            st.just(10**9),
+        )
+    a = draw(st.lists(val, min_size=k, max_size=k))
+    if draw(st.booleans()):
+        a[-1] = 2
+    return f"{k}\n" + " ".join(map(str, a)) + "\n"
+
+
+def inputs():
+    return _gen()
+```
