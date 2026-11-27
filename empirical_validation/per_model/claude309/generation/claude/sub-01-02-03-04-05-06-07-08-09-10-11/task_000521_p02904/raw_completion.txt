@@ -1,0 +1,94 @@
+I need to analyze this problem carefully. We need to find how many distinct permutations can result from choosing K consecutive elements and sorting them.
+
+For a window starting at position i (0-indexed), sorting positions i to i+K-1, the result is valid if:
+- The elements outside the window stay the same
+- The elements inside the window are sorted
+
+Two different windows i and j produce the same result if sorting both windows gives the same permutation.
+
+Key insight: Sorting window [i, i+K-1] produces a specific permutation. We need to count distinct results.
+
+Two windows produce the same result when the sorted subarrays are identical in the final permutation. 
+
+Let me think about when window i and window i+1 produce the same result:
+- Window i sorts positions [i, i+K-1]
+- Window i+1 sorts positions [i+1, i+K]
+- They produce the same result if the resulting arrays are equal
+
+For window i: positions i..i+K-1 get sorted, rest unchanged.
+For window i+1: positions i+1..i+K get sorted, rest unchanged.
+
+They're equal when:
+- P[i] equals the minimum of P[i..i+K-1] (so P[i] stays at position i after sorting window i, and window i+1 doesn't touch position i)
+- P[i+K] equals the maximum of P[i+1..i+K] (so P[i+K] stays at position i+K after sorting window i+1, and window i doesn't touch position i+K)
+- The sorted versions of P[i..i+K-1] and P[i+1..i+K] agree on positions i+1..i+K-1
+
+Actually, windows i and i+1 give same result iff:
+- sorted(P[i..i+K-1]) with P[i] prepended... 
+
+Let me reconsider: result of window i has sorted(P[i:i+K]) at positions i..i+K-1.
+Result of window i+1 has sorted(P[i+1:i+K+1]) at positions i+1..i+K.
+
+They're equal iff:
+1. P[i] == min(P[i:i+K]) (P[i] is already minimum, so position i is same)
+2. P[i+K] == max(P[i+1:i+K+1]) (P[i+K] is already maximum, so position i+K is same)  
+3. sorted(P[i:i+K])[1:] == sorted(P[i+1:i+K+1])[:-1] — the overlap matches
+
+Condition 3 means sorted(P[i:i+K]) without first element equals sorted(P[i+1:i+K+1]) without last element. This means the multisets P[i+1:i+K] are same in both, which is true. So condition 3 is: sorted(P[i:i+K])[1:] == sorted(P[i+1:i+K+1])[:-1], which means min(P[i:i+K]) <= all of P[i+1:i+K] and max(P[i+1:i+K+1]) >= all of P[i+1:i+K]. This simplifies to conditions 1 and 2 being sufficient.
+
+So windows i and i+1 produce same result iff P[i] == min(P[i:i+K]) AND P[i+K] == max(P[i+1:i+K+1]).
+
+The answer = N-K+1 - (number of adjacent pairs that produce same result).
+
+Using Union-Find to merge equivalent windows, the answer is the number of distinct components... actually just count pairs where consecutive windows give same result, then answer = (N-K+1) - duplicates_count... but we need distinct results so it's the number of equivalence classes.
+
+Since "same result" is transitive through equality of arrays, we just need: total windows - number of consecutive pairs that are equal (since if i==i+1 and i+1==i+2, all three give same result).
+
+Answer = (N-K+1) - sum of 1 for each i where window i and i+1 give same result.
+
+```python
+N, K = map(int, input().split())
+P = list(map(int, input().split()))
+
+from collections import deque
+
+# Precompute sliding window min and max
+def sliding_min(arr, k):
+    dq = deque()
+    res = []
+    for i, x in enumerate(arr):
+        while dq and arr[dq[-1]] >= x:
+            dq.pop()
+        dq.append(i)
+        if dq[0] <= i - k:
+            dq.popleft()
+        if i >= k-1:
+            res.append(arr[dq[0]])
+    return res
+
+def sliding_max(arr, k):
+    dq = deque()
+    res = []
+    for i, x in enumerate(arr):
+        while dq and arr[dq[-1]] <= x:
+            dq.pop()
+        dq.append(i)
+        if dq[0] <= i - k:
+            dq.popleft()
+        if i >= k-1:
+            res.append(arr[dq[0]])
+    return res
+
+win_min = sliding_min(P, K)  # win_min[i] = min(P[i:i+K])
+win_max = sliding_max(P, K)  # win_max[i] = max(P[i:i+K])
+
+total = N - K + 1
+same = 0
+for i in range(N - K):
+    if P[i] == win_min[i] and P[i+K] == win_max[i+1]:
+        same += 1
+
+print(total - same)
+```
+
+total - same

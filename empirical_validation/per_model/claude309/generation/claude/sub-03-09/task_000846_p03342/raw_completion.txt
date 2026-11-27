@@ -1,0 +1,64 @@
+I need to find the number of pairs (l, r) where XOR equals sum of the subarray.
+
+Key insight: XOR equals sum if and only if there are no carries in binary addition, which means no two elements share a common bit (i.e., for every bit position, at most one element in the range has that bit set).
+
+XOR = SUM iff for every bit, at most one number in the range has that bit set. This is equivalent to saying XOR = SUM (since carries only happen when two numbers share a bit).
+
+I'll use a two-pointer/sliding window approach:
+- Maintain a window [left, right]
+- The condition XOR == SUM holds iff no two elements in the window share a common bit
+- When we add a new element, if it shares a bit with any element in the current window, we need to shrink from the left
+
+The sliding window approach: maintain current xor and sum. If xor == sum, the window is valid. When xor != sum, we need to move left pointer.
+
+Actually, the condition xor == sum is equivalent to: for all pairs in the range, a_i AND a_j == 0. This means the window is valid iff all pairwise ANDs are 0.
+
+When we extend right, if `xor != sum`, it means there's a carry, so we need to advance left until xor == sum again.
+
+Let me think about the sliding window:
+- When we add a[right] to window, new_xor = xor ^ a[right], new_sum = sum + a[right]
+- If new_xor == new_sum, window is still valid
+- If not, we need to shrink from left
+
+The key property: if xor != sum for window [l, r], then for any l' <= l, xor != sum for [l', r] as well (not necessarily true).
+
+Actually let me think differently. XOR == SUM iff (a[l] & a[l+1] & ... pairwise) = 0, meaning no bit is set in more than one element.
+
+Sliding window works: when we add element to right, if xor == sum, great. If not, advance left until it equals or left > right.
+
+When xor != sum after adding a[right]: we need to remove elements from left. Removing a[left] from window: xor ^= a[left], sum -= a[left].
+
+The window [left, right] is valid when xor == sum. For each right, all windows [left, right], [left+1, right], ..., [right, right] where left is the minimum valid left - but not all sub-windows are valid.
+
+Actually if [l, r] is valid (xor==sum), then [l+1, r] might not be valid. So we can't just count.
+
+Let me reconsider: for each right, find all valid lefts. Since the condition is "no two elements share a bit", if [l,r] is invalid, [l,r+1] is also invalid. For a fixed right, valid lefts form a contiguous range [some_left, right].
+
+For fixed right, as we increase left, at some point the window becomes valid and stays valid (removing elements can only help). So for each right, there's a minimum left such that [left..right] is valid, and all [left'..right] for left' >= left are also valid.
+
+So sliding window: maintain minimum left where window is valid.
+
+```python
+while left <= right:
+    if xor == total:
+        break
+    total -= a[left]
+    xor ^= a[left]
+    left += 1
+```
+
+The code already initializes with left=0, right=0, total=a[0], xor=a[0], ans=1.
+
+The mask should handle the main loop extending right from 1 to n-1:
+
+```python
+while right < n - 1:
+    right += 1
+    total += a[right]
+    xor ^= a[right]
+    while left <= right and xor != total:
+        total -= a[left]
+        xor ^= a[left]
+        left += 1
+    ans += right - left + 1
+```

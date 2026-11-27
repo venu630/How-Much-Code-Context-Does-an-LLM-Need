@@ -1,0 +1,127 @@
+Looking at the code structure and the standard LCS algorithm, I need to identify what should go in the `[MASK]` position in the `calc_lcs4` function.
+
+The `calc_lcs4` function appears to be implementing the dynamic programming approach for LCS, but it's incomplete. Let me analyze the pattern from the other functions:
+
+In the other functions (`calc_lcs3`, `calc_lcs2`, `calc_lcs1`, `calc_lcs`), the LCS recurrence relation is:
+- If `X[i] == Y[j]`: `c[i][j] = c[i-1][j-1] + 1`
+- Else: `c[i][j] = max(c[i-1][j], c[i][j-1])`
+
+Looking at `calc_lcs4`, it has:
+- `X = ' ' + X` and `Y = ' ' + Y` (so indices start from 1)
+- It iterates through `i` from 1 to `m-1` (since `range(1, m)` where `m = len(X)`)
+- For each `j`, it should implement the LCS recurrence
+
+The `[MASK]` is inside the inner loop where `j` is being iterated with `enumerate(Y)`. Since `Y` was modified to `' ' + Y`, `enumerate(Y)` will give indices starting from 0, but we need to handle the LCS logic.
+
+Looking at the pattern in other functions, the missing code should implement:
+1. If characters match: `row[j] = pre_row[j-1] + 1`
+2. Else: `row[j] = max(pre_row[j], row[j-1])`
+
+But since `enumerate(Y)` gives `(index, character)`, and `YY` is the character at position `j` in the modified `Y`, we need to be careful about indices.
+
+Given that `Y = ' ' + Y`, when we do `enumerate(Y)`, the first element (index 0) is the space character, and indices 1..n correspond to the actual characters.
+
+The standard LCS recurrence should be:
+```python
+if XX == YY:
+    row[j] = pre_row[j-1] + 1
+else:
+    row[j] = max(pre_row[j], row[j-1])
+```
+
+But we also need to update `max_lcs` if needed.
+
+Looking at the function signature and the fact that `max_lcs` is initialized but never updated in the current code, and considering the other functions use `check_max(c)` at the end, it seems `calc_lcs4` should fill the DP table and then return the maximum value.
+
+However, since `calc_lcs4` returns `max_lcs` directly and doesn't call `check_max(c)`, it must be updating `max_lcs` within the loop.
+
+The most logical completion for `[MASK]` is the LCS recurrence logic:
+
+```python
+            if XX == YY:
+                row[j] = pre_row[j-1] + 1
+                if row[j] > max_lcs:
+                    max_lcs = row[j]
+            else:
+                row[j] = max(pre_row[j], row[j-1])
+```
+
+But looking more carefully at the code structure, `row[j]` is being assigned multiple times in the other functions (with overwriting), which suggests the pattern is:
+
+```python
+            if XX == YY:
+                row[j] = pre_row[j-1] + 1
+            else:
+                row[j] = pre_row[j]
+                if row[j-1] > row[j]:
+                    row[j] = row[j-1]
+```
+
+But the standard way is to use `max()`. Given the context and the fact that `j` comes from `enumerate(Y)`, and `Y` has been prepended with a space, `j` starts from 0. For `j=0`, we should handle the base case (first column should be 0).
+
+Actually, looking at the loop structure: `for j, YY in enumerate(Y):` - this means `j` goes from 0 to `len(Y)-1`. Since `Y = ' ' + Y`, `Y[0]` is the space, and `Y[1:]` are the actual characters.
+
+For LCS, we want `c[i][0] = 0` and `c[0][j] = 0` for all `i,j` (base cases). So when `j=0`, `row[0]` should be 0.
+
+The standard recurrence for `j >= 1` would be:
+- If `X[i] == Y[j]`: `c[i][j] = c[i-1][j-1] + 1`
+- Else: `c[i][j] = max(c[i-1][j], c[i][j-1])`
+
+Since `pre_row` is `c[i-1]` and `row` is `c[i]`, and `row[j-1]` is the current row's previous element.
+
+Given all this analysis, the most appropriate code for `[MASK]` is:
+
+```python
+            if XX == YY:
+                row[j] = pre_row[j-1] + 1
+            else:
+                row[j] = max(pre_row[j], row[j-1])
+            if row[j] > max_lcs:
+                max_lcs = row[j]
+```
+
+But wait, looking at the sample input and expected output, and the fact that the function returns `max_lcs`, this makes sense.
+
+However, there's a potential issue: when `j=0`, `pre_row[j-1]` would be `pre_row[-1]` which is the last element of the previous row, not what we want. We need to handle the base cases.
+
+Actually, since `Y = ' ' + Y`, and we're using `enumerate(Y)`, for `j=0`, `YY` is the space character, and `XX` (which is `X[i]` where `X = ' ' + X`) would be the first actual character of the original X. So `XX != YY` for `j=0`, and `row[0]` should be 0 (since LCS with empty string is 0).
+
+Looking at the initialization: `c = [[0]*1001 for _ in range(1001)]`, so all values start at 0. So `pre_row[j-1]` when `j=0` would be `pre_row[-1]`, which is 0 due to the initialization (since the array is all zeros), but this is not semantically correct.
+
+Actually, in Python, `pre_row[-1]` would be the last element of `pre_row`, which is `c[i-1][1000]`, but since we only care about the first `n+1` elements, this is problematic.
+
+Given the constraints and the fact that the array is initialized to 0, and the loops only go up to the length of the strings, the intended logic is likely:
+
+```python
+            if XX == YY:
+                row[j] = pre_row[j-1] + 1
+            else:
+                row[j] = max(pre_row[j], row[j-1] if j > 0 else 0)
+```
+
+But looking at the other functions, they use `range(1, n+1)` for `j`, not `enumerate(Y)`. This suggests that `calc_lcs4` might have a bug in its loop structure, but we need to fill the mask based on what makes sense.
+
+Given the context and the standard LCS algorithm, the most likely intended code is:
+
+```python
+            if XX == YY:
+                row[j] = pre_row[j-1] + 1
+            else:
+                row[j] = max(pre_row[j], row[j-1])
+```
+
+And since the array is initialized to 0, and for `j=0`, `row[j-1]` would be `row[-1]` which is 0 (due to initialization), and `pre_row[j]` is also 0, it would work out.
+
+But actually, in Python, `row[-1]` is the last element of the list, not the element before index 0. So this would be incorrect.
+
+Given the complexity and the fact that other functions use explicit `range(1, n+1)`, I think the intended code for the mask is the standard LCS recurrence, assuming `j` starts from 1. But since `enumerate(Y)` starts from 0, and `Y` has a leading space, we need to adjust.
+
+Wait, let me re-read the code: `Y = ' ' + Y`, then `for j, YY in enumerate(Y):`. So `Y[0] = ' '`, `Y[1] = first char of original Y`, etc.
+
+For LCS, we want `c[i][j]` where `i` and `j` are 1-indexed for the actual characters. So when `j=0`, we're at the space character, and `c[i][0]` should be 0 for all `i`.
+
+The standard recurrence for `j >= 1` is:
+- If `X[i] == Y[j]`: `c[i][j] = c[i-1][j-1] + 1`
+- Else: `c[i][j] = max(c[i-1][j], c[i][j-1])`
+
+Since `XX = X[i]` and `YY = Y[j]`, and `Y[j]` for `j >= 1` is the actual character, the code

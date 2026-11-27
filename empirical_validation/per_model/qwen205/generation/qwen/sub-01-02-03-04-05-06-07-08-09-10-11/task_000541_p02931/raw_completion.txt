@@ -1,0 +1,168 @@
+```python
+sys.setrecursionlimit(2147483647)
+ 
+ 
+ 
+ 
+    
+    
+    
+    
+    
+       
+         
+         
+         
+        
+             
+            
+             
+         
+         
+        
+        
+            
+        
+        
+        class UnionFind:
+            def __init__(self, n):
+                self.parent = list(range(n))
+                self.rank = [0] * n
+                self.cycle = [False] * n
+                
+            def find(self, x):
+                if self.parent[x] != x:
+                    self.parent[x] = self.find(self.parent[x])
+                return self.parent[x]
+            
+            def unite(self, x, y):
+                rx, ry = self.find(x), self.find(y)
+                if rx == ry:
+                    self.cycle[rx] = True
+                    return
+                if self.rank[rx] < self.rank[ry]:
+                    rx, ry = ry, rx
+                self.parent[ry] = rx
+                if self.rank[rx] == self.rank[ry]:
+                    self.rank[rx] += 1
+                    
+            def add_cycle(self, x):
+                self.cycle[self.find(x)] = True
+                
+            def is_cycle(self, x):
+                return self.cycle[self.find(x)]
+        
+        # Read input
+        import sys
+        input = sys.stdin.read
+        data = input().split()
+        
+        idx = 0
+        N = int(data[idx]); idx += 1
+        H = int(data[idx]); idx += 1
+        W = int(data[idx]); idx += 1
+        
+        cards = []
+        for i in range(N):
+            r = int(data[idx]) - 1; idx += 1
+            c = int(data[idx]) - 1; idx += 1
+            a = int(data[idx]); idx += 1
+            cards.append((r, c, a))
+        
+        # Sort cards by value in descending order
+        cards.sort(key=lambda x: -x[2])
+        
+        # Union-Find for rows and columns
+        # We'll use indices 0..H-1 for rows, H..H+W-1 for columns
+        uf = UnionFind(H + W)
+        
+        total = 0
+        for r, c, a in cards:
+            # Check if adding this card creates a cycle in the bipartite graph
+            # (rows and columns form a bipartite graph, edges are cards)
+            # In a bipartite graph, a cycle exists when connecting two nodes already in the same component
+            # But for our problem, we want to select at most one card per row and column
+            # This is equivalent to finding a matching in a bipartite graph
+            # We can use greedy approach: process cards in descending order of value
+            # and add an edge if it doesn't create a cycle in the forest (i.e., keeps it a forest)
+            # In bipartite graphs, a forest means no cycles, and maximum matching size = number of edges in maximum forest
+            
+            # Check if r and c are already connected
+            root_r = uf.find(r)
+            root_c = uf.find(H + c)
+            
+            if root_r != root_c:
+                # Add this card
+                total += a
+                uf.unite(r, H + c)
+            elif uf.is_cycle(root_r):
+                # Already in a cycle component, skip
+                continue
+            else:
+                # This would create the first cycle in this component
+                # We can still add this card if it has higher value than some existing card in the component
+                # But since we process in descending order, this card is the highest in its component
+                # Actually, in a tree component, adding one more edge creates exactly one cycle
+                # And we can keep all edges except the minimum value one
+                # But since we process in descending order, we haven't added any lower value edges yet
+                # So we need to track the minimum value in each component
+                # However, a simpler approach: in a bipartite graph, the maximum matching in a connected component with k nodes is k-1
+                # So if we have a tree (k-1 edges), we can't add another edge without creating a cycle
+                # But if we allow one cycle, we can have k edges (a spanning tree plus one edge)
+                # So for each connected component, we can take at most (number of nodes in component) edges
+                # Since rows and columns are separate, for a component with r rows and c columns, number of nodes = r + c
+                # Maximum edges = r + c (if cyclic) or r + c - 1 (if tree)
+                # But we want maximum sum, so we should take the maximum possible edges in each component
+                # Since we process in descending order, we can take the first r+c-1 edges for a tree component
+                # and r+c edges for a cyclic component
+                # However, the greedy approach with Union-Find that allows one extra edge per component works:
+                # We can add an edge if it doesn't create a cycle OR if the component already has a cycle
+                # But actually, the standard approach for this problem is:
+                # Use Union-Find where each component can have at most (size - 1) edges without cycle, or size edges with cycle
+                # But simpler: we can always add an edge unless the component is already cyclic and has max edges
+                # Actually, the correct approach is:
+                # For each connected component, the maximum number of edges we can select is the number of nodes in the component
+                # (since it's bipartite, maximum matching size = min(|L|,|R|) but that's not directly applicable)
+                # 
+                # Let me reconsider: This problem is equivalent to selecting a set of cards such that no two cards share a row or column
+                # Wait, no: the problem says "first pick up at most one card from each row, then pick up at most one card from each column"
+                # This means: first select a set S1 where each row has at most one card, then from the remaining cards, select S2 where each column has at most one card
+                # But actually, the final set is the union of S1 and S2, with the constraint that:
+                # - Each row appears in at most one card in S1
+                # - Each column appears in at most one card in S2
+                # But cards in S1 and S2 can share rows/columns
+                # 
+                # Actually, re-reading: "You will first pick up at most one card from each row. Then, you will pick up at most one card from each column."
+                # This means: the final set of picked cards can be partitioned into two sets R and C such that:
+                # - R contains at most one card per row
+                # - C contains at most one card per column
+                # But a card could be in both R and C? No, because you pick up cards, so each card is picked at most once.
+                # 
+                # Actually, the standard interpretation of this problem (which is known) is:
+                # You can pick a set of cards such that no two cards share the same row in the first selection phase and no two cards share the same column in the second selection phase.
+                # But since the second selection is from the remaining cards, the final set has the property that:
+                # - The subset of cards that were picked in the first phase have distinct rows
+                # - The subset of cards that were picked in the second phase have distinct columns
+                # - A card can be picked in both phases? No, you pick up a card once.
+                # 
+                # Actually, the problem is equivalent to: select a set of cards such that the cards can be partitioned into two sets:
+                # one with distinct rows, and one with distinct columns.
+                # This is equivalent to: the bipartite graph of the selected cards has maximum degree at most 1 on the row side for one part and at most 1 on the column side for the other part.
+                # 
+                # Known solution: This is equivalent to finding a set of cards that forms a subgraph where each connected component has at most one cycle.
+                # Because: in a bipartite graph, a forest (acyclic) can be edge-partitioned into two matchings (one for rows, one for columns).
+                # And a unicyclic graph (one cycle) can also be edge-partitioned into two matchings.
+                # 
+                # So the solution is: use Union-Find to build a forest, and allow one extra edge per component (to make it unicyclic).
+                # Specifically, for each connected component, we can take at most (number of nodes) edges.
+                # Since rows and columns are nodes, for a component with r rows and c columns, number of nodes = r + c, so max edges = r + c.
+                # But actually, in a bipartite graph, a connected component with r rows and c columns has r+c nodes, and a spanning tree has r+c-1 edges.
+                # Adding one more edge makes it unicyclic with r+c edges.
+                # 
+                # So the algorithm is:
+                # - Sort cards by value descending
+                # - Use Union-Find to track components
+                # - For each card (r, c), check if adding it would create a component with more than (size) edges
+                # - But we can track per component whether it already has a cycle (i.e., has size edges)
+                # - If the component is not cyclic, we can add the edge (making it cyclic if it was a tree)
+                # - If

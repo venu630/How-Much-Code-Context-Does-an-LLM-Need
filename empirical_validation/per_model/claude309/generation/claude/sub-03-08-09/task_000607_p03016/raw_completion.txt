@@ -1,0 +1,121 @@
+Looking at this problem, I need to find the remainder when concatenating terms of an arithmetic progression divided by M.
+
+The key insight is: if I have a current number `result` and I want to append a number `x` which has `d` digits, the new result is `result * (10^d) + x`, all mod M.
+
+The challenge is efficiency when L can be up to 10^18. I need to handle groups of consecutive terms that have the same number of digits together using matrix exponentiation or geometric series.
+
+For terms with the same digit count `d`, each step does: `result = result * 10^d + (A + B*i)` mod M.
+
+For a block of `k` consecutive terms starting at value `v = A + B*start` with common difference B and digit length d:
+- After k steps: `result * (10^d)^k + v*(10^d)^(k-1) + (v+B)*(10^d)^(k-2) + ...`
+
+This can be computed using matrix exponentiation with a 3x3 matrix:
+```
+[result]   [10^d  1  0] [result]
+[v+B*i ] = [0     1  B] [v+B*i ]  
+[1      ]   [0     0  1] [1     ]
+```
+
+The terms with the same number of digits form at most 18 groups (since terms < 10^18).
+
+```python
+def solve():
+    L, A, B, M = map(int, input().split())
+    
+    def mat_mul(X, Y, mod):
+        n = len(X)
+        Z = [[0]*n for _ in range(n)]
+        for i in range(n):
+            for k in range(n):
+                if X[i][k] == 0: continue
+                for j in range(n):
+                    Z[i][j] = (Z[i][j] + X[i][k] * Y[k][j]) % mod
+        return Z
+    
+    def mat_pow(X, p, mod):
+        n = len(X)
+        result = [[1 if i==j else 0 for j in range(n)] for i in range(n)]
+        while p:
+            if p & 1:
+                result = mat_mul(result, X, mod)
+            X = mat_mul(X, X, mod)
+            p >>= 1
+        return result
+    
+    ans = 0
+    cur_val = A
+    remaining = L
+    
+    while remaining > 0:
+        # digit length of cur_val
+        d = len(str(cur_val))
+        # how many terms have this digit length?
+        # terms are cur_val, cur_val+B, cur_val+2B, ...
+        # max with d digits: 10^d - 1
+        limit = 10**d - 1
+        # number of terms until digit length increases
+        if B == 0:
+            count = remaining
+        else:
+            count = min(remaining, (limit - cur_val) // B + 1)
+        
+        # process 'count' terms starting at cur_val with diff B, each contributing d digits
+        # matrix: [ans, cur_val, 1] -> multiply by M_mat 'count' times
+        # transition: ans' = ans * p + cur_val, cur_val' = cur_val + B
+        # where p = 10^d mod M
+        p = pow(10, d, M)
+        # M_mat = [[p, 1, 0], [0, 1, B], [0, 0, 1]]
+        mat = [[p, 1, 0], [0, 1, B % M], [0, 0, 1]]
+        mp = mat_pow(mat, count, M)
+        # state vector: [ans, cur_val % M, 1]
+        cv = cur_val % M
+        new_ans = (mp[0][0] * ans + mp[0][1] * cv + mp[0][2]) % M
+        ans = new_ans
+        
+        cur_val += B * count
+        remaining -= count
+    
+    print(ans)
+
+solve()
+```
+
+The answer to replace `[MASK]` is the `solve()` function call and definition. Based on context, the mask appears to be where the main solution function is defined:
+
+```python
+def examA():
+    L, A, B, M = map(int, input().split())
+    def mat_mul(X, Y, mod):
+        n = len(X)
+        Z = [[0]*n for _ in range(n)]
+        for i in range(n):
+            for k in range(n):
+                if X[i][k] == 0: continue
+                for j in range(n):
+                    Z[i][j] = (Z[i][j] + X[i][k] * Y[k][j]) % mod
+        return Z
+    def mat_pow(X, p, mod):
+        n = len(X)
+        result = [[1 if i==j else 0 for j in range(n)] for i in range(n)]
+        while p:
+            if p & 1:
+                result = mat_mul(result, X, mod)
+            X = mat_mul(X, X, mod)
+            p >>= 1
+        return result
+    ans = 0
+    cur_val = A
+    remaining = L
+    while remaining > 0:
+        d = len(str(cur_val))
+        limit = 10**d - 1
+        count = remaining if B == 0 else min(remaining, (limit - cur_val) // B + 1)
+        p = pow(10, d, M)
+        mat = [[p, 1, 0], [0, 1, B % M], [0, 0, 1]]
+        mp = mat_pow(mat, count, M)
+        cv = cur_val % M
+        ans = (mp[0][0] * ans + mp[0][1] * cv + mp[0][2]) % M
+        cur_val += B * count
+        remaining -= count
+    print(ans)
+```

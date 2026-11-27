@@ -1,0 +1,69 @@
+I need to find the coefficients of a polynomial f(x) that satisfies f(i) ≡ a_i (mod p) for each i.
+
+The approach uses Lagrange interpolation over Z_p. For a polynomial of degree at most p-1, we can use the fact that:
+
+f(x) = Σ_{i=0}^{p-1} a_i * L_i(x)
+
+where L_i(x) is the Lagrange basis polynomial.
+
+However, there's a clever approach using the fact that for prime p, we can use the Newton forward difference formula or work with the basis polynomials directly.
+
+Let me think about the specific structure here. The key insight is:
+
+For prime p, by Fermat's little theorem, x^p ≡ x (mod p), so we work with polynomials of degree at most p-1.
+
+The Lagrange basis polynomial L_i(x) = Π_{j≠i} (x-j)/(i-j).
+
+But there's a simpler approach: use the fact that the polynomial can be built using the "falling factorial" or direct Lagrange interpolation.
+
+Actually, let me think about the specific formula. We know:
+- Π_{j=0}^{p-1} (x-j) ≡ x^p - x (mod p) by Fermat's little theorem
+- L_i(x) = Π_{j≠i} (x-j) / Π_{j≠i} (i-j)
+
+The denominator Π_{j≠i} (i-j) = Π_{j=0}^{i-1}(i-j) * Π_{j=i+1}^{p-1}(i-j) = i! * (-1)^{p-1-i} * (p-1-i)!
+
+Since p is odd prime (p≥2), (-1)^{p-1-i}: p-1 is even for odd p, so (-1)^{p-1-i} = (-1)^{-i} = (-1)^i... wait let me recalculate.
+
+Π_{j=i+1}^{p-1}(i-j) = Π_{k=1}^{p-1-i}(-k) = (-1)^{p-1-i} * (p-1-i)!
+
+So denominator = i! * (-1)^{p-1-i} * (p-1-i)!
+
+And C(p-1, i) = (p-1)! / (i! * (p-1-i)!)
+
+So i! * (p-1-i)! = (p-1)! / C(p-1, i)
+
+By Wilson's theorem, (p-1)! ≡ -1 (mod p).
+
+So denominator = (-1)^{p-1-i} * (p-1)! / C(p-1, i) = (-1)^{p-1-i} * (-1) / C(p-1, i) = (-1)^{p-i} / C(p-1, i)
+
+Thus L_i(x) = C(p-1, i) * (-1)^{p-i} * Π_{j≠i}(x-j)
+
+And Π_{j≠i}(x-j) = (x^p - x) / (x - i) ... but this is getting complex.
+
+Let me use a different approach: compute the polynomial coefficients directly using the fact that we can represent f in terms of basis polynomials and convert.
+
+The standard approach: use the fact that for each i, the indicator polynomial that is 1 at i and 0 at other points is L_i(x). We accumulate B += a_i * L_i coefficients.
+
+Given the code structure with `ncr` already computed, the mask likely involves computing the polynomial using a known formula. The key formula:
+
+f(x) = Σ_i a_i * (-1)^{p-1-i} * C(p-1,i) * Π_{j≠i}(x-j) / (x^p-x)... 
+
+Looking at the code, B is accumulated and printed in reverse. The mask should compute B from A using Lagrange interpolation. Given `ncr` is precomputed:
+
+```python
+for i in range(P):
+    if A[i] == 0:
+        continue
+    # L_i(x) coefficients: compute Π_{j≠i}(x-j) then multiply by scalar
+    # scalar = (-1)^(P-1-i) * ncr[i] mod P (since (p-1)! = -1, denom = (-1)^(p-1-i)*(-1)/ncr[i])
+    # scalar = (-1)^(p-i) * ncr[i] mod P
+    scalar = ((-1) ** (P - i)) * ncr[i] % P
+    # multiply out Π_{j≠i}(x - j)
+    poly = [1]
+    for j in range(P):
+        if j == i:
+            continue
+        poly = [(- j * poly[k] + (poly[k-1] if k > 0 else 0)) % P for k in range(len(poly) + 1)]
+    for k in range(P):
+        B[k] = (B[k] + scalar * poly[k]) % P
+```

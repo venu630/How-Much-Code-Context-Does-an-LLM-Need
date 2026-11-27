@@ -1,0 +1,59 @@
+    @staticmethod
+         sys.stdin.readline()
+    @staticmethod
+         sys.stdin.readline()
+    @staticmethod
+            
+    @staticmethod
+         input()   
+    @staticmethod
+            
+    @staticmethod
+         input()   
+    @staticmethod
+        if b == 0:
+             
+         
+    @staticmethod
+         
+    @staticmethod
+        res= []
+        i=1
+            if n % i == 0:
+                res.append(i)
+                if i != n // i:
+                    res.append(n//i)
+         
+    @staticmethod
+        
+    @staticmethod
+        if n < 2:
+             
+        if n == 2:
+             
+        if n % 2 == 0:
+             
+        d=int(n**0.5)+1
+            if n % i == 0:
+                 
+         
+    x=x- ((x>>1)&0x5555555555555555)
+    x= (x&0x3333333333333333)+ ((x>>2)&0x3333333333333333)
+    x= (x+ (x>>4))&0x0f0f0f0f0f0f0f0f
+    x=x+ (x>>8)
+    x=x+ (x>>16)
+    x=x+ (x>>32)
+     
+    N=Scanner.int()
+    A=Scanner.map_int()
+    B=Scanner.map_int()
+    C=Scanner.map_int()
+    A.sort()
+    B.sort()
+    C.sort()
+    ans=0
+    [MASK]
+    print(ans)
+    solve()
+if __name__ == "__main__":
+    main()

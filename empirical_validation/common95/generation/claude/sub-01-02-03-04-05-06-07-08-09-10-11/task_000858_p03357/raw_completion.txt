@@ -1,0 +1,94 @@
+Looking at this problem, I need to find the minimum number of adjacent swaps to sort white balls and black balls independently (each in ascending order).
+
+Key insight: The minimum number of swaps to sort a sequence using adjacent swaps equals the number of inversions. 
+
+For this problem, I need to find the optimal interleaving of white and black balls (maintaining their relative orders within each color) that minimizes total inversions. Wait - actually the white balls must be in order 1..N left to right, and black balls must be in order 1..N left to right. The relative ordering between white and black balls can be anything.
+
+So I need to:
+1. Find the target positions for white balls (sorted by value) and black balls (sorted by value)
+2. The interleaving of white/black positions can be chosen freely
+3. For each possible interleaving, compute the number of swaps needed
+
+The number of swaps = inversions between current positions and target positions.
+
+Actually, let me think differently. The white balls need to end up in some N positions (in sorted order), and black balls in the remaining N positions. For a given choice of which N positions go to white balls:
+- White ball with value k goes to the k-th smallest white position
+- Black ball with value k goes to the k-th smallest black position
+- Cost = number of inversions in the resulting permutation
+
+The minimum over all C(2N,N) choices. But that's too many.
+
+Better approach: Think of it as - we need to assign 2N positions to balls. The relative order within white and black is fixed. We just need to decide the interleaving pattern (which positions are white, which are black).
+
+For each of the C(2N,N) interleavings, the cost is the number of adjacent swaps = number of inversions between current arrangement and target arrangement.
+
+With N≤2000, we need an O(N²) or O(N² log N) solution.
+
+The cost for a given interleaving can be computed as: for each pair of balls, count if they're in wrong relative order. Pairs within same color contribute fixed inversions (based on their current relative order vs sorted order). Cross-color pairs depend on the interleaving.
+
+The cross-color contribution: for white ball i and black ball j, if in the target white ball i is to the left of black ball j, but currently black ball j is to the left of white ball i, that's an inversion (cost 1).
+
+So we want to choose an interleaving of white positions and black positions to minimize cross-color inversions, plus fixed within-color inversions.
+
+Within-color inversions are fixed (number of inversions in the current ordering of white balls by value, plus same for black).
+
+For cross-color: given the sorted white balls (by value) at current positions pw[1..N] and sorted black balls at pb[1..N], we need to merge them. The cross-color inversion count for a given interleaving is determined by: for each white ball at original position pw[i] and black ball at original position pb[j], if pw[i] > pb[j] but white comes after black in target (or vice versa).
+
+This is equivalent to finding the optimal merge of two sequences to minimize inversions - which is solved by a DP in O(N²).
+
+The answer is: within_inversions + min_merge_cost.
+
+The DP: dp[i][j] = min cross inversions when we've placed i white balls and j black balls. Transition: place next white ball (cost = number of remaining black balls whose current position < pw[i+1]) or place next black ball (cost = number of remaining white balls whose current position < pb[j+1]).
+
+```python
+import sys
+from itertools import accumulate
+
+def solve():
+    input_data = sys.stdin.read().split()
+    idx = 0
+    N = int(input_data[idx]); idx+=1
+    balls = []
+    for _ in range(2*N):
+        c = input_data[idx]; a = int(input_data[idx+1]); idx+=2
+        balls.append((c,a))
+    
+    white_pos = [0]*(N+1)
+    black_pos = [0]*(N+1)
+    for i,(c,a) in enumerate(balls):
+        if c=='W': white_pos[a]=i
+        else: black_pos[a]=i
+    
+    pw = [white_pos[k] for k in range(1,N+1)]
+    pb = [black_pos[k] for k in range(1,N+1)]
+    
+    def count_inv(arr):
+        inv=0
+        for i in range(len(arr)):
+            for j in range(i+1,len(arr)):
+                if arr[i]>arr[j]: inv+=1
+        return inv
+    
+    fixed = count_inv(pw)+count_inv(pb)
+    
+    INF=float('inf')
+    dp=[[INF]*(N+1) for _ in range(N+1)]
+    dp[0][0]=0
+    for i in range(N+1):
+        for j in range(N+1):
+            if dp[i][j]==INF: continue
+            if i<N:
+                cost=sum(1 for jj in range(j,N) if pb[jj]<pw[i])
+                if dp[i+1][j]>dp[i][j]+cost: dp[i+1][j]=dp[i][j]+cost
+            if j<N:
+                cost=sum(1 for ii in range(i,N) if pw[ii]<pb[j])
+                if dp[i][j+1]>dp[i][j]+cost: dp[i][j+1]=dp[i][j]+cost
+    
+    print(fixed+dp[N][N])
+
+solve()
+```
+
+The mask replacement:
+
+`solve()`

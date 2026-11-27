@@ -1,0 +1,77 @@
+```python
+H, W = map(int, input().split())
+grid = [input().strip() for _ in range(H)]
+
+from collections import deque, defaultdict
+import sys
+
+sys.setrecursionlimit(100000)
+
+def main():
+    ans = 0
+    # For each black cell, do BFS to find all reachable white cells via alternating path
+    # But instead, we'll do BFS from all black cells simultaneously with parity tracking
+    
+    # We'll use BFS where state is (row, col, parity) where parity=0 means we arrived at black cell, 
+    # but actually we want paths that alternate: black -> white -> black -> ...
+    # So from a black cell (parity 0), next must be white (parity 1), then black (parity 0), etc.
+    
+    # Actually, let's think: we want paths starting at black square and ending at white square,
+    # alternating colors. So the path length (number of edges) must be odd.
+    # We can do BFS from all black cells, but only traverse to adjacent cells of opposite color.
+    
+    # We'll do BFS from each black cell, but that would be O(H*W) * O(H*W) = too slow for 400x400.
+    # Instead, we can use multi-source BFS with parity.
+    
+    # Alternative approach: build a bipartite graph where edges connect adjacent black-white pairs,
+    # then count pairs (black, white) that are connected by a path of odd length.
+    # In a bipartite graph, all paths between two nodes in different partitions have same parity.
+    # So we can do BFS from each connected component and count black*white in that component.
+    
+    # But note: the problem says "alternating sequence of black and white squares: black, white, black, white..."
+    # So the path must start with black and end with white, meaning odd number of edges.
+    # In bipartite graph (black/white partitions), this means black and white are in different partitions of the same component.
+    
+    # Actually, the grid itself is naturally bipartite: black squares and white squares form two partitions.
+    # Edges only exist between black and white (adjacent squares of different colors).
+    # So the graph is already bipartite with partitions: black squares and white squares.
+    
+    # Then, two squares are connected by an alternating path iff they are in the same connected component.
+    # And since the path must start with black and end with white, we want pairs where black and white are in the same component.
+    
+    # So answer = sum over all connected components of (number of black squares in component) * (number of white squares in component)
+    
+    visited = [[False] * W for _ in range(H)]
+    directions = [(0, 1), (0, -1), (1, 0), (-1, 0)]
+    
+    for i in range(H):
+        for j in range(W):
+            if not visited[i][j] and grid[i][j] == '#':
+                # BFS from this black cell
+                black_count = 0
+                white_count = 0
+                queue = deque()
+                queue.append((i, j))
+                visited[i][j] = True
+                
+                while queue:
+                    x, y = queue.popleft()
+                    if grid[x][y] == '#':
+                        black_count += 1
+                    else:
+                        white_count += 1
+                    
+                    for dx, dy in directions:
+                        nx, ny = x + dx, y + dy
+                        if 0 <= nx < H and 0 <= ny < W and not visited[nx][ny]:
+                            # Only move to adjacent cell of opposite color
+                            if (grid[x][y] == '#' and grid[nx][ny] == '.') or (grid[x][y] == '.' and grid[nx][ny] == '#'):
+                                visited[nx][ny] = True
+                                queue.append((nx, ny))
+                
+                ans += black_count * white_count
+    
+    print(ans)
+
+main()
+```

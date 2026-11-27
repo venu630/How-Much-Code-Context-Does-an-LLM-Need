@@ -1,0 +1,89 @@
+Looking at this problem, I need to implement a ray casting algorithm to determine if a point is inside a polygon.
+
+The code has already:
+1. Translated all polygon points by subtracting A (the query point), so now we're checking if origin is inside the polygon
+2. Found a direction `min_v` (the "most clockwise" direction among polygon vertices)
+3. Created a ray direction `u = min_v + Vec(1, 0)` - this is the ray from origin
+
+The `neg_count` variable counts ray crossings. I need to iterate over all edges of the polygon and check if the ray from origin in direction `u` intersects each edge.
+
+The ray casting approach: for each edge (P[i], P[i+1]), check if the ray from origin crosses it. If it does, increment `neg_count`.
+
+Also need to handle the ON_EDGE case for edges.
+
+Let me think about the segment intersection with the ray. The ray starts at origin (0,0) and goes in direction `u`. For each edge from `P[i]` to `P[i+1]`:
+
+1. Check if origin lies on the segment → return ON_EDGE
+2. Check if the ray intersects the segment
+
+For the ray-segment intersection using cross products:
+- The ray is parameterized as `t*u` for `t >= 0`
+- The segment is `P[i] + s*(P[i+1]-P[i])` for `0 <= s <= 1`
+
+Cross product method: the ray crosses the segment if the two endpoints are on opposite sides of the ray, AND the intersection point is in the forward direction.
+
+Let me implement this:
+
+```python
+for i in range(N):
+    a = P[i]
+    b = P[i+1 if i+1 < N else 0]
+    # Check if origin is on segment a-b
+    ab = b - a
+    ao = Vec(0,0) - a  # = -a
+    if ab.cross(ao) == 0 and ao.dot(ab) >= 0 and (Vec(0,0)-b).dot(ab) <= 0:
+        return ON_EDGE
+    # Ray casting: check if ray from origin in direction u crosses segment a-b
+    # Using: cross(u, a) and cross(u, b) should have opposite signs
+    # And the intersection t should be >= 0
+    ca = u.cross(a)
+    cb = u.cross(b)
+    if ca * cb < 0:
+        # Check t >= 0: intersection is at t = cross(a, b-a) / cross(u, b-a)... 
+        # Actually check if origin is on the correct side
+        # t = (a cross (b-a)) / (u cross (b-a)) ... let me use: 
+        # segment crosses ray if signs differ AND the crossing is forward
+        ab_cross_u = ab.cross(u)  # = -u.cross(ab)
+        # t = ab.cross(a) / u.cross(ab) ... 
+        if ab.cross(Vec(-a.x,-a.y)) * ab_cross_u >= 0:  # t >= 0
+            neg_count += 1
+```
+
+Actually let me simplify. The standard winding/crossing approach:
+
+For each edge, if `u.cross(a)` and `u.cross(b)` have opposite signs, the segment crosses the ray line. Then check if the crossing is in the forward direction (t >= 0).
+
+The crossing point satisfies: `t = a.cross(b) / u.cross(b-a)` ... let me just check sign of `a.cross(b)` relative to `u.cross(b-a)`.
+
+t >= 0 iff `a.cross(b) / u.cross(b-a) >= 0` iff they have same sign.
+
+```python
+for i in range(N):
+    a = P[i]
+    b = P[(i+1) % N]
+    ab = b - a
+    neg_ao = a  # -ao = a since ao = -a
+    if ab.cross(a) == 0 and a.dot(ab) <= 0 and b.dot(ab) >= 0:
+        return ON_EDGE
+    ca = u.cross(a)
+    cb = u.cross(b)
+    if (ca > 0) != (cb > 0):
+        denom = u.cross(ab)
+        numer = a.cross(b)
+        if (numer >= 0) == (denom >= 0):
+            neg_count += 1
+```
+
+for i in range(N):
+    a = P[i]
+    b = P[(i+1) % N]
+    ab = b - a
+    if ab.cross(a) == 0 and a.dot(ab) <= 0 and b.dot(ab) >= 0:
+        return ON_EDGE
+    ca = u.cross(a)
+    cb = u.cross(b)
+    if (ca > 0) != (cb > 0):
+        denom = u.cross(ab)
+        numer = a.cross(b)
+        if (numer >= 0) == (denom >= 0):
+            neg_count += 1

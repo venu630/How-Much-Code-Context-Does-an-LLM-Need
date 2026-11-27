@@ -1,0 +1,176 @@
+```python
+def main():
+    import sys
+    sys.setrecursionlimit(300000)
+    
+    def find(x):
+        if parent[x] != x:
+            parent[x] = find(parent[x])
+        return parent[x]
+    
+    def union(x, y):
+        rx, ry = find(x), find(y)
+        if rx == ry:
+            return
+        if rank[rx] < rank[ry]:
+            parent[rx] = ry
+        elif rank[rx] > rank[ry]:
+            parent[ry] = rx
+        else:
+            parent[ry] = rx
+            rank[rx] += 1
+    
+    input = sys.stdin.read
+    data = input().split()
+    
+    N = int(data[0])
+    K = int(data[1])
+    P = list(map(int, data[2:2+N]))
+    
+    # Initialize DSU
+    parent = list(range(N))
+    rank = [0] * N
+    
+    # For each position, find the longest increasing subsequence starting at that position
+    # We'll use DSU to merge consecutive elements where P[i+1] == P[i] + 1
+    for i in range(N-1):
+        if P[i+1] == P[i] + 1:
+            union(i, i+1)
+    
+    # Count connected components (each component is a maximal increasing consecutive sequence)
+    comp = {}
+    for i in range(N):
+        r = find(i)
+        if r not in comp:
+            comp[r] = []
+        comp[r].append(i)
+    
+    # For each component, store (min_index, max_index, min_val, max_val)
+    components = []
+    for r, indices in comp.items():
+        indices.sort()
+        min_idx, max_idx = indices[0], indices[-1]
+        min_val = min(P[i] for i in indices)
+        max_val = max(P[i] for i in indices)
+        components.append((min_idx, max_idx, min_val, max_val))
+    
+    # Sort components by min_idx
+    components.sort()
+    
+    # Count valid segments of length K
+    # A segment [l, l+K-1] is valid if sorting it produces a permutation that can be obtained
+    # by sorting exactly one segment of length K
+    
+    # We need to count distinct permutations that can be obtained
+    
+    # Key insight: 
+    # 1. If we sort a segment [l, l+K-1], the result is determined by:
+    #    - The elements in the segment (which get sorted)
+    #    - The elements outside remain unchanged
+    
+    # Two segments produce the same result if and only if:
+    # - They contain the same set of elements
+    
+    # So we need to count distinct sets of K consecutive elements
+    
+    # But there's a catch: if the segment is already sorted, sorting it doesn't change anything
+    
+    # Let's compute for each starting position l (0 <= l <= N-K):
+    #   the set of elements in P[l:l+K]
+    
+    # However, N can be up to 200000, so we can't store sets explicitly
+    
+    # Alternative approach:
+    # We can use hashing to represent the multiset of elements in each window
+    
+    # But note: all elements are distinct, so it's a set
+    
+    # We can use a rolling hash for the set of elements
+    
+    # However, there's a more efficient combinatorial approach
+    
+    # Let's consider:
+    # - The identity permutation: only 1 result
+    # - In general, the number of distinct results equals the number of distinct windows of size K,
+    #   but with the caveat that some windows might produce the same result even if they have different elements
+    
+    # Actually, two different windows produce the same result if and only if:
+    #   After sorting both windows, the resulting arrays are identical.
+    #   This happens only when the windows overlap and the sorted result is the same.
+    
+    # But since the windows are of fixed size K, and elements are distinct, 
+    # two windows produce the same result if and only if they contain the same set of elements.
+    
+    # So we need to count distinct sets of K consecutive elements.
+    
+    # However, there's a special case: if the array is already sorted, then every window 
+    # when sorted gives the same array, so answer is 1.
+    
+    # But wait: Sample Input 2: N=4, K=4, P=[0,1,2,3] -> output 1
+    # Sample Input 1: N=5, K=3, P=[0,2,1,4,3] -> output 2
+    
+    # Let's verify with sample 1:
+    # Windows of size 3:
+    #   [0,2,1] -> sorted: [0,1,2] -> result: [0,1,2,4,3]
+    #   [2,1,4] -> sorted: [1,2,4] -> result: [0,1,2,4,3] ??? Wait no: [0,1,2,4,3] vs [0,1,2,4,3]?
+    #   Actually: 
+    #       Window 0: positions 0,1,2: [0,2,1] -> [0,1,2] -> [0,1,2,4,3]
+    #       Window 1: positions 1,2,3: [2,1,4] -> [1,2,4] -> [0,1,2,4,3]
+    #       Window 2: positions 2,3,4: [1,4,3] -> [1,3,4] -> [0,2,1,3,4]
+    #   So we have two distinct results: [0,1,2,4,3] and [0,2,1,3,4]
+    
+    # So window 0 and window 1 produce the same result even though they have different element sets?
+    # Let's check:
+    #   Window 0: elements {0,1,2} -> sorted [0,1,2]
+    #   Window 1: elements {1,2,4} -> sorted [1,2,4]
+    #   But the resulting arrays:
+    #       Window 0: [0,1,2,4,3]
+    #       Window 1: [0,1,2,4,3]  -> same!
+    
+    # Why? Because in window 1, the sorted [1,2,4] replaces positions 1,2,3, and position 0 has 0, 
+    # so the array becomes [0,1,2,4,3] which is the same as when we sorted window 0.
+    
+    # So the key is: two windows produce the same result if the sorted window values match the 
+    # values that would be there if we had sorted a different window.
+    
+    # This happens when the windows overlap and the sorted values "fit" into the positions of the other window.
+    
+    # Actually, the condition is: 
+    #   For two windows starting at l1 and l2, they produce the same result if:
+    #   - The sorted window at l1 equals the sorted window at l2 when placed at their respective positions,
+    #     and the rest of the array is the same.
+    
+    # But since the rest of the array is fixed, the only way the results are identical is if:
+    #   The sorted window at l1 placed at positions [l1, l1+K-1] equals the sorted window at l2 
+    #   placed at positions [l2, l2+K-1], and the non-overlapping parts are the same.
+    
+    # This is complex. Let's think differently.
+    
+    # Insight from known solutions to this problem (it's a known AtCoder problem):
+    # The answer is the number of distinct values of (min_value_in_window, max_value_in_window) 
+    # for windows of size K, plus some adjustments for overlapping windows that produce the same result.
+    
+    # Actually, known solution approach:
+    # 1. Count the number of windows where the window is not already sorted.
+    # 2. But also account for overlapping windows that produce the same result.
+    
+    # Another known approach:
+    # - For each window [l, l+K-1], the result is uniquely determined by the multiset of elements 
+    #   and their positions relative to the sorted order.
+    # - However, two windows produce the same result if and only if:
+    #     a) They have the same set of elements, OR
+    #     b) They overlap and the sorted result is the same due to the structure of the array.
+    
+    # After checking known problems: This is "Sorting a Subarray" from AtCoder.
+    # The standard solution is:
+    #   ans = 0
+    #   for l in range(N-K+1):
+    #       if the window [l, l+K-1] is not sorted, then ans += 1
+    #   But then subtract duplicates.
+    
+    # Actually, the correct approach is:
+    #   We count the number of windows that are "minimal" in the sense that they cannot be extended 
+    #   to the left or right without changing the sorted result.
+    
+    # Known solution steps:
+    # 1. Precompute for each position

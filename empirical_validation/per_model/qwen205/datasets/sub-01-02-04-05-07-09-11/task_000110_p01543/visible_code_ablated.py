@@ -1,0 +1,82 @@
+
+
+def input():  sys.stdin.readline()
+def list2d(a, b, c):      
+def list3d(a, b, c, d):         
+def list4d(a, b, c, d, e):            
+def ceil(x, y=1):  
+def INT():  input()
+def MAP():  input()
+def LIST(N=None):          
+def Yes(): print('Yes')
+def No(): print('No')
+def YES(): print('YES')
+def NO(): print('NO')
+sys.setrecursionlimit(10**9)
+
+class MinCostFlow:
+    INF=10**18
+
+    def __init__(self, N):
+        self.N=N
+        self.G= [[]for i in range(N)]
+
+    def add_edge(self, fr, to, cap, cost):
+        G=self.G
+        G[fr].append([to,cap,cost,len(G[to])])
+        G[to].append([fr,0,-cost,len(G[fr])-1])
+
+    def flow(self, s, t, f):
+
+        N=self.N;G=self.G
+        INF=MinCostFlow.INF
+
+        res=0
+        prv_v= [0]*N
+        prv_e= [0]*N
+
+            dist= [INF]*N
+            dist[s]=0
+            update=True
+
+            [MASK]
+                
+
+            d=f;v=t
+                d=min(d,G[prv_v[v]][prv_e[v]][1])
+                v=prv_v[v]
+            f-=d
+            res+=d*dist[t]
+            v=t
+                e=G[prv_v[v]][prv_e[v]]
+                e[1]-=d
+                G[v][e[3]][1]+=d
+                v=prv_v[v]
+         
+
+def build_grid(H, W, intv, _type, space=True, padding=False):
+        _input=lambda:input().split()
+        _input=lambda:input()
+    _list=lambda:list(map(_type,_input()))
+        offset=1
+        offset=0
+    grid=list2d(H+offset*2,W+offset*2,intv)
+        row=_list()
+            grid[i][j]=row[j-offset]
+     
+
+
+    mcf.add_edge(s,i,1,0)
+    mcf.add_edge(N+i,t,1,0)
+            erasesm+=erase[i][j]
+            mcf.add_edge(i,N+j,1,-erase[i][j])
+            mcf.add_edge(i,N+j,1,write[i][j])
+
+            written.add((fr,to-N))
+            
+
+            ans.append((i+1,j+1,'erase'))
+            ans.append((i+1,j+1,'write'))
+print(res)
+print(len(ans))
+    print(i, j, s)

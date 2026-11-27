@@ -1,0 +1,106 @@
+    seed_primes= [2,3,5,7,11,13,17,19,23,29,31,37,41,47,53,59,61,67,71,73,79,83,89,97]
+        is_prime_common=self.is_prime_common(n)
+             
+             
+             
+         
+         
+         
+                 
+         
+        d=n-1
+            d//=2
+        witnesses=self.get_witnesses(n)
+        [MASK]
+         
+                 
+                 
+                 
+                 
+                 
+                 
+                 
+                 
+             
+         
+            a,b=b,a
+             
+            a,b=b,a%b
+         
+    @staticmethod
+        p=Prime.seed_primes[seed%len(Prime.seed_primes)]
+         
+             
+        x,y,d=2,2,1
+        count=0
+            count+=1
+            x=self.f(x,n,seed)
+            y=self.f(self.f(y,n,seed),n,seed)
+            d=self.gcd(abs(x-y),n)
+             
+         
+        primes= {}
+            primes[n]=1
+             
+            factor=self.find_factor(n)
+            primes.setdefault(factor,0)
+            primes[factor]+=1
+            n//=factor
+         
+        a,b=b,a
+        a,b=b,a%b
+     
+    y=1
+            y*=a
+            y%=m
+        x//=2
+        a=a**2
+        a%=M
+     
+         
+    ans=0
+    n=1
+    c=9
+        n+=1
+        c*=10
+    ans+=s//n
+        c_r=9*10** (log_r-1)
+        sum_r=log_r*c_r
+            mid_f=0
+                mid_f+=i*9*10** (i-1)
+                
+            res=s-mid_f
+            c_l=9*10** (log_l-1)
+                
+            g=gcd(log_r,log_l)
+                
+            c_l_max=min(c_l, (res-1)//log_l)
+                
+                c_l_max-=1
+                
+            c_l_min=1
+                c_l_min= (res-sum_r+log_l-1)//log_l
+            div=log_r//g
+            ans+= (c_l_max-c_l_min+div)//div
+    factors=prime.find_factors(s)
+    num_prime_factors=len(factors)
+    prime_factors= []
+    count_limit= []
+    count= [0]*num_prime_factors
+        prime_factors.append(k)
+        count_limit.append(factors[k])
+    loop=True
+        p=1
+            p*=f**count[i]
+            ans+=9*powmod(10,p-1,M)
+            ans+=M-s//p
+            ans%=M
+        count[0]+=1
+                    loop=False
+                    
+                count[i+1]+=1
+                count[i]=0
+     
+    s=int()
+    
+    main()

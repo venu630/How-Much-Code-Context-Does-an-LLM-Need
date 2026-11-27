@@ -1,0 +1,67 @@
+I need to find coefficients of a polynomial f(x) that satisfies f(i) ≡ a_i (mod p) for each i.
+
+The approach uses Lagrange interpolation over Z_p. 
+
+For Lagrange interpolation, we can write:
+f(x) = Σ_{i=0}^{p-1} a_i * L_i(x)
+
+where L_i(x) = Π_{j≠i} (x-j)/(i-j)
+
+However, there's a clever approach using the fact that for a prime p, we can use the Newton forward difference formula or properties of polynomials mod p.
+
+**Key insight**: Using the fact that for prime p, the Lagrange basis polynomials have a nice form. 
+
+There's a known result: f(x) = Σ_{k=0}^{p-1} Δ^k f(0) * C(x, k) where Δ is the forward difference operator.
+
+The forward differences: Δ^k f(0) = Σ_{j=0}^{k} (-1)^{k-j} C(k,j) f(j)
+
+And C(x,k) = x(x-1)...(x-k+1)/k! is the binomial coefficient polynomial.
+
+So f(x) = Σ_{k=0}^{p-1} c_k * C(x,k) where c_k = Δ^k[A](0) mod p.
+
+Then we need to expand C(x,k) = x(x-1)...(x-k+1)/k! and collect coefficients.
+
+Let me think about the expansion. We need to convert from the basis {C(x,k)} to the standard basis {x^k}.
+
+The Stirling numbers of the second kind S(n,k) give: x^n = Σ_k S(n,k) * x*(x-1)*...*(x-k+1)
+
+Conversely, x*(x-1)*...*(x-k+1) = Σ s(k,j) x^j (Stirling numbers of first kind).
+
+So C(x,k) = (1/k!) * Σ_{j=0}^{k} s(k,j) x^j
+
+where s(k,j) are signed Stirling numbers of the first kind.
+
+Let me implement this:
+
+1. Compute c_k = Δ^k[A](0) = Σ_{j=0}^{k} (-1)^{k-j} C(k,j) A[j] mod p
+2. Compute Stirling numbers of first kind s[k][j] mod p
+3. B[j] = Σ_{k=j}^{p-1} c_k * s[k][j] * inv(k!) mod p
+
+The code already has `ncr` computed as C(P-1, i). Let me write the mask part:
+
+```python
+# Compute forward differences c_k = Delta^k[A](0)
+c = [0] * P
+for k in range(P):
+    for j in range(k + 1):
+        sign = 1 if (k - j) % 2 == 0 else P - 1
+        c[k] = (c[k] + sign * comb.ncr(k, j) * A[j]) % P
+
+# Compute Stirling numbers of first kind s[k][j]: x^(k) = sum s[k][j] x^j
+# s[0][0]=1, s[k][j] = s[k-1][j-1] - (k-1)*s[k-1][j]
+s = [[0] * P for _ in range(P)]
+s[0][0] = 1
+for k in range(1, P):
+    for j in range(k + 1):
+        if j > 0:
+            s[k][j] = (s[k][j] + s[k-1][j-1]) % P
+        s[k][j] = (s[k][j] - (k-1) * s[k-1][j]) % P
+
+# Compute inverse factorials
+finvs = factorial_invs(P - 1, P)
+
+# B[j] = sum_{k=j}^{P-1} c[k] * s[k][j] * finvs[k]
+for j in range(P):
+    for k in range(j, P):
+        B[j] = (B[j] + c[k] * s[k][j] % P * finvs[k]) % P
+```

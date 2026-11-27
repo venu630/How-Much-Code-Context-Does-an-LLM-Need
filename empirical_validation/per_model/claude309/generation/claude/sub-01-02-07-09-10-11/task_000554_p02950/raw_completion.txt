@@ -1,0 +1,81 @@
+Looking at this problem, I need to find polynomial coefficients using Lagrange interpolation over a finite field (mod p).
+
+The approach:
+1. Use Lagrange interpolation to find f(x) given points (i, a_i) for i = 0, ..., p-1
+2. The Lagrange basis polynomial for point i is: L_i(x) = ∏_{j≠i} (x-j)/(i-j)
+3. f(x) = Σ a_i * L_i(x)
+
+Since we need coefficients of the polynomial, I need to multiply out these polynomials.
+
+Let me think about the structure. The full polynomial through all p points has degree at most p-1.
+
+The Lagrange interpolation gives:
+f(x) = Σ_i a_i * ∏_{j≠i} (x - j) / (i - j)
+
+For each i where a_i ≠ 0, I need to compute the polynomial ∏_{j≠i} (x - j) / (i - j) and add it to the result.
+
+Let me implement this:
+- Compute the full product P(x) = ∏_{j=0}^{p-1} (x - j) as a polynomial
+- For each i, L_i(x) = P(x) / (x - i) / (i - j products)
+- Division by (x - i) is polynomial division
+
+The denominator for point i is ∏_{j≠i} (i - j) mod p.
+
+Since p is prime, we can compute modular inverses.
+
+The code needs to replace `[MASK]` which comes after reading p and the a values, and before `print(*B[::-1])`.
+
+Looking at the existing code structure, I need to:
+1. Read p and a values
+2. Perform Lagrange interpolation to get coefficients B (where B[0] is b_{p-1}, ..., B[p-1] is b_0, since we print B[::-1])
+
+Wait, `print(*B[::-1])` prints B reversed, so B[0] should be b_{p-1} and B[p-1] should be b_0, OR B is stored as [b_0, ..., b_{p-1}] and reversed gives [b_{p-1}, ..., b_0]... but we want to print b_0, b_1, ..., b_{p-1}. So B must be [b_{p-1}, ..., b_0] and B[::-1] = [b_0, ..., b_{p-1}].
+
+Actually let me just store coefficients with B[i] = coefficient of x^i, then print B[::-1] would print from highest to lowest... that's wrong. Unless B[i] = coefficient of x^{p-1-i}.
+
+Let me just make B such that B[::-1] gives b_0, b_1, ..., b_{p-1}, so B = [b_{p-1}, ..., b_0].
+
+```python
+p = int(open(0).read().split()[0]) if False else None
+```
+
+Let me write the complete replacement:
+
+```python
+data = sys.stdin.read().split()
+p = int(data[0])
+a = [int(x) for x in data[1:p+1]]
+
+# Lagrange interpolation mod p
+# Compute product polynomial prod_{j=0}^{p-1} (x - j)
+P = [0] * (p + 1)
+P[0] = 1
+for j in range(p):
+    # multiply by (x - j)
+    newP = [0] * (p + 1)
+    for k in range(p + 1):
+        if P[k] == 0:
+            continue
+        newP[k + 1] = (newP[k + 1] + P[k]) % p
+        newP[k] = (newP[k] - j * P[k]) % p
+    P = newP
+
+B = [0] * p
+for i in range(p):
+    if a[i] == 0:
+        continue
+    # Divide P by (x - i) to get Q
+    Q = [0] * p
+    Q[p - 1] = P[p]
+    for k in range(p - 2, -1, -1):
+        Q[k] = (P[k + 1] + i * Q[k + 1]) % p
+    # Compute denominator = prod_{j != i} (i - j) mod p
+    denom = 1
+    for j in range(p):
+        if j != i:
+            denom = denom * (i - j) % p
+    inv_denom = pow(denom, p - 2, p)
+    coeff = a[i] * inv_denom % p
+    for k in range(p):
+        B[k] = (B[k] + coeff * Q[k]) % p
+```

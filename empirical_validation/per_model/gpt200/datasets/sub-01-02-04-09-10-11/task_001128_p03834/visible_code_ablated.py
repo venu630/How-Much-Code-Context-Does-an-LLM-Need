@@ -1,0 +1,63 @@
+input()
+for _ in range(M):
+    a,b,c=map(int,input().split())
+    ABC.append((a,b,c))
+def make_edge(start, end, cost=1):
+  return Edge(start,end,cost)
+class Graph:
+    def __init__(self, edges):
+        wrong_edges= [i for i in edges if len(i)not in [2,3]]
+            raise ValueError('Wrong edges data: {}'.format(wrong_edges))
+        self.edges= [make_edge(*edge)for edge in edges]
+    @property
+    def vertices(self):
+        return set(
+            sum(
+                ([edge.start,edge.end]for edge in self.edges), []
+            )
+        )
+    def get_node_pairs(self, n1, n2, both_ends=True):
+            node_pairs= [[n1,n2], [n2,n1]]
+            node_pairs= [[n1,n2]]
+        return node_pairs
+    def remove_edge(self, n1, n2, both_ends=True):
+        node_pairs=self.get_node_pairs(n1,n2,both_ends)
+        edges=self.edges[:]
+        for edge in edges:
+                self.edges.remove(edge)
+    def add_edge(self, n1, n2, cost=1, both_ends=True):
+        node_pairs=self.get_node_pairs(n1,n2,both_ends)
+        for edge in self.edges:
+                return ValueError('Edge {} {} already exists'.format(n1,n2))
+        self.edges.append(Edge(start=n1,end=n2,cost=cost))
+            self.edges.append(Edge(start=n2,end=n1,cost=cost))
+    @property
+    def neighbours(self):
+        neighbours= {vertex:set()for vertex in self.vertices}
+        for edge in self.edges:
+            neighbours[edge.start].add((edge.end,edge.cost))
+        return neighbours
+    def dijkstra(self, source, dest):
+        assert source in self.vertices,'Such source node doesn\'t exist'
+        distances= {vertex:inf for vertex in self.vertices}
+        previous_vertices= {
+            vertex:None for vertex in self.vertices
+        }
+        distances[source]=0
+        vertices=self.vertices.copy()
+        [MASK]
+        path,current_vertex=deque(),dest
+        while previous_vertices[current_vertex] is not None:
+            path.appendleft(current_vertex)
+            current_vertex=previous_vertices[current_vertex]
+            path.appendleft(current_vertex)
+        return path
+for a in range(1, N+1):
+    for b in range(a+1, N+1):
+        shortest=graph.dijkstra(a,b)
+        shortest=list(shortest)
+        print(shortest)
+        for x, y in zip(shortest[:-1],shortest[1:]):
+            x,y=min(x,y),max(x,y)
+            shotest_set.add((x,y))
+print(len(edges) - len(shotest_set))

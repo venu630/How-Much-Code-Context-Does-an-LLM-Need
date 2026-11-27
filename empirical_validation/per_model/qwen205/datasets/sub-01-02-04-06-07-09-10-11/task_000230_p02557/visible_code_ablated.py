@@ -1,0 +1,44 @@
+sys.setrecursionlimit(10**6)
+
+def debug(*x):
+    
+def solve(N, AS, BS):
+    acount= [0]* (N+10)
+    bcount= [0]* (N+10)
+    for i in range(N):
+        acount[AS[i]]+=1
+        bcount[BS[i]]+=1
+    overlap= []
+    queue= []
+    for i in range(N + 10):
+            
+            
+            overlap.append(i)
+            heappush(queue, (-acount[i]-bcount[i],i))
+    debug("queue",queue)
+    ret= []
+    for i in range(N):
+        cx,x=heappop(queue)
+        [MASK]
+    
+    
+def main():
+    N=int()
+    AS=list(map(int,.split()))
+    BS=list(map(int,.split()))
+    solve(N,AS,BS)
+def _test():
+    doctest.testmod()
+    g=globals()
+    for k in sorted(g):
+            doctest.run_docstring_examples(g[k],g,name=k)
+def as_input(s):
+    "use in test, use given string as input file"
+    f=io.StringIO(s.strip())
+    g=globals()
+    g["input"]=lambda:bytes(,"ascii")
+    g["read"]=lambda:bytes(,"ascii")
+    
+    _test()
+    sys.exit()
+main()

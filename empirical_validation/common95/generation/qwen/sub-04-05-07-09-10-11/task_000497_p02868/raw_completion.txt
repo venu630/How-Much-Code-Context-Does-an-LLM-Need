@@ -1,0 +1,119 @@
+Looking at the problem, I need to understand what's happening:
+
+1. We have N points in a line (1 to N)
+2. For each operation (L_i, R_i, C_i), we add edges of length C_i between every pair (s, t) where L_i ≤ s < t ≤ R_i
+3. We need to find the shortest path from vertex 1 to vertex N
+
+However, the provided code has several issues:
+- The Dijkstra class is incomplete
+- The graph construction logic is incorrect
+- There's a syntax error in the `get_path` method
+- The main logic doesn't properly handle the interval operations
+
+The key insight is that adding edges for every pair (s,t) in [L_i, R_i] would create O(n²) edges, which is too many for N up to 10^5.
+
+Instead, we can use a technique where for each interval [L_i, R_i] with cost C_i, we connect consecutive vertices with edges of cost C_i. This works because:
+- If we have edges (i, i+1) with cost C_i for all i in [L_i, R_i-1], then the path from any s to t (s < t) in [L_i, R_i] will have cost (t-s)*C_i
+- But wait, the problem says we add direct edges of cost C_i between every pair, not sequential edges
+
+Actually, the correct approach is to use the fact that if we have direct edges of cost C between all pairs in [L, R], then for any two vertices in this range, we can use the direct edge. However, we might get better paths by using multiple edges.
+
+But there's a more efficient way: we can use the idea of "virtual nodes" or use the fact that for shortest paths, we only need to consider edges between consecutive vertices that are connected by some interval.
+
+Actually, the standard solution for this problem is to use the following observation: 
+For each interval [L_i, R_i] with cost C_i, we can add edges between consecutive vertices i and i+1 with cost C_i for all i from L_i to R_i-1. This is because:
+- If there's a direct edge of cost C_i between any two vertices in [L_i, R_i], then the shortest path will never use a direct edge when a shorter path exists through intermediate vertices.
+- However, this is not quite right either.
+
+The correct efficient approach is to use the fact that for any interval [L, R] with cost C, we can add edges (i, i+1) with cost C for i from L to R-1, and this preserves the shortest path distances because:
+- Any direct edge (s, t) with cost C can be replaced by the path s→s+1→...→t with cost (t-s)*C, which is longer or equal to C only if C=0, but C≥1.
+- Actually, this is wrong - the direct edge has cost C, while the path has cost (t-s)*C, which is larger.
+
+So we need to keep the direct edges, but we can't explicitly create O(n²) edges.
+
+The standard solution is to use the following trick: for each interval [L_i, R_i] with cost C_i, we add edges between consecutive vertices with cost C_i. Then, when running Dijkstra, we can use the fact that if we're at vertex i, we can reach any vertex j in [L_k, R_k] from i with cost C_k if i is in [L_k, R_k], but this is still inefficient.
+
+Actually, the correct approach is to use the following: for each interval [L_i, R_i] with cost C_i, we add edges (i, i+1) with cost C_i for i from L_i to R_i-1. Then, the shortest path in this new graph will be the same as in the original graph because:
+- Any direct edge (s, t) with cost C_i in the original graph can be simulated by the path s→s+1→...→t in the new graph with cost (t-s)*C_i, which is ≥ C_i, so the direct edge is always better or equal.
+- But we want to preserve the direct edge cost, not replace it.
+
+Wait, I think I'm overcomplicating. Let me look at the sample: 
+- Operation 1: [1,3] cost 2 → edges (1,2), (1,3), (2,3) all cost 2
+- Operation 2: [2,4] cost 3 → edges (2,3), (2,4), (3,4) all cost 3
+- Operation 3: [1,4] cost 6 → edges (1,2), (1,3), (1,4), (2,3), (2,4), (3,4) all cost 6
+
+The shortest path 1→2→4: edge (1,2) cost 2 (from op1), edge (2,4) cost 3 (from op2), total 5.
+
+The key insight is that for each interval [L, R] with cost C, we only need to add edges between consecutive vertices (i, i+1) with cost C. Why? Because:
+- If there's a direct edge (s, t) with cost C, then for any intermediate vertex i between s and t, we have edges (s, i) and (i, t) with cost C (if they exist in the same interval), but actually not necessarily.
+
+Actually, the standard solution for this problem (which is known as "Shortest Path" in AtCoder problems) is to use the following approach:
+- For each interval [L_i, R_i] with cost C_i, add edges (i, i+1) with cost C_i for i from L_i to R_i-1.
+- Then run Dijkstra on this graph.
+
+This works because:
+- Any direct edge (s, t) with cost C_i in the original graph can be replaced by the path s→s+1→...→t with cost (t-s)*C_i, but this is longer than C_i, so the direct edge is better.
+- However, we don't need the direct edges because if we have consecutive edges with cost C_i, then the shortest path will use the minimum cost edges available.
+
+Actually, the correct reasoning is: for any two vertices s < t, the shortest path between them will use the minimum cost among all intervals that cover the entire segment [s, t]. But this is not straightforward.
+
+The known solution is to use the following: for each interval [L_i, R_i] with cost C_i, add edges (i, i+1) with cost C_i for i from L_i to R_i-1. Then run Dijkstra. This works because:
+- If there's an edge (s, t) with cost C in the original graph, then for any i in [s, t-1], there's an edge (i, i+1) with cost ≤ C (since the interval [L_i, R_i] covers [s, t] and thus covers [i, i+1]).
+- So the shortest path will use the minimum cost edges available for each consecutive pair.
+
+Given the incomplete code, I need to fill in the missing part. Looking at the code structure:
+
+```python
+    def execute(self):
+        num_of_city=len(self.rote_map)
+        dist= [float("inf")for _ in range(num_of_city)]
+        prev= [float("inf")for _ in range(num_of_city)]
+        dist[self.start_point]=0
+        heap_q= []
+        heapq.heappush(heap_q, (0,self.start_point))
+        [MASK]
+```
+
+The standard Dijkstra algorithm continues with:
+```python
+        while heap_q:
+            cost, u = heapq.heappop(heap_q)
+            if cost > dist[u]:
+                continue
+            for v, weight in self.rote_map[u].items():
+                new_cost = dist[u] + weight
+                if new_cost < dist[v]:
+                    dist[v] = new_cost
+                    prev[v] = u
+                    heapq.heappush(heap_q, (new_cost, v))
+        return dist
+```
+
+But there are other issues in the code. Let me look at the main part:
+
+```python
+n,m=map(int,input().split())
+route_map = [dict() for _ in range(n)]
+    u,v,a=map(int,input().split())
+    u,v=u-1,v-1
+    route_map[u][v]=a
+    u,v=i+1,i
+    route_map[u][v]=0
+```
+
+This is missing the loop over M operations. It should be:
+
+```python
+for _ in range(m):
+    u,v,a=map(int,input().split())
+    u,v=u-1,v-1
+    route_map[u][v]=a
+    route_map[v][u]=a
+```
+
+But also, for consecutive vertices, we need to consider that multiple operations might give different costs for the same edge (i, i+1), and we should take the minimum.
+
+However, the key issue is that the current approach only adds edges for the given pairs, but the problem adds edges for all pairs in [L_i, R_i]. So we need to add edges for all consecutive pairs in each interval.
+
+The correct approach is:
+- For each operation (L_i, R_i, C_i), for each j from L_i to R_i-1, add an edge (j, j+1) with cost C_i (and also

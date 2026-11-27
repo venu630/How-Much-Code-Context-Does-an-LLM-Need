@@ -1,0 +1,141 @@
+```python
+import sys
+from collections import deque
+
+def main():
+    data = sys.stdin.read().split()
+    n = int(data[0])
+    m = int(data[1])
+    edges = []
+    index = 2
+    for _ in range(m):
+        u = int(data[index])
+        v = int(data[index+1])
+        s = int(data[index+2])
+        index += 3
+        edges.append((u-1, v-1, s))
+    
+    g = [[] for _ in range(n)]
+    for u, v, s in edges:
+        g[u].append((v, s))
+        g[v].append((u, s))
+    
+    # We'll perform a BFS to assign variables to vertices.
+    # Let x0 be the value of vertex 0.
+    # For any vertex i, we can express its value as x_i = a_i * x0 + b_i.
+    # The goal is to find the number of positive integers x0 that satisfy
+    # x_i > 0 for all i.
+    
+    a = [0] * n
+    b = [0] * n
+    visited = [False] * n
+    q = deque()
+    
+    # Start BFS from vertex 0.
+    # x0 = 1 * x0 + 0
+    a[0] = 1
+    b[0] = 0
+    visited[0] = True
+    q.append(0)
+    
+    is_consistent = True
+    
+    while q and is_consistent:
+        u = q.popleft()
+        for v, s in g[u]:
+            if not visited[v]:
+                # x_u + x_v = s
+                # (a_u * x0 + b_u) + (a_v * x0 + b_v) = s
+                # We need to define x_v in terms of x0.
+                # Let's set a_v = -a_u and b_v = s - b_u.
+                a[v] = -a[u]
+                b[v] = s - b[u]
+                visited[v] = True
+                q.append(v)
+            else:
+                # Check consistency for the edge (u, v)
+                # x_u + x_v should be s.
+                # (a_u * x0 + b_u) + (a_v * x0 + b_v) = s
+                # (a_u + a_v) * x0 + (b_u + b_v) = s
+                # This must hold for any x0, so coefficients must match.
+                if a[u] + a[v] != 0 or b[u] + b[v] != s:
+                    is_consistent = False
+                    break
+    
+    if not is_consistent:
+        print(0)
+        return
+    
+    # Now, we need to find the number of positive integers x0
+    # such that x_i = a_i * x0 + b_i > 0 for all i.
+    
+    # Let's find the constraints on x0.
+    # For each vertex i, a_i * x0 + b_i > 0.
+    
+    # Case 1: a_i = 0.
+    # Then x_i = b_i > 0.
+    # If b_i <= 0, there's no solution.
+    
+    # Case 2: a_i > 0.
+    # Then x0 > -b_i / a_i.
+    
+    # Case 3: a_i < 0.
+    # Then x0 < -b_i / a_i.
+    
+    # We need to find the intersection of all these intervals.
+    
+    # Initialize the bounds for x0.
+    # x0 must be a positive integer.
+    lower_bound = 1
+    upper_bound = 10**18  # A large number
+    
+    for i in range(n):
+        ai = a[i]
+        bi = b[i]
+        
+        if ai == 0:
+            if bi <= 0:
+                print(0)
+                return
+        elif ai > 0:
+            # x0 > -bi / ai
+            # Since x0 is an integer, x0 >= floor(-bi / ai) + 1
+            # But if -bi is divisible by ai, then x0 > -bi / ai
+            # so x0 >= -bi / ai + 1
+            # Otherwise, x0 >= ceil(-bi / ai + 1e-9)
+            # Let's compute it as x0 > -bi / ai
+            # So x0 >= floor((-bi) / ai) + 1
+            # But if (-bi) % ai == 0, then x0 > (-bi) / ai
+            # so x0 >= (-bi) / ai + 1
+            # Otherwise, x0 >= floor((-bi) / ai) + 1
+            # So in both cases, x0 >= floor((-bi) / ai) + 1
+            # But if (-bi) is negative, then floor((-bi)/ai) is negative or zero.
+            # For example, if bi = 5, ai = 1, then x0 > -5. So x0 >= -4.
+            # But x0 must be positive, so this constraint is x0 >= max(1, floor((-bi)/ai) + 1)
+            new_lower = (-bi) // ai + 1
+            if (-bi) % ai != 0:
+                new_lower = (-bi) // ai + 1
+            else:
+                new_lower = (-bi) // ai + 1
+            lower_bound = max(lower_bound, new_lower)
+        else:  # ai < 0
+            # x0 < -bi / ai
+            # Since x0 is an integer, x0 <= ceil(-bi / ai) - 1
+            # Let's compute it as x0 < -bi / ai
+            # So x0 <= floor((-bi) / ai - 1e-9)
+            # For example, if bi = 5, ai = -1, then x0 < 5. So x0 <= 4.
+            new_upper = (-bi) // ai
+            if (-bi) % ai != 0:
+                new_upper = (-bi) // ai
+            else:
+                new_upper = (-bi) // ai - 1
+            upper_bound = min(upper_bound, new_upper)
+    
+    if lower_bound > upper_bound:
+        print(0)
+    else:
+        print(upper_bound - lower_bound + 1)
+
+if __name__ == '__main__':
+    main()
+```

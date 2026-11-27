@@ -1,0 +1,113 @@
+I need to find coefficients of a polynomial f(x) that satisfies f(i) ≡ a_i (mod p) for each i.
+
+The approach uses Lagrange interpolation over Z_p. 
+
+For Lagrange interpolation, we can write:
+f(x) = Σ_{i=0}^{p-1} a_i * L_i(x)
+
+where L_i(x) = Π_{j≠i} (x-j)/(i-j)
+
+However, there's a clever approach using the fact that for a prime p, we can use the identity:
+
+The Lagrange basis polynomial L_i(x) can be expressed using Wilson's theorem and properties of polynomials mod p.
+
+Actually, let me think about a different approach. We can use the fact that:
+
+f(x) = Σ_{i=0}^{p-1} a_i * L_i(x) mod p
+
+where L_i(x) = Π_{j≠i} (x-j) / Π_{j≠i} (i-j)
+
+The denominator Π_{j≠i} (i-j) can be computed, and by Wilson's theorem, Π_{j≠i} (i-j) = (-1)^(p-1-i) * i! * (p-1-i)! ... let me think.
+
+Actually, there's a known trick: we can compute the polynomial coefficients using the "difference table" or Newton's forward differences.
+
+Newton's forward difference formula:
+f(x) = Σ_{k=0}^{p-1} C(x, k) * Δ^k f(0)
+
+where Δ^k f(0) = Σ_{j=0}^{k} (-1)^(k-j) C(k,j) f(j)
+
+And C(x,k) = x(x-1)...(x-k+1)/k! is the falling factorial divided by k!.
+
+But we need coefficients in standard form. Let me think about converting.
+
+Actually, the key insight: we need to expand C(x,k) = x*(x-1)*...*(x-k+1)/k! in terms of x^i.
+
+Let me use a direct approach: compute the polynomial using Lagrange interpolation by building it up coefficient by coefficient.
+
+For each i where a_i != 0, add a_i * L_i(x) to the result polynomial.
+
+L_i(x) = Π_{j≠i}(x-j) / Π_{j≠i}(i-j)
+
+The denominator is (-1)^(p-1-i) * i! * (p-1-i)! (mod p).
+
+Let me implement this:
+
+```python
+for i in range(P):
+    if A[i] == 0:
+        continue
+    # Compute L_i(x) = product of (x - j) for j != i, divided by product of (i - j) for j != i
+    # Numerator polynomial
+    num = [1]
+    for j in range(P):
+        if j == i:
+            continue
+        # multiply by (x - j)
+        new_num = [0] * (len(num) + 1)
+        for k in range(len(num)):
+            new_num[k+1] = (new_num[k+1] + num[k]) % P
+            new_num[k] = (new_num[k] - j * num[k]) % P
+        num = new_num
+    # Denominator: product of (i - j) for j != i
+    denom = 1
+    for j in range(P):
+        if j == i:
+            continue
+        denom = denom * (i - j) % P
+    denom_inv = pow(denom, P - 2, P)
+    coeff = A[i] * denom_inv % P
+    for k in range(P):
+        B[k] = (B[k] + coeff * num[k]) % P
+```
+
+This is O(p^3) which for p=2999 would be ~27 billion operations - too slow.
+
+Let me use the Newton forward difference approach which is O(p^2):
+
+The mask should be the Newton interpolation computation. Given the structure with `ncr` already computed, the approach likely uses:
+
+Δ^k f(0) = Σ_{j=0}^{k} (-1)^(k-j) * C(k,j) * a_j
+
+Then convert from Newton basis to standard basis.
+
+Given the code already has `ncr` computed, the mask likely computes differences and then converts:
+
+```python
+delta = [0] * P
+for k in range(P):
+    for j in range(k + 1):
+        delta[k] = (delta[k] + ((-1) ** (k - j)) * ncr[k] * A[j] * pow(-1, k-j, P)) % P
+    # Actually use ncr properly
+```
+
+Let me write the complete Newton interpolation conversion:
+
+```python
+delta = A[:]
+for k in range(1, P):
+    for j in range(P - 1, k - 1, -1):
+        delta[j] = (delta[j] - delta[j-1]) % P
+# Now convert Newton basis (delta[k]*C(x,k)) to standard basis
+poly = [0] * P
+falling = [0] * P
+falling[0] = 1
+for k in range(P):
+    # add delta[k] * falling_factorial_k / k! coefficients
+    for j in range(k + 1):
+        B[j] = (B[j] + delta[k] * falling[j] % P * pow(comb._factorials[k], P-2, P)) % P
+    # update falling factorial: multiply by (x - k)
+    new_falling = [0] * P
+    for j in range(P):
+        new_falling[j] = ((-k) * falling[j] + (falling[j-1] if j > 0 else 0)) % P
+    falling = new_falling
+```

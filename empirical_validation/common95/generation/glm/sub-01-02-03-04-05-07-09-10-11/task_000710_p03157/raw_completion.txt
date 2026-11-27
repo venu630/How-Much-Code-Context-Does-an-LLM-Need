@@ -1,0 +1,89 @@
+```python
+import sys
+import collections
+import bisect
+import operator
+from itertools import groupby
+
+sys.setrecursionlimit(100000)
+
+def main():
+    data = sys.stdin.read().splitlines()
+    H, W = map(int, data[0].split())
+    grid = [line.strip() for line in data[1:1+H]]
+
+    # We will use a Union-Find (Disjoint Set Union) data structure to group nodes
+    # that are connected by alternating paths.
+    class UnionFind:
+        def __init__(self):
+            self.parent = {}
+            self.rank = collections.defaultdict(int)
+            self.size = collections.defaultdict(lambda: 1)
+
+        def find(self, x):
+            if x not in self.parent:
+                self.parent[x] = x
+                return x
+            if self.parent[x] != x:
+                self.parent[x] = self.find(self.parent[x])
+            return self.parent[x]
+
+        def union(self, x, y):
+            x_root = self.find(x)
+            y_root = self.find(y)
+            if x_root == y_root:
+                return
+
+            # Union by rank
+            if self.rank[x_root] < self.rank[y_root]:
+                self.parent[x_root] = y_root
+                self.size[y_root] += self.size[x_root]
+            else:
+                self.parent[y_root] = x_root
+                self.size[x_root] += self.size[y_root]
+                if self.rank[x_root] == self.rank[y_root]:
+                    self.rank[x_root] += 1
+
+    uf = UnionFind()
+    directions = [(0, 1), (1, 0), (0, -1), (-1, 0)]
+
+    # We traverse the grid and connect nodes based on the alternating path rule.
+    # A black node (i, j) can connect to a white neighbor (ni, nj).
+    # The union-find structure will then group all nodes reachable by such paths.
+    for i in range(H):
+        for j in range(W):
+            if grid[i][j] == '#':
+                current_color = '#'
+            else:
+                current_color = '.'
+            for di, dj in directions:
+                ni, nj = i + di, j + dj
+                if 0 <= ni < H and 0 <= nj < W:
+                    neighbor_color = grid[ni][nj]
+                    if current_color != neighbor_color:
+                        uf.union((i, j), (ni, nj))
+
+    # Now, we need to count the number of black and white nodes in each connected component.
+    # The answer is the sum over all components of (number of black nodes in component) * (number of white nodes in component).
+    component_info = collections.defaultdict(lambda: {'black': 0, 'white': 0})
+    visited = set()
+
+    for i in range(H):
+        for j in range(W):
+            root = uf.find((i, j))
+            if grid[i][j] == '#':
+                component_info[root]['black'] += 1
+            else:
+                component_info[root]['white'] += 1
+
+    ans = 0
+    for root, info in component_info.items():
+        black_count = info['black']
+        white_count = info['white']
+        ans += black_count * white_count
+
+    print(ans)
+
+if __name__ == '__main__':
+    main()
+```

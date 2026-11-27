@@ -1,0 +1,131 @@
+```python
+import sys
+import collections
+import operator
+import itertools
+import bisect as bs
+
+sys.setrecursionlimit(100000)
+def l(): 
+    return list(map(int, sys.stdin.readline().split()))
+def m(): 
+    return map(int, sys.stdin.readline().split())
+def onem(): 
+    return int(sys.stdin.readline().strip())
+def s(x): 
+    a= []
+    aa=x[0]
+    su=1
+    for i in range(len(x)-1):
+            a.append([aa,su])
+            aa=x[i+1]
+            su=1
+            su+=1
+    a.append([aa,su])
+    return a
+def jo(x): 
+    return ''.join(x)
+def max2(x): 
+    return max(x) if x else 0
+def In(x,a): 
+    k=bs.bisect_left(a,x)
+    return k < len(a) and a[k] == x
+
+class UnionFind:
+    def __init__(self, x):
+        class KeyDict(dict):
+            def __missing__(self, key):
+                self[key]=key
+                 
+        self.parent=KeyDict()
+        self.rank=collections.defaultdict(int)
+        self.size=collections.defaultdict(lambda:1)
+    def find(self, x):
+        if self.parent[x] != x:
+            self.parent[x] = self.find(self.parent[x])
+        return self.parent[x]
+    def unite(self, x, y):
+        x=self.find(x)
+        y=self.find(y)
+        if x == y:
+            return
+        if self.rank[x] < self.rank[y]:
+            self.parent[x] = y
+            self.size[y] += self.size[x]
+        else:
+            self.parent[y] = x
+            self.size[x] += self.size[y]
+            if self.rank[x] == self.rank[y]:
+                self.rank[x] += 1
+    def Size(self,x):
+        return self.size[self.find(x)]
+    def are_same(self, x, y):
+        return self.find(x) == self.find(y)
+    
+    def grouper(self):
+        roots= [(x,self.find(x_par))for x,x_par in self.parent.items()]
+        root=operator.itemgetter(1)
+        for _, group in itertools.groupby(sorted(roots, key=root), root):
+            yield [x for x,_ in group]
+
+H, W = m()
+grid = [input().strip() for _ in range(H)]
+
+# Build graph for alternating path: only connect black to white and white to black
+# We'll use BFS/DFS from each black cell to find all reachable white cells via alternating paths
+# But since H, W <= 400, total cells up to 160000, we need efficient approach
+
+# Alternative approach: use BFS from all black cells simultaneously, but track parity
+# Actually, we can do BFS where state is (row, col, parity) where parity=0 means we arrived at black cell, parity=1 means white cell
+# But since we start from black cells, we want paths that start at black and alternate: black->white->black->...
+
+# Better: build bipartite graph where edges only exist between adjacent black and white cells
+# Then count pairs (black, white) that are connected in this bipartite graph
+
+# Create graph: nodes are cells, but we only add edges between adjacent black and white cells
+# Then for each connected component in this bipartite graph, count black*white in that component
+
+# Use Union-Find or BFS to find connected components in the bipartite graph
+
+# First, create list of all cells
+# For Union-Find, we'll index cells as i*W + j
+
+uf = UnionFind(H*W)
+
+# Directions: up, down, left, right
+dirs = [(0,1), (0,-1), (1,0), (-1,0)]
+
+for i in range(H):
+    for j in range(W):
+        if grid[i][j] == '#':  # black cell
+            for di, dj in dirs:
+                ni, nj = i + di, j + dj
+                if 0 <= ni < H and 0 <= nj < W:
+                    if grid[ni][nj] == '.':  # white cell
+                        # Connect black cell (i,j) with white cell (ni,nj)
+                        idx1 = i * W + j
+                        idx2 = ni * W + nj
+                        uf.unite(idx1, idx2)
+
+# Now count black and white cells in each connected component
+comp_black = collections.defaultdict(int)
+comp_white = collections.defaultdict(int)
+
+for i in range(H):
+    for j in range(W):
+        idx = i * W + j
+        root = uf.find(idx)
+        if grid[i][j] == '#':
+            comp_black[root] += 1
+        else:
+            comp_white[root] += 1
+
+ans = 0
+# For each component, if it has both black and white cells, add black*white
+for root in set(list(comp_black.keys()) + list(comp_white.keys())):
+    black = comp_black[root]
+    white = comp_white[root]
+    ans += black * white
+
+print(ans)
+```

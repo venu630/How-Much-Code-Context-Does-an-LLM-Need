@@ -1,0 +1,121 @@
+```python
+def popcount64(x):
+    x = x - ((x >> 1) & 0x55555555)
+    x = (x & 0x33333333) + ((x >> 2) & 0x33333333)
+    return (((x + (x >> 4) & 0xF0F0F0F) * 0x1010101) & 0xffffffff) >> 24
+
+MOD = 10**9+7
+limit = 55
+def precompute_factorials(limit, MOD):
+    frac = [1]*limit
+    for i in range(2,limit):
+        frac[i] = i * frac[i-1]%MOD
+    fraci = [None]*limit
+    fraci[-1] = pow(frac[-1], MOD -2, MOD)
+    for i in range(limit-2, -1, -1):
+        fraci[i] = fraci[i+1] * (i+1) % MOD
+    return frac, fraci
+
+frac, fraci = precompute_factorials(limit, MOD)
+
+def comb(a, b):
+    if not a >= b >= 0:
+        return 0
+    return frac[a]*fraci[b]*fraci[a-b]%MOD
+
+def popcount(x):
+    x = (x&0x5555555555555555) + ((x&0xAAAAAAAAAAAAAAAA)>>1)
+    x = (x&0x3333333333333333) + ((x&0xCCCCCCCCCCCCCCCC)>>2)
+    x = (x&0x0F0F0F0F0F0F0F0F) + ((x&0xF0F0F0F0F0F0F0F0)>>4)
+    x = (x&0x00FF00FF00FF00FF) + ((x&0xFF00FF00FF00FF00)>>8)
+    x = (x&0x0000FFFF0000FFFF) + ((x&0xFFFF0000FFFF0000)>>16)
+    x = (x&0x00000000FFFFFFFF) + ((x&0xFFFFFFFF00000000)>>32)
+    return x
+
+import sys
+def main():
+    data = sys.stdin.read().split()
+    if not data:
+        return
+    
+    N = int(data[0]); K = int(data[1]); S = int(data[2]); T = int(data[3])
+    A = list(map(int, data[4:4+N]))
+    
+    table = [-1] * 18
+    for i in range(18):
+        if (S >> i) & 1:
+            table[i] = 1
+        elif not (T >> i) & 1:
+            table[i] = 0
+
+    B = []
+    for idx in range(N):
+        valid = True
+        for i in range(18):
+            if table[i] == 1:
+                if not (A[idx] & (1<<i)):
+                    valid = False
+                    break
+            if table[i] == 0:
+                if (A[idx] & (1<<i)):
+                    valid = False
+                    break
+        if valid:
+            res = 0
+            ctr = 0
+            for i in range(18):
+                if table[i] == -1:
+                    if A[idx] & (1<<i):
+                        res |= (1<<ctr)
+                    ctr += 1
+            B.append(res)
+    
+    Jm = ctr
+    L = len(B)
+    if L == 0:
+        print(0)
+        return
+
+    JJ = (1<<L)-1
+    calc = [0]*L
+    for n in range(L):
+        for j in range(min(n, K)+1):
+            calc[n] += comb(n, j)
+        calc[n] %= MOD
+
+    G = [[0]*L for _ in range(Jm)]
+    for i in range(Jm):
+        for idx in range(L):
+            res = 0
+            for jdx in range(L):
+                if (B[idx] >> i) & 1 == (B[jdx] >> i) & 1:
+                    res |= 1<<jdx
+            G[i][idx] = res
+    
+    ans = 0
+    for k in range(1, K+1):
+        ans = (ans + comb(L, k)) % MOD
+        
+    for U in range(1, 1<<Jm):
+        R = []
+        for i in range(Jm):
+            if (1<<i) & U:
+                R.append(i)
+                
+        res = 0
+        for idx in range(L):
+            cnt = JJ
+            for r in R:
+                cnt &= G[r][idx]
+            res = (res + calc[popcount(cnt)]) % MOD
+            
+        if len(R) % 2 == 1:
+            ans = (ans - res) % MOD
+        else:
+            ans = (ans + res) % MOD
+            
+    print(ans % MOD)
+
+if __name__ == '__main__':
+    main()
+```

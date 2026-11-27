@@ -1,0 +1,160 @@
+Looking at this problem, I need to determine if we can orient the edges of an undirected graph so that every vertex has an even out-degree.
+
+Key insights:
+1. For each vertex, the out-degree must be even (0, 2, 4, ...)
+2. The sum of all out-degrees equals M (total edges)
+3. Since each out-degree is even, M must be even (sum of even numbers is even)
+4. If M is odd, it's impossible → output -1
+
+For the construction:
+- If M is even, we can use an Eulerian circuit approach on a modified graph
+- Add a dummy vertex (vertex 0) and connect it to all vertices with odd degree in the original graph
+- This makes all degrees even, so an Eulerian circuit exists
+- Orient edges along the Eulerian circuit - this gives each original vertex even out-degree
+- But we don't need the dummy vertex in output, so we just need to handle the orientation
+
+However, looking at the partial code provided, it seems to be trying to do something with pairing edges. The code has a dictionary `a` that appears to store adjacency lists, and it's trying to process pairs of edges.
+
+The pattern in the code suggests it's trying to:
+1. Count degrees to find odd-degree vertices
+2. If there are odd-degree vertices, pair them up somehow
+3. Process edges in pairs
+
+But the key insight is simpler: In any graph, the number of vertices with odd degree is even. For our problem, we need all out-degrees to be even.
+
+Actually, there's a well-known result: It's possible to orient the edges so that every vertex has even out-degree if and only if the number of edges is even.
+
+Construction when M is even:
+- Find any spanning tree
+- Orient all non-tree edges arbitrarily
+- Then orient tree edges from leaves upward to fix the parity
+
+But looking at the partial code structure, it seems to be trying a different approach - pairing edges and orienting each pair consistently.
+
+Given the code structure with `a` as adjacency list and the pattern of operations, I believe the intended solution is:
+
+1. Check if M is even. If not, print -1.
+2. Build adjacency list.
+3. For each connected component (but graph is connected), find a pairing of edges or use DFS to orient.
+
+The missing code should handle the main logic. Based on the sample outputs and the partial code structure, here's what should go in the mask:
+
+```python
+import sys
+from collections import deque
+
+def main():
+    input = sys.stdin.read
+    data = input().split()
+    
+    n = int(data[0])
+    m = int(data[1])
+    
+    if m % 2 == 1:
+        print(-1)
+        return
+    
+    edges = []
+    adj = [[] for _ in range(n+1)]
+    idx = 2
+    for i in range(m):
+        a_i = int(data[idx]); b_i = int(data[idx+1]); idx += 2
+        edges.append((a_i, b_i))
+        adj[a_i].append((b_i, i))
+        adj[b_i].append((a_i, i))
+    
+    # Use DFS to create orientation
+    # We want each vertex to have even out-degree
+    # Orient edges so that for each vertex, half of its degree edges are outgoing
+    # Since degree might be odd, but m is even, we need a different approach
+    
+    # Alternative: pair up edges at each vertex
+    # Build a graph where we pair edges at each vertex
+    
+    # Simpler approach: 
+    # If we orient edges randomly, let outdeg[v] be current out-degree
+    # We want outdeg[v] % 2 == 0 for all v
+    # The parity vector has even sum (since sum of out-degrees = m is even)
+    # So we can fix parities by flipping paths
+    
+    # But given the partial code structure, let's implement the pairing approach
+    
+    # Build adjacency list with edge indices
+    used = [False] * m
+    ans = []
+    
+    # For each vertex, we need to pair its incident edges
+    # Then orient each pair consistently (both into or both out of vertex)
+    # But that would give even contribution to each vertex
+    
+    # Actually, the standard solution is:
+    # 1. If m is odd: impossible
+    # 2. If m is even: possible
+    #    - Find any spanning tree
+    #    - Orient all non-tree edges arbitrarily
+    #    - Then orient tree edges from leaves to root to fix parity
+    
+    # Let's implement the tree-based approach
+    
+    # Build adjacency list without edge indices for tree building
+    tree_adj = [[] for _ in range(n+1)]
+    for i, (a_i, b_i) in enumerate(edges):
+        tree_adj[a_i].append((b_i, i))
+        tree_adj[b_i].append((a_i, i))
+    
+    # BFS to get spanning tree
+    parent = [-1] * (n+1)
+    parent_edge = [-1] * (n+1)
+    order = []
+    q = deque([1])
+    visited = [False] * (n+1)
+    visited[1] = True
+    
+    while q:
+        u = q.popleft()
+        order.append(u)
+        for v, e_idx in tree_adj[u]:
+            if not visited[v]:
+                visited[v] = True
+                parent[v] = u
+                parent_edge[v] = e_idx
+                q.append(v)
+    
+    # Orient non-tree edges arbitrarily (say from lower to higher vertex)
+    orient = [None] * m
+    for i in range(m):
+        a_i, b_i = edges[i]
+        if parent_edge[a_i] != i and parent_edge[b_i] != i:
+            # Non-tree edge
+            orient[i] = (a_i, b_i) if a_i < b_i else (b_i, a_i)
+    
+    # Now orient tree edges from leaves to root to make out-degrees even
+    # outdeg[v] = number of edges oriented away from v
+    # For leaves, we can set orientation to make outdeg even
+    outdeg = [0] * (n+1)
+    
+    # Process in reverse BFS order (leaves first)
+    for u in reversed(order[1:]):  # skip root
+        # Current outdeg[u] from non-tree edges
+        # We need to orient the tree edge (parent[u], u)
+        # If outdeg[u] is odd, orient from u to parent[u] (outgoing from u)
+        # If outdeg[u] is even, orient from parent[u] to u (incoming to u)
+        if outdeg[u] % 2 == 1:
+            orient[parent_edge[u]] = (u, parent[u])
+        else:
+            orient[parent_edge[u]] = (parent[u], u)
+        # Update outdeg of the other endpoint
+        if orient[parent_edge[u]][0] == u:
+            outdeg[u] += 1
+            outdeg[parent[u]] += 0  # incoming to parent
+        else:
+            outdeg[u] += 0  # incoming to u
+            outdeg[parent[u]] += 1
+    
+    # Output
+    for i in range(m):
+        print(orient[i][0], orient[i][1])
+
+if __name__ == "__main__":
+    main()
+```

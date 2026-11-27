@@ -1,0 +1,141 @@
+Looking at the problem, I need to find the minimum number of changes to sequence A to get sequence C such that:
+1. Sum of A equals sum of C
+2. C_i ≥ B_i for all i
+3. Minimize the number of indices where A_i ≠ C_i
+
+Let me analyze the logic:
+
+1. First, check if it's possible: the minimum possible sum for C is sum(B_i). If sum(A) < sum(B), return -1.
+
+2. If sum(A) >= sum(B), we need to find the minimum changes.
+
+The key insight is:
+- For exams where A_i >= B_i, we can potentially keep A_i as is (no change needed)
+- For exams where A_i < B_i, we must increase A_i to at least B_i (this requires a change)
+- If sum(A) < sum(B), it's impossible
+- If sum(A) >= sum(B), we need to redistribute the "excess" (sum(A) - sum(B)) by decreasing some values that are above their B_i requirements
+
+The strategy:
+1. Count how many positions already satisfy A_i >= B_i (these can potentially stay unchanged)
+2. For positions where A_i < B_i, we must change them (increase to B_i)
+3. Calculate the deficit: sum(max(0, B_i - A_i)) for all i
+4. If sum(A) < sum(B), impossible
+5. Otherwise, we have excess = sum(A) - sum(B) that we can use to keep more positions unchanged
+
+Actually, let me think more carefully:
+
+- We must change all positions where A_i < B_i (since we need C_i >= B_i)
+- For positions where A_i >= B_i, we can keep them unchanged only if we don't need to decrease them to compensate for increases elsewhere
+- The total increase needed for positions where A_i < B_i is: deficit = sum(max(0, B_i - A_i))
+- We can use the "excess" from positions where A_i > B_i to cover this deficit
+- The maximum number of positions we can keep unchanged is: total positions - (number of positions that must be changed due to deficit)
+
+Wait, let me reconsider the approach:
+
+1. Calculate required = sum(B_i)
+2. If sum(A) < required: return -1
+3. For each i, if A_i < B_i, we must change this position (increase it)
+4. Let must_change = count of i where A_i < B_i
+5. The deficit = sum(max(0, B_i - A_i)) for all i
+6. We have excess = sum(A) - sum(B) that we can redistribute
+7. To minimize changes, we want to maximize the number of positions we keep unchanged
+8. Positions where A_i >= B_i can be kept unchanged only if we don't need to decrease them to cover the deficit
+9. Actually, the minimum number of changes is: max(must_change, number of positions where we need to adjust due to insufficient excess)
+
+Let me think of it differently:
+
+- We must change all positions where A_i < B_i (call this count `must_change`)
+- After changing those positions to B_i, we have new sum = sum(A) - sum(min(A_i, B_i) for A_i < B_i) + sum(B_i for A_i < B_i) = sum(A) + deficit
+- Wait, no: if we set C_i = B_i for A_i < B_i, then the sum becomes sum(A) + deficit, which is > sum(A), violating the sum constraint.
+
+Actually, we need sum(C) = sum(A). So if we increase some positions (where A_i < B_i), we must decrease other positions (where A_i > B_i) to compensate.
+
+The minimum number of changes:
+- All positions where A_i < B_i must be changed (to at least B_i)
+- Additionally, if the total increase needed (deficit) exceeds the total decrease possible (excess from positions where A_i > B_i), we need to change more positions.
+
+Let:
+- deficit = sum(max(0, B_i - A_i))  // total amount we need to increase
+- excess = sum(max(0, A_i - B_i))  // total amount we can decrease
+
+Since sum(A) >= sum(B), we have deficit <= excess.
+
+Now, to minimize changes:
+- We must change all positions where A_i < B_i (must_change count)
+- For positions where A_i >= B_i, we can keep them unchanged only if we don't need to decrease them
+- But we need to decrease total amount = deficit to compensate for the increases
+- The maximum number of positions we can keep unchanged among those with A_i >= B_i is: count of positions where A_i >= B_i minus the minimum number of such positions we need to decrease
+
+To minimize total changes, we want to maximize unchanged positions. Among positions where A_i >= B_i, we should prefer to decrease those with the largest A_i - B_i (so we can cover the deficit with fewer positions).
+
+So the algorithm:
+1. Calculate deficit = sum(max(0, B_i - A_i))
+2. If deficit > sum(A) - sum(B): return -1 (but since sum(A) >= sum(B), deficit <= excess always holds when sum(A) >= sum(B))
+3. Count must_change = number of i where A_i < B_i
+4. For positions where A_i >= B_i, sort by (A_i - B_i) in descending order
+5. We need to cover deficit by decreasing some of these positions
+6. The minimum number of additional changes needed = minimum number of positions from A_i >= B_i group needed to cover deficit
+7. Total minimum changes = must_change + additional_changes
+
+Let me verify with Sample 1:
+A = [2, 3, 5], B = [3, 4, 1]
+deficit = (3-2) + (4-3) + 0 = 1 + 1 = 2
+must_change = 2 (positions 0 and 1)
+excess = 0 + 0 + (5-1) = 4
+We need to cover deficit=2 by decreasing positions where A_i >= B_i (only position 2 with excess=4)
+We can cover deficit=2 by changing position 2 (decrease from 5 to 3, for example)
+So total changes = 2 + 1 = 3 ✓
+
+Sample 2:
+A = [2, 3, 3], B = [2, 2, 1]
+deficit = 0
+must_change = 0
+excess = 0 + 1 + 2 = 3
+No changes needed = 0 ✓
+
+Sample 3:
+A = [17, 7, 1], B = [25, 6, 14]
+deficit = (25-17) + 0 + (14-1) = 8 + 13 = 21
+sum(A) = 25, sum(B) = 45, so sum(A) < sum(B) → return -1 ✓
+
+So the code should be:
+
+```python
+n = int(input())
+a = list(map(int, input().split()))
+b = list(map(int, input().split()))
+
+total_a = sum(a)
+total_b = sum(b)
+
+if total_a < total_b:
+    print(-1)
+    exit()
+
+# Count positions that must be changed (where A_i < B_i)
+must_change = 0
+excess_list = []
+
+for i in range(n):
+    if a[i] < b[i]:
+        must_change += 1
+    else:
+        excess_list.append(a[i] - b[i])
+
+# We need to cover the deficit by decreasing some positions
+deficit = sum(max(0, b[i] - a[i]) for i in range(n))
+
+# Sort excess in descending order to minimize number of positions changed
+excess_list.sort(reverse=True)
+
+additional_changes = 0
+current_deficit_covered = 0
+
+for excess in excess_list:
+    if current_deficit_covered >= deficit:
+        break
+    additional_changes += 1
+    current_deficit_covered += excess
+
+print(must_change + additional_changes)
+```

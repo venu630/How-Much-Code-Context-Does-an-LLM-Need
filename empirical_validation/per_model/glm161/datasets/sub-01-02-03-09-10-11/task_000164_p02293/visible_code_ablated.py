@@ -1,0 +1,92 @@
+sys.setrecursionlimit(10**8)
+return int(input())
+return list(map(int,input().split()))
+return list(input().split())
+    if a < -eps: return-1
+    if a >  eps: return 1
+    return 0
+        self.x=x
+        self.y=y
+        pass
+        return [self.x,self.y]
+        return Point(self.x+p.x,self.y+p.y)
+        return self+p
+        return Point(self.x-p.x,self.y-p.y)
+        return self-p
+        return Point(self.x/n,self.y/n)
+        return self/n
+        return Point(self.x*n,self.y*n)
+        return self*n
+        tmp=sgn(self.x-other.x)
+        if tmp != 0:
+            return tmp<0
+        else:
+            return sgn(self.y-other.y)<0
+        return sgn(self.x-other.x)==0and sgn(self.y-other.y)==0
+        return math.sqrt(self.x**2+self.y**2)
+        return self.x*p.x+self.y*p.y
+        return self.x*p.y-self.y*p.x
+        return math.atan2(y,x)
+    tmp=sgn((b-a).det(c-a))
+    if tmp > 0:   return 1
+    elif tmp < 0: return-1
+    else: 
+        if sgn((b-a).dot(c-a)) < 0: return-2
+        if sgn((a-b).dot(c-b)) < 0: return 2
+        return 0
+    if sgn((b-a).det(c-d)) != 0: return 1
+    else:
+        if sgn((b-a).det(c-a)) != 0: return 0
+        else: return-1
+    return sgn(iSP(a,b,c)*iSP(a,b,d))<=0and sgn(iSP(c,d,a)*iSP(c,d,b))<=0
+    tmp1= (b-a)*((c-a).det(d-c))
+    tmp2= (b-a).det(d-c)
+    return a+(tmp1/tmp2)
+    return abs(((c-a).det(b-a))/((b-a).abs()))
+    if sgn((b-a).dot(c-a)) < 0: 
+        return (c-a).abs()
+    if sgn((a-b).dot(c-b)) < 0: 
+        return (c-b).abs()
+    return DistanceLineToPoint(a,b,c)
+    d=c+Point((b-a).y,-(b-a).x)
+    return Intersection(a,b,c,d)
+    Plist=ConvexHull(Plist)
+    L=len(Plist)
+    S=0
+    for i in range(L):
+        tmpS= (Plist[i-1].det(Plist[i]))/2
+        S+=tmpS
+    return S
+    Plist=ConvexHull(Plist)
+    L=len(Plist)
+    S=0
+    G=Point(0,0)
+    for i in range(L):
+        tmpS= (Plist[i-1].det(Plist[i]))/2
+        S+=tmpS
+        G+= (Plist[i-1]+Plist[i])/3*tmpS
+    return G/S
+    Plist.sort()
+    L=len(Plist)
+    qu=deque([])
+    quL=0
+    for p in Plist:
+        while quL >= 2 and iSP(qu[quL-2],qu[quL-1],p) == 1:
+            qu.pop()
+            quL-=1
+        qu.append(p)
+        quL+=1
+    qd=deque([])
+    qdL=0
+    for p in Plist:
+        while qdL >= 2 and iSP(qd[qdL-2],qd[qdL-1],p) == -1:
+            qd.pop()
+            qdL-=1
+        qd.append(p)
+        qdL+=1
+    qd.pop()
+    qu.popleft()
+    hidari=list(qd)+list(reversed(qu))
+    return hidari
+input()
+[MASK]

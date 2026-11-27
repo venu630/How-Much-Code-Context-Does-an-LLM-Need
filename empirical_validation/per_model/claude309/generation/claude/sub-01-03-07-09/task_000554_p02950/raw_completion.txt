@@ -1,0 +1,78 @@
+Looking at this problem, I need to find polynomial coefficients using Lagrange interpolation over a finite field.
+
+The key insight is using the Lagrange interpolation formula. For a polynomial f(x) that passes through points (i, a_i) for i = 0, ..., p-1, we can write:
+
+f(x) = Σ_i a_i * L_i(x)
+
+where L_i(x) = Π_{j≠i} (x-j)/(i-j)
+
+But there's a clever approach using the fact that we're working mod p. 
+
+The Lagrange basis polynomial can be written as:
+L_i(x) = Π_{j≠i} (x-j) / Π_{j≠i} (i-j)
+
+The denominator Π_{j≠i} (i-j) mod p can be computed.
+
+Actually, let me think about the approach used in the code. The code uses `ncr` (combinations C(P-1, i)) and computes coefficients B.
+
+There's a known formula for polynomial interpolation using finite differences. The Newton forward difference formula gives coefficients in terms of the basis {C(x,0), C(x,1), ..., C(x,p-1)}.
+
+The forward difference operator: Δ^k f(0) = Σ_{j=0}^{k} (-1)^{k-j} C(k,j) f(j)
+
+Then f(x) = Σ_{k=0}^{p-1} Δ^k f(0) * C(x, k)
+
+But we need coefficients of x^k, not C(x,k).
+
+Looking at the structure: B is computed and printed in reverse (B[::-1]), so B[0] is the coefficient of x^{p-1}.
+
+Let me think about a direct approach. We can compute the polynomial using Lagrange interpolation by building it up.
+
+Actually, a simpler approach: compute the polynomial coefficients directly using the fact that we need f(i) = a_i mod p.
+
+The standard approach for this problem is:
+
+f(x) = Σ_i a_i * Π_{j≠i}(x-j) / Π_{j≠i}(i-j)
+
+Let me implement the loop that builds B using this approach, accumulating polynomial coefficients.
+
+Given the code structure with `ncr` precomputed and B being the result printed reversed, the mask likely computes B by iterating over all points and adding contributions.
+
+For each point i where a_i != 0, we add a_i * L_i(x) to the polynomial. L_i(x) has coefficients that can be computed.
+
+The denominator for L_i is Π_{j≠i}(i-j) = (-1)^{p-1-i} * i! * (p-1-i)! ... but mod p, (-1)^{p-1} = -1 if p-1 is odd.
+
+Actually: Π_{j≠i}(i-j) = Π_{j=0}^{i-1}(i-j) * Π_{j=i+1}^{p-1}(i-j) = i! * (-1)^{p-1-i} * (p-1-i)!
+
+So the denominator = i! * (p-1-i)! * (-1)^{p-1-i} mod p.
+
+And ncr[i] = C(p-1, i) = (p-1)! / (i! * (p-1-i)!) 
+
+So i! * (p-1-i)! = (p-1)! / C(p-1,i)
+
+By Wilson's theorem, (p-1)! ≡ -1 (mod p).
+
+So denominator = -1/C(p-1,i) * (-1)^{p-1-i} = (-1)^{p-i} / C(p-1,i)
+
+The numerator polynomial Π_{j≠i}(x-j) needs to be computed and its coefficients accumulated.
+
+Given the complexity, the mask is likely a loop computing contributions from each basis polynomial:
+
+```python
+for i in range(P):
+    if A[i] == 0:
+        continue
+    # compute numerator polynomial prod_{j!=i}(x-j)
+    poly = [1]
+    for j in range(P):
+        if j == i:
+            continue
+        new_poly = [0] * (len(poly) + 1)
+        for k in range(len(poly)):
+            new_poly[k] = (new_poly[k] - j * poly[k]) % P
+            new_poly[k+1] = (new_poly[k+1] + poly[k]) % P
+        poly = new_poly
+    denom = pow(int(ncr[i]), -1, P) * pow(-1, P - i, P) % P
+    coeff = A[i] * denom % P
+    for k in range(P):
+        B[k] = (B[k] + coeff * poly[k]) % P
+```

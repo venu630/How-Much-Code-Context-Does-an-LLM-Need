@@ -1,0 +1,132 @@
+```python
+import os
+import sys
+from io import BytesIO, IOBase
+
+BUFSIZE = 8192
+
+
+class IOWrapper(IOBase):
+    def __init__(self, file):
+        self.file = file
+        self.fd = file.fileno()
+        self.writable = "w" in file.mode or "a" in file.mode
+        self.write = file.write if self.writable else None
+        self.buffer = BytesIO()
+        self.read = self.buffer.read
+        self.read1 = self.buffer.read1
+        self.readline = self.buffer.readline
+        self.writable = "w" in file.mode or "a" in file.mode
+
+    def readinto(self, b):
+        while True:
+            n = sys.readinto(b, self.fd)
+            if n:
+                break
+            if not self.wait_readable():
+                raise BlockingIOError
+        return n
+
+    def wait_readable(self):
+        while True:
+            try:
+                return os.waitfd(self.fd, os.O_RDONLY | os.O_NONBLOCK)
+            except BlockingIOError:
+                pass
+
+    def seekable(self):
+        return True
+
+    def tell(self):
+        return self.buffer.seek(0, os.SEEK_CUR)
+
+    def close(self):
+        if self.write:
+            try:
+                os.write(self.fd, self.buffer.getvalue())
+            except BrokenPipeError:
+                pass
+            finally:
+                self.buffer.close()
+        else:
+            self.buffer.close()
+        return self.file.close()
+
+    def flush(self):
+        if self.write:
+            try:
+                os.write(self.fd, self.buffer.getvalue())
+            except BrokenPipeError:
+                pass
+            finally:
+                self.buffer.truncate(0), self.buffer.seek(0)
+        return self.file.flush()
+
+    def read(self, size=-1):
+        if size == -1:
+            return self.buffer.read()
+        b = bytearray()
+        while len(b) < size:
+            n = sys.readinto(b, self.fd, size - len(b))
+            if n == 0:
+                break
+        return bytes(b)
+
+    def readline(self, size=-1):
+        if size == -1:
+            return self.buffer.readline()
+        b = bytearray()
+        while len(b) < size:
+            n = sys.readinto(b, self.fd, size - len(b))
+            if n == 0:
+                break
+        return bytes(b)
+
+    def write(self, s):
+        self.buffer.write(s.encode("ascii"))
+        return len(s)
+
+    def writelines(self, lines):
+        for line in lines:
+            self.buffer.write(line.encode("ascii"))
+        return len(lines)
+
+    def __next__(self):
+        while self.newlines == 0:
+            b = os.read(self._fd, max(os.fstat(self._fd).st_size, BUFSIZE))
+            ptr = self.buffer.tell()
+            self.buffer.seek(0, 2), self.buffer.write(b), self.buffer.seek(ptr)
+            self.newlines = b.count(b"\n") + (not b)
+        self.newlines -= 1
+        return self.buffer.readline().decode("ascii")
+
+    def __iter__(self):
+        return self
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        self.close()
+
+sys.stdin, sys.stdout = IOWrapper(sys.stdin), IOWrapper(sys.stdout)
+input = lambda: sys.stdin.readline().rstrip("\r\n")
+
+from math import gcd, ceil
+
+def solve():
+    n = int(input())
+    doublets_in_a_row = 0
+    found = False
+    for _ in range(n):
+        d1, d2 = map(int, input().split())
+        if d1 == d2:
+            doublets_in_a_row += 1
+            if doublets_in_a_row >= 3:
+                found = True
+        else:
+            doublets_in_a_row = 0
+    print("Yes" if found else "No")
+
+solve()
+```

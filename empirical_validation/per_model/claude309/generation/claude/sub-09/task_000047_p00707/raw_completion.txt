@@ -1,0 +1,64 @@
+Looking at this problem, I need to find the largest number formed by sequences of digits where each next digit is either directly to the right or directly below the current digit.
+
+The BFS approach here starts from a cell and explores paths going right or down. But wait - the `dd` variable has `(0,-1)` and `(-1,0)` which are left and up directions. That seems wrong for the forward BFS. Let me re-read...
+
+Actually, looking more carefully: the code iterates in reverse order (bottom-right to top-left) and uses `dd = [(0,-1), (-1,0)]` which are left and up. This seems like it's doing a reverse traversal - finding what numbers can START from each cell by looking backwards.
+
+Wait, let me reconsider. The BFS starts at `(y,x)` and the queue contains `(current_string, (y,x))`. We want to find the largest number starting from `(y,x)` going right or down.
+
+So `dd` should be `(0,1)` (right) and `(1,0)` (down). The `dd = [(0,-1), (-1,0)]` seems like a bug in the template, or maybe the logic is reversed.
+
+Actually, looking at the structure: we iterate `i` and `j` in reversed order, and `dd = [(0,-1), (-1,0)]` means we go left and up. This would mean we're building numbers by prepending digits... but the queue has `(C[y][x], (y,x))` as starting string.
+
+I think the intended approach is: BFS going right `(0,1)` and down `(1,0)`, building the number string, and tracking the maximum.
+
+Let me implement the BFS body that:
+1. Pops from queue
+2. Updates `num` with current string value (suppressing leading zeros)
+3. Explores right and down neighbors that are digits
+4. Appends to queue with extended string
+
+```python
+    while queue:
+        s, (cy, cx) = queue.pop()
+        val = int(s)
+        if val > num:
+            num = val
+        for dy, dx in [(0,1),(1,0)]:
+            ny, nx = cy+dy, cx+dx
+            if 0 <= ny < H and 0 <= nx < W and C[ny][nx].isdigit():
+                queue.appendleft((s+C[ny][nx], (ny,nx)))
+```
+
+But this could be exponential. Given W+H <= 70, the max path length is about 70, but branching could be large.
+
+However, we need to track `mmax` to avoid recomputation. The `mmax[i][j]` stores the maximum number achievable starting from `(i,j)`. We can use memoization.
+
+Let me implement with memoization using the `mmax` array storing the best string/number from each cell:
+
+```python
+    while queue:
+        s, (cy, cx) = queue.pop()
+        val = int(s)
+        if val > num:
+            num = val
+        for dy, dx in [(0,1),(1,0)]:
+            ny, nx = cy+dy, cx+dx
+            if 0 <= ny < H and 0 <= nx < W and C[ny][nx].isdigit():
+                new_s = s + C[ny][nx]
+                queue.appendleft((new_s, (ny,nx)))
+```
+
+Given constraints (W+H <= 70), paths can be at most ~70 long but branching at each step is at most 2, so worst case 2^70 which is too large. But in practice with memoization on `mmax` it should work. Let me just implement the straightforward BFS and return:
+
+```python
+    while queue:
+        s, (cy, cx) = queue.pop()
+        val = int(s)
+        if val > num:
+            num = val
+        for dy, dx in [(0,1),(1,0)]:
+            ny, nx = cy+dy, cx+dx
+            if 0 <= ny < H and 0 <= nx < W and C[ny][nx].isdigit():
+                queue.appendleft((s+C[ny][nx], (ny,nx)))
+```

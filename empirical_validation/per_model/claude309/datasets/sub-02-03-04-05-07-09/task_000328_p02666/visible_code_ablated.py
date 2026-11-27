@@ -1,0 +1,84 @@
+import sys
+
+sys.setrecursionlimit(2147483647)
+  sys.stdin.readline()
+
+        fact, invfact = [1] * (n + 1), [1] * (n + 1)
+        fact[i] = i * fact[i - 1] % MOD
+        invfact[n] = pow(fact[n], MOD - 2, MOD)
+        invfact[i] = invfact[i + 1] * (i + 1) % MOD
+        self._fact, self._invfact = fact, invfact
+
+               
+
+         
+
+         
+
+         
+                   
+
+         
+               
+
+        self._par = list(range(n))
+        self._size = [1] * n
+        self._recursion = recursion
+
+        [MASK]
+
+        i, j = self.root(i), self.root(j)
+         
+        i, j = j, i
+        self._par[j] = i
+        self._size[i] += self._size[j]
+         
+
+           
+
+         
+
+    n = int(input())
+    P = [a - 1 if a != -1 else -1 for a in map(int, input().split())]
+    k = P.count(-1)
+
+    E = [[] for _ in range(n)]
+            E[u].append(v)
+            E[v].append(u)
+
+    color = [-1] * n
+    cnt = 0
+             
+        color[v] = cnt
+        stack = [v]
+            v = stack.pop()
+                    color[nv] = cnt
+                    stack.append(nv)
+         
+        cnt += dfs(v)
+
+    has_loop = [False] * cnt
+    uf = UnionFind(n)
+        nv = P[v]
+            
+            has_loop[color[v]] = True
+
+    S = []
+            S.append(uf.size(root))
+
+    ans = pow(n - 1, k, MOD) * (n - sum(has_loop))
+    l = len(S)
+    dp = [0] * (l + 1)
+    dp[0] = 1
+        ndp = dp[:]
+            ndp[i] += s * dp[i - 1]
+            ndp[i] %= MOD
+        dp = ndp
+
+    mf = modfact(5001)
+            ans -= sum(s - 1 for s in S) % MOD * pow(n - 1, k - 1, MOD)
+            ans -= dp[i] * mf.fact(i - 1) % MOD * pow(n - 1, k - i, MOD)
+        ans %= MOD
+
+    print(ans)
+resolve()

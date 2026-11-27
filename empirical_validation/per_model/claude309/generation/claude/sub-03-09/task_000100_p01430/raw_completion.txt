@@ -1,0 +1,56 @@
+Looking at the code, I need to understand what `max_flow_del` does when an edge (u,v) is removed.
+
+The method removes the edge from `ee` (the original edge set), then needs to handle the flow graph `e`. After removing the edge, if the flow was using this edge, we need to potentially reduce the flow.
+
+Looking at the structure:
+- `del_path_s(u, s)` finds if there's a path from u back to s (checking if flow was going through u→v)
+- `del_path_s(t, v)` finds if there's a path from t back to v
+
+The logic seems to be:
+1. Remove edge from ee
+2. Check if the removed edge was carrying flow (if u→v direction is in the residual graph as a forward edge, meaning flow is going u→v, we need to check if v→u is in e but u→v is not... actually if u is in e[v] but v is not in e[u], that means flow is going u→v)
+3. If flow was going through this edge, reduce flow by 1 and find augmenting paths to restore
+
+Looking at `del_path_s` - it finds a path from u back to s using reverse edges (edges where flow is going away from the node).
+
+The `[MASK]` needs to handle the case where the edge u-v might be carrying flow. Looking at the pattern:
+
+- If `v not in e[u]` (meaning u→v has flow on it, since the residual only has v→u), we need to reroute
+- We call `del_path_s(u, s)` and `del_path_s(t, v)` to find paths to cancel
+- Then `self.R -= 1` and try to find a new augmenting path
+
+The missing code should:
+1. Remove the edge from the flow graph `e` in both directions (if they exist)
+2. Check if flow was going through this edge and handle accordingly
+
+Looking at the flow: if `v not in e[u]` and `u in e[v]`, flow is going u→v. We need to check this condition before the `uu = self.del_path_s(u, s)` line.
+
+The `[MASK]` should remove the edge from `e` and check if flow needs adjustment:
+
+```python
+        if v in e[u]:
+            e[u].remove(v)
+        if u in e[v]:
+            e[v].remove(u)
+        if u not in e[v] and v not in e[u]:
+            return self.R
+        if v in e[u]:
+            e[u].remove(v)
+            e[v].discard(u)
+            return self.R
+```
+
+Wait, let me re-read. The residual graph: if edge u-v exists with capacity 1, then `e[u]` contains v and `e[v]` contains u initially. If flow goes u→v, then `e[u]` removes v and `e[v]` adds u (so v→u is the residual). 
+
+So if `v not in e[u]` and `u in e[v]` - flow is going u→v through this edge. We need to cancel it.
+
+The `[MASK]` should remove the physical edge from `e` when no flow is on it, or set up for the flow cancellation:
+
+```python
+        if v in e[u] and u in e[v]:
+            e[u].remove(v)
+            e[v].remove(u)
+            return self.R
+```
+
+This handles the case where no flow is on the edge (both directions present in residual = no flow used). Then the existing code handles when flow is present.

@@ -1,0 +1,64 @@
+Looking at this problem, I need to:
+
+1. Track all valid horizontal line configurations at each height
+2. Use DP where `dp[h][pos]` = number of ways to reach position `pos` after `h` rows
+
+For each row, I need to enumerate all valid sets of horizontal lines (no two share an endpoint). A horizontal line connects column `i` and `i+1`. Valid configurations are subsets of `{0, 1, ..., W-2}` where no two adjacent indices are both selected (since they'd share an endpoint).
+
+For each valid configuration (bitmask), I need to compute the permutation it applies to positions, then update the DP.
+
+Let me think about the bitmask: bit `i` means there's a horizontal line between column `i` and column `i+1`.
+
+Valid masks: no two consecutive bits set.
+
+For each valid mask, compute where each starting position ends up:
+- If position `i` has a line to the right (bit `i` set), move to `i+1`
+- If position `i` has a line to the left (bit `i-1` set), move to `i-1`
+- Otherwise stay
+
+The mask iterates over `0` to `2^(W-1) - 1`.
+
+For each height `h`, for each valid mask, apply the permutation to update dp.
+
+The code structure shows:
+```python
+for h in range(H):
+    [MASK]
+```
+
+The mask should enumerate all valid horizontal configurations and update dp[h+1] from dp[h].
+
+```python
+        for mask in range(1 << (W-1)):
+            # Check validity: no two adjacent bits set
+            if mask & (mask >> 1):
+                continue
+            # Compute permutation
+            new_dp_row = [ModInt(0)] * W
+            for pos in range(W):
+                # Where does pos go?
+                if pos < W-1 and (mask >> pos) & 1:
+                    new_pos = pos + 1
+                elif pos > 0 and (mask >> (pos-1)) & 1:
+                    new_pos = pos - 1
+                else:
+                    new_pos = pos
+                new_dp_row[new_pos] = new_dp_row[new_pos] + dp[h][pos]
+            dp[h+1] = new_dp_row
+```
+
+Wait, but `dp[h+1]` gets overwritten for each mask. I need to accumulate over all masks.
+
+```python
+        for mask in range(1 << (W-1)):
+            if mask & (mask >> 1):
+                continue
+            for pos in range(W):
+                if pos < W-1 and (mask >> pos) & 1:
+                    new_pos = pos + 1
+                elif pos > 0 and (mask >> (pos-1)) & 1:
+                    new_pos = pos - 1
+                else:
+                    new_pos = pos
+                dp[h+1][new_pos] = dp[h+1][new_pos] + dp[h][pos]
+```

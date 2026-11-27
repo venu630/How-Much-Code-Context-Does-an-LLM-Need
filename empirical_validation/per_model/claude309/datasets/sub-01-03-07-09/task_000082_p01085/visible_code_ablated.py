@@ -1,0 +1,55 @@
+ 
+ 
+ 
+    pi = 3.14159265358979323846264338
+ 
+        ptable = [0 for i in range(n+1)]
+        plist = []
+ 
+        for i in range(2, n+1):
+            if ptable[i]==0:
+                plist.append(i)
+                for j in range(i+i, n+1, i):
+                    ptable[j] = 1
+         
+ 
+        if b == 0:
+             
+          
+ 
+         
+ 
+        ans = []
+        for a in A:
+            c = 0
+            for j, row in enumerate(a):
+                c += row*B[j]
+            ans.append(c)
+         
+ 
+mymath = mymath()
+ 
+        l = list(l)
+        for i, num in enumerate(l):
+            print(num, end="")
+            if i != len(l)-1:
+                print(" ", end="")
+        print()
+ 
+output = output()
+ 
+ 
+ 
+ 
+ 
+
+  N = []
+  while True:
+    try:
+      N.append(input())
+    except EOFError:
+      
+   
+
+
+[MASK]

@@ -1,0 +1,87 @@
+I need to analyze the code to understand what the `[MASK]` placeholder should be in the `GI` function.
+
+Looking at the `GI` function structure:
+```python
+    org_inp=[];g=[[] for i in range(V)]
+    FromStdin=True if ls==None else False
+    [MASK]
+    return g,org_inp
+```
+
+The function `GI` builds a graph `g` with `V` vertices and `E` edges. It reads edges either from stdin or from a list `ls`. Each edge has vertices `u`, `v`, and weight `s`.
+
+Looking at how `GI` is called:
+- `g,ip=GI(n,m)` - reads from stdin with n vertices, m edges
+- `GI(self.size,self.size-1,ls,index=index)` - reads from list
+
+The function needs to:
+1. Read edges (from stdin or from `ls`)
+2. Build adjacency list `g`
+3. Store original input in `org_inp`
+
+Looking at how `ip` (org_inp) is used in `check`:
+```python
+    for a,b,s in ip:
+        a-=1
+        b-=1
+        if v[a]+v[b]!=s:
+```
+
+So `org_inp` stores tuples of `(u, v, s)` with 1-indexed vertices.
+
+The graph edges store `(neighbor, weight)` pairs based on how they're accessed: `for nb,d in g[c]:` and `v[nb]=func(v[c],nb,d)` where `func=lambda x,y,z:z-x` (z is the edge weight s, x is current value).
+
+So the mask should read E edges, populate `g` as adjacency list with `(neighbor, s)` pairs, and store in `org_inp`.
+
+The code needs to handle both stdin reading and list input, with optional `index` parameter (0 or 1 based indexing).
+
+Looking at the function signature implied by calls: `GI(V, E, ls=None, index=1)` (default 1-indexed based on the `-=1` adjustments done manually in `check`).
+
+The mask should be:
+
+```python
+    for i in range(E):
+        if FromStdin:
+            u,v,s=map(int,t[i*3:i*3+3]) if False else [int(x) for x in input().split()]
+        else:
+            u,v,s=ls[i]
+        org_inp.append((u,v,s))
+        g[u-1].append((v-1,s))
+        g[v-1].append((u-1,s))
+```
+
+Wait, but the function signature needs `E` and `ls` parameters. Looking at the function definition line:
+```python
+    org_inp=[];g=[[] for i in range(V)]
+    FromStdin=True if ls==None else False
+```
+
+This is inside a function with parameters `V`, `E` (or similar), `ls=None`, `index=1`.
+
+Given the `n,*t=map(int,open(0).read().split())` at the top, all input is pre-read into `t`. So stdin reading uses `t`.
+
+The mask needs to iterate over edges and build the graph. Since `t` has all values and `GI(n,m)` is called after reading `n` and the rest into `t`:
+
+```python
+    for i in range(E):
+        if FromStdin:
+            u,v,s=int(t[i*3]),int(t[i*3+1]),int(t[i*3+2])
+        else:
+            u,v,s=ls[i*3],ls[i*3+1],ls[i*3+2]
+        org_inp.append((u,v,s))
+        g[u-1].append((v-1,s))
+        g[v-1].append((u-1,s))
+```
+
+But `t` already contains integers. The simplest replacement:
+
+```python
+    for i in range(E):
+        if FromStdin:
+            u,v,s=t[i*3],t[i*3+1],t[i*3+2]
+        else:
+            u,v,s=ls[i][0],ls[i][1],ls[i][2]
+        org_inp.append((u,v,s))
+        g[u-1].append((v-1,s))
+        g[v-1].append((u-1,s))
+```

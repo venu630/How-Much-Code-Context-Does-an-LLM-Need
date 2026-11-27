@@ -1,0 +1,74 @@
+
+
+
+        self.ide_ele_min=10**10
+        self.func=min
+        self.n=len(x)
+        self.num_max=2**(self.n-1).bit_length()
+        self.x= [self.ide_ele_min]*2*self.num_max
+            self.x[i]=num
+            self.x[i]=self.func(self.x[i<<1],self.x[(i<<1)+1])
+        i+=self.num_max
+        self.x[i]=x
+            i=i//2
+            self.x[i]=self.func(self.x[i<<1],self.x[(i<<1)+1])
+        res=self.ide_ele_min
+             
+        i+=self.num_max
+        j+=self.num_max-1
+        [MASK]
+         
+        self.ide_ele_min=10**10*-1
+        self.func=max
+        self.n=len(x)
+        self.num_max=2**(self.n-1).bit_length()
+        self.x= [self.ide_ele_min]*2*self.num_max
+            self.x[i]=num
+            self.x[i]=self.func(self.x[i<<1],self.x[(i<<1)+1])
+        i+=self.num_max
+        self.x[i]=x
+            i=i//2
+            self.x[i]=self.func(self.x[i<<1],self.x[(i<<1)+1])
+        res=self.ide_ele_min
+             
+        i+=self.num_max
+        j+=self.num_max-1
+                res=self.func(res,self.x[i])
+                
+                res=self.func(res,self.x[i])
+                i+=1
+                res=self.func(res,self.x[j])
+                j-=1
+            i=i>>1
+            j=j>>1
+         
+        max_ind=ind
+        max_num=i
+order.sort(reverse=True)
+    cs1_l[i]=cs1_l[i-1]+b[i]
+    cs2_l[i]=cs2_l[i-1]+b[i]*i
+    cs1_r[-(i+1)]=cs1_r[-i]+b[-i]
+    cs2_r[-(i+1)]=cs2_r[-i]+b[-i]*i
+a.append(a[0])
+b.append(b[0])
+    left=seg_left.query(0,ind)
+    right=seg_right.query(ind+1,n+1)
+    div=right-left
+    wid_l=ind-left
+    wid_r=right-ind
+    base=cs2_l[ind]-cs2_l[left]- (cs1_l[ind]-cs1_l[left])*left
+    ex_l=base*2*wid_r
+    base=cs2_r[ind]-cs2_r[right]- (cs1_r[ind]-cs1_r[right])*(n-right)
+    ex_r=base*2*wid_l
+    ex=-ex_l-ex_r+b[ind]*wid_l*wid_r*2+a[left]*wid_r+a[right]*wid_l
+     
+        
+    ex,div=calc_ex(ind)
+        end[ind]=1
+        seg_left.update(ind,ind)
+        seg_right.update(ind,ind)
+        ans[ind]= (a[ind],1)
+        ex,div=calc_ex(ind)
+        ans[ind]= (ex,div)
+    lcm= (lcm*div)//gcd(lcm,div)
+    ans_num+=ex*(lcm//div)

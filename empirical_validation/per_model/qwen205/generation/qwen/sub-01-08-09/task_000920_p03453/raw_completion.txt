@@ -1,0 +1,156 @@
+```python
+import heapq
+import sys
+
+mod=10**9+7
+
+class Dijkstra():
+    """ ダイクストラ法
+    重み付きグラフにおける単一始点最短路アルゴリズム
+
+    * 使用条件
+        - 負のコストがないこと
+        - 有向グラフ、無向グラフともにOK
+
+    * 計算量はO(E*log(V))
+
+    * ベルマンフォード法より高速なので、負のコストがないならばこちらを使うとよい
+    """
+    class Edge():
+        """ 重み付き有向辺 """
+        def __init__(self, _to, _cost):
+            self.to = _to
+            self.cost = _cost
+
+    def __init__(self, V):
+        """ 重み付き有向辺
+        無向辺を表現したいときは、_fromと_toを逆にした有向辺を加えればよい
+
+        Args:
+            V(int): 頂点の数
+        """
+        self._V = V
+        self._E = 0
+        self.G = [[] for _ in range(V)]
+
+    @property
+    def E(self):
+        """ 辺数
+        無向グラフのときは、辺数は有向グラフの倍になる
+        """
+        return self._E
+
+    @property
+    def V(self):
+        """ 頂点数 """
+        return self._V
+
+    def add(self, _from, _to, _cost):
+        """ 2頂点と、辺のコストを追加する """
+        self.G[_from].append(self.Edge(_to, _cost))
+        self._E += 1
+
+    def edge(self,_from):
+        return self.G[_from]
+
+    def shortest_path(self, s):
+        """ 始点sから頂点iまでの最短路を格納したリストを返す
+        Args:
+            s(int): 始点s
+        Returns:
+            d(list): d[i] := 始点sから頂点iまでの最短コストを格納したリスト。
+                     到達不可の場合、値はfloat("inf")
+            cnt(list): cnt[i] := 始点sから頂点iまでの最短路の本数
+        """
+        d = [float("inf")] * self._V
+        cnt = [0] * self._V
+        d[s] = 0
+        cnt[s] = 1
+        que = []
+        heapq.heappush(que, (0, s))  
+
+        while len(que) != 0:
+            cost, v = heapq.heappop(que)
+            if d[v] < cost: 
+                continue
+
+            for e in self.G[v]:
+                if d[e.to] > d[v] + e.cost:
+                    d[e.to] = d[v] + e.cost
+                    cnt[e.to] = cnt[v]
+                    heapq.heappush(que, (d[e.to], e.to))
+                elif d[e.to] == d[v] + e.cost:
+                    cnt[e.to] = (cnt[e.to] + cnt[v]) % mod
+        
+        return d, cnt
+
+
+input=sys.stdin.readline
+sys.setrecursionlimit(1000000)
+
+N,M=map(int,input().split())
+S,T=map(int,input().split())
+mati=Dijkstra(N)
+for i in range(M):
+    u,v,d=map(int,input().split())
+    mati.add(u-1,v-1,d)
+    mati.add(v-1,u-1,d)
+
+spath,Sways=mati.shortest_path(S-1)
+tpath,Tways=mati.shortest_path(T-1)
+
+ans=Sways[T-1]*Tways[S-1]
+ans%=mod
+for u in range(N):
+    for e in mati.edge(u):
+        v = e.to
+        # Check if edge (u,v) is on any shortest path for both travelers
+        # Takahashi: S -> T, Aoki: T -> S
+        # They meet on edge (u,v) if:
+        # dist(S,u) + d(u,v) + dist(v,T) == dist(S,T) AND
+        # dist(T,v) + d(u,v) + dist(u,S) == dist(T,S) [which is same as above]
+        # But they meet on the edge if they traverse it in opposite directions
+        # Takahashi goes u->v, Aoki goes v->u
+        if spath[u] + e.cost + tpath[v] == spath[T-1] and \
+           tpath[u] + e.cost + spath[v] == tpath[S-1]:
+            # They would meet on this edge if both use it in opposite directions
+            # Count paths where Takahashi uses u->v and Aoki uses v->u
+            # But we need to subtract cases where they meet on this edge
+            # Number of paths where Takahashi goes S->u->v->T and Aoki goes T->v->u->S
+            cnt_u = Sways[u]
+            cnt_v = Tways[v]
+            cnt_u2 = Tways[u]
+            cnt_v2 = Sways[v]
+            # Actually, for Takahashi: S->u->v->T: ways = Sways[u] * Tways[v]
+            # For Aoki: T->v->u->S: ways = Tways[v] * Sways[u] (same)
+            # But since they must both use this edge in opposite directions, 
+            # the number of such pairs is Sways[u] * Tways[v] (for Takahashi) * Tways[v] * Sways[u] (for Aoki)? 
+            # No, wait: each person chooses one path independently.
+            # Takahashi chooses a path that goes through u->v: number = Sways[u] * Tways[v]
+            # Aoki chooses a path that goes through v->u: number = Tways[v] * Sways[u] (same as above)
+            # So total pairs where they meet on this edge = (Sways[u] * Tways[v])^2? 
+            # But actually, the paths are independent, so it's (Sways[u] * Tways[v]) * (Tways[v] * Sways[u]) = (Sways[u] * Tways[v])^2
+            # However, the problem states they never meet, so we subtract these cases.
+            # But wait: the condition for meeting on the edge is that they traverse the same edge in opposite directions at the same time.
+            # Since they start at the same time and move at same speed (edge weight is same), they meet on the edge if:
+            # dist(S,u) + t = dist(T,v) + t' and dist(S,v) + t'' = dist(T,u) + t'''
+            # Actually, simpler: they meet on edge (u,v) if:
+            # dist(S,u) + x = dist(T,v) + x for some x in (0, e.cost), which implies dist(S,u) = dist(T,v)
+            # and dist(S,v) + (e.cost - x) = dist(T,u) + (e.cost - x) => dist(S,v) = dist(T,u)
+            # But since dist(S,v) = dist(S,u) + e.cost and dist(T,u) = dist(T,v) + e.cost,
+            # we have dist(S,u) + e.cost = dist(T,v) + e.cost => dist(S,u) = dist(T,v)
+            # So the condition is dist(S,u) = dist(T,v) and dist(S,u) + e.cost + dist(v,T) = dist(S,T)
+            # which simplifies to dist(S,u) + e.cost + dist(v,T) = dist(S,T) and dist(S,u) = dist(T,v)
+            # But dist(T,v) = dist(S,T) - dist(S,v) = dist(S,T) - (dist(S,u) + e.cost)
+            # So dist(S,u) = dist(S,T) - dist(S,u) - e.cost => 2*dist(S,u) + e.cost = dist(S,T)
+            # So we need to check if 2*dist(S,u) + e.cost == dist(S,T) and dist(S,u) + e.cost + dist(v,T) == dist(S,T)
+            # But dist(v,T) = dist(S,T) - dist(S,v) = dist(S,T) - dist(S,u) - e.cost
+            # So dist(S,u) + e.cost + (dist(S,T) - dist(S,u) - e.cost) = dist(S,T) is always true if the edge is on a shortest path.
+            # Therefore, the condition for meeting on the edge is dist(S,u) == dist(T,v)
+            # and the edge is on a shortest path for both (which we already checked above).
+            # So we need to check if spath[u] == tpath[v]
+            if spath[u] == tpath[v]:
+                # Subtract the number of pairs where they meet on this edge
+                # Takahashi: S->...->u->v->...->T: ways = Sways[u] * Tways[v]
+                # Aoki: T->...->v->u->...->S: ways = Tways[v] * Sways[u] (same)
+                # So total pairs meeting on this edge = (Sways[u] * Tways

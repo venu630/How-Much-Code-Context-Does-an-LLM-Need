@@ -1,0 +1,48 @@
+Looking at this problem, I need to find the minimum number of operations to make all characters in string S the same.
+
+Key insight: After `k` operations, the string has length `N - k`. Each character in the final string comes from a contiguous window of `k+1` characters in the original string. Specifically, position `i` in the result after `k` operations can be any character from positions `i` to `i+k` in the original string.
+
+For all characters to be the same after `k` operations, we need: for every position `i` in the result (length `N-k`), there exists some character in `s[i..i+k]` that we can "propagate". But more precisely, we need ALL positions in the result to have the same character `c`.
+
+For a fixed character `c` and a fixed number of operations `k`, we need: every window of size `k+1` in `s` contains at least one `c`. Because position `i` in the result needs to be `c`, and it can only use characters from `s[i..i+k]`.
+
+So the answer is: minimum `k` such that there exists a character `c` where every window of size `k+1` contains `c`.
+
+Equivalently, for character `c`, find the maximum gap between consecutive occurrences of `c` (including boundaries). The minimum `k` needed for `c` is the maximum gap minus 1.
+
+Let me formalize: for character `c`, let positions be `p_0, p_1, ..., p_m` (0-indexed). The gaps are:
+- `p_0` (gap from start)
+- `p_{j+1} - p_j - 1` (gaps between consecutive)
+- `(N-1) - p_m` (gap from end)
+
+The window size needed is `max_gap + 1`, so `k = max_gap`.
+
+Wait, let me think again. If window size is `k+1`, every window of size `k+1` must contain `c`. The maximum gap between occurrences (in terms of distance) determines the minimum window size needed.
+
+If occurrences of `c` are at positions `p_0 < p_1 < ... < p_m`, then the maximum "gap" that a window must bridge:
+- Before first occurrence: need window to reach `p_0`, so window starting at 0 needs `p_0` to be within it → need `k+1 > p_0`, i.e., `k >= p_0`
+- Between occurrences: gap = `p_{j+1} - p_j - 1`, need `k >= p_{j+1} - p_j - 1`... 
+
+Actually, the maximum distance between consecutive occurrences (treating -1 and N as virtual occurrences) minus 1 gives the required k.
+
+Virtual positions: -1 and N. For each consecutive pair (a, b), the gap is `b - a - 1`. We need `k >= gap` for all gaps... wait:
+
+Window `[i, i+k]` must contain a `c`. The largest "uncovered" stretch determines k. If two consecutive c's are at positions a and b (b > a+1), then positions a+1 to b-1 have no c. A window entirely within this range has no c. The longest such window has size `b - a - 1`. So we need `k+1 > b-a-1`... no.
+
+We need every window of size `k+1` to contain a `c`. A window `[i, i+k]` fails if no c in `[i, i+k]`. The worst case is a window centered in the gap. Gap of size `g = b-a-1` between consecutive c's: a window `[a+1, a+1+k]` fails if `a+1+k < b`, i.e., `k < b-a-1 = g`. So we need `k >= g`.
+
+For boundaries: gap before first c is `p_0 - 0 = p_0` (positions 0..p_0-1), g = p_0. Gap after last c: g = (N-1) - p_m.
+
+So minimum k for character c = max over all gaps.
+
+```python
+for c in string.ascii_lowercase:
+    positions = [i for i, ch in enumerate(S) if ch == c]
+    if not positions:
+        continue
+    gaps = [positions[0]]
+    for j in range(1, len(positions)):
+        gaps.append(positions[j] - positions[j-1] - 1)
+    gaps.append(len(S) - 1 - positions[-1])
+    ans = min(ans, max(gaps))
+```

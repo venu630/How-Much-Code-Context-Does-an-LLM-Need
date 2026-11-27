@@ -1,0 +1,79 @@
+Looking at the code, I need to fill in the BFS implementation for a grid where movement allows 1 to K steps in one direction.
+
+The context shows:
+- `bfs_grid(H, W, (x1,y1), C)` is called with grid dimensions, start position, and grid content
+- Inside there's a `bfsg()` function with a deque-based BFS
+- The queue starts with the start position `s`, and `distance[s[0]][s[1]]=0`
+- The mask is the main BFS loop body
+
+This is a BFS where from each cell, you can move 1 to K steps in 4 directions (but can't pass through `@` cells). This requires a modified BFS - specifically, we need to handle the "move up to K steps" efficiently.
+
+The key insight: standard BFS where each neighbor within K steps (without obstacles) gets distance+1. But naively this is O(H*W*K) which is too slow.
+
+We need to use a deque-based 0-1 BFS or a modified approach. Actually, the standard approach for this type of problem uses BFS with the observation that when exploring in a direction, we can propagate: if we're at distance `d` and move one more step in the same direction (within K steps), the cost is still `d+1` (same stroke). 
+
+The trick: use a modified BFS where we track (row, col, direction, steps_remaining). But that might be complex.
+
+Actually, the efficient approach: for each cell being processed at distance `d`, try all 4 directions, moving 1 to K steps. To avoid O(K) per cell, we can use the "deque with direction tracking" - when we move from cell A to cell B in direction `dir` with 1 step used, we can continue in the same direction for free (0 cost) up to K steps total.
+
+This is a 0-1 BFS: moving to an adjacent cell in a new direction costs 1, continuing in the same direction costs 0 (up to K steps).
+
+So the state is `(row, col)` but we need direction info. Let me use `(row, col, dir, steps_left)` - but that's complex.
+
+Simpler: use 0-1 BFS with states `(row, col)`. When processing a cell, for each direction, the first step costs 1 (add to back), subsequent steps in same direction cost 0 (add to front). We track this by processing direction continuations.
+
+The mask replaces the BFS loop:
+
+```python
+while queue:
+    r,c=queue.popleft()
+    d=distance[r][c]
+    for dr,dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+        for k in range(1,K+1):
+            nr,nc=r+dr*k,c+dc*k
+            if nr<0 or nr>=h or nc<0 or nc>=w:
+                break
+            if C[nr][nc]=='@':
+                break
+            if distance[nr][nc]>d+1:
+                distance[nr][nc]=d+1
+                queue.append((nr,nc))
+```
+
+But this is O(H*W*K) which is too slow for K up to 10^6.
+
+The 0-1 BFS approach with direction states:
+
+```python
+while queue:
+    r,c=queue.popleft()
+    d=distance[r][c]
+    for dr,dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+        nr,nc=r+dr,c+dc
+        steps=1
+        while steps<=K and 0<=nr<h and 0<=nc<w and C[nr][nc]!=b'@'[0]:
+            if distance[nr][nc]>d+1:
+                distance[nr][nc]=d+1
+                queue.appendleft((nr,nc)) if False else queue.append((nr,nc))
+            elif distance[nr][nc]<=d:
+                break
+            nr+=dr;nc+=dc;steps+=1
+```
+
+Given the constraints and the structure, the intended solution uses BFS with early termination when hitting a cell already at a shorter distance:
+
+```python
+while queue:
+    r,c=queue.popleft()
+    d=distance[r][c]
+    for dr,dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+        nr,nc=r+dr,c+dc
+        steps=1
+        while steps<=K and 0<=nr<h and 0<=nc<w and C[nr][nc]!=b'@'[0]:
+            if distance[nr][nc]>d+1:
+                distance[nr][nc]=d+1
+                queue.append((nr,nc))
+            elif distance[nr][nc]<=d:
+                break
+            nr+=dr;nc+=dc;steps+=1
+```

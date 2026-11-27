@@ -1,0 +1,34 @@
+    sample_input_list=sample_input[give_sample_input].split('\n')
+         
+        result=0
+            result*=5
+            [MASK]
+         
+    index_min=0
+    index_max=len(increasing_list)-1
+        index_middle=int((index_min+index_max)/2)
+             
+            index_max=index_middle
+            index_min=index_middle
+             
+             
+             
+             
+             
+            val=increasing_list[index_min]
+                 
+                 
+            assert False
+         
+        self.data=deque()
+        pass
+        index=binary_search(list(self.data),item)[1]
+            self.data.append(item)
+            self.data.insert(index,item)
+         
+
+    input_str=
+    command,data=input_str.split(' ')
+        dict.insert(convert_ACGT_to_int(data))
+            
+            

@@ -1,0 +1,157 @@
+```python
+import sys
+from collections import deque
+
+def main():
+    data = sys.stdin.read().split()
+    n = int(data[0])
+    K = int(data[1])
+    a = list(map(int, data[2:2+n]))
+    
+    if K == 1:
+        print(int(a[0] != 1))
+        exit(0)
+        
+    # Build graph
+    e = [[] for _ in range(n+1)]
+    for i in range(n):
+        e[a[i]].append(i+1)
+        
+    # BFS to find depths
+    d = [-1] * (n+1)
+    Q = deque()
+    Q.append(1)
+    d[1] = 0
+    while len(Q):
+        p = Q.popleft()
+        for q in e[p]:
+            if d[q] == -1:
+                d[q] = d[p] + 1
+                Q.append(q)
+                
+    # Find cycles in the graph
+    visited = [False] * (n+1)
+    cycle_nodes = set()
+    for i in range(1, n+1):
+        if not visited[i]:
+            path = []
+            cur = i
+            while not visited[cur]:
+                visited[cur] = True
+                path.append(cur)
+                cur = a[cur-1]
+            if cur in path:
+                idx = path.index(cur)
+                cycle_nodes.update(path[idx:])
+                
+    # Count nodes in cycles with depth d
+    cnt = [0] * (n+1)
+    for i in range(1, n+1):
+        if d[i] <= K:
+            cnt[d[i]] += 1
+            
+    # For each node in a cycle, find the best depth
+    res = 0
+    for node in cycle_nodes:
+        if d[node] > K:
+            continue
+        # The node can be part of a cycle of length L
+        # We want to choose a depth d' such that d' <= K and d' >= d[node]
+        # and d' is a multiple of L
+        # The best d' is the largest multiple of L <= K
+        L = 0
+        cur = node
+        while True:
+            L += 1
+            cur = a[cur-1]
+            if cur == node:
+                break
+        best_d = (K // L) * L
+        if best_d < d[node]:
+            res += 1
+        else:
+            cnt[best_d] -= 1
+            
+    # Now, for each depth d from 1 to K, we can use cnt[d] nodes
+    # We want to cover all nodes with depth <= K
+    # The number of changes is the number of nodes not covered by the cycles
+    # plus the number of nodes in cycles that we had to change
+    # We can use a greedy approach to cover the nodes
+    # We want to use as few changes as possible
+    # So we try to use the deepest possible nodes first
+    # We can use a segment tree to query the maximum cnt[d] in a range
+    # But for simplicity, we can use a greedy approach
+    # We iterate from d = K down to 1
+    # and try to cover as many nodes as possible
+    # The number of changes is the total number of nodes with depth <= K
+    # minus the number of nodes we can cover
+    total_nodes = 0
+    for i in range(1, K+1):
+        total_nodes += cnt[i]
+        
+    # We can cover at most (K // L) * L nodes for each cycle length L
+    # But we already accounted for the cycles in the res variable
+    # So the remaining nodes are the ones not in cycles
+    # We can cover them by changing their teleporters to point to a node in a cycle
+    # The number of changes is the number of nodes not in cycles
+    # plus the number of nodes in cycles that we had to change
+    # So the answer is res + (total_nodes - sum_{d=1 to K} cnt[d])
+    # But wait, total_nodes is sum_{d=1 to K} cnt[d]
+    # So the answer is res + (total_nodes - sum_{d=1 to K} cnt[d]) = res
+    # That doesn't seem right
+    
+    # Let's think again
+    # The total number of nodes with depth <= K is total_nodes
+    # The number of nodes that are already in a cycle and can be used is sum_{d=1 to K} cnt[d]
+    # The number of nodes that are not in a cycle is total_nodes - sum_{d=1 to K} cnt[d]
+    # We need to change these nodes to point to a node in a cycle
+    # So the number of changes is (total_nodes - sum_{d=1 to K} cnt[d]) + res
+    # But sum_{d=1 to K} cnt[d] is total_nodes
+    # So the answer is res + (total_nodes - total_nodes) = res
+    # That doesn't seem right either
+    
+    # Let's think differently
+    # The king's desire is that after K steps, we are at the capital
+    # This means that the graph must be a collection of trees rooted at the capital
+    # with the property that the depth of any node is at most K
+    # and the teleporter of any node at depth d points to a node at depth d-1
+    # So the number of changes is the number of nodes that do not satisfy this
+    # For nodes not in cycles, we can change their teleporters to point to their parent
+    # For nodes in cycles, we must break the cycle by changing their teleporters
+    # The number of changes is the number of nodes in cycles plus the number of nodes
+    # that are not in cycles but have a teleporter that does not point to their parent
+    # But wait, the original graph may have some nodes that already point to their parent
+    # So the number of changes is the number of nodes in cycles plus the number of nodes
+    # not in cycles that do not point to their parent
+    
+    # Let's compute the number of nodes not in cycles that do not point to their parent
+    # For a node i not in a cycle, its parent is the node it points to in the BFS tree
+    # So if a[i] is not the parent of i, then we need to change it
+    # The parent of i is the node that leads to i in the BFS tree
+    # So for each node i, we can check if a[i] is its parent
+    # But how do we find the parent of i?
+    # We can build a parent array during the BFS
+    parent = [0] * (n+1)
+    Q = deque()
+    Q.append(1)
+    parent[1] = 0
+    while len(Q):
+        p = Q.popleft()
+        for q in e[p]:
+            if parent[q] == 0 and q != 1:
+                parent[q] = p
+                Q.append(q)
+                
+    changes = 0
+    for i in range(1, n+1):
+        if i in cycle_nodes:
+            changes += 1
+        else:
+            if a[i-1] != parent[i]:
+                changes += 1
+                
+    print(changes)
+
+if __name__ == '__main__':
+    main()
+```

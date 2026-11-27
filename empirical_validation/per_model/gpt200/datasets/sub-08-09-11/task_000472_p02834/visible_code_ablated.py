@@ -1,0 +1,108 @@
+from heapq import heappush,heappop,heapify
+from collections import deque,defaultdict,Counter
+import itertools
+from itertools import permutations,combinations
+import sys
+import bisect
+import string
+import math
+import time
+import random
+def I():
+    return int(input())
+def MI():
+    return map(int,input().split())
+def LI():
+    return [int(i)for i in input().split()]
+def LI_():
+    return [int(i)-1for i in input().split()]
+def StoI():
+    return [ord(i)-97for i in input()]
+def ItoS(nn):
+    return chr(nn+97)
+def GI(V,E,Directed=False,index=0):
+    
+       
+    for i in range(E):
+        
+        org_inp.append(inp)
+        if index==0:
+            
+            
+        [MASK]
+    return g,org_inp
+def show(*inp,end='\n'):
+    if show_flg:
+        print(*inp,end=end)
+YN=['Yes','No']
+mo=10**9+7
+inf=float('inf')
+l_alp=string.ascii_lowercase
+u_alp=string.ascii_uppercase
+ts=time.time()
+input=lambda:sys.stdin.readline().rstrip()
+
+def ran_input():
+    import random
+    
+    
+       
+    return n,a
+
+show_flg=False
+show_flg=True
+
+ans=0
+
+n,t,a=LI_()
+n+=1
+g,c=GI(n,n-1)
+
+
+
+
+v=[-1]*(n)
+
+def bfs(x):  
+    
+    p.append(x)
+    
+    while p:
+        
+        for i in g[c]:
+            if v[i]==-1:
+                p.append(i)
+                
+    return
+
+w=[-1]*(n)
+
+def t_bfs(x):  
+    
+    
+    p.append(x)
+    
+    while p:
+        
+        for i in g[c]:
+            if w[i]==-1:
+                p.append(i)
+                if w[c]+1==v[i]:
+                    
+                if w[c]+1>=v[i]:
+                    
+                    
+                else:
+                    
+                if (w[c]+1-v[i])%2==0:
+                        
+                else:
+                    
+                
+    return ans
+
+
+bfs(a)
+ans=t_bfs(t)
+
+print(ans)

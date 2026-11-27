@@ -1,0 +1,73 @@
+import sys
+sys.setrecursionlimit(1<<25)
+read = sys.stdin.readline
+ra = range
+enu = enumerate
+def read_ints():
+     read()
+def read_a_int():
+     read()
+def read_tuple(H):
+    '''
+    H is number of rows
+    '''
+    ret= []
+        ret.append(tuple(map(int,read().split())))
+     
+def read_col(H, n_cols):
+    '''
+    H is number of rows
+    n_cols is number of cols
+    A列、B列が与えられるようなとき
+    '''
+    ret= [[]for _ in range(n_cols)]
+        tmp=list(map(int,read().split()))
+            ret[col].append(tmp[col])
+     
+def read_matrix(H):
+    '''
+    H is number of rows
+    '''
+    ret= []
+        ret.append(list(map(int,read().split())))
+     
+def read_map(H):
+    '''
+    H is number of rows
+    文字列で与えられた盤面を読み取る用
+    '''
+     read()   
+def read_map_as_int(H):
+    '''
+    #→1,.→0として読み込む
+    '''
+    ret= []
+        ret.append([1if s=='#'else 0for s in read()[:-1]])
+     
+MOD = 10**9 + 7
+INF = 2**31  
+from collections import defaultdict, Counter, deque
+from operator import itemgetter
+from itertools import product, permutations, combinations
+from bisect import bisect_left, bisect_right  
+from math import gcd
+def lcm(a, b):
+    g=gcd(a,b)
+     
+N = read_a_int()
+S=read()[:-1]
+n_r = S.count('R')
+n_g = S.count('G')
+n_b = S.count('B')
+tmp = {'R': n_r,
+       'G': n_g,
+       'B': n_b}
+total = 0
+    tmp[s]-=1
+        n_diff=tmp['G']*tmp['B']
+        n_diff=tmp['R']*tmp['B']
+        n_diff=tmp['G']*tmp['R']
+    total+=n_diff
+rem = 0
+[MASK]
+print(total - rem)

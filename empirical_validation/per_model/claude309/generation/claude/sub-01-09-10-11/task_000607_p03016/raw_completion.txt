@@ -1,0 +1,62 @@
+Looking at the code, I need to figure out what the `[MASK]` placeholder should be.
+
+The code is computing the remainder of concatenated arithmetic progression terms divided by M.
+
+The key insight is:
+- `C[i]` represents how many terms in the arithmetic progression have exactly `i+1` digits
+- `cnt` starts as `L` (total number of terms)
+- We need to count how many terms fall in each digit-length bucket
+
+The arithmetic progression is `s_k = A + B*k` for k = 0, 1, ..., L-1.
+
+For each digit length `i+1` (from 1 to 18), we need to count how many terms have exactly `i+1` digits. A number has exactly `d` digits if it's in range `[10^(d-1), 10^d)`.
+
+The terms range from `A` to `A + B*(L-1)` (assuming B > 0, but B could be any positive integer since all terms are < 10^18).
+
+Since the terms are an arithmetic progression with positive common difference B (B >= 1), they're increasing. So we can compute for each threshold `10^i`, how many terms are less than `10^i`.
+
+The number of terms with value < `10^i` is `min(L, max(0, ceil((10^i - A) / B)))` if A < 10^i, else 0.
+
+Let me think more carefully. The number of terms `s_k = A + B*k < threshold` means `k < (threshold - A) / B`, so `k <= floor((threshold - A - 1) / B)` if A < threshold.
+
+Count of terms with value < `10^i`:
+- If `A >= 10^i`: 0
+- Else: `min(L, floor((10^i - A - 1) / B) + 1)`
+
+Then `C[i]` = count of terms with exactly `i+1` digits = (count with < 10^(i+1) digits) - (count with < 10^i digits).
+
+Let me implement this:
+
+```python
+for i in range(18):
+    threshold_low = 10**i
+    threshold_high = 10**(i+1)
+    # count terms with value < threshold_high
+    if A < threshold_high:
+        count_high = min(L, (threshold_high - A - 1) // B + 1)
+    else:
+        count_high = 0
+    # count terms with value < threshold_low
+    if A < threshold_low:
+        count_low = min(L, (threshold_low - A - 1) // B + 1)
+    else:
+        count_low = 0
+    C[i] = count_high - count_low
+```
+
+But wait, the mask is a single block replacing `[MASK]`. Let me write it as a loop:
+
+```python
+for i in range(18):
+    threshold_low = 10**i
+    threshold_high = 10**(i+1)
+    if A < threshold_high:
+        count_high = min(L, (threshold_high - A - 1) // B + 1)
+    else:
+        count_high = 0
+    if A < threshold_low:
+        count_low = min(L, (threshold_low - A - 1) // B + 1)
+    else:
+        count_low = 0
+    C[i] = count_high - count_low
+```

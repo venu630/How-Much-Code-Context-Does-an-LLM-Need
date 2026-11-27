@@ -1,0 +1,52 @@
+Looking at this problem, I need to find which boxes get balls such that for each i, the sum of balls in boxes with multiples of i is congruent to a_i mod 2.
+
+The key insight is to process from N down to 1. For each i (from N to 1), we know the required parity of balls in boxes i, 2i, 3i, etc. We can determine whether box i gets a ball by looking at the current "remaining" parity needed for i, after accounting for multiples of i that we've already decided.
+
+Let me trace through the logic:
+- Start with `result[i] = a[i]` for all i (1-indexed)
+- Process from N down to 1:
+  - The value `result[i]` tells us whether box i should have a ball (mod 2)
+  - Then for all multiples j of i (j = 2i, 3i, ...), subtract result[i] from result[j] (mod 2), because box i's ball contributes to the count for j as well... 
+
+Wait, let me reconsider. The condition for i is: sum of balls in boxes i, 2i, 3i, ... ≡ a_i (mod 2).
+
+Process from N down to 1. Let `cur[i]` = current required value for position i.
+- Initialize `cur[i] = a[i]`
+- For i from N down to 1:
+  - `result[i] = cur[i]` (decide if box i gets a ball)
+  - For each multiple j = 2i, 3i, ..., ≤ N: `cur[j] -= result[i]` (mod 2), because box i's ball also contributes to the sum for j (since i is a multiple of j... wait, no)
+
+Actually: the sum for index j includes all multiples of j. Box i is a multiple of j if j divides i. So when we decide result[i], it affects cur[j] for all j that divide i.
+
+So process from N down to 1:
+- `result[i] = cur[i]`
+- For all divisors j of i where j < i: `cur[j] ^= result[i]`
+
+But finding all divisors for each i is expensive. Instead, process i from N to 1, and for each i, update all multiples: when we set result[i], update cur[j] for j = i/2, i/3... No.
+
+The standard approach: process i from N down to 1. result[i] = cur[i]. Then for j = 2i, 3i, ... update cur[j] ^= result[i]... No that's wrong direction.
+
+Correct: For each i processed (large to small), result[i] = cur[i]. Then this ball at box i contributes to the constraint of every divisor j of i (j < i). So cur[j] ^= result[i] for all j | i, j < i.
+
+To do this efficiently: after setting result[i], iterate over all multiples k of i (k = 2i, 3i,...) — no. We need divisors of i.
+
+Alternative efficient approach: process i from N to 1. result[i] = cur[i]. Then for all multiples m = 2i, 3i, ... ≤ N: cur[m] ^= result[i]. 
+
+This works because: when we later process m, cur[m] has been adjusted by all results[i] where i < m and i divides m... wait, we process large to small, so i > m for multiples. 
+
+Process i from 1 to N (small to large): result[i] = cur[i], then for multiples m = 2i, 3i,...: cur[m] ^= result[i]. This way when we process i, all larger multiples get updated. This is correct!
+
+```python
+N = int(input())
+a = list(map(int, input().split()))
+cur = a[:]  # 0-indexed, cur[i] for box i+1
+result = [0] * N
+ans = []
+
+for i in range(N):
+    result[i] = cur[i]
+    j = 2 * (i + 1)
+    while j <= N:
+        cur[j-1] ^= result[i]
+        j += (i + 1)
+```

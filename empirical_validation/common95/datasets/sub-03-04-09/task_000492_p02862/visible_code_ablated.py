@@ -1,0 +1,233 @@
+    X,Y=map(int,input().split())
+    [MASK]
+
+
+
+import re
+import math
+import itertools
+from copy import deepcopy
+import random
+from heapq import heappop,heappush
+import time
+import os
+import queue
+import sys
+import datetime
+from functools import lru_cache
+readline=sys.stdin.readline
+sys.setrecursionlimit(2000)
+alphabet="abcdefghijklmnopqrstuvwxyz"
+mod=int(10**9+7)
+inf=int(10**20)
+week=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"]
+        print("yes")
+        print("no")
+        print("Yes")
+        print("No")
+        print("YES")
+        print("NO")
+        self.n=n
+        self.P=[a for a in range(N)]
+        self.rank=[0]*n
+ 
+        self.P[x]=self.find(self.P[x])
+        return self.P[x]
+ 
+        return self.find(x)==self.find(y)
+ 
+            self.P[x]=y
+            self.P[y]=x
+            self.P[x]=y
+            self.rank[y]+=1
+ 
+        self.link(self.find(x),self.find(y))
+ 
+        S=set()
+        for a in range(self.n):
+            S.add(self.find(a))
+        return len(S)
+
+    now=b
+    while now<a:
+        now*=b
+    return True
+    return False
+    A=[0]*size
+    for a in range(size):
+            A[a]=1
+            A[a]=0
+    return A
+    A=[1]*(n+1)
+    for a in range(2,len(A)):
+        A[a]=A[a-1]*a
+        A[a]%=mod_
+    return A
+    return 0
+    return (fac[n]*pow(fac[n-r],mod-2,mod)*pow(fac[r],mod-2,mod))%mod
+    x=num&(-num)
+    y=num+x
+    z=num&(~y)
+    z//=x
+    z=z>>1
+    num=(y|z)
+    return False
+        return num
+    A=[True]*(n+1)
+    A[0]=False
+    A[1]=False
+    for a in range(2,n+1):
+            for b in range(a*2,n+1,a):
+                A[b]=False
+    return A
+    B=[]
+    for a in range(n+1):
+        B.append(a)
+    return B
+    return False
+    i=2
+    while i*i<=num:
+       return False
+       i+=1
+    return True
+    return b
+    return  c
+    n=len(A)
+    A=list(map(str,A))
+    s=""
+    for a in range(n):
+        s+=A[a]
+        s+=c
+    return s
+    b = 2
+    list_ = []
+    while b * b <= n:
+        while n % b == 0:
+            n //= b
+            list_.append(b)
+        b+=1
+    list_.append(n)
+        dic={}
+        for a in list_:
+                dic[a]+=1
+                dic[a]=1
+        return dic
+        return list_
+        return None
+    return x*(n//x)
+    return x*((n+x-1)//x)
+import re
+import math
+import itertools
+from copy import deepcopy
+import random
+from heapq import heappop,heappush
+import time
+import os
+import queue
+import sys
+import datetime
+from functools import lru_cache
+readline=sys.stdin.readline
+sys.setrecursionlimit(2000)
+alphabet="abcdefghijklmnopqrstuvwxyz"
+mod=int(10**9+7)
+inf=int(10**20)
+        print("yes")
+        print("no")
+        print("Yes")
+        print("No")
+        print("YES")
+        print("NO")
+        self.n=n
+        self.P=[a for a in range(N)]
+        self.rank=[0]*n
+ 
+        self.P[x]=self.find(self.P[x])
+        return self.P[x]
+ 
+        return self.find(x)==self.find(y)
+ 
+            self.P[x]=y
+            self.P[y]=x
+            self.P[x]=y
+            self.rank[y]+=1
+ 
+        self.link(self.find(x),self.find(y))
+ 
+        S=set()
+        for a in range(self.n):
+            S.add(self.find(a))
+        return len(S)
+
+    now=b
+    while now<a:
+        now*=b
+    return True
+    return False
+    A=[0]*size
+    for a in range(size):
+            A[a]=1
+            A[a]=0
+    return A
+    A=[1]*(n+1)
+    for a in range(2,len(A)):
+        A[a]=A[a-1]*a
+        A[a]%=mod_
+    return A
+    return 0
+    return (fac[n]*pow(fac[n-r],mod-2,mod)*pow(fac[r],mod-2,mod))%mod
+    x=num&(-num)
+    y=num+x
+    z=num&(~y)
+    z//=x
+    z=z>>1
+    num=(y|z)
+    return False
+        return num
+    A=[True]*(n+1)
+    A[0]=False
+    A[1]=False
+    for a in range(2,n+1):
+            for b in range(a*2,n+1,a):
+                A[b]=False
+    return A
+    B=[]
+    for a in range(n+1):
+        B.append(a)
+    return B
+    return False
+    i=2
+    while i*i<=num:
+       return False
+       i+=1
+    return True
+    return b
+    return  c
+    n=len(A)
+    A=list(map(str,A))
+    s=""
+    for a in range(n):
+        s+=A[a]
+        s+=c
+    return s
+    b = 2
+    list_ = []
+    while b * b <= n:
+        while n % b == 0:
+            n //= b
+            list_.append(b)
+        b+=1
+    list_.append(n)
+        dic={}
+        for a in list_:
+                dic[a]+=1
+                dic[a]=1
+        return dic
+        return list_
+        return None
+    return x*(n//x)
+    return x*((n+x-1)//x)
+
+
+main()

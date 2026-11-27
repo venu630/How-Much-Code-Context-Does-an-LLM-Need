@@ -1,0 +1,78 @@
+    return int(input())
+    return map(int,input().split())
+    return [int(i)for i in input().split()]
+    return [int(i)-1for i in input().split()]
+    if show_flg:
+        print(*inp,end=end)
+YN=['Yes','No']
+mo=10**9+7
+inf=float('inf')
+ts=time.time()
+sys.setrecursionlimit()
+input=sys.stdin.readline
+show_flg=False
+
+V,E=MI()
+g=[[] for _ in range(V+1)]
+for i in range(E):
+    
+    g[u].append((v,d))
+    g[v].append((u,d))
+f=LI()
+T=I()
+order=[0]*T
+
+'''
+for i in range(T):
+    n=I()
+    if n>0:
+        oid,v=MI()
+        order[i]=v
+'''
+
+    
+    
+    
+    
+    for t in range(T//2):
+        move.append()
+    for t in range(T//2,T):
+        [MASK]
+    return move
+
+move=rand_move()
+
+for i in range(T):
+    0
+
+
+    
+    for i in range(T):
+    
+    	input()
+    	for j in range(Nnew):
+    		input()
+
+    	input()
+
+    	for j in range(Nput):
+    		input()
+    
+    	print(move[i])
+    	print(flush=True)
+    
+    	input()
+    	if vardict == 'NG':
+    		sys.exit()
+    
+    	input()
+    	for j in range(Nachive):
+    		input()
+    
+    return
+    
+
+try:
+    interactive()
+except:
+    0

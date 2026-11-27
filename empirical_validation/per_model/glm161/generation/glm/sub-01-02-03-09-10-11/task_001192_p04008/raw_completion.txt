@@ -1,0 +1,142 @@
+```python
+import sys
+from collections import deque, defaultdict
+
+def main():
+    data = sys.stdin.read().split()
+    if not data:
+        return
+    
+    n = int(data[0])
+    K = int(data[1])
+    a_list = list(map(int, data[2:2+n]))
+    
+    # If K is large enough, we only need to ensure all nodes point to 1.
+    if K >= n - 1:
+        # Count how many nodes are not already pointing to 1.
+        # The capital (node 1) can point to itself or be changed.
+        # The problem states we start from any town and must be at the capital after K steps.
+        # If K >= n-1, the only way to guarantee this for all starting points is to have
+        # a star graph centered at 1. So every node must point to 1.
+        # The capital itself must point to 1 to satisfy the condition for itself.
+        # So, we count all nodes i where a_i != 1.
+        count = 0
+        for i in range(n):
+            if a_list[i] != 1:
+                count += 1
+        print(count)
+        return
+
+    # We will build a tree where edges are from a_i to i.
+    # The goal is to make the tree such that the depth of every node is <= K,
+    # and the depth of the root (capital) is 0.
+    # The number of changes is the number of edges we need to re-wire.
+
+    # First, let's find the current depth of each node from the capital (node 1).
+    # We perform a BFS starting from node 1.
+    # The graph is a_i -> i.
+    adj = defaultdict(list)
+    for i in range(n):
+        adj[a_list[i]].append(i + 1)  # towns are 1-indexed
+
+    depth = [-1] * (n + 1)
+    depth[1] = 0
+    q = deque([1])
+    while q:
+        u = q.popleft()
+        for v in adj[u]:
+            if depth[v] == -1:
+                depth[v] = depth[u] + 1
+                q.append(v)
+
+    # The problem now reduces to: find the minimum number of edge changes
+    # so that the depth of every node is at most K.
+    # We can use a greedy strategy: process nodes from the deepest to the shallowest.
+    # For a node u with depth d > K, we must change its parent to a node v
+    # with depth d' such that d' + 1 <= K. The best choice is to attach it
+    # to a node with depth K-1. This change will reduce the depth of u and its
+    # descendants to at most K.
+
+    # We need to count how many nodes have depth > K.
+    # However, a simple count is not enough because changing one edge can fix
+    # multiple nodes (a whole subtree). We need to find the number of subtrees
+    # that are rooted at a node with depth > K.
+
+    # Let's find the number of nodes with depth > K.
+    # This is the number of nodes that are "too deep".
+    # We can use a DFS to count these nodes and their subtrees.
+
+    # We will perform a post-order traversal to count the number of nodes
+    # in the subtree of each node that have depth > K.
+    # If a node u has depth > K, then its entire subtree must be "fixed".
+    # We can fix the whole subtree by changing the parent of u to a node with depth K-1.
+    # This counts as one change.
+
+    # Let's create a list of nodes sorted by depth in descending order.
+    nodes_by_depth = sorted(range(1, n + 1), key=lambda x: depth[x], reverse=True)
+
+    # We need to keep track of which nodes have already been "fixed" by a change.
+    # A node is fixed if it or one of its ancestors has been changed.
+    # We can use a Union-Find (Disjoint Set Union) data structure to keep track of
+    # the "effective" parent of a node after changes.
+    # However, a simpler way is to mark nodes as we process them.
+
+    # We will use a list `parent` to represent the final parent of each node.
+    # Initially, parent[i] = a_list[i-1].
+    # We will also use a list `is_fixed` to mark nodes that have been processed.
+    # But a more efficient way is to use a set of nodes that are already part of a fixed chain.
+
+    # Let's use a list `res` to count the number of changes.
+    res = 0
+    # We need to find nodes with depth > K.
+    # For each such node, we need to change its parent.
+    # We can attach it to any node with depth K-1.
+    # The best way is to attach it to the node with depth K-1 that is closest to the root.
+    # This is equivalent to attaching it to the (K-1)-th ancestor of the original parent.
+
+    # However, a simpler greedy approach is:
+    # 1. For each node u with depth d > K, we must change its parent.
+    # 2. We change its parent to be the node with depth K-1 that is on the path from u to the root.
+    #    This node is the (d - K)-th ancestor of u's original parent.
+    # 3. This change will make the depth of u become K.
+    # 4. We then need to process the children of u.
+
+    # We can use binary lifting to find the (d - K)-th ancestor of u's parent.
+    # But this might be complex.
+
+    # Alternative approach:
+    # The number of changes is equal to the number of nodes with depth > K
+    # that are not already part of a chain that can be fixed by a single change.
+    # This is equivalent to the number of nodes with depth > K that are the first
+    # in their chain to have depth > K.
+
+    # Let's find the number of nodes u with depth[u] > K such that the depth of their parent
+    # is also > K. If this is the case, then changing the parent of u will not fix the parent.
+    # We need to change the parent of the parent first.
+    # So, the number of changes is the number of nodes u with depth[u] > K
+    # and depth[parent[u]] <= K.
+
+    # Let's re-examine the problem.
+    # The desired structure is a tree where the depth of every node is at most K.
+    # The minimum number of edge changes is equal to the number of nodes with depth > K
+    # that are not already part of a chain of length K+1.
+    # This is equivalent to the number of nodes u with depth[u] > K
+    # such that the depth of their parent is depth[u] - 1.
+    # If the depth of the parent is not depth[u] - 1, then the parent has already been changed.
+
+    # So, the number of changes is the number of nodes u with depth[u] > K
+    # and depth[parent[u]] == depth[u] - 1.
+
+    # Let's compute this.
+    count = 0
+    for u in range(1, n + 1):
+        if depth[u] > K:
+            # The parent of u is a_list[u-1]
+            parent_u = a_list[u-1]
+            if depth[parent_u] == depth[u] - 1:
+                count += 1
+    print(count)
+
+if __name__ == '__main__':
+    main()
+```

@@ -1,0 +1,81 @@
+I need to analyze the amidakuji problem and fill in the missing code inside the `for h in range(H):` loop.
+
+The approach:
+- `dp[h][pos]` = number of valid amidakuji configurations for the first `h` rows where the current position is `pos`
+- For each row, we enumerate all valid horizontal line patterns (no two adjacent horizontal lines share an endpoint)
+- For each valid pattern, we compute where position `pos` moves to
+
+A valid pattern for a row is a bitmask where bit `i` means there's a horizontal line between vertical line `i` and `i+1`. No two adjacent bits can both be set (no shared endpoints).
+
+For each valid pattern, we need to compute the permutation it induces on positions, then update dp.
+
+Let me think about the structure:
+- `max_bit = 1<<(W-1)` means we have W-1 possible horizontal line positions
+- A valid pattern has no two adjacent bits set
+
+For each row h, for each valid bitmask of horizontal lines:
+1. Compute where each position moves
+2. Update dp[h+1]
+
+The code should:
+1. Enumerate all valid patterns (no two adjacent bits set) from 0 to max_bit-1 (W-1 bits)
+2. For each pattern, compute the movement: if bit i is set, positions i and i+1 swap
+3. For each current position, find where it goes under this pattern
+4. Accumulate dp values
+
+```python
+        for pattern in range(max_bit):
+            # Check validity: no two adjacent bits set
+            if pattern & (pattern >> 1):
+                continue
+            # Compute where each position goes under this pattern
+            # For each position in dp[h], find new position
+            new_dp_row = [ModInt(0)] * W
+            for pos in range(W):
+                # Find where pos moves
+                if pattern & (1 << pos):  # there's a line to the right of pos
+                    new_pos = pos + 1
+                elif pos > 0 and pattern & (1 << (pos - 1)):  # there's a line to the left of pos
+                    new_pos = pos - 1
+                else:
+                    new_pos = pos
+                new_dp_row[new_pos] += dp[h][pos]
+            # Add new_dp_row to dp[h+1]
+            for pos in range(W):
+                dp[h+1][pos] += new_dp_row[pos]
+```
+
+Wait, but this adds contributions from all patterns to dp[h+1], which means dp[h+1][pos] counts all (pattern, starting_pos) combinations. That's correct - each row independently chooses a pattern.
+
+Let me verify with Sample 1: H=1, W=3, K=2 (K-1=1)
+- dp[0][0] = 1
+- Patterns for W=3: bits 0,1 (positions between lines 0-1 and 1-2)
+  - pattern=0 (00): no lines, pos 0 stays at 0
+  - pattern=1 (01): line between 0-1, pos 0 moves to 1 → dp[1][1] += 1
+  - pattern=2 (10): line between 1-2, pos 0 stays at 0 → dp[1][0] += 1
+  - pattern=3 (11): invalid (adjacent bits)
+- dp[1][1] = 1, dp[1][0] = 1
+- Answer = dp[1][1] = 1 ✓
+
+Sample 2: H=1, W=3, K=1 (K-1=0)
+- dp[1][0] = 1 (from pattern=0 and pattern=2... wait pattern=2 means line between 1-2, pos 0 unaffected → dp[1][0]+=1, pattern=0 → dp[1][0]+=1)
+- dp[1][0] = 2 ✓
+
+The solution looks correct.
+
+        for pattern in range(max_bit):
+            # Check validity: no two adjacent bits set
+            if pattern & (pattern >> 1):
+                continue
+            # For each position, compute where it moves under this pattern
+            new_dp_row = [ModInt(0)] * W
+            for pos in range(W):
+                if pattern & (1 << pos):
+                    new_pos = pos + 1
+                elif pos > 0 and pattern & (1 << (pos - 1)):
+                    new_pos = pos - 1
+                else:
+                    new_pos = pos
+                new_dp_row[new_pos] += dp[h][pos]
+            for pos in range(W):
+                dp[h+1][pos] += new_dp_row[pos]

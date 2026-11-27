@@ -1,0 +1,109 @@
+    ans=solve()
+        YesNo(ans)
+        print(ans)
+    N=iip(False)
+    n=N
+    result= []
+    cur=-2
+    [MASK]
+    result.reverse()
+    r= []
+    f=False
+    for i in result:
+            r.append(i)
+            r.append(i)
+            f=True
+    print("".join([str(i) for i in r]))
+
+        ret= [int(i)for i in input().split()]
+        ret= [int(i)if i in _NUMINT_ALL else i for i in input().split()]
+        return ret[0]
+    return ret
+
+    l=len(A)
+    while True:
+        m=min(A)
+        mx=max(A)
+            return m
+        for i in range(l):
+                A[i]=m
+                A[i]%=m
+
+        l.sort(key=lambda x:x[index])
+        return l
+        l=list(l)
+        return sorted(l,key=lambda x:x[index])
+
+    d= {}
+    for i in l:
+            d[i]+=1
+            d[i]=1
+    return d
+
+    
+            raise Exception("".join(["safegetに不正な値 ",index,"が渡されました。配列の長さは",len(l),"です"]))
+            return default
+            raise Exception("".join(["safegetに不正な値 ",index,"が渡されました。負の値は許可されていません"]))
+            return default
+        return l[index]
+
+    ret= []
+    for i in range(l):
+        ret.append(iip(listed=listed,num_only=num_only))
+    return ret
+
+    return"".join(sorted(s))
+
+        startcode=ord(startcode)
+    return [ord(i)-startcode for i in input()]
+
+        print("Yes")
+        print("No")
+
+    for i in s:
+        print(i)
+
+    ret= []
+    for i in range(2 ** N):
+        a= []
+        for j in range(N):
+            a.append(i%2)
+            i//=2
+        ret.append(a)
+    return ret
+
+    print(" ".join([str(i) for i in s]))
+
+    print("\n".join([str(i) for i in s]))
+
+    ret= []
+    for i in range(2, int(n ** 0.5) + 1):
+        while n % i == 0:
+            n//=i
+            ret.append(i)
+            break
+        ret.append(n)
+    return ret
+
+        return 0
+        return 1
+        return 0
+        return n
+    ret=1
+    for i in range(n - r + 1, n + 1):
+        ret*=i
+        ret=ret%mod
+    bunbo=1
+    for i in range(1, r + 1):
+        bunbo*=i
+        bunbo=bunbo%mod
+    ret= (ret*inv(bunbo,mod))%mod
+        pass
+    return ret
+
+    return power(n,mod-2)
+
+        return 1
+        return (power(n,p//2,mod_)**2)%mod_
+        return (n*power(n,p-1,mod_))%mod_
+    main()

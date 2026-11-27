@@ -1,0 +1,66 @@
+I need to implement a BFS for a grid where Snuke can move 1 to K squares in one stroke, but cannot pass through lotus leaves (@).
+
+This is a classic BFS with a deque optimization (0-1 BFS or modified BFS). The key insight is that moving in the same direction costs 0 additional strokes (we're extending the current stroke), but changing direction or starting a new stroke costs 1.
+
+Actually, this is better solved with a modified BFS where we use a deque. The trick is:
+- When we continue in the same direction (within K steps), we can use a "0-cost" edge
+- When we start a new stroke (change direction or start fresh), it costs 1
+
+This is the "0-1 BFS" or more precisely a BFS where we track direction and use deque with 0-cost extensions.
+
+The approach: Use BFS where state is (row, col). For each cell, we try all 4 directions and move 1 to K steps. But this would be O(H*W*K) which could be too slow.
+
+Better approach: Use a deque-based BFS where:
+- Moving to an adjacent cell in the same direction costs 0 (same stroke)
+- Starting a new direction costs 1
+
+So states are (row, col, direction) and we use 0-1 BFS:
+- From (r, c, d): move one more step in direction d → cost 0 (same stroke, if within K steps... but we need to track steps used)
+
+Actually the standard approach for this type of problem uses a deque where we process nodes level by level, and for each node we "spread" in all 4 directions up to K steps, but use a visited/relaxation to avoid reprocessing.
+
+The efficient solution: BFS with deque where each cell stores minimum strokes. For each cell dequeued, try all 4 directions, moving 1..K steps. But to avoid O(K) per cell, we note that if cell (r,c) has distance d, and (r,c+1) also has distance d (reachable in same stroke), then from (r,c+1) we can reach (r,c+2) with distance d too. So we add same-direction neighbors with cost 0 to front of deque.
+
+This is 0-1 BFS: new stroke = cost+1 (push back), extend stroke = cost+0 (push front), but we need to limit to K steps per stroke.
+
+State: (row, col, direction, steps_remaining). But that's too much memory.
+
+Simpler: distance array only on (row,col). Use deque. When we first reach a cell with distance d via direction dir, we can extend that stroke (push front with same d) up to K steps. We need to track "how many steps left in current stroke" - but that complicates things.
+
+Standard solution: For each cell, when processing it, push all reachable cells in all 4 directions with dist+1, but skip cells already visited. The key optimization is that once a cell is visited with distance d, we don't need to revisit. Moving up to K steps in one direction: if dist[next] > dist[cur]+1, update and add to queue.
+
+For the BFS to be efficient, we use the "stepping" trick with deque: when extending in a direction, if the neighbor hasn't been visited, add it with same cost (0-cost within a stroke direction). This requires tracking direction.
+
+Given the code structure, I'll implement a standard BFS with deque that handles the K-step moves efficiently:
+
+```python
+while queue:
+    r, c = queue.popleft()
+    for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+        for step in range(1, K+1):
+            nr, nc = r+dr*step, c+dc*step
+            if nr<0 or nr>=h or nc<0 or nc>=w:
+                break
+            if grid[nr][nc]=='@':
+                break
+            if distance[nr][nc] > distance[r][c]+1:
+                distance[nr][nc] = distance[r][c]+1
+                queue.append((nr,nc))
+```
+
+But this is O(H*W*K). For the 0-1 BFS optimization with direction tracking to make it O(H*W), the mask should be:
+
+```python
+while queue:
+    r, c = queue.popleft()
+    for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+        for step in range(1, K+1):
+            nr, nc = r+dr*step, c+dc*step
+            if nr<0 or nr>=h or nc<0 or nc>=w:
+                break
+            if C[nr][nc]=='@':
+                break
+            if distance[nr][nc] > distance[r][c]+1:
+                distance[nr][nc] = distance[r][c]+1
+                queue.append((nr,nc))
+```

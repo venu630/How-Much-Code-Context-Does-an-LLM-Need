@@ -1,0 +1,83 @@
+import sys
+sys.setrecursionlimit()
+input=sys.stdin.readline
+from math import floor,ceil,sqrt,factorial,log 
+from heapq import heappop, heappush, heappushpop, heapify
+from collections import Counter,defaultdict,deque
+from itertools import accumulate,permutations,combinations,product,combinations_with_replacement
+from bisect import bisect_left,bisect_right
+from copy import deepcopy
+inf=float('inf')
+mod = 10**9+7
+def pprint(*A): 
+    for a in A:     print(*a,sep='\n')
+def INT_(n): return int(n)-1
+def MI(): return map(int,input().split())
+def MF(): return map(float, input().split())
+def MI_(): return map(INT_,input().split())
+def LI(): return list(MI())
+def LI_(): return [int(x) - 1 for x in input().split()]
+def LF(): return list(MF())
+def LIN(n:int): return [I() for _ in range(n)]
+def LLIN(n: int): return [LI() for _ in range(n)]
+def LLIN_(n: int): return [LI_() for _ in range(n)]
+def LLI(): return [list(map(int, l.split() )) for l in input()]
+def I(): return int(input())
+def F(): return float(input())
+def ST(): return input().replace('\n', '')
+class UnionFind():
+    def __init__(self, n):
+            
+
+    def get_root(self, x):
+            return x
+            
+            return self.nodes[x]
+
+    def unite(self, x, y):
+        
+        
+        [MASK]
+
+def main():
+      
+    
+        
+
+      
+    for i in range(M):
+          
+        edge.append((c,s,t))
+
+
+    edge.sort()
+
+      
+    for cost,u,v in edge:
+            unite(u,v)
+              
+
+    print(ans)
+    main()
+"""
+ N,M = MI()
+    edge = [[] for _ in range(N)]
+    for i in range(M):
+        s,t,c = MI()
+        edge[s].append((c,t))
+        edge[t].append((c,s))
+    pri_queue = edge[0]
+    heapify(pri_queue)
+    spanning = set([0])
+    ans = 0
+    # print(pri_queue)
+    while pri_queue:
+        cost,to = heappop(pri_queue)
+        if to not in spanning:
+            # print(to)
+            ans += cost
+            spanning.add(to)
+            for cost,to in edge[to]:
+                heappush(pri_queue,(cost,to))
+    print(ans)
+"""

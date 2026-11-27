@@ -1,0 +1,110 @@
+Looking at this problem, I need to understand what's happening:
+
+1. We have N gemstones labeled 1 through N
+2. We can smash all gems that are multiples of any positive integer x
+3. For each gem that remains unsmashed, we get a_i yen (which could be negative)
+4. We want to maximize our total earnings
+
+The key insight is that smashing gems with multiples of x means:
+- If we choose to smash with x=1, we smash ALL gems (since every number is a multiple of 1)
+- If we choose to smash with x=2, we smash gems 2,4,6,8,...
+- If we choose to smash with x=3, we smash gems 3,6,9,12,...
+- etc.
+
+But we can perform the operation multiple times. However, if we smash with x=2 and then with x=4, the gems smashed by x=4 are already smashed by x=2, so it's redundant.
+
+Actually, the order doesn't matter, and smashing with x and then with a multiple of x is redundant. The set of gems that remain unsmashed are exactly those that are NOT multiples of any x we chose.
+
+This is equivalent to: we choose a set S of positive integers, and a gem i remains if and only if i is NOT divisible by any x in S.
+
+But there's a better way to think about it: for each gem i, it gets smashed if and only if we choose some x that divides i (x|i). So gem i remains if and only if we do NOT choose any divisor of i.
+
+However, the choices are not independent - if we choose x, it affects all multiples of x.
+
+This is actually a classic problem that can be solved using the inclusion-exclusion principle or by dynamic programming with the Möbius function.
+
+But looking at the constraints (N ≤ 100), we can use a different approach: for each gem i, we can decide whether to keep it or smash it, but with the constraint that if we keep gem i, then we cannot have chosen any divisor of i.
+
+Actually, the optimal strategy is to keep gem i if and only if the sum of a_j for all j that are multiples of i (including i itself) is positive. Wait, no.
+
+Let me think differently. Consider the following: if we decide to keep gem i, then we must NOT smash any divisor of i. But if we don't smash divisor d of i, then we also keep all multiples of d.
+
+This is equivalent to: we choose a set of "minimal" unsmashed gems, and then all their multiples are also unsmashed? No, that's not right.
+
+Actually, the set of unsmashed gems must be "divisor-closed": if i is unsmashed and d|i, then d must also be unsmashed. Why? Because if i is unsmashed, then we didn't choose any divisor of i, including d. So d is also unsmashed.
+
+So the set of unsmashed gems must be a divisor-closed subset of {1,2,...,N}.
+
+Therefore, we need to find a divisor-closed subset S (meaning: if i ∈ S and d|i, then d ∈ S) that maximizes the sum of a_i for i ∈ S.
+
+For N ≤ 100, we can use dynamic programming where we process numbers from N down to 1, and decide whether to include i in S or not, but with the constraint that if we include i, we must include all its divisors.
+
+Actually, a better approach: for each i from N down to 1, we can compute the maximum sum we can get from the set {i, i+1, ..., N} under the constraint that if we include any multiple of d, we must include d.
+
+Wait, let me reconsider. Since the set must be divisor-closed, it's equivalent to: S is determined by which "maximal" elements it contains, but actually it's easier to think in terms of the complement: the smashed gems must be "multiple-closed" (if i is smashed and i|j, then j is smashed).
+
+So the smashed set T must satisfy: if i ∈ T and i|j, then j ∈ T.
+
+Therefore, T is determined by its minimal elements (with respect to divisibility), and T consists of all multiples of these minimal elements.
+
+But for computation, since N is small (≤100), we can use the following approach:
+
+Let dp[i] = maximum sum we can achieve considering gems 1..i, with the constraint that if we keep gem i, then we must keep all divisors of i.
+
+Actually, a more standard solution for this problem is to use the Möbius function. The condition that gem i remains unsmashed is equivalent to: we did NOT choose any divisor of i. But the choices are interdependent.
+
+The standard solution is:
+- For each i from N down to 1, compute the "net benefit" of keeping gem i given that we've already decided on multiples of i.
+- Specifically, let b[i] = a[i] + sum of b[j] for all j that are multiples of i and j > i.
+- Then, if b[i] > 0, we should keep gem i (and all its divisors), otherwise we should smash it.
+
+Wait, let me verify with the sample:
+Sample 1: N=6, a=[1,2,-6,4,5,3]
+If we compute b[i] from back to front:
+b[6] = a[6] = 3 > 0, so keep 6
+b[5] = a[5] = 5 > 0, so keep 5
+b[4] = a[4] = 4 > 0, so keep 4
+b[3] = a[3] + b[6] = -6 + 3 = -3 < 0, so smash 3 (and 6 is already considered)
+b[2] = a[2] + b[4] + b[6] = 2 + 4 + 3 = 9 > 0, so keep 2
+b[1] = a[1] + b[2] + b[3] + b[4] + b[5] + b[6] = 1 + 2 + (-6) + 4 + 5 + 3 = 9 > 0, so keep 1
+
+But this would give us all gems, which is not optimal.
+
+I think I have the direction wrong. Let me reconsider.
+
+Actually, the correct approach is:
+- We want to choose a divisor-closed set S to maximize sum_{i in S} a_i.
+- For each i from N down to 1, we can decide whether to include i in S or not.
+- If we include i, we must include all divisors of i.
+- But since we're processing from large to small, when we consider i, we've already decided on multiples of i.
+
+Wait, no. Let's think about it this way: the condition is that if i is in S and d|i, then d is in S. So S is determined by which numbers are the "maximal" elements not in S? No.
+
+Actually, the standard solution for this problem (which is a classic AtCoder problem) is:
+
+For i from N down to 1:
+    if a[i] > 0:
+        add a[i] to the answer
+        for j from 2*i to N, step i:
+            a[j] -= a[i]
+
+But let me check with sample 1:
+Initial a = [1,2,-6,4,5,3] (1-indexed)
+i=6: a[6]=3>0, ans+=3, then for j=12,... (none), a=[1,2,-6,4,5,0]
+i=5: a[5]=5>0, ans+=5, j=10,... (none), a=[1,2,-6,4,0,0]
+i=4: a[4]=4>0, ans+=4, j=8,... (none), a=[1,2,-6,0,0,0]
+i=3: a[3]=-6<0, skip, a=[1,2,-6,0,0,0]
+i=2: a[2]=2>0, ans+=2, j=4,6: a[4]=0-2=-2, a[6]=0-2=-2, a=[1,0,-6,-2,0,-2]
+i=1: a[1]=1>0, ans+=1, j=2,3,4,5,6: a[2]=0-1=-1, a[3]=-6-1=-7, a[4]=-2-1=-3, a[5]=0-1=-1, a[6]=-2-1=-3
+
+Total ans=3+5+4+2+1=15, but expected is 12.
+
+So that's not right.
+
+Let me think again. The correct approach is to use the Möbius function for inclusion-exclusion.
+
+The condition is: gem i remains unsmashed if and only if we did NOT choose any divisor of i. But the choices are: we choose a set X of positive integers, and gem i is smashed iff X ∩ Divisors(i) ≠ ∅.
+
+So gem i remains iff X ∩ Divisors(i) = ∅.
+
+The total gain is sum_{i: X ∩ Divisors

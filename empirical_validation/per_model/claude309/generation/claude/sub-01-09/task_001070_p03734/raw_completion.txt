@@ -1,0 +1,78 @@
+Looking at this problem, I need to find the maximum value from a knapsack where all weights are within a range of 4 values (w1, w1+1, w1+2, w1+3).
+
+The key insight is that since weights only take 4 possible values, I can enumerate how many items of each weight type to take. Since N ≤ 100, each weight type has at most 100 items, but I need to be smart about which ones to pick (always pick highest value first, hence the sort in reverse).
+
+Let me think about the approach:
+- For each weight type, items are sorted in descending order of value
+- I need to enumerate how many items to take from each weight group
+- The constraint is that total weight ≤ W
+
+Since there are 4 weight types and at most 100 items each, I could enumerate counts for 3 of the groups and compute the max for the 4th. But that's O(N^3) which is 100^3 = 10^6, manageable.
+
+Actually, let me enumerate counts for groups wi, wj, wk (3 groups), then greedily take as many from wl as possible.
+
+The prefix sums of values for each group will help compute total value quickly.
+
+Let me write the nested loop:
+
+```python
+# Precompute prefix sums for each weight group
+def prefix(lst):
+    ps = [0] * len(lst)
+    for i in range(1, len(lst)):
+        ps[i] = ps[i-1] + lst[i]
+    return ps
+
+psi = prefix(vl[wi])
+psj = prefix(vl[wj])
+psk = prefix(vl[wk])
+psl = prefix(vl[wl])
+
+for i in range(len(vl[wi])):
+    for j in range(len(vl[wj])):
+        for k in range(len(vl[wk])):
+            used = wi*i + wj*j + wk*k
+            if used > W:
+                break
+            rem = W - used
+            l = min(len(vl[wl])-1, rem // wl)
+            total = psi[i] + psj[j] + psk[k] + psl[l]
+            if total > ans:
+                ans = total
+```
+
+This is the code that should replace `[MASK]`. Let me verify with Sample 1:
+- Items: (2,1),(3,4),(4,10),(3,4), W=6
+- w1=2, groups: {2:[1], 3:[4,4], 4:[10], 5:[]}
+- wi=2,wj=3,wk=4,wl=5
+- i=1,j=0,k=1: used=2+0+4=6, rem=0, l=0, total=1+0+10+0=11 ✓
+
+The answer for the mask:
+
+for i in range(len(vl[wi])):
+    for j in range(len(vl[wj])):
+        for k in range(len(vl[wk])):
+            used = wi*i + wj*j + wk*k
+            if used > W:
+                break
+            rem = W - used
+            l = min(len(vl[wl])-1, rem // wl)
+            psi = [0]
+            for x in range(1, len(vl[wi])): psi.append(psi[-1]+vl[wi][x])
+            psj = [0]
+            for x in range(1, len(vl[wj])): psj.append(psj[-1]+vl[wj][x])
+            psk = [0]
+            for x in range(1, len(vl[wk])): psk.append(psk[-1]+vl[wk][x])
+            psl = [0]
+            for x in range(1, len(vl[wl])): psl.append(psl[-1]+vl[wl][x])
+
+Let me provide the clean version:
+
+psi=[0];[psi.append(psi[-1]+vl[wi][x]) for x in range(1,len(vl[wi]))];psj=[0];[psj.append(psj[-1]+vl[wj][x]) for x in range(1,len(vl[wj]))];psk=[0];[psk.append(psk[-1]+vl[wk][x]) for x in range(1,len(vl[wk]))];psl=[0];[psl.append(psl[-1]+vl[wl][x]) for x in range(1,len(vl[wl]))];
+for i in range(len(psi)):
+    for j in range(len(psj)):
+        for k in range(len(psk)):
+            used=wi*i+wj*j+wk*k
+            if used>W: break
+            l=min(len(psl)-1,int((W-used)//wl))
+            ans=max(ans,psi[i]+psj[j]+psk[k]+psl[l])

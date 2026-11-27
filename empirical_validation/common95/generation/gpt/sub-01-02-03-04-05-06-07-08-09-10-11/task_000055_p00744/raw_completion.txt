@@ -1,0 +1,100 @@
+def prime_factors(x):
+    fct = []
+    d = 2
+    while d * d <= x:
+        if x % d == 0:
+            fct.append(d)
+            while x % d == 0:
+                x //= d
+        d += 1 if d == 2 else 2
+    if x > 1:
+        fct.append(x)
+    return fct
+
+
+class Dinic:
+    def __init__(self, n):
+        self.n = n
+        self.G = [[] for _ in range(n)]
+
+    def add_edge(self, from_, to, cap):
+        self.G[from_].append({'to': to, 'cap': cap, 'rev': len(self.G[to])})
+        self.G[to].append({'to': from_, 'cap': 0, 'rev': len(self.G[from_]) - 1})
+
+    def bfs(self, s, t):
+        from collections import deque
+        self.level = [-1] * self.n
+        que = deque([s])
+        self.level[s] = 0
+        while que:
+            v = que.popleft()
+            for e in self.G[v]:
+                if e['cap'] > 0 and self.level[e['to']] < 0:
+                    self.level[e['to']] = self.level[v] + 1
+                    que.append(e['to'])
+        return self.level[t] >= 0
+
+    def dfs(self, v, t, f):
+        if v == t:
+            return f
+        for i in range(self.it[v], len(self.G[v])):
+            self.it[v] = i
+            e = self.G[v][i]
+            if e['cap'] > 0 and self.level[v] < self.level[e['to']]:
+                d = self.dfs(e['to'], t, min(f, e['cap']))
+                if d > 0:
+                    e['cap'] -= d
+                    self.G[e['to']][e['rev']]['cap'] += d
+                    return d
+        return 0
+
+    def max_flow(self, s, t):
+        flow = 0
+        INF = 10 ** 18
+        while self.bfs(s, t):
+            self.it = [0] * self.n
+            while True:
+                f = self.dfs(s, t, INF)
+                if f == 0:
+                    break
+                flow += f
+        return flow
+
+
+import sys
+
+data = list(map(int, sys.stdin.buffer.read().split()))
+idx = 0
+out = []
+while idx < len(data):
+    m = data[idx]
+    n = data[idx + 1]
+    idx += 2
+    if m == 0 and n == 0:
+        break
+    blue = data[idx:idx + m]
+    idx += m
+    red = data[idx:idx + n]
+    idx += n
+
+    bf = [prime_factors(x) for x in blue]
+    rf = [prime_factors(x) for x in red]
+
+    source = 0
+    sink = 1 + m + n
+    network = Dinic(sink + 1)
+
+    for i in range(m):
+        network.add_edge(source, 1 + i, 1)
+    for j in range(n):
+        network.add_edge(1 + m + j, sink, 1)
+
+    for i in range(m):
+        sb = set(bf[i])
+        for j in range(n):
+            if sb.intersection(rf[j]):
+                network.add_edge(1 + i, 1 + m + j, 1)
+
+    out.append(str(network.max_flow(source, sink)))
+
+sys.stdout.write("\n".join(out))

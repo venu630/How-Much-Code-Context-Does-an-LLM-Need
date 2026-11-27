@@ -1,0 +1,78 @@
+Looking at the problem, I need to determine if the path of '#' cells could have been generated using only right and down moves.
+
+Key insight: If only right and down moves are used, the path from (0,0) to (H-1,W-1) must be a monotone path. The number of '#' cells visited would equal exactly (H-1) + (W-1) + 1 = H + W - 1 cells (since each step either increases row or column by 1, no revisiting).
+
+Wait, but the problem says cells can be visited multiple times. However, with only right and down moves, you can never revisit a cell (since row+col strictly increases). So the path length is exactly H+W-1 steps visiting H+W-1 distinct cells.
+
+So the approach is: do a DFS/BFS using only right and down moves from (0,0) to (H-1,W-1), counting how many '#' cells we can visit. If we can visit exactly `count` '#' cells (all of them), it's Possible.
+
+Actually, we need to check if there exists a path using only right/down moves that covers ALL '#' cells. The DFS should find the maximum number of '#' cells reachable via right/down moves from (0,0) to (H-1,W-1).
+
+Let me think again: we need a path from (0,0) to (H-1,W-1) using only right/down moves that passes through exactly the '#' cells. So:
+1. All '#' cells must be on some right/down path
+2. The path must cover all '#' cells
+
+The DFS explores all right/down paths and finds the maximum '#' cells visited. If max equals count, output Possible.
+
+The missing code should be the body of the DFS function using a deque (BFS) or stack, tracking visited '#' cells count.
+
+Since paths can branch, we need to track the maximum. Let me implement DFS with backtracking or BFS tracking count of '#' visited.
+
+With only right/down moves, we can use dynamic programming: `dp[i][j]` = max '#' cells visited reaching (i,j). But we need to ensure we only step on '#' cells.
+
+Actually, we can only move to '#' cells (since the path must match exactly). So:
+
+```python
+visited = [[False]*w for _ in range(h)]
+visited[0][0] = True
+q = deque([[0, 0, 1]])  # row, col, count of '#' visited
+ret = 0
+while q:
+    r, c, cnt = q.popleft()
+    if r == h-1 and c == w-1:
+        ret = max(ret, cnt)
+        continue
+    for dr, dc in [(0,1),(1,0)]:
+        nr, nc = r+dr, c+dc
+        if 0<=nr<h and 0<=nc<w and a[nr][nc]=='#':
+            q.append([nr, nc, cnt+1])
+return ret
+```
+
+But this BFS doesn't track visited properly for max path. Since we only go right/down, no cycles exist, so we can use DP.
+
+The mask should replace `[MASK]` which comes after `q=deque([[0,0]])` and `ret=1`.
+
+```python
+    visited = set()
+    visited.add((0,0))
+    while q:
+        r,c = q.popleft()
+        if r==h-1 and c==w-1:
+            ret = max(ret, len(visited))
+            continue
+        for dr,dc in [(0,1),(1,0)]:
+            nr,nc = r+dr,c+dc
+            if 0<=nr<h and 0<=nc<w and a[nr][nc]=='#' and (nr,nc) not in visited:
+                visited.add((nr,nc))
+                q.append([nr,nc])
+    return ret
+```
+
+This won't work for max path either. Let me use DP approach:
+
+```python
+    dp = [[-1]*w for _ in range(h)]
+    dp[0][0] = 1
+    for i in range(h):
+        for j in range(w):
+            if dp[i][j] < 0: continue
+            for dr,dc in [(0,1),(1,0)]:
+                nr,nc = i+dr,j+dc
+                if 0<=nr<h and 0<=nc<w and a[nr][nc]=='#':
+                    dp[nr][nc] = max(dp[nr][nc], dp[i][j]+1)
+    ret = dp[h-1][w-1] if dp[h-1][w-1]>=0 else ret
+    return ret
+```
+
+dp[h-1][w-1] if dp[h-1][w-1] >= 0 else 0

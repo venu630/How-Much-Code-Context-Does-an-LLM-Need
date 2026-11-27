@@ -1,0 +1,104 @@
+Looking at this problem, I need to find the shortest common non-subsequence (SCNS) of two binary strings.
+
+Let me analyze the structure. The key insight is:
+- State (i, j) means "we've consumed i characters of S and j characters of T as subsequence matches"
+- We want to find the shortest binary string that is NOT a subsequence of either S or T
+- A string X is not a subsequence of S if at some point we can't find the next character of X in the remaining part of S
+
+Let me think about the DP approach:
+- `sd[b][i]` = next position after i in S where character b appears (or sn+1 if not found)
+- `td[b][j]` = next position after j in T where character b appears (or tn+1 if not found)
+- State (i, j): current position in S is i, current position in T is j
+- We want to reach (sn+1, tn+1) meaning we've exhausted both strings
+- BFS from (0,0) to find shortest path
+
+The transition: if we append character b, we move from (i,j) to (sd[b][i], td[b][j]).
+
+We want to reach a state where i = sn+1 OR j = tn+1... wait, we want the string to NOT be a subsequence of EITHER. So we need i = sn+1 AND j = tn+1? No - we need it to not be a subsequence of S AND not a subsequence of T.
+
+A string is not a subsequence of S if during matching, we reach position sn+1 (can't find next char). So we want to reach (sn+1, *) or (*, tn+1)... actually we need BOTH: not subseq of S AND not subseq of T. So target is when both i=sn+1 and j=tn+1.
+
+The MASK placeholder appears to be the BFS/Dijkstra logic that computes distances and reconstructs the path.
+
+```python
+S = inp()
+    T = inp()
+    sn = len(S)
+    tn = len(T)
+    
+    sd = [array.array('i', [0] * (sn + 2)) for _ in range(2)]
+    td = [array.array('i', [0] * (tn + 2)) for _ in range(2)]
+    
+    for idx in range(2):
+        sd[idx][sn] = sn + 1
+        sd[idx][sn + 1] = sn + 1
+        for i in range(sn - 1, -1, -1):
+            if S[i] == str(idx):
+                sd[idx][i] = i
+            else:
+                sd[idx][i] = sd[idx][i + 1]
+    
+    for idx in range(2):
+        td[idx][tn] = tn + 1
+        td[idx][tn + 1] = tn + 1
+        for i in range(tn - 1, -1, -1):
+            if T[i] == str(idx):
+                td[idx][i] = i
+            else:
+                td[idx][i] = td[idx][i + 1]
+    
+    sb = [[[] for _ in range(sn + 2)] for _ in range(2)]
+    tb = [[[] for _ in range(tn + 2)] for _ in range(2)]
+    
+    INF = float('inf')
+    dists = [[INF] * (tn + 2) for _ in range(sn + 2)]
+    
+    from collections import deque
+    q = deque()
+    dists[sn + 1][tn + 1] = 0
+    q.append((sn + 1, tn + 1))
+    
+    while q:
+        i, j = q.popleft()
+        d = dists[i][j]
+        for b in (0, 1):
+            for pi in sb[b][i]:
+                for pj in tb[b][j]:
+                    if dists[pi][pj] == INF:
+                        dists[pi][pj] = d + 1
+                        q.append((pi, pj))
+    
+    ans = []
+    i, j = 0, 0
+    d = dists[0][0]
+    
+    while (i, j) != (sn + 1, tn + 1):
+        for b in (0, 1):
+            ni = sd[b][i]
+            nj = td[b][j]
+            if dists[ni][nj] == d - 1:
+                ans.append(str(b))
+                i, j = ni, nj
+                d -= 1
+                break
+    
+    return ''.join(ans)
+```
+
+The MASK replacement:
+
+```python
+while q:
+        i, j = q.popleft()
+        d = dists[i][j]
+        for b in (0, 1):
+            for pi in sb[b][i]:
+                for pj in tb[b][j]:
+                    if dists[pi][pj] == INF:
+                        dists[pi][pj] = d + 1
+                        q.append((pi, pj))
+    
+    ans = []
+    i, j = 0, 0
+    d = dists[0][0]
+```

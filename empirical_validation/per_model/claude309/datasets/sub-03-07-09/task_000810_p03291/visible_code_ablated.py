@@ -1,0 +1,80 @@
+import sys
+sys.setrecursionlimit(1000000)
+
+'''
+n=int(input())
+for i in range(n):
+    a[i]=int(input())
+    a[i],b[i]=map(int,input().split())
+a=[int(x) for x in input().split()]
+n,m=map(int,input.split())
+from operator import itemgetter
+a = [(1, "c", 1), (1, "b", 3), (2, "a", 0), (1, "a", 2)]
+print(sorted(a))  # 0 番目の要素でソート、先頭の要素が同じなら 1 番目以降の要素も見る
+print(sorted(a, key=itemgetter(0)))  # 0 番目の要素だけでソート
+print(sorted(a, key=itemgetter(0, 2)))  # 0 番目と 2 番目の要素でソート
+print(sorted(a, key=lambda x: x[0] * x[2]))  # 0 番目の要素 * 2 番目の要素でソート
+print(sorted(a, reverse=True))  # 降順にソート
+a.sort()  # 破壊的にソート、sorted() よりも高速
+try: # エラーキャッチ list index out of range
+    for i in range():
+        k=b[i]
+except IndexError as e:
+    print(i)
+'''
+
+test_data1 = '''\
+A??C
+'''
+
+test_data2 = '''\
+ACACAC
+'''
+
+test_data3 = '''\
+????C?????B??????A???????
+'''
+
+test_data4 = '''\
+?AC?AC
+'''
+td_num=3
+
+    if index==1:
+         
+    if index==2:
+         
+    if index==3:
+         
+    if index==4:
+         
+    
+if False:
+    with open("../test.txt", mode='w') as f:
+        f.write(GetTestData(td_num))
+    with open("../test.txt") as f:
+        s=f.readline()
+else:
+    s=input()
+n=len(s)
+lc_a=[0]*n
+lc_c=[0]*n
+lc_w=[0]*n
+rc_a=[0]*n
+rc_c=[0]*n
+rc_w=[0]*n
+rc_a0=s.count('A')
+rc_c0=s.count('C')
+rc_w0=s.count('?')
+c_a=0
+c_c=0
+c_w=0
+[MASK]
+      
+ans=0
+mo=10**9+7
+for i in range(1,n-1):
+    ch=s[i]
+    if ch=='B' or ch=='?':
+        ans+=(lc_a[i]*pow(3,lc_w[i],mo)+pow(3,max(0,lc_w[i]-1),mo)*lc_w[i])*(rc_c[i]*pow(3,rc_w[i],mo)+pow(3,max(0,rc_w[i]-1),mo)*rc_w[i])%mo
+print(ans%mo)

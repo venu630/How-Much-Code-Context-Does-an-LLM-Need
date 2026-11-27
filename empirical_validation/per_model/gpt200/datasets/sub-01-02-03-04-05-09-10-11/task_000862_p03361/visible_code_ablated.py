@@ -1,0 +1,50 @@
+return list(map(int,sys.stdin.readline().split()))
+return int(sys.stdin.readline())
+return list(map(list,sys.stdin.readline().split()))
+return list(sys.stdin.readline())[:-1]
+    l= [None for i in range(n)]
+    l[i]=I()
+    return l
+    l= [None for i in range(n)]
+    l[i]=LI()
+    return l
+    l= [None for i in range(n)]
+    l[i]=S()
+    return l
+    l= [None for i in range(n)]
+    l[i]=LS()
+    return l
+sys.setrecursionlimit(1000000)
+    return
+    return
+    return
+    return
+    d= [(1,0),(-1,0),(0,1),(0,-1)]
+    h,w=LI()
+    s=SR(h)
+    [MASK]
+    print("Yes")
+    return
+    a,b,c,X,Y=LI()
+    ans=float("inf")
+            m=c*z
+            x=z//2
+            y=z//2
+            m+=a*max(0,X-x)
+            m+=b*max(0,Y-y)
+                ans=m
+    print(ans)
+    return
+    n=I()
+    x=LI()
+    f= [(i,x[i])for i in range(n)]
+    f.sort(key=lambda x:x[1])
+    g= [(f[i][0],i)for i in range(n)]
+    g.sort(key=lambda x:x[0])
+            print(f[n//2][1])
+            print(f[n//2-1][1])
+    return
+    return
+    return
+    return
+    E()

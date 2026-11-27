@@ -1,0 +1,216 @@
+```python
+import os
+import sys
+from collections import defaultdict
+
+if os.getenv("LOCAL"):
+      open("_in.txt", "r")
+
+sys.setrecursionlimit(2147483647)
+INF = float("inf")
+
+
+class UnionFind:
+    """
+    size か nodes どっちか指定。
+    nodes は set、size は list を使う。
+    set の最悪計算量は O(N) なので size 指定のほうが若干速い
+    :param int size:
+    :param collections.Iterable nodes:
+    """
+    def __init__(self, size=None, nodes=None):
+        assert size is not None or nodes is not None
+        if size is not None:
+            self._parents = list(range(size))
+            self._sizes = [1] * size
+        else:
+            node_list = list(nodes)
+            self._parents = {node: node for node in node_list}
+            self._sizes = {node: 1 for node in node_list}
+
+    def unite(self, x, y):
+        """
+        x が属する木と y が属する木を併合
+        :param x:
+        :param y:
+        :return:
+        """
+        x = self.find(x)
+        y = self.find(y)
+        if x == y:
+            return
+
+        if self._sizes[x] < self._sizes[y]:
+            x, y = y, x
+        self._parents[y] = x
+        self._sizes[x] += self._sizes[y]
+
+    def find(self, x):
+        """
+        x が属する木の root
+        :param x:
+        :return:
+        """
+        if self._parents[x] == x:
+            return x
+        self._parents[x] = self.find(self._parents[x])
+        return self._parents[x]
+
+    def size(self, x):
+        """
+        x が属する木のノード数
+        :param x:
+        :return:
+        """
+        return self._sizes[self.find(x)]
+
+
+class WeightedUnionFind:
+    """
+    size か nodes どっちか指定。
+    nodes は set、size は list を使う。
+    set の最悪計算量は O(N) なので size 指定のほうが若干速い
+    :param int size:
+    :param collections.Iterable nodes:
+    """
+    def __init__(self, size=None, nodes=None):
+        assert size is not None or nodes is not None
+        if size is not None:
+            self._parents = list(range(size))
+            self._ranks = [0] * size
+            self._sizes = [1] * size
+            self._weights = [0] * size
+        else:
+            node_list = list(nodes)
+            self._parents = {node: node for node in node_list}
+            self._ranks = {node: 0 for node in node_list}
+            self._sizes = {node: 1 for node in node_list}
+            self._weights = {node: 0 for node in node_list}
+
+    def unite(self, x, y, w):
+        """
+        x が属する木と y が属する木を併合
+        :param x:
+        :param y:
+        :param w: x と y の重みの差; (重み y) - (重み x)
+        :return:
+        """
+        rx = self.find(x)
+        ry = self.find(y)
+        if rx == ry:
+            return
+
+        if self._ranks[rx] > self._ranks[ry]:
+            self._parents[ry] = rx
+            self._weights[ry] = self._weights[x] + w - self._weights[y]
+            self._sizes[rx] += self._sizes[ry]
+        else:
+            self._parents[rx] = ry
+            self._weights[rx] = self._weights[y] - w - self._weights[x]
+            self._sizes[ry] += self._sizes[rx]
+            if self._ranks[rx] == self._ranks[ry]:
+                self._ranks[ry] += 1
+
+    def find(self, x):
+        """
+        x が属する木の root
+        :param x:
+        :return:
+        """
+        if self._parents[x] == x:
+            return x
+        root = self.find(self._parents[x])
+        self._weights[x] += self._weights[self._parents[x]]
+        self._parents[x] = root
+        return root
+
+    def size(self, x):
+        """
+        x が属する木のノード数
+        :param x:
+        :return:
+        """
+        return self._sizes[self.find(x)]
+
+    def weight(self, x):
+        """
+        :param x:
+        :return:
+        """
+        self.find(x)
+        return self._weights[x]
+
+    def diff(self, x, y):
+        """
+        (y の重み) - (x の重み)
+        :param x:
+        :param y:
+        :return:
+        """
+        if self.find(x) == self.find(y):
+            return self._weights[y] - self._weights[x]
+        return float("inf")
+
+
+N = int(sys.stdin.readline())
+X, Y = list(zip(*[map(int, sys.stdin.readline().split()) for _ in range(N)]))
+
+# We will use a Union-Find data structure to group x-coordinates and y-coordinates.
+# The key idea is that if we have points (a, b), (a, d), (c, b), we can add (c, d).
+# This implies that x-coordinate 'a' is related to x-coordinate 'c', and y-coordinate 'b' is related to y-coordinate 'd'.
+# We can model this relationship using a bipartite graph of x and y coordinates.
+# The number of operations is related to the number of edges in a complete bipartite graph formed by these components.
+
+# uf_x will manage the connected components of x-coordinates.
+# uf_y will manage the connected components of y-coordinates.
+# We use a WeightedUnionFind to implicitly store the relationships between x and y coordinates.
+# If (x, y) exists, then we can think of it as an edge connecting x and y in the bipartite graph.
+# The weight of the edge from x to y is y. This allows us to check if a point (x, y) should exist
+# by verifying if the difference between the weights of x and y is consistent.
+
+# The maximum number of points we can have is the sum over all connected components C of (|C_x| * |C_y|),
+# where C_x is the set of x-coordinates in component C and C_y is the set of y-coordinates in C.
+# The number of operations is then (total_max_points - initial_points).
+
+# We'll use a single WeightedUnionFind structure to manage the bipartite graph.
+# The nodes will be x-coordinates and y-coordinates. We can distinguish them by adding an offset to y-coordinates.
+# Let's map x-coordinates to themselves and y-coordinates to y + 10**5.
+# This ensures that x and y coordinates are in disjoint sets.
+
+MAX_COORD = 10**5
+uf = WeightedUnionFind(size=2 * MAX_COORD + 1)
+
+# To avoid TLE, we first group points by their x-coordinate.
+# For each x, we have a list of y's. We then unite these y's.
+# This creates a component for each x, and all y's for that x are in the same component.
+# This is because if we have (x, y1) and (x, y2), we can't directly add (x, y3) from these two.
+# However, if we have another x' with (x', y1), then we can add (x', y2) and then (x, y2) if it's not there.
+# The initial union of y's for a given x is a way to pre-process the data.
+
+# We also need to group points by their y-coordinate and unite the corresponding x's.
+# This is symmetric.
+
+# Create a map from x to list of y's
+x_to_ys = defaultdict(list)
+# Create a map from y to list of x's
+y_to_xs = defaultdict(list)
+
+for x, y in zip(X, Y):
+    x_to_ys[x].append(y)
+    y_to_xs[y].append(x)
+
+# For each x, unite all its y-coordinates.
+# This is because if we have (x, y1) and (x, y2), they are connected through x.
+# We can use a dummy node for x, but it's simpler to just unite the y's.
+# The relationship is that y1 and y2 are in the same component because they share an x.
+for x, ys in x_to_ys.items():
+    if not ys:
+        continue
+    # Unite all y's for this x
+    root_y = ys[0]
+    for y in ys[1:]:
+        # The weight for uniting y1 and y2 is 0, because they are connected via x,
+        # and the relationship is y1 = y1 and y2 = y2. The difference is 0.
+        # This is not quite right. Let's rethink.
+        # The relationship is (x, y1) and (x, y2). This doesn't directly give a relationship between y1 and y2.
+        # However, if we have (x, y1) and (x',

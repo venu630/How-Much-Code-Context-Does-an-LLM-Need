@@ -1,0 +1,76 @@
+I need to analyze the code to understand what the `[MASK]` should replace.
+
+Looking at the algorithm, it's implementing a ray casting algorithm for point-in-polygon testing. The code:
+
+1. Translates all polygon points relative to the query point `A`
+2. Finds a direction `min_v` (the "most negative" direction)
+3. Creates a ray direction `u = min_v + Vec(1, 0)`
+4. Counts intersections (`neg_count`) of the ray with polygon edges
+
+The `[MASK]` should iterate over polygon edges and count how many times the ray from the origin (translated query point) in direction `u` intersects the polygon edges, while also checking if the point is on an edge.
+
+Looking at the ray casting approach with the translated coordinates, I need to count intersections of the ray with each edge of the polygon.
+
+For each edge from `P[i]` to `P[i+1]`, I need to:
+1. Check if the point is on the segment (return ON_EDGE)
+2. Count ray intersections
+
+The ray goes from origin in direction `u`. For each edge, check if the ray crosses it.
+
+```python
+for i in range(N):
+    a = P[i]
+    b = P[(i + 1) % N]
+    
+    # Check if origin is on segment a-b
+    if (b - a).cross(Vec(0, 0) - a) == 0:
+        # Collinear - check if between a and b
+        if min((a.x, b.x)) <= 0 <= max((a.x, b.x)) and min((a.y, b.y)) <= 0 <= max((a.y, b.y)):
+            return ON_EDGE
+    
+    # Ray from origin in direction u
+    # Check intersection with segment a-b
+    # Parametric: origin + t*u = a + s*(b-a)
+    # t*u - s*(b-a) = a
+    d = b - a
+    denom = u.cross(d)
+    if denom == 0:
+        continue
+    t = a.cross(d) / denom
+    s = a.cross(u) / denom
+    if t >= 0 and 0 <= s <= 1:
+        neg_count += 1
+```
+
+Wait, let me reconsider. The cross product formula: if ray is `origin + t*u` and segment is `a + s*(b-a)`:
+- `t*u.x - s*d.x = a.x`
+- `t*u.y - s*d.y = a.y`
+
+Using Cramer's rule:
+- denom = `u.x*(-d.y) - u.y*(-d.x)` = `-(u.x*d.y - u.y*d.x)` = `-u.cross(d)`
+- t = `(a.x*(-d.y) - a.y*(-d.x)) / denom` = `-(a.x*d.y - a.y*d.x) / denom` = `-a.cross(d) / denom`
+- s = `(u.x*a.y - u.y*a.x) / (-denom)` ... 
+
+Let me use: denom = `u.cross(d)`, t = `a.cross(d) / denom`, s = `a.cross(u) / denom`
+
+Check: `t*u = a + s*d` → cross both sides with d: `t*(u.cross(d)) = a.cross(d)` → `t = a.cross(d)/denom` ✓
+Cross both sides with u: `0 = a.cross(u) + s*(d.cross(u))` → `s = a.cross(u)/u.cross(d)` = `a.cross(u)/denom` ✓
+
+for i in range(N):
+    a = P[i]
+    b = P[(i + 1) % N]
+    
+    # Check if origin is on segment a-b
+    ab = b - a
+    if ab.cross(Vec(0,0) - a) == 0:
+        if min(a.x, b.x) <= 0 <= max(a.x, b.x) and min(a.y, b.y) <= 0 <= max(a.y, b.y):
+            return ON_EDGE
+    
+    d = b - a
+    denom = u.cross(d)
+    if denom == 0:
+        continue
+    t = a.cross(d) / denom
+    s = a.cross(u) / denom
+    if t >= 0 and 0 <= s <= 1:
+        neg_count += 1

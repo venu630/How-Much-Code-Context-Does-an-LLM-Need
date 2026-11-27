@@ -1,0 +1,140 @@
+```python
+import sys
+from collections import defaultdict as dd
+from collections import deque as dq
+
+def main():
+    data = sys.stdin.read().split()
+    n = int(data[0])
+    K = int(data[1])
+    a = list(map(int, data[2:2+n]))
+    
+    if K >= n - 1:
+        print(int(a[0] != 1))
+        return
+
+    res = 0
+    if a[0] != 1:
+        a[0] = 1
+        res += 1
+
+    e = dd(list)
+    for i in range(n):
+        e[a[i]].append(i + 1)
+
+    d = [-1] * (n + 1)
+    Q = dq()
+    d[1] = 0
+    Q.append(1)
+    while len(Q):
+        p = Q.popleft()
+        for q in e[p]:
+            if d[q] == -1:
+                d[q] = d[p] + 1
+                Q.append(q)
+
+    eulbase = n + 1
+    euler = []
+    table = [0] * (n + 1)
+    depth = [0] * (n + 1)
+
+    def eulerdfs(x, d):
+        table[x] = len(euler)
+        depth[x] = d
+        euler.append(d * eulbase + x)
+        for y in e[x]:
+            if depth[y] == -1:
+                eulerdfs(y, d + 1)
+                euler.append(d * eulbase + x)
+
+    for i in range(1, n + 1):
+        depth[i] = -1
+    eulerdfs(1, 0)
+    euler.pop()
+
+    for i in range(len(euler)):
+        euler[i] = depth[euler[i] % eulbase]
+
+    class SegmentTree:
+        def __init__(self, n, init_val, segfunc, ide_ele):
+            self.segfunc = segfunc
+            self.ide_ele = ide_ele
+            self.num = 2 ** (n - 1).bit_length()
+            self.seg = [self.ide_ele] * 2 * self.num
+            for i in range(n):
+                self.seg[i + self.num - 1] = init_val[i]    
+            for i in range(self.num - 2, -1, -1) :
+                self.seg[i] = self.segfunc(self.seg[2 * i + 1], self.seg[2 * i + 2]) 
+
+        def update(self, k, x):
+            k += self.num - 1
+            self.seg[k] = x
+            while k + 1:
+                k = (k - 1) // 2
+                self.seg[k] = self.segfunc(self.seg[k * 2 + 1], self.seg[k * 2 + 2]) 
+
+        def query(self, p, q):
+            if q <= p:
+                return self.ide_ele
+            p += self.num - 1
+            q += self.num - 2
+            res = self.ide_ele
+            while q - p > 1:
+                if p & 1 == 0:
+                    res = self.segfunc(res, self.seg[p])
+                if q & 1 == 1:
+                    res = self.segfunc(res, self.seg[q])
+                    q -= 1
+                p = p // 2
+                q = (q - 1) // 2
+            if p == q:
+                res = self.segfunc(res, self.seg[p])
+            else:
+                res = self.segfunc(self.segfunc(res, self.seg[p]), self.seg[q])
+            return res
+
+    minseg = SegmentTree(len(euler), euler, min, 10**18)
+    maxseg = SegmentTree(len(euler), euler, max, -10**18)
+
+    ex = dd(list)
+    for i in range(len(euler)):
+        ok = i + 1
+        ng = len(euler) + 1
+        while ng - ok > 1:
+            m = (ok + ng) // 2
+            if (maxseg.query(i, m) // eulbase) - (minseg.query(i, m) // eulbase) <= K: ok = m
+            else: ng = m
+        ex[i].append((ok, 1))
+    for i in range(len(euler), 0, -1):
+        ex[i].append((i - 1, 0))
+
+    class BIT:
+        def __init__(self, n):
+            self.n = n
+            self.data = [0] * (n + 1)
+        
+        def add(self, i, x):
+            i += 1
+            while i <= self.n:
+                self.data[i] += x
+                i += i & -i
+        
+        def sum(self, i):
+            s = 0
+            i += 1
+            while i > 0:
+                s += self.data[i]
+                i -= i & -i
+            return s
+
+    bit = BIT(len(euler) + 2)
+    ans = 0
+    for i in range(len(euler)):
+        ans += bit.sum(i)
+        for pos, val in ex[i]:
+            bit.add(pos, val)
+    print(ans + res)
+
+if __name__ == '__main__':
+    main()
+```

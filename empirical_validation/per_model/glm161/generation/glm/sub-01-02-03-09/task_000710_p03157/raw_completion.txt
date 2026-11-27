@@ -1,0 +1,245 @@
+```python
+import sys
+import collections
+import bisect as bs
+import operator
+import itertools
+
+sys.setrecursionlimit(100000)
+
+def read_ints():
+    return list(map(int, input().split()))
+
+def read_ints_map():
+    return map(int, input().split())
+
+def read_int():
+    return int(input())
+
+def run_length_encoding(x):
+    a = []
+    if not x:
+        return a
+    aa = x[0]
+    su = 1
+    for i in range(len(x)-1):
+        if aa != x[i+1]:
+            a.append([aa, su])
+            aa = x[i+1]
+            su = 1
+        else:
+            su += 1
+    a.append([aa, su])
+    return a
+
+def to_str(x):
+    return " ".join(map(str, x))
+
+def max_matrix(x):
+    return max(map(max, x))
+
+def bisect_contains(a, x):
+    k = bs.bisect_left(a, x)
+    if k != len(a) and a[k] == x:
+        return True
+    else:
+        return False
+
+class UnionFind:
+    def __init__(self, x=None):
+        self.parent = collections.defaultdict(lambda: None)
+        self.rank = collections.defaultdict(int)
+        self.size = collections.defaultdict(lambda: 1)
+        if x is not None:
+            for elem in range(x+1):
+                self.parent[elem] = elem
+                self.rank[elem] = 0
+                self.size[elem] = 1
+
+    def find(self, x):
+        if self.parent[x] is None:
+            self.parent[x] = x
+            return x
+        if self.parent[x] == x:
+            return x
+        else:
+            self.parent[x] = self.find(self.parent[x])
+            return self.parent[x]
+
+    def union(self, x, y):
+        x = self.find(x)
+        y = self.find(y)
+        if not self.are_same(x, y):
+            xx = self.size[x]
+            yy = self.size[y]
+            if self.rank[x] < self.rank[y]:
+                self.parent[x] = y
+                self.size[y] += xx
+            else:
+                self.parent[y] = x
+                self.size[x] += yy
+            if self.rank[x] == self.rank[y]:
+                self.rank[x] += 1
+
+    def get_size(self, x):
+        return self.size[self.find(x)]
+
+    def are_same(self, x, y):
+        return self.find(x) == self.find(y)
+
+    def get_groups(self):
+        roots = [(x, self.find(x)) for x in self.parent.keys()]
+        root = operator.itemgetter(1)
+        for _, group in itertools.groupby(sorted(roots, key=root), root):
+            yield [x for x, _ in group]
+
+def main():
+    global H, W
+    H, W = read_ints()
+    grid = [input().strip() for _ in range(H)]
+
+    # Directions: up, down, left, right
+    directions = [(-1, 0), (1, 0), (0, -1), (0, 1)]
+
+    # We will create two separate graphs: one for black nodes and one for white nodes.
+    # The path alternates between black and white, so we can model this as a bipartite graph.
+    # We will use a Union-Find data structure to group nodes that are connected by alternating paths.
+
+    # We'll create two UFs: one for black nodes and one for white nodes.
+    # The total number of nodes is H*W.
+    total_nodes = H * W
+    uf_black = UnionFind(total_nodes)
+    uf_white = UnionFind(total_nodes)
+
+    # We'll map each cell (i, j) to an index: i * W + j.
+    # We'll also create a list to store the color of each node.
+    color = [0] * total_nodes
+    for i in range(H):
+        for j in range(W):
+            idx = i * W + j
+            if grid[i][j] == '#':
+                color[idx] = 1  # 1 for black, 0 for white
+
+    # Iterate through each cell and connect it to its neighbors of the opposite color.
+    for i in range(H):
+        for j in range(W):
+            current_idx = i * W + j
+            current_color = color[current_idx]
+            for di, dj in directions:
+                ni, nj = i + di, j + dj
+                if 0 <= ni < H and 0 <= nj < W:
+                    neighbor_idx = ni * W + nj
+                    neighbor_color = color[neighbor_idx]
+                    # If the neighbor has the opposite color, connect them.
+                    if current_color != neighbor_color:
+                        if current_color == 1:  # current is black
+                            uf_black.union(current_idx, neighbor_idx)
+                        else:  # current is white
+                            uf_white.union(current_idx, neighbor_idx)
+
+    # Now, we need to count the number of pairs (c1, c2) where c1 is black, c2 is white,
+    # and they are in the same connected component in the bipartite graph.
+    # This is equivalent to summing (size_black_component * size_white_component) for each component.
+
+    # We'll use a dictionary to map the root of a black component to its size.
+    black_component_sizes = collections.defaultdict(int)
+    for i in range(H):
+        for j in range(W):
+            if grid[i][j] == '#':
+                idx = i * W + j
+                root = uf_black.find(idx)
+                black_component_sizes[root] += 1
+
+    # We'll use a dictionary to map the root of a white component to its size.
+    white_component_sizes = collections.defaultdict(int)
+    for i in range(H):
+        for j in range(W):
+            if grid[i][j] == '.':
+                idx = i * W + j
+                root = uf_white.find(idx)
+                white_component_sizes[root] += 1
+
+    # Now, we need to find the connected components in the bipartite graph.
+    # A connected component in the bipartite graph is a set of black and white nodes
+    # that are connected by alternating paths.
+    # We can find these components by iterating through all black nodes and finding their
+    # connected components in the bipartite graph.
+
+    # We'll use a set to keep track of visited nodes.
+    visited = set()
+    ans = 0
+
+    for i in range(H):
+        for j in range(W):
+            if grid[i][j] == '#':
+                idx = i * W + j
+                if idx not in visited:
+                    # We found a new black component.
+                    # We need to find all white nodes that are connected to this black component.
+                    # We can do a BFS/DFS, but we can also use the UF structures.
+                    # The connected component is the set of all black nodes that are in the same
+                    # black UF component and all white nodes that are in the same white UF component
+                    # as any of the black nodes in this component.
+                    # This is a bit tricky to do with UF, so we'll do a BFS.
+                    # However, the problem constraints are 400x400, so BFS is acceptable.
+                    # But the provided code snippet suggests a different approach.
+                    # Let's re-examine the provided code snippet.
+
+                    # The provided code snippet:
+                    # kkk = ... (not defined)
+                    # for i in range(len(kkk)):
+                    #     black = 0
+                    #     white = 0
+                    #     for j in kkk[i]:
+                    #         if s[j//w][j%w] == ".":
+                    #             white += 1
+                    #         else:
+                    #             black += 1
+                    #     ans += black*white
+                    # print(ans)
+
+                    # This suggests that 'kkk' is a list of connected components,
+                    # where each component is a list of node indices.
+                    # And for each component, it counts the number of black and white nodes
+                    # and adds black*white to the answer.
+
+                    # So, we need to find the connected components in the bipartite graph.
+                    # We can do this by iterating through all nodes and doing a BFS/DFS
+                    # that alternates between black and white nodes.
+
+                    # Let's implement this BFS approach.
+                    queue = collections.deque()
+                    queue.append((i, j))
+                    component_nodes = set()
+                    component_nodes.add((i, j))
+                    black_count = 0
+                    white_count = 0
+
+                    while queue:
+                        ci, cj = queue.popleft()
+                        current_idx = ci * W + cj
+                        if grid[ci][cj] == '#':
+                            black_count += 1
+                        else:
+                            white_count += 1
+
+                        for di, dj in directions:
+                            ni, nj = ci + di, cj + dj
+                            if 0 <= ni < H and 0 <= nj < W:
+                                neighbor_idx = ni * W + nj
+                                if (ni, nj) not in component_nodes and color[current_idx] != color[neighbor_idx]:
+                                    component_nodes.add((ni, nj))
+                                    queue.append((ni, nj))
+
+                    # Now, we have a connected component.
+                    # We need to mark all nodes in this component as visited.
+                    for node in component_nodes:
+                        visited.add(node)
+
+                    ans += black_count * white_count
+
+    print(ans)
+
+if __name__ == '__main__':
+    main()
+```

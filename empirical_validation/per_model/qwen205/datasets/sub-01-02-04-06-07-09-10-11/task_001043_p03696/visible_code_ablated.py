@@ -1,0 +1,67 @@
+class Scanner():
+    @staticmethod
+    def int():
+         
+    @staticmethod
+    def string():
+         
+    @staticmethod
+    def map_int():
+            
+    @staticmethod
+    def string_list(n):
+            
+    @staticmethod
+    def int_list_list(n):
+            
+    @staticmethod
+    def int_cols_list(n):
+            
+class Math():
+    @staticmethod
+    def gcd(a, b):
+             
+         
+    @staticmethod
+    def lcm(a, b):
+         
+    @staticmethod
+    def roundUp(a, b):
+        
+    @staticmethod
+    def toUpperMultiple(a, x):
+         
+    @staticmethod
+    def toLowerMultiple(a, x):
+         
+    @staticmethod
+    def nearPow2(n):
+             
+             
+        ret=1
+        while(n > 0):
+            ret<<=1
+            n>>=1
+         
+    @staticmethod
+    def sign(n):
+             
+            
+         
+    @staticmethod
+    def isPrime(n):
+             
+             
+             
+        d=int(n**0.5)+1
+        for i in range(3, d + 1, 2):
+                 
+         
+def main():
+    N=Scanner.int()
+    S=Scanner.string()
+    c1,c2=0,0
+    [MASK]
+    ans="("*c2+S+")"*c1
+    
+    main()

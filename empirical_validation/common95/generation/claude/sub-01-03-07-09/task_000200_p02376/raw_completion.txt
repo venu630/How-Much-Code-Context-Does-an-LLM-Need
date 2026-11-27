@@ -1,0 +1,47 @@
+I need to analyze the Ford-Fulkerson DFS implementation to find what's missing.
+
+Looking at the code structure:
+
+1. The `dfs` method checks if `v == t` (returns something), marks `v` as used
+2. Then the `[MASK]` part should iterate through edges and find augmenting paths
+3. The `maxflow` method calls `dfs` repeatedly
+
+The DFS in Ford-Fulkerson needs to:
+- Iterate through adjacent edges of vertex `v`
+- For each edge with remaining capacity and unvisited neighbor
+- Recursively call dfs
+- If flow found, update capacities and return flow
+
+The `dfs` method signature appears to be `dfs(self, v, t)` but it also needs `f` (the flow amount). Looking at the context, it seems like `dfs(self, v, t)` with implicit infinite flow, or `dfs(self, v, t, f=inf)`.
+
+Given the `zouka=self.dfs(self.s, self.t)` call without a flow parameter, the dfs likely uses `inf` as default.
+
+The missing code should be the loop that tries each edge:
+
+```python
+for e in self.G[v]:
+    if not self.used[e["y"]] and e["cap"]>0:
+        d=self.dfs(e["y"],t)
+        if d>0:
+            e["cap"]-=d
+            self.G[e["y"]][e["rev"]]["cap"]+=d
+            return d
+return 0
+```
+
+But wait, the standard Ford-Fulkerson dfs takes a flow limit `f`. Since `zouka=self.dfs(self.s, self.t)` has no `f`, let me check if `if v==t: return` - it should return `inf` or some value. The return value needs to propagate flow.
+
+Actually looking more carefully - the `if v==t:` line has a comment suggesting it returns something (the mask is after `self.used[v]=True`). The mask replaces the loop body.
+
+The missing part is the for loop over edges:
+
+```python
+for e in self.G[v]:
+            if not self.used[e["y"]] and e["cap"]>0:
+                d=self.dfs(e["y"],t)
+                if d>0:
+                    e["cap"]-=d
+                    self.G[e["y"]][e["rev"]]["cap"]+=d
+                    return d
+        return 0
+```

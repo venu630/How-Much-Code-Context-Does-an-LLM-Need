@@ -1,0 +1,201 @@
+def main():
+    ans=solve()
+        YesNo(ans)
+        
+        split_print_space(ans)
+        
+def solve():
+    while True:
+        w,h=iip()
+            
+        edge= {}
+        for x in range(w):
+            for y in range(h):
+                edge[x,y]= []
+        for i in range(h*2-1):
+            [MASK]
+        old_route= {(0,0):True}
+        que=deque()
+        que.append((0,0,1))
+        fin=False
+        while True:
+                
+                
+            x,y,depth=que.popleft()
+            for x_target, y_target in edge[x, y]:
+                    
+                    fin=True
+                    
+                    
+                old_route[x_target,y_target]=True
+                que.append((x_target,y_target,depth+1))
+                
+def kiriage_warizan(a, b):
+    
+def iip(listed=False):  
+    d=.rstrip("\n").split()
+    try:
+        ret= [int(i)for i in d]
+    except:
+        ret= [int(i)if i in _NUMINT_ALL else i for i in d]
+             
+         
+     
+def iipt(l, listed=True, num_only=True):  
+        l=l[0]
+    ret= []
+    for i in range(l):
+        ret.append(iip(listed=listed))
+     
+def saidai_kouyakusuu(A):  
+    l=len(A)
+    while True:
+        m=min(A)
+        mx=max(A)
+             
+        for i in range(l):
+                A[i]=m
+                A[i]%=m
+def index_sorted(sorted_list, target):
+    idx=bisect_left(sorted_list,target)
+         
+         
+def time_debug_10percent():
+    a=random.randint(0,9)
+        sys.exit()
+def time_debug(t):
+    time.sleep(_START_TIME+t-time.time())
+    sys.exit()
+def make_graph_edge_flat(N):  
+    ret= []
+    for i in range(N-1):
+        a,b,c=iip()
+        a-=1
+        b-=1
+        ret[a].append((b,c))
+        ret[b].append((a,c))
+     
+def sort_tuples(l, index):  
+        l.sort(key=lambda x:x[index])
+         
+        l=list(l)
+          
+def count_elements(l):  
+    d= {}
+    for i in l:
+            d[i]+=1
+            d[i]=1
+     
+def safeget(l, index, default="exception"):  
+    
+              
+             
+              
+             
+         
+def sortstr(s):  
+    
+def iip_ord(startcode="a"):  
+        startcode=ord(startcode)
+         
+def YesNo(s):  
+        
+        
+def fprint(s):  
+    for i in s:
+        
+def bitall(N):  
+    ret= []
+    for i in range(2 ** N):
+        a= []
+        for j in range(N):
+            a.append(i%2)
+            i//=2
+        ret.append(a)
+     
+def split_print_space(s):  
+    
+def split_print_enter(s):  
+    
+def soinsuu_bunkai(n):  
+    ret= []
+    for i in range(2, int(n ** 0.5) + 1):
+        while n % i == 0:
+            n//=i
+            ret.append(i)
+            
+        ret.append(n)
+     
+def conbination(n, r, mod, test=False):  
+         
+         
+         
+         
+    ret=1
+    for i in range(n - r + 1, n + 1):
+        ret*=i
+        ret=ret%mod
+    bunbo=1
+    for i in range(1, r + 1):
+        bunbo*=i
+        bunbo=bunbo%mod
+    ret= (ret*inv(bunbo,mod))%mod
+        pass
+     
+def inv(n, mod):  
+     
+def power(n, p, mod_=mod):  
+         
+         
+         
+def nibutan_func(func, target, left, right, side="left", seido = 1): 
+    l=left
+    r=right
+        x= (l+r)//2
+        x= (l+r)/2
+    while r-l > seido:
+            x= (l+r)//2
+            x= (l+r)/2
+                r=x
+                l=x
+            r=x
+            l=x
+         
+         
+         
+         
+def nibutan_list(list_, target, side="left"):  
+        list_=list(list_)
+    l=0
+    r=len(list_)
+    x= (l+r)//2
+    while r-l > 1:
+        x= (l+r)//2
+             
+            r=x
+            l=x
+         
+         
+class UfTree():
+    def __init__(self, maxnum):
+        self.parent=list(range(maxnum))
+        self._size= [1]*maxnum
+        self.rank= [0]*maxnum
+    def size(self, a):
+         
+    def root(self, a):
+        rank=0
+        cur=a
+        while True:
+                 
+                self.parent[cur]=self.parent[self.parent[cur]]
+                cur=self.parent[cur]
+                rank+=1
+    def unite(self, a, b):
+        ra=self.root(a)
+        rb=self.root(b)
+             
+        self._size[ra]+=self._size[rb]
+        self.parent[rb]=ra
+         
+    main()

@@ -1,0 +1,120 @@
+```python
+import sys
+sys.setrecursionlimit(1000000)
+
+class SccGraph:
+    def __init__(self, n):
+        self.__n = n
+        self.__edges = []
+
+    def add_edge(self, from_, to):
+        self.__edges.append((from_, to))
+
+    def scc_ids(self):
+        n = self.__n
+        g = [[] for _ in range(n)]
+        eg = self.__edges
+        for a, b in eg:
+            g[a].append(b)
+
+        low = [0] * n
+        order = [-1] * n
+        ids = [0] * n
+        group_num = 0
+        path = []
+        vis = [0] * n
+
+        def dfs(v):
+            nonlocal group_num, low, order, ids, path, vis
+            vis[v] = 1
+            path.append(v)
+            low[v] = order[v] = len(path) - 1
+            for to in g[v]:
+                if order[to] == -1:
+                    dfs(to)
+                    low[v] = min(low[v], low[to])
+                elif vis[to]:
+                    low[v] = min(low[v], order[to])
+            if low[v] == order[v]:
+                while True:
+                    u = path.pop()
+                    vis[u] = 0
+                    ids[u] = group_num
+                    if u == v:
+                        break
+                group_num += 1
+
+        for i in range(n):
+            if order[i] == -1:
+                dfs(i)
+        return group_num, ids
+
+    def scc(self):
+        group_num, ids = self.scc_ids()
+        groups = [[] for _ in range(group_num)]
+        for i in range(self.__n):
+            groups[ids[i]].append(i)
+        return groups
+
+class TwoSat:
+    def __init__(self, n):
+        self.n = n
+        self.scc_graph = SccGraph(2 * n)
+
+    def add_clause(self, i, f, j, g):
+        self.scc_graph.add_edge(2 * i + (not f), 2 * j + g)
+        self.scc_graph.add_edge(2 * j + (not g), 2 * i + f)
+
+    def satisfiable(self):
+        group_num, ids = self.scc_graph.scc_ids()
+        for i in range(self.n):
+            if ids[2 * i] == ids[2 * i + 1]:
+                return False
+        res = [False] * self.n
+        for i in range(2 * self.n):
+            res[i // 2] = (ids[i] < ids[i ^ 1])
+        self.res = res
+        return True
+
+def main():
+    data = sys.stdin.read().split()
+    if not data:
+        return
+    
+    n = int(data[0])
+    d = int(data[1])
+    XY = []
+    index = 2
+    for i in range(n):
+        X = int(data[index])
+        Y = int(data[index+1])
+        index += 2
+        XY.append((X, Y))
+
+    ts = TwoSat(n)
+    for i in range(n):
+        for j in range(i + 1, n):
+            x1, y1 = XY[i]
+            x2, y2 = XY[j]
+            if abs(x1 - x2) < d:
+                ts.add_clause(i, True, j, True)
+            if abs(x1 - y2) < d:
+                ts.add_clause(i, True, j, False)
+            if abs(y1 - x2) < d:
+                ts.add_clause(i, False, j, True)
+            if abs(y1 - y2) < d:
+                ts.add_clause(i, False, j, False)
+
+    if ts.satisfiable():
+        print("Yes")
+        for i in range(n):
+            if ts.res[i]:
+                print(XY[i][0])
+            else:
+                print(XY[i][1])
+    else:
+        print("No")
+
+if __name__ == "__main__":
+    main()
+```

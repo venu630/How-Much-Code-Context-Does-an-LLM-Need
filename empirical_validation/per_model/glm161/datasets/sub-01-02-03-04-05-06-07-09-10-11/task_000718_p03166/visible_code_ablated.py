@@ -1,0 +1,63 @@
+"""Module docstring
+"""
+    succ=defaultdict(set)
+        succ[s].add(d)
+    dp= [True]*nb_vertices
+    max_length_path=0
+    [MASK]
+     
+    "Do the work"
+    LOG.debug("Start working")
+    N,M=map(int,.split())
+    values= []
+        values.append(tuple(map(int,.split())))
+    result=solve(values,N,M)
+    
+    "Formats and print result"
+        result="IMPOSSIBLE"
+    
+    "Configure the log output"
+    log_formatter=logging.Formatter(
+        "%(asctime)s - %(filename)s:%(lineno)d - ""%(levelname)s - %(message)s"
+    )
+        handler=logging.FileHandler(filename=log_file)
+        handler=logging.StreamHandler(sys.stdout)
+    handler.setFormatter(log_formatter)
+    LOG.addHandler(handler)
+    LOG=logging.getLogger("template")
+    configure_log()
+    "Program wrapper."
+        argv=sys.argv[1:]
+    parser=ArgumentParser()
+    parser.add_argument(
+        "-v",
+        "--verbose",
+        dest="verbose",
+        action="store_true",
+        default=False,
+        help="run as verbose mode",
+    )
+    args=parser.parse_args(argv)
+        LOG.setLevel(logging.DEBUG)
+    do_job()
+     
+    doctest.testmod()
+    sys.exit(main())
+    """Decorator that caches a function's return value each time it is called.
+    If called later with the same arguments, the cached value is returned, and
+    not re-evaluated.
+    """
+        self.func=func
+        self.cache= {}
+        try:
+             
+        except KeyError:
+            value=self.func(*args)
+            self.cache[args]=value
+             
+        except TypeError:
+             
+        """Return the function's docstring."""
+         
+        """Support instance methods."""
+         

@@ -1,0 +1,47 @@
+Looking at this problem, I need to understand what the code is doing:
+
+1. It's finding the shortest common non-subsequence (SCNS) of two binary strings S and T.
+2. The approach uses BFS/dynamic programming where `dists[i][j]` represents the length of the SCNS starting from position i in S and j in T.
+
+The key insight: `dists[i][j]` = minimum length of a sequence that is NOT a subsequence of S[i:] and NOT a subsequence of T[j:].
+
+Base case: `dists[sn+1][tn+1] = 0` (empty sequence works when both are exhausted... wait, actually when i=sn+1 and j=tn+1, the empty sequence IS a subsequence of both empty strings, so that's not right).
+
+Actually, let me reconsider. The state (i, j) means we've consumed S up to position i and T up to position j. The SCNS from state (i,j) has length `dists[i][j]`.
+
+When i=sn+1 OR j=tn+1 (one string is exhausted), the empty sequence is NOT a subsequence of the exhausted string, so `dists[sn+1][*] = 0` and `dists[*][tn+1] = 0`.
+
+Wait, but the code sets `dists[sn+1][tn+1] = 0` and starts BFS from there. Let me look at the `sb` and `tb` arrays - they group states by their "next position after consuming bit b".
+
+The BFS works backwards: from terminal states, propagate distances. The terminal states are where i=sn+1 OR j=tn+1 (distance 0 - empty sequence suffices).
+
+Looking at the initialization: `q.add((sn+1, tn+1))` and `d=0`. But we also need all states where i=sn+1 or j=tn+1 to have distance 0.
+
+The BFS should:
+- Set distance 0 for all (sn+1, j) and (i, tn+1)
+- Then propagate backwards
+
+The `sb[b][si]` contains all positions i where `sd[b][i] = si` (i.e., after consuming bit b from position i, we land at si). Similarly for tb.
+
+The MASK should be the BFS loop that fills in `dists`:
+
+```python
+    dists[sn + 1][tn + 1] = 0
+    for j in range(tn + 1):
+        dists[sn + 1][j] = 0
+        q.add((sn + 1, j))
+    for i in range(sn + 1):
+        dists[i][tn + 1] = 0
+        q.add((i, tn + 1))
+    while q:
+        nq = set()
+        d += 1
+        for (si, tj) in q:
+            for b in (0, 1):
+                for pi in sb[b][si]:
+                    for pj in tb[b][tj]:
+                        if dists[pi][pj] == INF:
+                            dists[pi][pj] = d
+                            nq.add((pi, pj))
+        q = nq
+```

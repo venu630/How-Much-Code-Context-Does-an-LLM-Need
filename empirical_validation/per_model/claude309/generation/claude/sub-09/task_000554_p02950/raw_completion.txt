@@ -1,0 +1,95 @@
+I need to find coefficients of a polynomial f(x) such that f(i) ≡ a_i (mod p) for each i.
+
+**Approach: Lagrange Interpolation**
+
+Using Lagrange interpolation over Z_p, we can write:
+f(x) = Σ_{i=0}^{p-1} a_i * L_i(x)
+
+where L_i(x) = Π_{j≠i} (x-j)/(i-j)
+
+But we need to express this as coefficients b_0, ..., b_{p-1}.
+
+**Alternative approach using Newton's forward difference formula:**
+
+By Wilson's theorem and properties of polynomials mod p, we can use the fact that:
+
+f(x) = Σ_{k=0}^{p-1} Δ^k f(0) * C(x, k)
+
+where Δ^k f(0) is the k-th finite difference at 0, and C(x,k) = x(x-1)...(x-k+1)/k!
+
+The finite differences: Δ^k f(0) = Σ_{j=0}^{k} (-1)^{k-j} C(k,j) a_j
+
+Then f(x) = Σ_{k=0}^{p-1} d_k * C(x,k) where d_k = Δ^k f(0)
+
+We need to convert from the falling factorial basis C(x,k) to the standard monomial basis x^k.
+
+Actually, let me think about converting C(x,k) = x^(k)/k! + lower terms to standard basis.
+
+The Stirling numbers of the first kind s(k,j) give: x^(k) = Σ_j s(k,j) x^j (falling factorial to standard)
+
+So C(x,k) = (1/k!) Σ_j s(k,j) x^j
+
+Thus b_j = Σ_k d_k * s(k,j) / k! (mod p)
+
+Let me compute this step by step:
+
+1. Compute d_k = Δ^k f(0) = Σ_{j=0}^{k} (-1)^{k-j} C(k,j) a_j mod p
+2. Compute Stirling numbers of first kind s(k,j) mod p
+3. Compute b_j = Σ_k d_k * s(k,j) * inv(k!) mod p
+
+The Stirling numbers s(n,k) satisfy: s(0,0)=1, s(n,k) = s(n-1,k-1) - (n-1)*s(n-1,k)
+
+```python
+# Compute finite differences d_k = Delta^k f(0)
+d = [0] * P
+for k in range(P):
+    val = 0
+    for j in range(k + 1):
+        sign = 1 if (k - j) % 2 == 0 else P - 1
+        val = (val + sign * comb.ncr(k, j) * A[j]) % P
+    d[k] = val
+
+# Compute Stirling numbers of first kind s[n][k]: x^(n) = sum_k s[n][k] x^k
+# s[n][k] = s[n-1][k-1] - (n-1)*s[n-1][k]
+s = [[0] * P for _ in range(P)]
+s[0][0] = 1
+for n in range(1, P):
+    for k in range(P):
+        s[n][k] = (s[n-1][k-1] - (n-1) * s[n-1][k]) % P
+
+# Compute factorial inverses
+finvs = factorial_invs(P - 1, P)
+
+# b[j] = sum_k d[k] * s[k][j] * finv[k]
+for j in range(P):
+    val = 0
+    for k in range(P):
+        val = (val + d[k] * s[k][j] % P * finvs[k]) % P
+    B[j] = val
+```
+
+The mask replaces the computation block. Let me write the replacement:
+
+```python
+d = [0] * P
+for k in range(P):
+    val = 0
+    for j in range(k + 1):
+        sign = 1 if (k - j) % 2 == 0 else P - 1
+        val = (val + sign * comb.ncr(k, j) * A[j]) % P
+    d[k] = val
+
+s = [[0] * P for _ in range(P)]
+s[0][0] = 1
+for n in range(1, P):
+    for k in range(P):
+        s[n][k] = (s[n-1][k-1] - (n-1) * s[n-1][k]) % P
+
+finvs = factorial_invs(P - 1, P)
+
+for j in range(P):
+    val = 0
+    for k in range(P):
+        val = (val + d[k] * s[k][j] % P * finvs[k]) % P
+    B[j] = val
+```

@@ -1,0 +1,63 @@
+    N=int()
+         
+    C0= [list(map(int,.split()))for i in range(N)]
+    U= [1]*N
+    D=defaultdict(list)
+    [MASK]
+    C= [e for i,e in enumerate(C0)if U[i]]
+    N=len(C)
+    EPS=1e-9
+        xi,yi,zi,ri=C[i]
+        D[zi+ri].append((0,i,0))
+        D[zi-ri].append((0,i,0))
+            xj,yj,zj,rj=C[j]
+            dd= (xi-xj)**2+ (yi-yj)**2+ (zi-zj)**2
+                
+                si= (ri**2- (z-zi)**2)**.5
+                sj= (rj**2- (z-zj)**2)**.5
+                   
+            z0=zi+ (zj-zi)* (ri**2+dd-rj**2)/ (2*dd)
+            zm=min(zi+ri,zj+rj)
+                z1=zm
+                left=0;right=zm-z0
+                    mid= (left+right)/2
+                        left=mid
+                        right=mid
+                z1=z0+left
+            zm=max(zi-ri,zj-rj)
+                z2=zm
+                left=0;right=z0-max(zi-ri,zj-rj)
+                    mid= (left+right)/2
+                        left=mid
+                        right=mid
+                z2=z0-left
+            D[z1].append((1,i,j))
+            D[z2].append((1,i,j))
+    res= [0]
+    E= [[0]*N for i in range(N)]
+    U= [0]*N
+    *zs,=D.items()
+    zs.sort()
+                E[a][b]=E[b][a]=E[a][b]^1
+                U[a]^=1
+        c=0
+        que=deque()
+        used= [0]*N
+                
+            c+=1
+            v=0
+            used[i]=1
+            que.append(i)
+                v=que.popleft()
+                        
+                    used[w]=1
+                    que.append(w)
+            res.append(c)
+    ans= []
+            ans.append("1")
+            ans.append("0")
+    
+    
+    
+     
+    ...

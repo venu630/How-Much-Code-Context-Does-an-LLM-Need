@@ -1,0 +1,147 @@
+Looking at the code structure, this appears to be implementing a Treap (Tree + Heap) data structure for efficient range queries and updates. The code has placeholders for:
+
+1. Class definition and initialization
+2. Rotation methods
+3. Update logic for character changes
+4. Query logic for counting distinct characters in a range
+
+Given the constraints (N up to 500,000, Q up to 20,000), we need an efficient solution. The presence of `alp` (likely an array of sets for each character) and `order()` function suggests tracking positions of each character.
+
+The key missing parts are:
+- The class definition and initialization
+- The rotation methods
+- The main logic for processing queries
+
+Based on the partial code structure and the problem requirements, here's what should replace the [MASK]:
+
+```python
+import random
+from collections import defaultdict
+
+class TreapNode:
+    def __init__(self, val):
+        self.val = val
+        self.priority = random.random()
+        self.left = None
+        self.right = None
+        self.parent = None
+        self.size = 1
+        self.freq = defaultdict(int)
+        self.freq[val] = 1
+
+class Treap:
+    def __init__(self, s):
+        self.root = None
+        self.nodes = []
+        for i, c in enumerate(s):
+            node = TreapNode(c)
+            self.nodes.append(node)
+            self.root = self.merge(self.root, node)
+    
+    def update(self, node):
+        if node:
+            node.size = 1
+            node.freq = defaultdict(int)
+            node.freq[node.val] = 1
+            if node.left:
+                node.size += node.left.size
+                for k, v in node.left.freq.items():
+                    node.freq[k] += v
+            if node.right:
+                node.size += node.right.size
+                for k, v in node.right.freq.items():
+                    node.freq[k] += v
+    
+    def split(self, node, key):
+        if not node:
+            return None, None
+        if key <= 0:
+            left, right = None, node
+            return left, right
+        left_size = node.left.size if node.left else 0
+        if left_size >= key:
+            l, r = self.split(node.left, key)
+            node.left = r
+            if r:
+                r.parent = node
+            self.update(node)
+            return l, node
+        else:
+            l, r = self.split(node.right, key - left_size - 1)
+            node.right = l
+            if l:
+                l.parent = node
+            self.update(node)
+            return node, r
+    
+    def merge(self, left, right):
+        if not left or not right:
+            return left or right
+        if left.priority > right.priority:
+            left.right = self.merge(left.right, right)
+            if left.right:
+                left.right.parent = left
+            self.update(left)
+            return left
+        else:
+            right.left = self.merge(left, right.left)
+            if right.left:
+                right.left.parent = right
+            self.update(right)
+            return right
+    
+    def insert(self, pos, node):
+        left, right = self.split(self.root, pos)
+        left = self.merge(left, node)
+        self.root = self.merge(left, right)
+    
+    def erase(self, pos):
+        left, mid = self.split(self.root, pos)
+        mid, right = self.split(mid, 1)
+        self.root = self.merge(left, right)
+    
+    def update_val(self, pos, val):
+        left, mid = self.split(self.root, pos)
+        mid, right = self.split(mid, 1)
+        if mid:
+            mid.val = val
+            self.update(mid)
+        self.root = self.merge(self.merge(left, mid), right)
+    
+    def get_distinct(self, l, r):
+        left, mid = self.split(self.root, l)
+        mid, right = self.split(mid, r - l + 1)
+        res = len(mid.freq) if mid else 0
+        self.root = self.merge(self.merge(left, mid), right)
+        return res
+
+def order(c):
+    return ord(c) - ord('a')
+
+import sys
+input = sys.stdin.read
+data = input().split()
+
+n = int(data[0])
+s = data[1]
+q = int(data[2])
+
+treap = Treap(s)
+
+index = 3
+ans = []
+for _ in range(q):
+    t = int(data[index]); index += 1
+    if t == 1:
+        i = int(data[index]) - 1; index += 1
+        c = data[index]; index += 1
+        if s[i] != c:
+            treap.update_val(i, c)
+            s = s[:i] + c + s[i+1:]
+    else:
+        l = int(data[index]) - 1; index += 1
+        r = int(data[index]) - 1; index += 1
+        ans.append(treap.get_distinct(l, r))
+
+print('\n'.join(map(str, ans)))
+```

@@ -1,0 +1,121 @@
+Looking at this problem, I need to implement a cryptarithmetic solver for binary equations.
+
+The program needs to:
+1. Parse an encrypted equation string
+2. Try all possible mappings of letters to characters
+3. Count valid equations where both sides are equal
+
+Let me analyze the structure and fill in the missing piece. The code appears to be a recursive descent parser with backtracking for letter-to-character assignments.
+
+Given the structure of the code with `nonlocal cur`, `nonlocal failed`, `error()`, `next()` functions, this looks like a parser that processes the encrypted string character by character, trying different assignments for letters.
+
+The `[MASK]` appears to be in the middle of the parsing logic. Looking at the grammar:
+- Q ::= E=E
+- E ::= T | E+T | E-T  
+- T ::= F | T*F
+- F ::= N | -F | (E)
+- N ::= 0 | 1B
+- B ::= ε | 0B | 1B
+
+The mask is likely the main solving logic - iterating over all possible character assignments and counting valid equations.
+
+Based on the position in the code (after `exit(0)` which seems misplaced, suggesting the real code structure has the main logic), and the surrounding context with parser functions, the mask should be the core enumeration loop that tries all letter mappings.
+
+```python
+import sys
+from itertools import product
+
+def solve():
+    s = input().strip()
+    chars = '01+-*()='
+    letters = set(c for c in s if c.isalpha())
+    letters = list(letters)
+    n = len(letters)
+    count = 0
+    
+    for perm in product(chars, repeat=n):
+        mapping = dict(zip(letters, perm))
+        # Check no two different letters map to same char
+        if len(set(mapping.values())) != len(mapping):
+            continue
+        # Apply mapping
+        eq = ''.join(mapping.get(c, c) for c in s)
+        # Parse and evaluate
+        try:
+            result = evaluate(eq)
+            if result:
+                count += 1
+        except:
+            pass
+    print(count)
+
+def evaluate(eq):
+    # Must have exactly one '='
+    parts = eq.split('=')
+    if len(parts) != 2:
+        return False
+    left_str, right_str = parts
+    
+    def parse_expr(tokens, pos):
+        val, pos = parse_term(tokens, pos)
+        while pos < len(tokens) and tokens[pos] in ('+', '-'):
+            op = tokens[pos]
+            pos += 1
+            rval, pos = parse_term(tokens, pos)
+            if op == '+':
+                val += rval
+            else:
+                val -= rval
+        return val, pos
+    
+    def parse_term(tokens, pos):
+        val, pos = parse_factor(tokens, pos)
+        while pos < len(tokens) and tokens[pos] == '*':
+            pos += 1
+            rval, pos = parse_factor(tokens, pos)
+            val *= rval
+        return val, pos
+    
+    def parse_factor(tokens, pos):
+        if pos >= len(tokens):
+            raise ValueError
+        if tokens[pos] == '-':
+            pos += 1
+            val, pos = parse_factor(tokens, pos)
+            return -val, pos
+        elif tokens[pos] == '(':
+            pos += 1
+            val, pos = parse_expr(tokens, pos)
+            if pos >= len(tokens) or tokens[pos] != ')':
+                raise ValueError
+            pos += 1
+            return val, pos
+        else:
+            return parse_number(tokens, pos)
+    
+    def parse_number(tokens, pos):
+        if pos >= len(tokens) or tokens[pos] not in ('0', '1'):
+            raise ValueError
+        if tokens[pos] == '0':
+            return 0, pos + 1
+        # starts with 1
+        val = 1
+        pos += 1
+        while pos < len(tokens) and tokens[pos] in ('0', '1'):
+            val = val * 2 + int(tokens[pos])
+            pos += 1
+        return val, pos
+    
+    try:
+        lval, lpos = parse_expr(list(left_str), 0)
+        if lpos != len(left_str):
+            return False
+        rval, rpos = parse_expr(list(right_str), 0)
+        if rpos != len(right_str):
+            return False
+        return lval == rval
+    except:
+        return False
+
+solve()
+```

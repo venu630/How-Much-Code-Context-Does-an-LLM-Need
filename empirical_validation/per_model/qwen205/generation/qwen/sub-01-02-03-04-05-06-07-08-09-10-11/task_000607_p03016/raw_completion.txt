@@ -1,0 +1,112 @@
+```python
+import sys
+
+def solve():
+    L, A, B, M = map(int, sys.stdin.readline().split())
+    
+    # Precompute powers of 10 modulo M for different digit lengths
+    # We'll need powers of 10^d mod M where d is number of digits of terms
+    # Since terms < 10^18, max digits = 19
+    
+    # Function to get number of digits
+    def digits(n):
+        if n == 0:
+            return 1
+        cnt = 0
+        while n:
+            cnt += 1
+            n //= 10
+        return cnt
+    
+    # We'll process terms in batches by digit length
+    # Since the sequence is arithmetic, digit length changes at specific points
+    
+    # Find boundaries where digit length changes
+    # digit length d: 10^(d-1) <= term < 10^d
+    boundaries = []
+    d = 1
+    while True:
+        bound = 10**d
+        if bound > A + B * (L - 1):
+            break
+        # Find first index i where s_i >= 10^d
+        # A + B*i >= 10^d => i >= (10^d - A) / B
+        if A < bound:
+            i_start = (bound - A + B - 1) // B
+            if i_start < L:
+                boundaries.append(i_start)
+        d += 1
+    
+    boundaries.append(L)
+    
+    # Now process each segment [start, end) with same digit length
+    result = 0
+    pos = 0
+    
+    for i in range(len(boundaries)):
+        start = pos
+        end = boundaries[i]
+        if start >= end:
+            continue
+        
+        # All terms from index start to end-1 have same digit length
+        d_len = digits(A + B * start)
+        
+        # Compute power of 10^(d_len) mod M
+        p = pow(10, d_len, M)
+        
+        # Number of terms in this segment
+        n_terms = end - start
+        
+        # We need to compute:
+        # result = (result * p^n_terms + concat(segment)) % M
+        
+        # Compute p^n_terms mod M
+        p_n = pow(p, n_terms, M)
+        
+        # Compute concatenation of segment modulo M
+        # s_start, s_start+1, ..., s_end-1
+        # concat = s_start * p^(n_terms-1) + s_start+1 * p^(n_terms-2) + ... + s_end-1
+        
+        # This is a linear function in i: s_i = A + B*i
+        # So we need: sum_{i=start}^{end-1} (A + B*i) * p^(end-1-i)
+        
+        # Let k = i - start, then k from 0 to n_terms-1
+        # sum_{k=0}^{n_terms-1} (A + B*(start + k)) * p^(n_terms-1-k)
+        # = sum_{k=0}^{n_terms-1} (A + B*start + B*k) * p^(n_terms-1-k)
+        # = (A + B*start) * sum_{k=0}^{n_terms-1} p^(n_terms-1-k) + B * sum_{k=0}^{n_terms-1} k * p^(n_terms-1-k)
+        
+        # Let S0 = sum_{j=0}^{n_terms-1} p^j = (p^n_terms - 1) * inv(p-1) mod M (if p != 1)
+        # Let S1 = sum_{j=0}^{n_terms-1} j * p^j
+        
+        # For S1: if p == 1, S1 = n_terms*(n_terms-1)//2
+        # Otherwise: S1 = p*(1 - (n_terms)*p^(n_terms-1) + (n_terms-1)*p^n_terms) / (p-1)^2
+        
+        if p == 1:
+            s0 = n_terms % M
+            s1 = (n_terms * (n_terms - 1) // 2) % M
+        else:
+            # S0 = (p^n_terms - 1) * inv(p-1) mod M
+            inv_p_minus_1 = pow(p - 1, M - 2, M) if M > 1 else 0
+            s0 = (p_n - 1) * inv_p_minus_1 % M
+            
+            # S1 = p * (1 - n_terms * p^(n_terms-1) + (n_terms-1) * p^n_terms) / (p-1)^2
+            # = p * (1 - n_terms * p^(n_terms-1) + (n_terms-1) * p^n_terms) * inv((p-1)^2)
+            p_n_minus_1 = pow(p, n_terms - 1, M) if n_terms > 0 else 1
+            numerator = (1 - n_terms * p_n_minus_1 + (n_terms - 1) * p_n) % M
+            inv_p_minus_1_sq = pow((p - 1) * (p - 1) % M, M - 2, M) if M > 1 else 0
+            s1 = p * numerator % M * inv_p_minus_1_sq % M
+        
+        # Now compute the concatenation value
+        term0 = (A + B * start) % M
+        concat_val = (term0 * s0 + B * s1) % M
+        
+        # Update result
+        result = (result * p_n + concat_val) % M
+        
+        pos = end
+    
+    print(result)
+
+solve()
+```

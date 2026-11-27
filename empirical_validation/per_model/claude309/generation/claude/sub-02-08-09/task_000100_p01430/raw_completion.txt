@@ -1,0 +1,45 @@
+Looking at the code, I need to understand what `max_flow_del` does when an edge is removed.
+
+The `max_flow_del` method removes an edge (u,v) from the edge set `ee` (which appears to be `self.EE`), then needs to handle the case where the current flow might be using that edge.
+
+Looking at the structure:
+- `self.E` seems to be the residual graph (working copy)
+- `self.EE` seems to be the original edge set
+- `self.R` is the current max flow value
+
+When we delete edge (u,v), if the current flow was using that edge, we need to reduce the flow. The `del_path_st` method finds and removes a path from u to v (or v to u) in the residual graph that represents a flow path using that edge.
+
+Looking at `del_path_st(u, v, s, t)` - it tries to find a path from u to v, and if found, it means flow is going through that edge. Then it needs to find augmenting paths to fix things.
+
+After removing the edge from `ee`/`EE`, we need to check if the current flow uses this edge. If the edge (u→v) is in the residual graph as a forward edge, it means no flow is going u→v. If (v→u) is in the residual graph (meaning flow went u→v), we need to reroute.
+
+The `del_path_st` method seems to handle finding if there's a flow path through the deleted edge and removing it, then potentially reducing `self.R`.
+
+Looking at the pattern: after removing edge (u,v) from `ee`/`EE`, we should:
+1. Also remove from `self.E` (residual graph)
+2. Try to find if flow was using this edge (check both directions)
+3. If flow was using it, try to reroute or reduce flow count
+
+The missing code should handle the case where the deleted edge was carrying flow - it needs to call `del_path_st` for both possible flow directions and update `self.R`:
+
+```python
+        self.E[u].discard(v)
+        self.E[v].discard(u)
+        self.del_path_st(v, u, s, t)
+        self.del_path_st(u, v, s, t)
+```
+
+Wait, looking more carefully at `del_path_st`: if flow goes u→v, then in residual graph v→u exists (back edge) but u→v doesn't. So if u is not in `e[v]` (meaning v→u is not a back edge... actually the residual representation here uses sets where forward edges are present).
+
+If edge u-v carries flow in direction u→v: u→v removed from E[u], v→u added to E[v]. So v∈E[v] means... let me re-read.
+
+If `c in e[i]` means forward edge exists, then flow goes on edges where the reverse is in the set. When flow goes u→v: u is removed from E[u] (or v is removed), and the reverse is added.
+
+The missing code after removing from ee should check if flow uses this edge and reroute:
+
+```python
+        self.E[u].discard(v)
+        self.E[v].discard(u)
+        self.del_path_st(v, u, s, t)
+        self.del_path_st(u, v, s, t)
+```

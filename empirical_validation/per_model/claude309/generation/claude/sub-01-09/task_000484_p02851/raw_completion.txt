@@ -1,0 +1,57 @@
+Looking at this problem, I need to find contiguous subsequences where `sum % K == length`.
+
+If we define `B[i] = A[i] - 1`, then the condition becomes: sum of B elements in the subsequence is divisible by K.
+
+The prefix sum approach: let `v[i] = (A[0] + A[1] + ... + A[i-1]) % K`, then `u[i] = (v[i] - i) % K`. We need pairs `(l, r)` where `l < r` and `u[l] == u[r]`.
+
+For the case `K <= N`, the code uses a sliding window approach over blocks of size K. Let me analyze what's happening:
+
+- `s = u[:K]` - first K elements
+- A counter is built for these K elements
+- `ans += (current_count[u[0]] - 1)` counts pairs with `u[0]`
+
+The pattern seems to be: slide a window of size K through the array, and for each new element added (at position `i+K`), count how many elements in the current window match it, then remove the element leaving the window.
+
+Wait, let me re-read. The window slides: we start with `u[0..K-1]`, count pairs involving `u[0]`, then move to `u[1..K]`, count pairs involving `u[1]`, etc.
+
+Actually the approach counts: for each position `i` from 0 to N, count how many `j > i` with `j < i+K` (or `j <= N`) have `u[j] == u[i]`. But since K > length of subsequence... 
+
+Actually with window of size K: for each `i`, we want to count `j` in `[i+1, i+K-1]` (capped at N) with `u[j] == u[i]`. The sliding window maintains exactly K consecutive elements.
+
+The loop should:
+1. For each step, add the new element `u[i+K]` to counter
+2. Count matches for `u[i+1]` (the new "left" element... wait)
+
+Let me re-examine: after `ans += (current_count[u[0]] - 1)`, we need to slide from position 1 to N-K+1 (or similar).
+
+For position `i` (from 1 to N), we:
+- Remove `u[i-1]` from counter (it left the window)  
+- Add `u[i+K-1]` if within bounds... 
+
+Actually the window for checking pairs with `u[i]` should contain `u[i+1]...u[i+K-1]` (or up to N). The counter currently holds `u[i]...u[i+K-1]`. Count of `u[i]` in counter minus 1 gives pairs. Then remove `u[i]`, add next element.
+
+```python
+for i in range(1, N+1):
+    # Remove u[i-1] from counter (already counted)
+    counter.decrement(u[i-1])
+    # Add u[i+K-1] if valid
+    if i + K - 1 <= N:
+        counter.add(u[i + K - 1])
+    # Count pairs for u[i]
+    if i <= N:
+        val = u[i]
+        if val in current_count and current_count[val] > 0:
+            ans += current_count[val] - 1
+```
+
+Wait, `current_count` is `counter.get_dict()` which is a reference. Let me write the sliding window properly:
+
+```python
+for i in range(1, N + 1):
+    counter.decrement(u[i - 1])
+    if i + K - 1 <= N:
+        counter.add(u[i + K - 1])
+    val = u[i]
+    if val in current_count:
+        ans += max(0, current_count[val] - 1)
+```

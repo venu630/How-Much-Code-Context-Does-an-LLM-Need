@@ -1,0 +1,60 @@
+"""
+http://judge.u-aizu.ac.jp/onlinejudge/description.jsp?id=0156
+"""
+    """
+    ??????????????°???????????°??????????????§??????????????????
+    :param field:
+    :param sx: ??????????????°????????§?¨?
+    :param sy:
+    :return: ????????????????????´???????????§????????¢
+    """
+    dy= [-1,1,0,0]
+    dx= [0,0,-1,1]
+    Y=len(field)
+    X=len(field[0])
+    if d == None:
+        d= [[float('inf')]*X for _ in range(Y)]
+    moats=set()
+    Q=deque()
+    if q == []:
+        Q.append((sx,sy))
+        d[sy][sx]=0
+    else:
+        Q.extend(q)
+    [MASK]
+     
+    dy= [-1,1,0,0]
+    dx= [0,0,-1,1]
+    Y=len(field)
+    X=len(field[0])
+        cx,cy=moats.pop()
+        field[cy][cx]='^'
+            nx=cx+dx[i]
+            ny=cy+dy[i]
+            if (0 <= nx < X) and (0 <= ny < Y):
+                if field[ny][nx] == '#':
+                    moats.add((nx,ny))
+    start= (0,0)
+        if '&' in row:
+            start= (row.index('&'),y)
+    sx,sy=start
+    climb=0
+    d=None
+    q= []
+        res,moats,d=bfs(field,sx,sy,d,q)
+        q=list(moats)
+        if res is False:
+            climb+=1
+            fill_moat(field,moats)
+        else:
+            
+     
+        n,m=map(int,input().split())
+        if n == 0 and m == 0:
+            
+        data= [input().strip('\n')for _ in range(m)]
+        field= [list(x)for x in data]
+        result=solve(field)
+        print(result)
+if __name__ == '__main__':
+    main(sys.argv[1:])

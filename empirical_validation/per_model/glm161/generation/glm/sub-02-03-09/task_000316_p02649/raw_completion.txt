@@ -1,0 +1,159 @@
+```python
+import sys
+
+def popcount64(x):
+    assert 0 <= x < 0x100000000
+    x = x - ((x >> 1) & 0x55555555)
+    x = (x & 0x33333333) + ((x >> 2) & 0x33333333)
+    return (((x + (x >> 4) & 0xF0F0F0F) * 0x1010101) & 0xffffffff) >> 24
+
+MOD = 10**9+7
+limit = 55
+
+def precompute_factorials(limit, MOD):
+    frac = [1]*limit
+    for i in range(2,limit):
+        frac[i] = i * frac[i-1]%MOD
+    fraci = [None]*limit
+    fraci[-1] = pow(frac[-1], MOD -2, MOD)
+    for i in range(-2, -limit-1, -1):
+        fraci[i] = fraci[i+1] * (limit + i + 1) % MOD
+    return frac, fraci
+
+frac, fraci = precompute_factorials(limit, MOD)
+
+def comb(a, b):
+    if not a >= b >= 0:
+        return 0
+    return frac[a]*fraci[b]*fraci[a-b]%MOD
+
+def popcount_64bit(x):
+    # This function is not used in the final logic, but kept for completeness
+    # as it was in the original snippet.
+    # The logic uses popcount64 from above.
+    fila1 = 0x5555555555555555
+    filb1 = 0x3333333333333333
+    fila2 = 0x0f0f0f0f0f0f0f0f
+    filb2 = 0x00ff00ff00ff00ff
+    fila3 = 0x0000ffff0000ffff
+    filb3 = 0x00000000ffffffff
+    fila4 = 0x0000000000000000
+    filb4 = 0x0000000000000000
+    fila5 = 0x0000000000000000
+    filb5 = 0x0000000000000000
+    fila6 = 0x0000000000000000
+    filb6 = 0x0000000000000000
+    x = (x&fila1) + ((x&filb1)>>1)
+    x = (x&fila2) + ((x&filb2)>>2)
+    x = (x&fila3) + ((x&filb3)>>4)
+    x = (x&fila4) + ((x&filb4)>>8)
+    x = (x&fila5) + ((x&filb5)>>16)
+    x = (x&fila6) + ((x&filb6)>>32)
+    return x
+
+def main():
+    data = sys.stdin.read().split()
+    if not data:
+        return
+    
+    N = int(data[0])
+    K = int(data[1])
+    S = int(data[2])
+    T = int(data[3])
+    A = list(map(int, data[4:4+N]))
+
+    # Precompute calc array: calc[n] = sum_{j=1}^{min(n, K)} C(n, j)
+    calc = [0] * (N + 1)
+    for n in range(N + 1):
+        for j in range(1, min(n, K) + 1):
+            calc[n] = (calc[n] + comb(n, j)) % MOD
+
+    # Determine the required bits for each position
+    table = [-1] * 18
+    for i in range(18):
+        s_bit = (S >> i) & 1
+        t_bit = (T >> i) & 1
+        if s_bit == 1 and t_bit == 1:
+            table[i] = 1  # Must be 1
+        elif s_bit == 0 and t_bit == 0:
+            table[i] = 0  # Must be 0
+        elif s_bit == 0 and t_bit == 1:
+            table[i] = -1 # Can be 0 or 1
+        else: # s_bit == 1 and t_bit == 0 -> impossible
+            print(0)
+            return
+
+    # Filter numbers that match the fixed bits
+    B = []
+    for num in A:
+        valid = True
+        for i in range(18):
+            if table[i] == 1 and not (num & (1 << i)):
+                valid = False
+                break
+            if table[i] == 0 and (num & (1 << i)):
+                valid = False
+                break
+        if valid:
+            # Map the free bits to a new number
+            new_num = 0
+            ctr = 0
+            for i in range(18):
+                if table[i] == -1:
+                    if num & (1 << i):
+                        new_num |= (1 << ctr)
+                    ctr += 1
+            B.append(new_num)
+
+    Jm = ctr
+    L = len(B)
+    if L == 0:
+        print(0)
+        return
+
+    # Precompute G[i][j]: mask of elements in B that have the same i-th bit as B[j]
+    G = [[0] * L for _ in range(Jm)]
+    for i in range(Jm):
+        for j in range(L):
+            mask = 0
+            for k in range(L):
+                if (B[j] >> i) & 1 == (B[k] >> i) & 1:
+                    mask |= (1 << k)
+            G[i][j] = mask
+
+    # Inclusion-Exclusion
+    ans = 0
+    # Total valid sets of size 1..K
+    for k in range(1, K + 1):
+        ans = (ans + comb(L, k)) % MOD
+
+    # Subtract sets that violate the OR condition for at least one free bit
+    for U in range(1, 1 << Jm):
+        R = []
+        for i in range(Jm):
+            if (U >> i) & 1:
+                R.append(i)
+        
+        # Find sets where all chosen elements have the same bit for all r in R
+        # This means for each element j, all other elements in the set must be in G[r][j] for all r in R
+        # The common elements for j is the intersection of G[r][j] for all r in R
+        res = 0
+        for j in range(L):
+            common_mask = (1 << L) - 1  # Start with all elements
+            for r in R:
+                common_mask &= G[r][j]
+            # The number of valid sets containing j is 2^(popcount(common_mask) - 1)
+            # But we need to count sets of size 1..K
+            # The number of non-empty subsets of common_mask that include j is calc[popcount(common_mask) - 1]
+            cnt = popcount64(common_mask)
+            res = (res + calc[cnt - 1]) % MOD
+        
+        # Inclusion-Exclusion sign
+        sign = -1 if len(R) % 2 == 1 else 1
+        ans = (ans + sign * res) % MOD
+
+    print(ans % MOD)
+
+if __name__ == '__main__':
+    main()
+```

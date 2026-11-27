@@ -1,0 +1,138 @@
+```python
+def conv(s):
+    suit = s[0]
+    rank = s[1]
+    if rank == 'A':
+        r = 14
+    elif rank == 'K':
+        r = 13
+    elif rank == 'Q':
+        r = 12
+    elif rank == 'J':
+        r = 11
+    elif rank == 'T':
+        r = 10
+    else:
+        r = int(rank)
+    suit_map = {'S': 0, 'H': 1, 'D': 2, 'C': 3}
+    return (suit_map[suit], r)
+
+def calc(p):
+    xs = [b for a, b in p]
+    xs.sort()
+    key = tuple(xs)
+    mp = {}
+    for x in xs:
+        mp[x] = mp.get(x, 0) + 1
+    ys = sorted(mp.items(), key=lambda x: (x[1], x[0]), reverse=True)
+    m = p[0][0]
+    s = all(a == m for a, b in p)
+    
+    # Check straight
+    is_straight = False
+    straight_high = 0
+    unique_ranks = sorted(set(xs), reverse=True)
+    if len(unique_ranks) >= 5:
+        # Normal straight
+        for i in range(len(unique_ranks) - 4):
+            if unique_ranks[i] - unique_ranks[i+4] == 4:
+                is_straight = True
+                straight_high = unique_ranks[i]
+                break
+        # Wheel straight (A-2-3-4-5)
+        if not is_straight and 14 in unique_ranks and 2 in unique_ranks and 3 in unique_ranks and 4 in unique_ranks and 5 in unique_ranks:
+            is_straight = True
+            straight_high = 5
+    
+    # Check flush
+    is_flush = s
+    
+    # Check straight flush and royal straight flush
+    if is_straight and is_flush:
+        if straight_high == 14:
+            return (9, 14)  # Royal straight flush
+        else:
+            return (8, straight_high)  # Straight flush
+    
+    # Four of a kind
+    if ys[0][1] == 4:
+        return (7, ys[0][0], ys[1][0])
+    
+    # Full house
+    if ys[0][1] == 3 and ys[1][1] == 2:
+        return (6, ys[0][0], ys[1][0])
+    
+    # Flush
+    if is_flush:
+        return (5,) + tuple(sorted(xs, reverse=True))
+    
+    # Straight
+    if is_straight:
+        return (4, straight_high)
+    
+    # Three of a kind
+    if ys[0][1] == 3:
+        return (3, ys[0][0], ys[1][0], ys[2][0])
+    
+    # Two pairs
+    if ys[0][1] == 2 and ys[1][1] == 2:
+        return (2, ys[0][0], ys[1][0], ys[2][0])
+    
+    # One pair
+    if ys[0][1] == 2:
+        return (1, ys[0][0], ys[1][0], ys[2][0], ys[3][0])
+    
+    # High card
+    return (0,) + tuple(sorted(xs, reverse=True))
+
+def select(C):
+    k = None
+    from itertools import combinations
+    for p in combinations(C, 5):
+        r = calc(p)
+        if k is None or r > k:
+            k = r
+    return k
+
+def check(A, B, C):
+    PA = select(A + C)
+    PB = select(B + C)
+    return PA > PB
+
+def solve():
+    import sys
+    from itertools import combinations, product
+    
+    def readline():
+        return sys.stdin.readline().rstrip()
+    
+    s = readline()
+    while s != '#':
+        *A, = map(conv, s.split())
+        *B, = map(conv, readline().split())
+        *C, = map(conv, readline().split())
+        
+        # Create deck
+        deck = []
+        for suit in range(4):
+            for rank in range(2, 15):
+                deck.append((suit, rank))
+        
+        # Remove known cards
+        known = set(A + B + C)
+        remaining = [card for card in deck if card not in known]
+        
+        cnt = 0  # wins
+        su = 0   # total possibilities
+        
+        # Iterate over all possible turn and river combinations
+        for turn, river in combinations(remaining, 2):
+            community = C + [turn, river]
+            if check(A, B, community):
+                cnt += 1
+            su += 1
+        
+        print("%.16f" % (cnt / su))
+        
+        s = readline()
+```

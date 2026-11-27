@@ -1,0 +1,168 @@
+```python
+import sys
+import collections
+import itertools
+import bisect as bs
+
+sys.setrecursionlimit(100000)
+def l(): 
+    return list(map(int,input().split()))
+def m(): 
+    return map(int,input().split())
+def onem(): 
+    return int(input())
+def s(x): 
+    a= []
+    aa=x[0]
+    su=1
+    for i in range(len(x)-1):
+            a.append([aa,su])
+            aa=x[i+1]
+            su=1
+            su+=1
+    a.append([aa,su])
+    return a
+def jo(x): 
+    return" ".join(map(str,x))
+def max2(x): 
+    return max(map(max,x))
+def In(x,a): 
+    k=bs.bisect_left(a,x)
+    if k < len(a) and a[k] == x:
+        return True
+    return False
+
+
+class UnionFind:
+    def __init__(self, x):
+        class KeyDict(dict):
+            def __missing__(self, key):
+                self[key]=key
+                return key
+
+        self.parent=KeyDict()
+        self.rank=collections.defaultdict(int)
+        self.size=collections.defaultdict(lambda:1)
+        for elem in range(x+1):
+            _,_,_=self.parent[elem],self.rank[elem],self.size[elem]
+
+    def find(self, x):
+        if self.parent[x] != x:
+            self.parent[x]=self.find(self.parent[x])
+        return self.parent[x]
+
+    def unite(self, x, y):
+        x=self.find(x)
+        y=self.find(y)
+        if x == y:
+            return
+        if self.rank[x] < self.rank[y]:
+            self.parent[x]=y
+            self.size[y]+=self.size[x]
+        else:
+            self.parent[y]=x
+            self.size[x]+=self.size[y]
+            if self.rank[x] == self.rank[y]:
+                self.rank[x]+=1
+
+    def Size(self,x):
+        return self.size[self.find(x)]
+
+    def are_same(self, x, y):
+        '''print(x,y,self.find(x),self.find(y),self.find(x) == self.find(y))'''
+        return self.find(x)==self.find(y)
+
+    def grouper(self):
+        roots= [(x,self.find(x_par))for x,x_par in self.parent.items()]
+        root=operator.itemgetter(1)
+        for _, group in itertools.groupby(sorted(roots, key=root), root):
+            yield [x for x,_ in group]
+
+
+H, W = m()
+grid = [input().strip() for _ in range(H)]
+
+# Directions: up, down, left, right
+directions = [(-1, 0), (1, 0), (0, -1), (0, 1)]
+
+# We will use two separate Union-Find structures for black and white nodes.
+# This is because the path alternates colors, so a black node is only connected
+# to white nodes, and vice-versa.
+uf_black = UnionFind(0)
+uf_white = UnionFind(0)
+
+# Assign a unique ID to each cell. We'll use (i, j) -> i * W + j.
+# We'll also create two separate sets of IDs for black and white cells.
+black_ids = []
+white_ids = []
+id_to_color = {} # To store the color of a cell given its ID
+
+node_id = 0
+for i in range(H):
+    for j in range(W):
+        if grid[i][j] == '#':
+            black_ids.append(node_id)
+            id_to_color[node_id] = 'black'
+        else:
+            white_ids.append(node_id)
+            id_to_color[node_id] = 'white'
+        node_id += 1
+
+# Re-initialize UnionFind with the correct number of nodes
+uf_black = UnionFind(node_id - 1)
+uf_white = UnionFind(node_id - 1)
+
+# Connect nodes based on the alternating color path rule
+for i in range(H):
+    for j in range(W):
+        current_id = i * W + j
+        # If current cell is black, connect it to adjacent white cells
+        if grid[i][j] == '#':
+            for di, dj in directions:
+                ni, nj = i + di, j + dj
+                if 0 <= ni < H and 0 <= nj < W:
+                    if grid[ni][nj] == '.':
+                        neighbor_id = ni * W + nj
+                        uf_black.unite(current_id, neighbor_id)
+        # If current cell is white, connect it to adjacent black cells
+        else:
+            for di, dj in directions:
+                ni, nj = i + di, j + dj
+                if 0 <= ni < H and 0 <= nj < W:
+                    if grid[ni][nj] == '#':
+                        neighbor_id = ni * W + nj
+                        uf_white.unite(current_id, neighbor_id)
+
+# Count the number of connected components for black and white
+black_components = collections.defaultdict(int)
+white_components = collections.defaultdict(int)
+
+for node_id in black_ids:
+    root = uf_black.find(node_id)
+    black_components[root] += 1
+
+for node_id in white_ids:
+    root = uf_white.find(node_id)
+    white_components[root] += 1
+
+# The answer is the sum over all black components of (size of black component * size of corresponding white component)
+# The "corresponding" white component is the one that any node in the black component can reach.
+# This is equivalent to the size of the white component that the root of the black component belongs to in the white UF.
+ans = 0
+for root in black_components:
+    # The size of the black component
+    black_size = black_components[root]
+    # The size of the corresponding white component.
+    # We can take any node from the black component, find its root in the black UF,
+    # and then find the size of the white component that this root node belongs to.
+    # The root node in the black UF is 'root'. We need to find its component in the white UF.
+    # The white component is defined by connectivity *through* black nodes.
+    # The root of the black component is part of a white component in the white UF.
+    # The size of that white component is what we need.
+    # Let's pick the first node of the black component to find its white component.
+    # Actually, the root 'root' is a node ID. We can use it directly.
+    white_size = uf_white.Size(root)
+    ans += black_size * white_size
+
+print(ans)
+```

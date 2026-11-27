@@ -1,0 +1,73 @@
+Looking at this problem, I need to understand the key constraint: all weights are within a range of 4 values (w_1 to w_1+3).
+
+The approach is to enumerate how many items we take from each weight group. Since weights differ by at most 3, and N≤100, we can enumerate counts from each group.
+
+Let me analyze the code structure:
+- Items are grouped by weight into 4 buckets (wi, wj, wk, wl)
+- For each bucket, values are sorted descending with a 0 prepended
+- We need to find the best combination
+
+The key insight: for each weight group, if we take k items, we should take the k highest-value items (greedy within group). So we use prefix sums of sorted values.
+
+We enumerate how many items to take from each of the 4 weight groups (a, b, c, d), check if total weight ≤ W, and maximize total value.
+
+Since N≤100, each group has at most 100 items, so we'd have O(100^4) = 10^8 iterations which might be too slow. But with 4 groups summing to at most 100 items total, the actual combinations are much less.
+
+Actually, we can use prefix sums. Let `ps[w]` be prefix sums of values for weight w.
+
+The mask needs to fill in the enumeration loop. Looking at the code structure with `vis` and `ans`, it seems like we iterate over counts for each group:
+
+```python
+for a in range(len(vl[wi])):
+    for b in range(len(vl[wj])):
+        for c in range(len(vl[wk])):
+            for d in range(len(vl[wl])):
+                tw = a*wi + b*wj + c*wk + d*wl
+                if tw <= W:
+                    tv = sum of top-a from wi + top-b from wj + ...
+                    ans = max(ans, tv)
+```
+
+But O(100^4) is too slow. Better approach: fix a and b, then for remaining weight, greedily pick from wk and wl.
+
+Actually with prefix sums, we can do: for a, b fixed, remaining = W - a*wi - b*wj, then enumerate c, compute d = (remaining - c*wk) // wl, cap at len.
+
+That's O(N^3) = 10^6 which is fine.
+
+Let me write the mask code:
+
+```python
+    ps = {}
+    for w, v in vl.items():
+        ps[w] = list(accumulate(v))
+    
+    for a in range(len(vl[wi])):
+        for b in range(len(vl[wj])):
+            for c in range(len(vl[wk])):
+                rem = W - a*wi - b*wj - c*wk
+                if rem < 0:
+                    break
+                d = min(rem // wl, len(vl[wl])-1)
+                tv = ps[wi][a] + ps[wj][b] + ps[wk][c] + ps[wl][d]
+                ans = max(ans, tv)
+    return ans
+```
+
+This replaces the `[MASK]` placeholder:
+
+```python
+    ps = {}
+    for w, v in vl.items():
+        ps[w] = list(accumulate(v))
+    
+    for a in range(len(vl[wi])):
+        for b in range(len(vl[wj])):
+            for c in range(len(vl[wk])):
+                rem = W - a*wi - b*wj - c*wk
+                if rem < 0:
+                    break
+                d = min(rem // wl, len(vl[wl])-1)
+                tv = ps[wi][a] + ps[wj][b] + ps[wk][c] + ps[wl][d]
+                ans = max(ans, tv)
+    return ans
+```

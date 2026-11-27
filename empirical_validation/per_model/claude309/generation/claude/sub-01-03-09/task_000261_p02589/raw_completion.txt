@@ -1,0 +1,52 @@
+Looking at this problem, I need to understand what's happening:
+
+1. Strings are sorted by decreasing length
+2. For each string `s` of length `l`, we need to count how many previously seen strings could be obtained from `s` (or vice versa)
+3. Since strings are sorted by decreasing length, when we process `s`, all previously processed strings are longer or equal length
+4. A shorter string can be obtained from a longer string by repeatedly removing one of the first two characters
+
+The key insight: string `t` can be obtained from string `s` (where `|s| >= |t|`) if and only if `t` is reachable from `s` via the removal operations.
+
+The `table[l][s]` stores strings of length `l` that equal `s`. When we encounter a new string `s` of length `l`:
+- If `shortest == l`: same length, check if it's already in table (exact match needed since strings are different, this would be 0... wait)
+
+Actually looking more carefully: `table[l][s]` maps a string value to a set of indices. When `shortest > l` (new shortest length found), we need to:
+1. Update `shortest = l`
+2. Generate all strings reachable from the current string `s` that have length `l` (but `s` itself has length `l`, so we need strings of length `l` reachable from longer strings already in the table)
+
+Wait - the table stores longer strings indexed by what they reduce to. So `table[l][s]` = set of indices of longer strings that can be reduced to `s`.
+
+When we process a new string `s` of length `l` where `l < shortest` (new minimum length):
+- We need to populate `table[l]` from `table[shortest]` - each string of length `shortest` can be reduced by one step to get strings of length `shortest-1`, and we need to propagate down to length `l`
+- Actually we need to generate all length-`l` reductions of strings currently in `table[shortest]`
+
+When `shortest > l`, we need to rebuild the table for the new shortest length by expanding all reachable substrings.
+
+The missing code should:
+1. Update `shortest = l`  
+2. Build `table[l]` from `table[shortest]` (old shortest) by generating all possible reductions to length `l`
+
+For each string `t` of length `old_shortest` in `table[old_shortest]`, generate all strings reachable from `t` that have length `l`, and add those indices to `table[l]`.
+
+Since we remove one character at a time from first two positions, going from length `m` to length `l` means removing `m - l` characters. We can generate all reachable strings of length `l` from a string of length `m`.
+
+```python
+old_shortest = shortest
+shortest = l
+new_table = defaultdict(set)
+for t, idx_set in table[old_shortest].items():
+    # generate all strings reachable from t of length l
+    # BFS/generate all reductions
+    frontier = {t}
+    for _ in range(old_shortest - l):
+        next_frontier = set()
+        for x in frontier:
+            if len(x) > 1:
+                next_frontier.add(x[0] + x[2:])
+                next_frontier.add(x[1:])
+            # if len == 1, can't reduce further (but old_shortest - l steps needed)
+        frontier = next_frontier
+    for reduced in frontier:
+        new_table[reduced] |= idx_set
+table[l] = new_table
+```

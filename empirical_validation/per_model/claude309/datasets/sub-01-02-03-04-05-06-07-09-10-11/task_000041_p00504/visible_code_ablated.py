@@ -1,0 +1,36 @@
+"""
+http://judge.u-aizu.ac.jp/onlinejudge/description.jsp?id=0581
+"""
+    dy= [-1,1,0,0]
+    dx= [0,0,-1,1]
+    Y=len(field)
+    X=len(field[0])
+    yorimichi=K
+    purchased=set()
+    visited=defaultdict(int)
+    max_gift=0
+    goal=False
+    Q=deque()
+    Q.append((0,0,copy(purchased),copy(visited),yorimichi,goal))
+        cx,cy,purchased,visited,yorimichi,goal=Q.popleft()
+        key='-'.join(map(str, (cx,cy)))
+        visited[key]+=1
+            gift=0
+                gift+=int(field[gy][gx])
+                max_gift=gift
+            field[cy][cx]='@'
+            nx=cx+dx[i]
+            ny=cy+dy[i]
+                goal=True
+                
+            key='-'.join(map(str, (cx,cy)))
+                
+            [MASK]
+     
+    K=3
+    H,W,K=map(int,.split())
+    data= [.strip('\n')for _ in range(H)]
+    field= [list(x)for x in data]
+    result=solve(field,K)
+    
+    main(sys.argv[1:])

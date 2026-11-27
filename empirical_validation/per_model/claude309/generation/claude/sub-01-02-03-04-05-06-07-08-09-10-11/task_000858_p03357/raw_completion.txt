@@ -1,0 +1,79 @@
+Looking at this problem, I need to find the minimum number of adjacent swaps to sort white balls and black balls independently (each in ascending order).
+
+Key insight: The final arrangement must have white balls in order 1,2,...,N and black balls in order 1,2,...,N, but the relative ordering of white vs black balls can be chosen optimally.
+
+The minimum swaps = (inversions within white balls) + (inversions within black balls) + (cost of interleaving white and black balls).
+
+Actually, let me think more carefully. The white balls need to be sorted among themselves, and black balls among themselves. The number of swaps needed is:
+1. Inversions among white balls in their current relative order
+2. Inversions among black balls in their current relative order  
+3. The cost depends on how we interleave them
+
+Wait - since we can only swap adjacent elements, the total cost is the number of inversions in the final arrangement relative to the initial arrangement. But we get to choose the interleaving of W and B sequences.
+
+The inversions within W and within B are fixed (we must sort them). The cross inversions (W vs B) depend on the interleaving we choose.
+
+For each white ball i and black ball j, we need to decide their relative order. The cost contribution is: if in the initial arrangement white_i is to the right of black_j, and in the final arrangement white_i is to the left of black_j, that's 0 extra (we're moving them past each other anyway... actually it's complex).
+
+The cross-inversion cost: for each pair (white ball at position p, black ball at position q), if in the final arrangement white comes before black, cost += (p > q ? 1 : 0), else cost += (p < q ? 1 : 0). We choose for each pair independently to minimize.
+
+So for each (white_i, black_j) pair, the cost is min(indicator(pos_w > pos_b), indicator(pos_w < pos_b)) = 0 if they're already in the order we want, but we choose the order to minimize, so cost = min(cross_inversions if w before b, cross_inversions if b before w).
+
+For each pair, we pick the relative order that costs 0 if possible (i.e., their current relative order). So cross cost = 0? No - we must maintain consistency across all pairs.
+
+Actually the interleaving must be a consistent sequence. We need to choose a binary string of length 2N with N W's and N B's, then the cost is: inversions_within_W + inversions_within_B + cross_inversions_between_chosen_layout_and_initial.
+
+The cross cost for a given layout: for each W at final position p_w and B at final position p_b, if p_w < p_b but initially pos_W > pos_B, that's an inversion contributing 1.
+
+This is a DP problem. Let white positions (sorted) be w[0..N-1] and black positions be b[0..N-1]. DP over choosing the interleaving.
+
+dp[i][j] = min swaps when we've placed i white balls and j black balls, considering cross-inversions only (intra-color inversions are fixed).
+
+When placing the (i+1)-th white ball next, it will be to the right of all j black balls already placed, so cross cost += number of black balls not yet placed whose original position < w[i]'s original position... 
+
+Let me implement: sort white balls by value (get their positions), sort black balls by value. Fixed intra costs = inversions in original relative order. DP for cross cost.
+
+```python
+n = int(input())
+balls = []
+for _ in range(2*n):
+    c, a = input().split()
+    balls.append((c, int(a)))
+
+white_pos = [0]*n
+black_pos = [0]*n
+for i, (c, a) in enumerate(balls):
+    if c == 'W':
+        white_pos[a-1] = i
+    else:
+        black_pos[a-1] = i
+
+def count_inv(pos):
+    cnt = 0
+    for i in range(len(pos)):
+        for j in range(i+1, len(pos)):
+            if pos[i] > pos[j]:
+                cnt += 1
+    return cnt
+
+base = count_inv(white_pos) + count_inv(black_pos)
+
+INF = float('inf')
+dp = [[INF]*(n+1) for _ in range(n+1)]
+dp[0][0] = 0
+for i in range(n+1):
+    for j in range(n+1):
+        if dp[i][j] == INF: continue
+        if i < n:
+            cost = sum(1 for k in range(j, n) if black_pos[k] < white_pos[i])
+            dp[i+1][j] = min(dp[i+1][j], dp[i][j] + cost)
+        if j < n:
+            cost = sum(1 for k in range(i, n) if white_pos[k] < black_pos[j])
+            dp[i][j+1] = min(dp[i][j+1], dp[i][j] + cost)
+
+print(base + dp[n][n])
+```
+
+The mask replacement is the core DP logic. Given the structure, the answer is:
+
+`base + dp[n][n]`

@@ -1,0 +1,113 @@
+```python
+        self.N = N = len(A)
+        self.MOD = MOD = 998244353
+        self.N0 = 1 << (N - 1).bit_length()
+        self.data = [0] * (2 * self.N0)
+        self.lazy = [None] * (2 * self.N0)
+        
+        for i in range(self.N):
+            self.data[self.N0 + i] = A[i] % MOD
+        for i in range(self.N0 - 1, 0, -1):
+            self.data[i] = (self.data[2 * i] + self.data[2 * i + 1]) % MOD
+    
+    def fa(self, ope, idx):
+        """
+        Apply operation ope = (b, c) to node idx
+        """
+        b, c = ope
+        length = self.N0 >> (idx.bit_length() - 1) if idx >= self.N0 else self.N0 >> ((idx).bit_length() - 1)
+        # Actually, better to compute segment length as power of two
+        # For node idx, its segment length is the number of leaves it covers
+        # We can compute it as: 1 << (self.N0.bit_length() - idx.bit_length())
+        # But simpler: track depth during update. Instead, use standard method:
+        # When applying lazy to node, multiply sum by b and add c * length
+        # We need the length of the segment covered by node idx
+        # For a segment tree with N0 leaves, node idx covers (N0 >> (idx.bit_length()-1)) elements if idx >= N0
+        # Actually, for internal nodes, we can store segment length or compute on the fly
+        
+        # Let's compute segment length for node idx
+        # The tree is built over [0, N0), so node idx covers [l, r) where r-l = N0 >> (idx.bit_length()-1) for idx >= N0
+        # For general idx, segment length = N0 >> (idx.bit_length() - 1) doesn't work for idx=1
+        
+        # Standard approach: precompute segment lengths or use a helper
+        # Instead, we'll compute depth: depth = (self.N0.bit_length() - 1) - (idx.bit_length() - 1)
+        # segment_length = 1 << depth = self.N0 >> (idx.bit_length() - 1) ??? Not quite
+        
+        # Better: use the fact that in a complete binary tree with N0 leaves,
+        # node idx has segment length = N0 >> (idx.bit_length() - 1) only for leaves (idx >= N0)
+        # For internal nodes, we can store the length or compute as:
+        # depth = (self.N0.bit_length() - 1) - (idx.bit_length() - 1)  # depth from root=0
+        # segment_length = 1 << depth
+        
+        # Actually, simpler: we'll compute the segment length when needed by tracking the range
+        # But for efficiency, let's use a standard method:
+        # For node idx, the segment length is self.N0 >> (idx.bit_length() - 1) for idx >= N0 (leaves)
+        # For internal nodes, we can use: segment_length = self.data_length[idx] but we don't store it
+        
+        # Alternative: compute depth from the fact that the tree has height = self.N0.bit_length()
+        # For node idx, its depth d satisfies: 2^d <= idx < 2^(d+1), but that's not helpful
+        
+        # Let's use a different approach: store segment lengths in a separate array or compute on the fly
+        # Since this is a standard lazy propagation segment tree, we'll use the common method:
+        # When applying (b, c) to a node covering L elements, new_sum = b * old_sum + c * L
+        
+        # We need L for node idx. We can compute it as:
+        # L = self.N0 >> (idx.bit_length() - 1) if idx >= self.N0 else ... 
+        # Actually, for any node idx, the segment length is self.N0 >> ( (self.N0.bit_length() - 1) - (idx.bit_length() - 1) ) 
+        # = self.N0 >> (self.N0.bit_length() - idx.bit_length())
+        
+        # Let's compute depth: depth = (self.N0.bit_length() - 1) - (idx.bit_length() - 1) 
+        # But idx.bit_length() for idx=1 is 1, so depth = (self.N0.bit_length() - 1) - 0 = self.N0.bit_length() - 1, which is wrong
+        
+        # Correct approach: the tree has height h = self.N0.bit_length() - 1
+        # For node idx, its depth d = h - (number of trailing zeros in idx's binary representation from the root)
+        # But simpler: use the fact that the segment length for node idx is:
+        # L = self.N0 >> ( (self.N0.bit_length() - 1) - ( (idx).bit_length() - 1 ) ) 
+        # = self.N0 >> (self.N0.bit_length() - idx.bit_length())
+        
+        # Let's test: for N0=8 (h=3), idx=1 (root): bit_length=1, L = 8 >> (4-1) = 8>>3 = 1? Wrong, should be 8
+        # idx=2: bit_length=2, L = 8 >> (4-2) = 8>>2 = 2? Wrong, should be 4
+        
+        # Actually, the correct formula is: L = self.N0 >> ( (self.N0.bit_length() - 1) - ( (idx).bit_length() - 1 ) ) 
+        # = self.N0 >> (self.N0.bit_length() - idx.bit_length())
+        # For idx=1: 8 >> (4-1) = 8>>3=1, but should be 8
+        
+        # Let's use a different method: store the segment length for each node in a separate array, 
+        # but that's memory-intensive. Instead, we can compute it as:
+        # L = 1 << (self.N0.bit_length() - 1 - (idx.bit_length() - 1)) 
+        # = 1 << (self.N0.bit_length() - idx.bit_length())
+        # For idx=1: 1 << (4-1) = 8, correct
+        # For idx=2: 1 << (4-2) = 4, correct
+        # For idx=3: 1 << (4-2) = 4, correct
+        # For idx=4 (leaf): 1 << (4-3) = 2, but should be 1
+        
+        # Wait, for leaves, idx ranges from N0 to 2*N0-1, so for N0=8, leaves are 8..15
+        # idx=8: bit_length=4, L = 1 << (4-4) = 1, correct
+        # idx=9: bit_length=4, L=1, correct
+        
+        # So the formula is: L = 1 << (self.N0.bit_length() - idx.bit_length())
+        # But for idx=1: bit_length=1, L = 1 << (4-1) = 8, correct
+        # idx=2: bit_length=2, L = 1 << (4-2) = 4, correct
+        # idx=3: bit_length=2, L=4, correct
+        # idx=4: bit_length=3, L=1 << (4-3)=2, but should be 2? No, for N0=8, node 4 covers [0,2), so length=2
+        
+        # Actually, in a segment tree with N0 leaves, node idx covers a segment of length:
+        # L = self.N0 >> (idx.bit_length() - 1) for idx >= N0 (leaves), but for internal nodes it's different
+        
+        # Let's use a standard approach: precompute the segment length for each node
+        # But since we want efficiency, we'll compute it as:
+        # depth = (self.N0.bit_length() - 1) - ( (idx).bit_length() - 1 ) 
+        # = self.N0.bit_length() - idx.bit_length()
+        # segment_length = 1 << depth
+        
+        # For idx=1: depth = 4-1=3, segment_length=8, correct
+        # idx=2: depth=4-2=2, segment_length=4, correct
+        # idx=4: depth=4-3=1, segment_length=2, correct
+        # idx=8: depth=4-4=0, segment_length=1, correct
+        
+        # So: L = 1 << (self.N0.bit_length() - idx.bit_length())
+        # But note: for idx=0, bit_length() is 0, but we don't use idx=0
+        
+        # However, there's a simpler way: since we know the tree is built over [0, N0), 
+        # and node idx covers a segment of length = N0 >> (depth), where depth is the distance from root
+        # depth = (

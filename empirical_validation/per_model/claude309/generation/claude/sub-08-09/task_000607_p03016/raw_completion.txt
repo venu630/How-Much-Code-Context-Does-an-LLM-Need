@@ -1,0 +1,89 @@
+Looking at this problem, I need to compute the remainder when concatenating terms of an arithmetic progression divided by M.
+
+The key insight is: if I have a current number `result` and I want to append a number `x` with `d` digits, the new result is `result * 10^d + x`.
+
+For large L (up to 10^18), I need to group terms by their digit count and use matrix exponentiation or fast computation.
+
+For terms with the same number of digits `d`, appending each term multiplies current result by `10^d` and adds the term. So for a sequence of k terms with the same digit count d, starting from value v with common difference B:
+
+The recurrence is: `result = result * p + s_i` where `p = 10^d`
+
+For k consecutive terms s_0, s_1, ..., s_{k-1} where s_i = v + B*i:
+- After processing all k terms: `result * p^k + v*(p^(k-1) + ... + 1) + B*(0*p^(k-1) + 1*p^(k-2) + ... + (k-1)*1)`
+
+This can be computed using matrix exponentiation with a 3x3 matrix:
+```
+[result]   [p  1  0]^k   [result]
+[s    ] = [0  p  B]   * [s_0   ]  ... 
+[1    ]   [0  0  1]     [1     ]
+```
+
+Wait, let me think again. The state is `(result, current_term, 1)` and transition:
+- new_result = p * result + current_term
+- new_term = current_term + B
+
+Matrix: `[[p, 1, 0], [0, 1, B], [0, 0, 1]]`
+
+For each group of terms with the same digit count, I apply this matrix k times using fast matrix exponentiation.
+
+The terms range from 10^(d-1) to 10^d - 1. I need to find how many terms fall in each digit-count bucket.
+
+Since terms are A, A+B, A+2B, ... and all < 10^18, digits range from 1 to 18.
+
+The [MASK] should initialize variables and set up the loop over digit groups.
+
+```python
+L, A, B, M = LI()
+ans = 0
+cur = A
+remaining = L
+
+for i in range(18):
+    # digit count d = i+1
+    d = i + 1
+    upper = 10**d  # terms with d digits are in [10^(d-1), 10^d - 1]
+    p = pow(10, d, M)
+    
+    # how many terms starting from cur have d digits?
+    if cur >= upper:
+        continue
+    # terms: cur, cur+B, cur+2B, ...
+    # count of terms with value < upper
+    if B == 0:
+        k = remaining if cur < upper else 0
+    else:
+        k = min(remaining, max(0, (upper - cur + B - 1) // B))
+    
+    if k <= 0:
+        continue
+    
+    # apply matrix exponentiation: state = (ans, cur, 1), matrix [[p,1,0],[0,1,B],[0,0,1]]
+    # compute matrix^k applied to state
+    def mat_mul(X, Y, mod):
+        n = len(X)
+        Z = [[0]*n for _ in range(n)]
+        for a in range(n):
+            for b in range(n):
+                for c in range(n):
+                    Z[a][c] = (Z[a][c] + X[a][b] * Y[b][c]) % mod
+        return Z
+    
+    def mat_pow(mat, k, mod):
+        n = len(mat)
+        result = [[1 if i==j else 0 for j in range(n)] for i in range(n)]
+        while k:
+            if k & 1:
+                result = mat_mul(result, mat, mod)
+            mat = mat_mul(mat, mat, mod)
+            k >>= 1
+        return result
+    
+    mat = [[p, 1, 0], [0, 1, B % M], [0, 0, 1]]
+    mk = mat_pow(mat, k, M)
+    ans = (mk[0][0] * ans + mk[0][1] * (cur % M) + mk[0][2]) % M
+    
+    cur += k * B
+    remaining -= k
+    if remaining <= 0:
+        break
+```

@@ -1,0 +1,64 @@
+Looking at the code, I need to identify what the `[MASK]` placeholder represents in the minimum cost flow implementation.
+
+The context shows a Dijkstra-based shortest path algorithm (since it mentions "negative_edge" handling with Bellman-Ford being skipped). The code has:
+- A priority queue `q = [source]`
+- A `mask = (1<<20)-1` which is used for a heap encoded with priority
+
+This is a Dijkstra implementation using a binary heap encoded as integers. The mask suggests priorities are packed with node indices. I need to fill in the Dijkstra loop that processes nodes from the priority queue and updates distances.
+
+Looking at the surrounding code structure:
+- `dist[source]=0`
+- `q=[source]` - this seems to be initialized as a heap
+- After the loop, `prev_v` and `prev_e` are used to trace back the path
+
+The Dijkstra loop with the encoded heap (priority packed with node index using the mask) would look like:
+
+```python
+while q:
+    d_v=heappop(q)
+    v=d_v&mask
+    d=d_v>>20
+    if dist[v] < d+H[v]-H[source]:
+        continue
+    for i,(to,cap,cost,_) in enumerate(G[v]):
+        if cap>0 and dist[v]+cost+H[v]-H[to] < dist[to]:
+            dist[to]=dist[v]+cost+H[v]-H[to]
+            prev_v[to]=v;prev_e[to]=i
+            heappush(q,(dist[to]<<20)|to)
+```
+
+Wait, looking more carefully at the initialization `q=[source]` and the mask pattern, this uses a simpler encoding. Let me reconsider - the heap stores `(dist << 20) | node`.
+
+The Dijkstra loop should be:
+
+```python
+while q:
+    d_v=heappop(q)
+    v=d_v&mask
+    d=d_v>>20
+    if dist[v]<d:
+        continue
+    for i,(to,cap,cost,_) in enumerate(G[v]):
+        if cap>0 and dist[v]+cost+H[v]-H[to]<dist[to]:
+            dist[to]=dist[v]+cost+H[v]-H[to]
+            prev_v[to]=v;prev_e[to]=i
+            heappush(q,(dist[to]<<20)|to)
+```
+
+But the initial `q=[source]` needs `dist[source]<<20|source = source` since dist[source]=0.
+
+The answer is the Dijkstra while loop:
+
+```python
+while q:
+    d_v=heappop(q)
+    v=d_v&mask
+    d=d_v>>20
+    if dist[v]<d:
+        continue
+    for i,(to,cap,cost,_) in enumerate(G[v]):
+        if cap>0 and dist[v]+cost+H[v]-H[to]<dist[to]:
+            dist[to]=dist[v]+cost+H[v]-H[to]
+            prev_v[to]=v;prev_e[to]=i
+            heappush(q,(dist[to]<<20)|to)
+```

@@ -1,0 +1,272 @@
+sys.setrecursionlimit(10**5)
+input = sys.stdin.readline
+sqrt = math.sqrt
+
+
+def LI():  input()
+
+
+def LF():  input()
+
+
+def LI_():   input()
+
+
+def II():  input()
+
+
+def IF():  input()
+
+
+def LS():  input()
+
+
+def S():  input()
+
+
+def IR(n):     
+
+
+def LIR(n):     
+
+
+def FR(n):     
+
+
+def LFR(n):     
+
+
+def LIR_(n):     
+
+
+def SR(n):     
+
+
+def LSR(n):     
+
+
+def gcd(x, y):
+    if y == 0:
+         
+     
+
+
+def my_index_multi(l, x):
+          
+
+
+def sosu(x):
+        if x % i == 0:
+             
+     
+
+
+mod = 1000000007
+inf = float('INF')
+
+
+def A():
+    K,X=LI()
+
+    if (500*K>=X):
+        print('Yes')
+    else:
+        print('No')
+
+
+    
+
+
+
+def B():
+    N=II()
+    S=input().rstrip()
+    ans=0
+    [MASK]
+    print(ans)
+
+
+
+    
+
+
+
+def true():
+    S=input()
+    S=S[:-1]
+
+    tmp=0
+        func=S[-1]
+            if(x & (1 << i)):
+                tmp+=int(func)
+                func=S[-2-i]
+            else:
+                func=S[-2-i]+func
+        tmp+=int(func)
+    print(tmp)
+
+    
+
+
+def flagcounter(x):
+    if (x == 0):
+         
+     
+
+
+def C():
+    X=II()
+    if X == 2:
+        print(2)
+        
+        if sosu(X):
+            print(X)
+            
+        X+=1
+
+    
+
+
+def D():
+    N,K=LI()
+    R,S,P=LI()
+    T=list(input().rstrip())
+    ans=0
+        if T[j] == 'r':
+            ans+=P
+        if T[j] == 'p':
+            ans+=S
+        if T[j] == 's':
+            ans+=R
+    j=0
+    rps=['r','p','s']
+
+        if T[j] == T[i]:
+            if i+K>=N:
+                j+=1
+                
+            T[i]=rps[rps.index(T[i+K])-1]
+            j+=1
+            
+        if T[i] == 'r':
+            ans+=P
+        if T[i] == 'p':
+            ans+=S
+        if T[i] == 's':
+            ans+=R
+        j+=1
+    print(ans)
+    
+
+
+def Dsyakutori():
+
+    N,K=LI()
+    A=LI()
+    MAX=sum(A)
+    if MAX < K:
+        print(0)
+        
+    Temp=MAX
+    ans=1
+        Temp=Temp-A[i]
+        if (Temp >= K):
+            ans+=1
+        else:
+            T=Temp+A[i]
+            
+    Temp=T
+    ckeep=N
+        c=N-1
+        i-=1
+        Temp=T
+
+            Temp=Temp-A[c]
+            if (Temp >= K):
+                ans+=1
+
+            elif(c < ckeep and i >= 0):
+                ans+=i
+                ckeep=c
+                
+            else:
+                ckeep=c
+                
+            c-=1
+        if i < 0:
+            
+        T=T+A[i]
+    print(ans)
+
+    
+
+
+
+def E():
+    N,M=LI()
+    A=LI()
+    A.sort(reverse=True)
+    B=[0]*(N+1)
+        B[i]=B[i-1]+A[i-1]
+    D=[0]*(2*10**5+1)
+        D[A[i]]+=1
+        D[i-1]+=D[i]
+    l=-1
+    r=2*10**5+1
+        m=(l+r)//2
+        s=0
+            s+=D[max(1,m-A[i])]
+        if s>=M:
+            l=m
+        else:
+            r=m
+    ans=0
+    s=0
+        v=max(0,r-A[i])
+        t=max(0,min(D[v],M-s))
+        ans+=B[t]+t*A[i]
+        s+=t
+    ans+=l*(M-s)
+    print(ans)
+
+    
+    
+
+
+
+def F():
+    N,M=LI()
+
+    value= [0]*M
+    power= [0]*M
+        a,b=LI()
+        value[i]=a
+        c=LI()
+        L= ['0']*N
+            L[k-1]='1'
+        bint=''.join(L)
+        power[i]=int(bint,2)
+    bint=''.join(list(['1']*N))
+    dp= [inf]* (int(bint,2)+1)
+    t=0
+    cost=0
+
+    dp[0]=0
+            t=s|power[i]
+            cost=dp[s]+value[i]
+            dp[t]=min(dp[t],cost)
+    print(-1)if(dp[-1]==inf)else print(dp[-1])
+
+    
+
+
+
+def solution(S):
+    N=len(S)
+
+    pass
+
+
+if __name__ == '__main__':
+
+    B()

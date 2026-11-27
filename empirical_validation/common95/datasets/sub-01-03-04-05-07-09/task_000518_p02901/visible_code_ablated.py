@@ -1,0 +1,70 @@
+     sys.stdin.readline()
+ sys.stdin.readline()
+     sys.stdin.readline()
+    res = list(sys.stdin.readline())
+         
+     
+         
+         
+         
+         
+
+sys.setrecursionlimit(1000000)
+mod = 1000000007
+
+    n = I()
+    print((n-(n>>1))/n)
+    
+
+    n,k = LI()
+    h = LI()
+    ans = 0
+            ans += 1
+    print(ans)
+    
+
+    n = I()
+    a = LI()
+    b = [(a[i],i+1) for i in range(n)]
+    b.sort()
+    ans = [b[i][1] for i in range(n)]
+    print(*ans)
+    
+
+             
+        res = set([1])
+        i = 2
+        m = n
+                    m //= i
+                res.add(i)
+            i += 1
+        res.add(m)
+         
+    a,b = LI()
+        print(1)
+        
+    s = divisor(a)
+    t = divisor(b)
+    s &= t
+    print(len(s))
+    
+
+    n,m = LI()
+    v = []
+        a,b = LI()
+        c = LI()
+        s = 0
+            s |= 1<<(j-1)
+        v.append((a,s))
+    l = 1<<n
+    dp = [[float("inf")]*l for i in range(m+1)]
+    dp[0][0] = 0
+    [MASK]
+        print(-1)
+        print(dp[m][-1])
+    
+
+
+    
+
+    E()

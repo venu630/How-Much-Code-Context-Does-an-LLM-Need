@@ -1,0 +1,114 @@
+import os
+import heapq
+import sys,threading
+import math as mt
+import operator
+from copy import copy
+from collections import defaultdict,deque
+from io import BytesIO, IOBase
+
+sys.setrecursionlimit(2*10 ** 5)
+
+
+         
+            
+
+
+    result=1
+    while(b>0):
+            result*=a
+            result%=md
+        a*=a
+        a%=md
+        b//=2
+     
+
+
+         input()
+
+
+        self.x = x
+        self.y = y
+
+
+    minn = 0
+    for i in range(1, len(points)):
+            minn = i
+                minn = i
+     
+
+
+    val = (q.y - p.y) * (r.x - q.x) - \
+          (q.x - p.x) * (r.y - q.y)
+
+         
+         
+         
+
+
+        
+
+    l = Left_index(points)
+
+    hull = []
+
+    p = l
+    q = 0
+    [MASK]
+
+    ans=[]
+    for each in hull:
+        ans.append((points[each].x,points[each].y))
+     
+
+input()
+for _ in range(n):
+    a,b=inpt()
+    points.append(Point(a,b))
+    print(0)
+    exit()
+for i in range(len(ans)):
+    a,b=ans[i]
+    for j in range(i+1,len(ans)):
+        c,d=ans[j]
+        res=max(res,abs(a-c)+abs(b-d))
+print(res)
+
+
+
+    newlines = 0
+
+        self._fd = file.fileno()
+        self.buffer = BytesIO()
+        self.writable = "x" in file.mode or "r" not in file.mode
+        self.write = self.buffer.write if self.writable else None
+
+        while True:
+            b = os.read(self._fd, max(os.fstat(self._fd).st_size, BUFSIZE))
+                
+            ptr = self.buffer.tell()
+            self.buffer.seek(0, 2), self.buffer.write(b), self.buffer.seek(ptr)
+        self.newlines = 0
+         self.buffer.read()
+
+        while self.newlines == 0:
+            b = os.read(self._fd, max(os.fstat(self._fd).st_size, BUFSIZE))
+            self.newlines = b.count(b"\n") + (not b)
+            ptr = self.buffer.tell()
+            self.buffer.seek(0, 2), self.buffer.write(b), self.buffer.seek(ptr)
+        self.newlines -= 1
+         self.buffer.readline()
+
+            os.write(self._fd, self.buffer.getvalue())
+            self.buffer.truncate(0), self.buffer.seek(0)
+
+
+        self.buffer = FastIO(file)
+        self.flush = self.buffer.flush
+        self.writable = self.buffer.writable
+        self.write = lambda s: self.buffer.write(s.encode("ascii"))
+        self.read = lambda: self.buffer.read().decode("ascii")
+        self.readline = lambda: self.buffer.readline().decode("ascii")
+
+
+   sys.stdin.readline()

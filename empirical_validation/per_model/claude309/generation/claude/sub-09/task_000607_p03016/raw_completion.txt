@@ -1,0 +1,64 @@
+Looking at the code, I need to understand what `C[i]` represents.
+
+The algorithm uses matrix exponentiation to compute the concatenated number mod M. The matrix `now` for digit length `i+1` (i.e., terms with `i+1` digits) transforms the state `[result, current_term, common_difference]`.
+
+The key insight is that `C[i]` should store how many terms of the arithmetic progression have exactly `i+1` digits (i.e., are in range `[10^i, 10^(i+1))`).
+
+The arithmetic progression has terms: `s_j = A + B*j` for `j = 0, 1, ..., L-1`.
+
+For each digit length `d` (from 1 to 18), I need to count how many terms have exactly `d` digits, meaning they fall in `[10^(d-1), 10^d)`.
+
+Let me figure out the counting:
+- Terms are `A, A+B, A+2B, ...` (L terms total)
+- For digit length `d+1` (index `i`), terms in `[10^i, 10^(i+1))`
+- Count of terms in `[lo, hi)` from arithmetic progression starting at A with step B and L terms:
+  - Terms are `A + j*B` for `j = 0..L-1`
+  - `A + j*B >= lo` → `j >= (lo - A) / B`
+  - `A + j*B < hi` → `j < (hi - A) / B`
+
+Since all terms are positive and B > 0 (implied by constraints saying terms are valid), I need to count indices j in [0, L-1] where the term has exactly i+1 digits.
+
+```python
+for i in range(18):
+    lo = 10**i
+    hi = 10**(i+1)
+    # count terms s_j = A + B*j in [lo, hi) with j in [0, L-1]
+    # j >= ceil((lo - A) / B) and j < ceil((hi - A) / B)
+    import math
+    if A + B * 0 < lo:
+        j_lo = math.ceil((lo - A) / B)
+    else:
+        j_lo = 0
+    if A < hi:
+        j_hi = math.ceil((hi - A) / B)
+    else:
+        j_hi = 0
+    j_lo = max(j_lo, 0)
+    j_hi = min(j_hi, L)
+    C[i] = max(0, j_hi - j_lo)
+```
+
+Wait, but I need to be careful with integer arithmetic to avoid floating point issues with large numbers.
+
+`ceil((lo - A) / B)` = `(lo - A + B - 1) // B` when `lo > A`, else 0.
+
+Let me write the mask replacement carefully:
+
+```python
+for i in range(18):
+    lo = 10**i
+    hi = 10**(i+1)
+    # j_lo: smallest j >= 0 such that A + B*j >= lo
+    if A >= lo:
+        j_lo = 0
+    else:
+        j_lo = (lo - A + B - 1) // B
+    # j_hi: smallest j >= 0 such that A + B*j >= hi
+    if A >= hi:
+        j_hi = 0
+    else:
+        j_hi = (hi - A + B - 1) // B
+    j_lo = max(j_lo, 0)
+    j_hi = min(j_hi, L)
+    C[i] = max(0, j_hi - j_lo)
+```

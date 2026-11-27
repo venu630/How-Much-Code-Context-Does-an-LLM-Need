@@ -1,0 +1,160 @@
+```python
+def examE():
+    N = int(input())
+    balls = []
+    for _ in range(2*N):
+        c, a = input().split()
+        balls.append((c, int(a)))
+    
+    # Precompute the target positions for each ball
+    # For white balls, the ball with number i should be at position 2*i - 2 (0-indexed)
+    # For black balls, the ball with number i should be at position 2*i - 1 (0-indexed)
+    target_pos = {}
+    for i in range(1, N+1):
+        target_pos[('W', i)] = 2 * i - 2
+        target_pos[('B', i)] = 2 * i - 1
+    
+    # We will use a greedy approach with a Fenwick tree (Binary Indexed Tree)
+    # to efficiently calculate the number of inversions.
+    # The idea is to process the balls from left to right and for each ball,
+    # calculate how many balls that should be to its right are currently to its left.
+    # This is the number of swaps needed to move this ball to its correct position.
+    
+    # We need two Fenwick trees: one for white balls and one for black balls.
+    # The trees will track the balls that have already been placed in their correct positions.
+    
+    class FenwickTree:
+        def __init__(self, size):
+            self.n = size
+            self.tree = [0] * (self.n + 1)
+        
+        def update(self, index, delta=1):
+            # index is 1-based
+            while index <= self.n:
+                self.tree[index] += delta
+                index += index & -index
+        
+        def query(self, index):
+            # query sum from 1 to index (inclusive)
+            res = 0
+            while index > 0:
+                res += self.tree[index]
+                index -= index & -index
+            return res
+    
+    # The numbers on the balls are from 1 to N.
+    # We will use the number as the index in the Fenwick tree.
+    ft_white = FenwickTree(N)
+    ft_black = FenwickTree(N)
+    
+    ans = 0
+    # We will also keep track of the current positions of the balls.
+    # We need to know the current index of each ball to calculate the cost.
+    # Let's create a dictionary to map (color, number) to its current 0-indexed position.
+    current_pos = {}
+    for idx, (c, a) in enumerate(balls):
+        current_pos[(c, a)] = idx
+    
+    # We will process the balls in the order of their target positions.
+    # This means we process the ball that should be first, then the second, and so on.
+    # The target positions are 0, 1, 2, ..., 2N-1.
+    # The ball at target position k is the one that should be at the k-th position.
+    
+    # We need to know the (color, number) for the ball that should be at each target position.
+    target_ball_at_pos = [None] * (2 * N)
+    for i in range(1, N+1):
+        target_ball_at_pos[2*i - 2] = ('W', i)
+        target_ball_at_pos[2*i - 1] = ('B', i)
+    
+    # We will iterate through the target positions from 0 to 2N-1.
+    # For each target position `k`, we want to bring the correct ball to this position.
+    # The cost is the number of balls that are currently to the left of this ball's
+    # current position but should be to its right.
+    
+    # We need to know the current position of the ball that should be at `k`.
+    # Let `ball_k` be the ball that should be at position `k`.
+    # Let `pos_k` be the current position of `ball_k`.
+    
+    # The number of balls that are already in their correct positions to the left of `pos_k`
+    # is `k` (since we are processing in order). The number of balls that are not yet
+    # processed (i.e., should be to the right of `k`) but are currently to the left of `pos_k`
+    # is the number of inversions for this ball.
+    
+    # Let's define `already_placed` as the number of balls that have been processed so far.
+    # `already_placed` is equal to `k`.
+    
+    # The number of balls that should be to the right of `k` but are currently to the left of `pos_k`
+    # is `pos_k - (number of balls already placed to the left of pos_k)`.
+    # The number of balls already placed to the left of `pos_k` is the number of balls with
+    # current index < `pos_k` that have been processed.
+    
+    # We can use the Fenwick trees to count the number of balls of a certain color that have been
+    # placed to the left of `pos_k`.
+    
+    # Let `ball_k` be the ball that should be at position `k`.
+    # Let `c_k, a_k` be its color and number.
+    # Let `pos_k` be its current position.
+    
+    # The number of balls of color `c_k` that have been placed to the left of `pos_k` is
+    # `ft_c_k.query(a_k)`.
+    
+    # The number of balls of the other color that have been placed to the left of `pos_k` is
+    # `k - ft_c_k.query(a_k)`.
+    
+    # The total number of balls already placed to the left of `pos_k` is `k`.
+    # The number of balls that should be to the right of `k` but are currently to the left of `pos_k`
+    # is `pos_k - k`.
+    
+    # The number of balls that are already placed to the left of `pos_k` is `k`.
+    # The number of balls that are not yet placed (should be to the right) but are currently to the left of `pos_k`
+    # is `pos_k - (number of balls already placed to the left of pos_k)`.
+    # The number of balls already placed to the left of `pos_k` is the number of balls with
+    # current index < `pos_k` that have been processed.
+    
+    # Let's rephrase the problem.
+    # We want to calculate the number of inversions.
+    # An inversion is a pair of balls (i, j) such that i should be to the left of j,
+    # but i is currently to the right of j.
+    
+    # The total number of inversions is the total number of swaps needed.
+    
+    # We can calculate the total number of inversions by processing the balls in their target order.
+    # For each ball `b` that should be at position `k`, we want to count the number of balls `b'`
+    # that have already been processed (i.e., should be to the left of `b`) but are currently
+    # to the right of `b`.
+    
+    # Let `b` be the ball that should be at position `k`.
+    # Let `pos_b` be its current position.
+    # The number of balls `b'` that have been processed (i.e., have target position < `k`)
+    # but are currently to the right of `b` is `k - (number of processed balls to the left of pos_b)`.
+    
+    # The number of processed balls to the left of `pos_b` is the number of balls with
+    # current index < `pos_b` that have been processed.
+    
+    # We can use the Fenwick trees to count the number of balls of a certain color that have been
+    # processed to the left of `pos_b`.
+    
+    # Let `b` be the ball that should be at position `k`.
+    # Let `c_b, a_b` be its color and number.
+    # Let `pos_b` be its current position.
+    
+    # The number of balls of color `c_b` that have been processed to the left of `pos_b` is
+    # `ft_c_b.query(a_b)`.
+    
+    # The number of balls of the other color that have been processed to the left of `pos_b` is
+    # `k - ft_c_b.query(a_b)`.
+    
+    # The total number of processed balls to the left of `pos_b` is `k`.
+    # The number of processed balls to the right of `pos_b` is `k - (number of processed balls to the left of pos_b)`.
+    # The number of processed balls to the left of `pos_b` is the number of balls with
+    # current index < `pos_b` that have been processed.
+    
+    # Let's try a different approach.
+    # We can calculate the total number of inversions by processing the balls in their current order.
+    # For each ball `b` at current position `i`, we want to count the number of balls `b'`
+    # that have already been processed (i.e., have current index < `i`) but should be to the right of `b`.
+    
+    # The number of such balls is the number of balls `b'` with current index < `i` and target position > `target_pos[b]`.
+    
+    # We can use the Fenwick trees to count the number of balls of a certain color that have been
+    # processed and have a

@@ -1,0 +1,76 @@
+Looking at this problem, I need to find all primes p that divide f(x) for every integer x.
+
+Key insight: A prime p divides f(x) for all integers x if and only if p divides f(0), f(1), ..., f(p-1) (by periodicity mod p).
+
+Another approach: Express f(x) in terms of binomial coefficients (Newton's forward difference basis):
+f(x) = c_0*C(x,0) + c_1*C(x,1) + ... + c_N*C(x,N)
+
+where c_k = Δ^k f(0) (k-th finite difference at 0).
+
+A prime p divides f(x) for all integers x iff p divides c_k * k! / k! ... actually, p divides f(x) for all x iff p | c_k for all k (since C(x,k) takes all integer values and the basis is "integer-valued").
+
+Wait, more precisely: f(x) is divisible by p for all integers x iff p | c_k for all k=0,...,N, where c_k = Δ^k f(0).
+
+So the algorithm is:
+1. Compute the finite differences c_k = Δ^k f(0)
+2. Compute g = gcd of all c_k
+3. Find all prime factors of g
+
+The finite differences: c_0 = f(0) = a_0, c_1 = f(1)-f(0), etc. We can compute them iteratively.
+
+Looking at the code structure, the `[MASK]` is inside function `E()`. Let me trace what variables are available:
+
+- `n` = N (degree)
+- `a` = list of coefficients [a_N, ..., a_0]
+- The code reads input, then processes
+
+The mask appears to be where we compute the finite differences and gcd. Looking at the surrounding code:
+- After mask, there's processing of `a[1:]` checking if `i == 0`
+- Then there's processing with `k` (list of candidate primes based on factorization)
+- `b` seems to be finite differences or evaluations
+
+The mask likely initializes variables. Given the context with `k` being used as prime candidates and `b` being computed values, the mask probably computes the gcd of finite differences and factorizes it.
+
+Let me reconstruct: after reading coefficients into `a`, we need to:
+1. Compute finite differences of f evaluated at 0,1,...,N
+2. Take gcd of all differences  
+3. Factorize gcd to get candidate primes k
+4. Then verify each prime divides all f(0)...f(p-1)
+
+The mask initializes `g` (gcd of finite differences), factorizes it to get `k` (candidate primes), and sets up `ans` and `j`.
+
+```python
+vals = [0]*(n+1)
+    for i in range(n+1):
+        vals[i] = f(i, 10**18+7)  # compute f(i) without modding
+    # compute finite differences
+    diff = vals[:]
+    for step in range(1, n+1):
+        for i in range(n+1-step):
+            diff[i] = diff[i+1] - diff[i]
+    g = 0
+    for i in range(n+1):
+        g = gcd(abs(g), abs(diff[i]))
+    k = factorize(abs(g))
+    k = list(set(k))
+    ans = []
+    j = 0
+    b = [0]*n
+```
+
+But I need to fit this as a single mask. Given the surrounding code already has `j`, `k`, `ans`, `b` used after the mask, the mask must initialize all of these.
+
+```python
+vals = [f(i,0) for i in range(n+1)]
+    diff = vals[:]
+    for step in range(1,n+1):
+        for i in range(n-step+1):
+            diff[i] = diff[i+1]-diff[i]
+    g = 0
+    for v in diff:
+        g = gcd(abs(g),abs(v))
+    k = list(set(factorize(abs(g))))
+    ans = []
+    j = 0
+    b = [0]*max(n,1)
+```

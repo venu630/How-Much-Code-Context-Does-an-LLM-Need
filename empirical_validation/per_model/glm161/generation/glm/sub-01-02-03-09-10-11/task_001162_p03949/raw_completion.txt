@@ -1,0 +1,134 @@
+```python
+import sys
+from sys import stdin
+from functools import reduce
+
+def main():
+    sys.setrecursionlimit(1000000)
+    def read():
+        return int(stdin.readline())
+    def reads():
+        return [int(x) for x in stdin.readline().split()]
+    
+    N = read()
+    edges = [[] for _ in range(N)]
+    for _ in range(N-1):
+        a, b = reads()
+        a, b = a-1, b-1
+        edges[a].append(b)
+        edges[b].append(a)
+    
+    K = read()
+    d = [None] * N
+    for _ in range(K):
+        v, p = reads()
+        v = v-1
+        d[v] = (p, p, p % 2)
+    
+    # Build tree structure with parent and children
+    parent = [-1] * N
+    children = [[] for _ in range(N)]
+    stack = [0]
+    parent[0] = -1
+    while stack:
+        u = stack.pop()
+        for v in edges[u]:
+            if parent[v] == -1 and v != parent[u]:
+                parent[v] = u
+                children[u].append(v)
+                stack.append(v)
+    
+    # First pass: propagate constraints from leaves to root
+    # d[u] will be a tuple (min_val, max_val, parity)
+    # or "No" if a conflict is found, or "Any" if the node is flexible
+    def dfs(u):
+        if d[u] is not None and d[u] != "No" and d[u] != "Any":
+            min_u, max_u, parity_u = d[u]
+        else:
+            min_u, max_u, parity_u = 0, 10**18, 0 # dummy values for flexible nodes
+
+        for v in children[u]:
+            dfs(v)
+            if d[v] == "No":
+                d[u] = "No"
+                return
+            if d[v] == "Any":
+                continue
+            
+            min_v, max_v, parity_v = d[v]
+            # The value at u must be min_v-1 or max_v+1
+            new_min = min_v - 1
+            new_max = max_v + 1
+            new_parity = (parity_v + 1) % 2
+            
+            if d[u] is None:
+                d[u] = (new_min, new_max, new_parity)
+            elif d[u] == "Any":
+                continue
+            else:
+                current_min, current_max, current_parity = d[u]
+                # Intersection of [new_min, new_max] and [current_min, current_max]
+                # with parity new_parity (which must equal current_parity)
+                if current_parity != new_parity:
+                    d[u] = "No"
+                    return
+                
+                intersect_min = max(current_min, new_min)
+                intersect_max = min(current_max, new_max)
+                if intersect_min > intersect_max:
+                    d[u] = "No"
+                    return
+                d[u] = (intersect_min, intersect_max, current_parity)
+        
+        if d[u] is None:
+            d[u] = "Any"
+
+    dfs(0)
+    if d[0] == "No":
+        print("No")
+        return
+    
+    # Second pass: assign values from root to leaves
+    f = [0] * N
+    def dfs_assign(u, val):
+        f[u] = val
+        for v in children[u]:
+            if d[v] == "Any":
+                # Can be val-1 or val+1, choose one arbitrarily
+                dfs_assign(v, val - 1)
+            else:
+                min_v, max_v, parity_v = d[v]
+                # The value at v must be val-1 or val+1
+                # and must be in [min_v, max_v] with parity parity_v
+                candidate1 = val - 1
+                candidate2 = val + 1
+                chosen = None
+                if candidate1 >= min_v and candidate1 <= max_v and candidate1 % 2 == parity_v:
+                    chosen = candidate1
+                elif candidate2 >= min_v and candidate2 <= max_v and candidate2 % 2 == parity_v:
+                    chosen = candidate2
+                else:
+                    print("No")
+                    sys.exit()
+                dfs_assign(v, chosen)
+    
+    if d[0] == "Any":
+        # Root is flexible, can choose any value. Let's choose 0.
+        dfs_assign(0, 0)
+    else:
+        min_0, max_0, parity_0 = d[0]
+        # We need to choose a value for the root in [min_0, max_0] with parity parity_0
+        # Let's choose the smallest possible value
+        val = min_0 if min_0 % 2 == parity_0 else min_0 + 1
+        if val > max_0:
+            print("No")
+            return
+        dfs_assign(0, val)
+    
+    print("Yes")
+    for i in range(N):
+        print(f[i])
+
+if __name__ == "__main__":
+    main()
+```

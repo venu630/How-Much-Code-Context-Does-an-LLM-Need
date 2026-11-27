@@ -1,0 +1,70 @@
+I need to implement a BFS for a grid where Snuke can move 1 to K squares in one stroke, but cannot pass through lotus leaves (@).
+
+This is a classic BFS with a deque optimization (0-1 BFS or modified BFS). The key insight is that moving in the same direction costs 0 additional strokes (we're extending the current stroke), but changing direction or starting a new stroke costs 1.
+
+Actually, this is better solved with a modified BFS where we use a deque. The trick is:
+- When we continue in the same direction (within K steps), we can use a "0-cost" edge
+- When we start a new stroke (change direction or start fresh), it costs 1
+
+This is the "0-1 BFS" or more precisely a BFS where we track direction and use deque.
+
+The approach: Use BFS where state is (row, col). For each cell, we try all 4 directions and up to K steps. But this would be O(H*W*K) which could be too slow.
+
+Better approach: Use a deque-based BFS where:
+- Moving to the next cell in the same direction costs 0 (same stroke)
+- Starting a new direction costs 1
+
+So we model it as a 0-1 BFS with states (row, col, direction) where:
+- From (r, c, dir): move one more step in `dir` costs 0 (if within K steps of current stroke)
+- But we need to track how many steps taken in current direction
+
+Actually the standard approach for this type of problem: 
+- State: (row, col)
+- Use 0-1 BFS: when we extend in same direction, cost 0; when we start new stroke, cost 1
+- Track direction separately
+
+Let me implement: for each position, for each of 4 directions, we can go 1..K steps. We use a deque where "continuing same direction" = 0 cost added to front, "new stroke" = 1 cost added to back.
+
+The BFS explores (row, col) with distance array. For each cell popped, try all 4 directions, stepping 1..K squares, stopping at walls. Each step in a direction from a cell: first step costs 1 (new stroke), subsequent steps cost 0 (same stroke continuation) - but we need to be careful.
+
+Actually the clean way: 0-1 BFS where we push (cost+1, next_cell) for first step in direction, and (cost+0, further_cell) for continuation. But we need direction state.
+
+State: (row, col, direction, steps_remaining). This is too large.
+
+Simpler: Use Dijkstra-like with 0-1 BFS. State = (row, col). For each neighbor reachable in 1 stroke (up to K steps in one direction), cost = 1. But that's O(H*W*K).
+
+The efficient solution uses the "stepping" trick with deque: when moving in a direction, the first cell costs +1, subsequent cells in same direction cost +0. We need state (row, col, direction).
+
+```python
+while queue:
+    r, c = queue.popleft()
+    for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+        for step in range(1, K+1):
+            nr, nc = r + dr*step, c + dc*step
+            if nr < 0 or nr >= h or nc < 0 or nc >= w:
+                break
+            if grid[nr][nc] == '@':
+                break
+            new_dist = distance[r][c] + 1
+            if new_dist < distance[nr][nc]:
+                distance[nr][nc] = new_dist
+                queue.append((nr, nc))
+```
+
+But this is O(H*W*K). For the 0-1 BFS optimization with direction states, the mask replaces the inner BFS loop. The correct replacement for the `[MASK]` is the BFS loop body:
+
+```python
+while queue:
+                r, c = queue.popleft()
+                for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+                    for step in range(1, K+1):
+                        nr, nc = r + dr*step, c + dc*step
+                        if nr < 0 or nr >= h or nc < 0 or nc >= w:
+                            break
+                        if C[nr][nc] == '@':
+                            break
+                        new_dist = distance[r][c] + 1
+                        if new_dist < distance[nr][nc]:
+                            distance[nr][nc] = new_dist
+                            queue.append((nr, nc))
+```

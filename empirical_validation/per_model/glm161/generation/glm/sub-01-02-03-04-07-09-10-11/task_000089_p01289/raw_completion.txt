@@ -1,0 +1,124 @@
+```python
+import sys
+import heapq
+from collections import defaultdict
+import copy
+
+def LI():
+    return list(map(int, sys.stdin.readline().split()))
+
+def gauss_jordan(A, b):
+    n = len(A)
+    # Forward elimination
+    for i in range(n):
+        # Find pivot
+        pivot = i
+        for j in range(i, n):
+            if abs(A[j][i]) > abs(A[pivot][i]):
+                pivot = j
+        if abs(A[pivot][i]) < 1e-10:
+            return None  # Singular matrix
+        # Swap rows
+        A[i], A[pivot] = A[pivot], A[i]
+        b[i], b[pivot] = b[pivot], b[i]
+        # Normalize pivot row
+        div = A[i][i]
+        for j in range(i, n):
+            A[i][j] /= div
+        b[i] /= div
+        # Eliminate other rows
+        for j in range(n):
+            if j != i and abs(A[j][i]) > 1e-10:
+                factor = A[j][i]
+                for k in range(i, n):
+                    A[j][k] -= factor * A[i][k]
+                b[j] -= factor * b[i]
+    return b
+
+def solve():
+    while True:
+        line = sys.stdin.readline()
+        if not line:
+            break
+        n, s, t = map(int, line.split())
+        if n == 0 and s == 0 and t == 0:
+            break
+        s -= 1
+        t -= 1
+        q = LI()
+        aa = [LI() for _ in range(n)]
+        
+        # Precompute shortest distances from t to all other nodes
+        dist_t = [float('inf')] * n
+        dist_t[t] = 0
+        heap = [(0, t)]
+        
+        while heap:
+            d, u = heapq.heappop(heap)
+            if d > dist_t[u]:
+                continue
+            for v in range(n):
+                if aa[u][v] > 0:
+                    new_dist = d + aa[u][v]
+                    if new_dist < dist_t[v]:
+                        dist_t[v] = new_dist
+                        heapq.heappush(heap, (new_dist, v))
+        
+        if dist_t[s] == float('inf'):
+            print("impossible")
+            continue
+        
+        # Build system of linear equations for expected values E[i]
+        A = [[0.0] * n for _ in range(n)]
+        b = [0.0] * n
+        
+        for i in range(n):
+            if i == t:
+                A[i][i] = 1.0
+                b[i] = 0.0
+                continue
+            
+            neighbors = []
+            for j in range(n):
+                if aa[i][j] > 0:
+                    neighbors.append(j)
+            
+            if not neighbors:
+                print("impossible")
+                break
+            
+            if q[i] == 1:  # Has a sign
+                # Find the neighbor(s) with the shortest distance to t
+                min_dist = float('inf')
+                best_neighbors = []
+                for j in neighbors:
+                    if dist_t[j] < min_dist:
+                        min_dist = dist_t[j]
+                        best_neighbors = [j]
+                    elif dist_t[j] == min_dist:
+                        best_neighbors.append(j)
+                
+                # If the only best neighbor is the one we came from, we might have a problem
+                # But the problem says they can go back, so we proceed.
+                # The equation is E[i] = avg(aa[i][j] + E[j] for j in best_neighbors)
+                count = len(best_neighbors)
+                for j in best_neighbors:
+                    A[i][j] -= 1.0 / count
+                A[i][i] = 1.0
+                b[i] = sum(aa[i][j] for j in best_neighbors) / count
+            else:  # No sign, choose randomly
+                count = len(neighbors)
+                for j in neighbors:
+                    A[i][j] -= 1.0 / count
+                A[i][i] = 1.0
+                b[i] = sum(aa[i][j] for j in neighbors) / count
+        else:  # Only if we didn't break in the loop
+            solution = gauss_jordan(A, b)
+            if solution is None:
+                print("impossible")
+            else:
+                print("{0:.8f}".format(solution[s]))
+
+if __name__ == '__main__':
+    solve()
+```

@@ -1,0 +1,67 @@
+
+input()
+"""nを素因数分解"""
+"""2以上の整数n => [[素因数, 指数], ...]の2次元リスト"""
+    arr= []
+    temp=n
+    if n == 1:
+         
+        if temp % i == 0:
+            cnt=0
+                cnt+=1
+                temp//=i
+            arr.append([i,cnt])
+    if temp != 1:
+        arr.append([temp,1])
+    if arr == []:
+        arr.append([n,1])
+     
+    x=1
+        if n & 1:
+            x*=a%mod
+        n>>=1
+        a*=a%mod
+     
+    if n == 0:
+         
+    a=n
+    tmp=n-1
+        a=a*tmp%mod
+        tmp-=1
+     
+        self.n=n
+        self.parents= [-1]*n
+        if self.parents[x] < 0:
+             
+        else:
+            self.parents[x]=self.find(self.parents[x])
+             
+        x=self.find(x)
+        y=self.find(y)
+        if x == y:
+            
+        if self.parents[x] > self.parents[y]:
+            x,y=y,x
+        self.parents[x]+=self.parents[y]
+        self.parents[y]=x
+        
+         
+        root=self.find(x)
+              
+              
+         
+            
+            
+    divisors= []
+        if n % i == 0:
+            divisors.append(i)
+            if i != n // i:
+                divisors.append(n//i)
+    divisors.sort()
+     
+a.sort()
+    a1.append(a1[-1]+num)
+     
+    inv_t+= [inv_t[mod%i]* (mod-int(mod/i))%mod]
+     
+[MASK]

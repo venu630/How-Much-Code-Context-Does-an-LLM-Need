@@ -1,0 +1,42 @@
+        self._parent= [n for n in range(0,N)]
+        self._size= [1]*N
+        self.bit=[-1]*N
+        self.ans=1
+         
+        self._parent[x]=self.find_root(self._parent[x])
+         
+        gx=self.find_root(x)
+        gy=self.find_root(y)
+        
+        [MASK]
+        r=self.find_root(x)
+            self.bit[r]=b
+            self.ans=0
+         
+         
+        self.ans=x
+         
+         
+        N=len(self._parent)
+        ans=0
+                ans+=1
+         
+
+    a,b,c=map(int,.split())
+        a,b=b,a
+        uf.freeze(a-1,c)
+            uf.unite(b-1,a-1)
+            connect[b]=1
+            co-=1
+        id=(a+b)//2
+            check=(decide[id]+c)%2
+            uf.freeze(id-1,check)
+            decide[id]=c
+            t-=1
+            freedic[(a,b)]=0
+            freedic[(a,b)]=c
+            free-=1
+                uf.in_ans(0)
+    r=uf.find_root(i)
+        diag.add(uf.find_root(i))
+

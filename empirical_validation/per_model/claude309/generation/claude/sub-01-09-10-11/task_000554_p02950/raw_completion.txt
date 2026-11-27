@@ -1,0 +1,65 @@
+I need to find coefficients of a polynomial f(x) of degree at most p-1 such that f(i) ≡ a_i (mod p) for each i.
+
+**Approach: Lagrange Interpolation**
+
+Using Lagrange interpolation over Z_p, we can write:
+f(x) = Σ_{i=0}^{p-1} a_i * L_i(x)
+
+where L_i(x) = Π_{j≠i} (x-j)/(i-j)
+
+But we need to find the coefficients b_0, ..., b_{p-1}.
+
+**Alternative approach using Newton's forward difference formula:**
+
+By Wilson's theorem and properties of polynomials mod p, we can use the fact that:
+
+f(x) = Σ_{k=0}^{p-1} Δ^k f(0) * C(x, k)
+
+where Δ^k f(0) is the k-th finite difference at 0, and C(x,k) = x(x-1)...(x-k+1)/k!
+
+The finite differences: Δ^k f(0) = Σ_{j=0}^{k} (-1)^{k-j} C(k,j) a_j
+
+Then f(x) = Σ_{k=0}^{p-1} d_k * C(x,k) where d_k = Δ^k f(0)
+
+We need to expand C(x,k) = x(x-1)...(x-k+1)/k! and collect coefficients.
+
+Let me think about expanding this. C(x,k) as a polynomial in x has coefficients that are Stirling numbers of the first kind divided by k!.
+
+The unsigned Stirling numbers of the first kind s(k,j): x(x-1)...(x-k+1) = Σ_j s(k,j) * x^j (signed version).
+
+Actually x^(k) = x(x-1)...(x-k+1) = Σ_{j=0}^{k} s(k,j) x^j where s are signed Stirling numbers of first kind.
+
+So C(x,k) = (1/k!) Σ_{j=0}^{k} s(k,j) x^j
+
+Then b_j = Σ_{k=j}^{p-1} d_k * s(k,j) / k! (mod p)
+
+Let me compute this step by step:
+1. Compute d_k = Δ^k f(0) = Σ_{j=0}^{k} (-1)^{k-j} C(k,j) a_j mod p
+2. Compute signed Stirling numbers of first kind s(k,j) mod p
+3. Compute b_j = Σ_{k=j}^{p-1} d_k * s(k,j) * inv(k!) mod p
+
+```python
+# Compute finite differences d[k] = Delta^k f(0)
+d = [0] * P
+for k in range(P):
+    for j in range(k + 1):
+        sign = 1 if (k - j) % 2 == 0 else -1
+        d[k] = (d[k] + sign * comb.ncr(k, j) * A[j]) % P
+
+# Compute signed Stirling numbers of first kind s[k][j]
+# s[k][j]: x*(x-1)*...*(x-k+1) = sum_j s[k][j] * x^j
+# s[0][0] = 1, s[k][j] = s[k-1][j-1] - (k-1)*s[k-1][j]
+stir = [[0] * P for _ in range(P)]
+stir[0][0] = 1
+for k in range(1, P):
+    for j in range(k + 1):
+        if j > 0:
+            stir[k][j] = (stir[k][j] + stir[k-1][j-1]) % P
+        stir[k][j] = (stir[k][j] - (k-1) * stir[k-1][j]) % P
+
+# Compute b[j] = sum_{k=j}^{P-1} d[k] * stir[k][j] * inv(k!) mod P
+finvs = factorial_invs(P - 1, P)
+for j in range(P):
+    for k in range(j, P):
+        B[j] = (B[j] + d[k] * stir[k][j] % P * finvs[k]) % P
+```

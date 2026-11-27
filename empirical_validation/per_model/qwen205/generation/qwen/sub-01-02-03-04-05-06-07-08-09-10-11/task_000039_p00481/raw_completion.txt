@@ -1,0 +1,78 @@
+```python
+"""
+http://judge.u-aizu.ac.jp/onlinejudge/description.jsp?id=0558
+"""
+import sys
+from collections import deque
+
+def bfs(grid, start_x, start_y, target_x, target_y, H, W):
+    if start_x == target_x and start_y == target_y:
+        return 0
+    
+    visited = [[False] * W for _ in range(H)]
+    visited[start_x][start_y] = True
+    Q = deque()
+    Q.append((start_x, start_y, 0))
+    
+    directions = [(-1, 0), (1, 0), (0, -1), (0, 1)]
+    
+    while Q:
+        x, y, dist = Q.popleft()
+        
+        for dx, dy in directions:
+            nx, ny = x + dx, y + dy
+            if 0 <= nx < H and 0 <= ny < W and not visited[nx][ny] and grid[nx][ny] != 'X':
+                if nx == target_x and ny == target_y:
+                    return dist + 1
+                visited[nx][ny] = True
+                Q.append((nx, ny, dist + 1))
+    
+    return float('inf')
+
+def main():
+    H, W, N = map(int, input().split())
+    grid = []
+    for _ in range(H):
+        grid.append(input().strip())
+    
+    # Find positions of S and cheese factories 1 to N
+    positions = {}
+    for i in range(H):
+        for j in range(W):
+            cell = grid[i][j]
+            if cell == 'S':
+                positions['S'] = (i, j)
+            elif cell.isdigit() and 1 <= int(cell) <= N:
+                positions[cell] = (i, j)
+    
+    # Precompute distances between all relevant points: S, '1', '2', ..., 'N'
+    points = ['S'] + [str(i) for i in range(1, N+1)]
+    dist = {}
+    for i in range(len(points)):
+        for j in range(len(points)):
+            if i == j:
+                dist[(points[i], points[j])] = 0
+            else:
+                p1 = positions[points[i]]
+                p2 = positions[points[j]]
+                dist[(points[i], points[j])] = bfs(grid, p1[0], p1[1], p2[0], p2[1], H, W)
+    
+    # DP over subsets: dp[mask][i] = minimum time to have visited the set of cheeses in mask,
+    # ending at cheese i (where i=0 means ending at S, i=1..N means ending at cheese '1'..'N')
+    # But since we start at S and must collect cheeses in increasing order of hardness (stamina constraint),
+    # we actually need to visit cheese 1 first, then 2, etc.
+    # So the order is fixed: 1, 2, ..., N
+    # Therefore, we just need to compute: dist['S']['1'] + dist['1']['2'] + ... + dist['N-1']['N']
+    
+    total_time = 0
+    prev = 'S'
+    for i in range(1, N+1):
+        curr = str(i)
+        total_time += dist[(prev, curr)]
+        prev = curr
+    
+    print(total_time)
+
+if __name__ == "__main__":
+    main()
+```

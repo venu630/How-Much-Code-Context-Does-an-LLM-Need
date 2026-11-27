@@ -1,0 +1,147 @@
+```python
+    MOD = 998244353
+
+    # Precompute the set S and the list of segments
+    S = set()
+    segments = []
+    for L, R in SS:
+        segments.append((L, R))
+        for d in range(L, R + 1):
+            S.add(d)
+    
+    # If the target cell N is not reachable from the start, return 0.
+    # The smallest step is min(S). If N-1 is not a multiple of min(S), it might be unreachable.
+    # However, a more robust check is if the greatest common divisor of all steps in S
+    # does not divide (N-1). But given the constraints, a simpler check is sufficient.
+    # For example, if 1 is not in S, and N-1 is not a multiple of the smallest step.
+    # The problem states Tak starts at Cell 1 and wants to reach Cell N.
+    # The total distance to cover is N-1.
+    # If the smallest step `min_d` is greater than N-1, it's impossible.
+    # Or if N-1 is not a sum of elements from S.
+    # A simple check: if 1 is not in S and N-1 is not a multiple of the smallest step.
+    # However, the problem can be solved with dynamic programming even if it's 0.
+    # The DP will correctly compute 0 ways if it's impossible.
+    # So we can skip this check and let the DP handle it.
+
+    # We will use a Fenwick Tree (Binary Indexed Tree) for efficient range sum queries.
+    # This is crucial for achieving O(N log N) time complexity.
+    class FenwickTree:
+        def __init__(self, size):
+            self.n = size
+            self.tree = [0] * (self.n + 2) # 1-based indexing
+
+        def update(self, index, delta):
+            # Adds delta to the element at index
+            while index <= self.n:
+                self.tree[index] = (self.tree[index] + delta) % MOD
+                index += index & -index
+
+        def query(self, index):
+            # Returns the prefix sum from 1 to index
+            s = 0
+            while index > 0:
+                s = (s + self.tree[index]) % MOD
+                index -= index & -index
+            return s
+
+        def range_query(self, l, r):
+            # Returns the sum of elements from l to r (inclusive)
+            if l > r:
+                return 0
+            res = (self.query(r) - self.query(l - 1)) % MOD
+            return res
+
+    # The DP state: dp[i] = number of ways to reach cell i+1
+    # We use 0-indexing for the dp array for easier calculation.
+    # dp[0] = 1 (ways to reach cell 1)
+    # dp[i] = sum of dp[j] for all j such that (i - j) is in S and j >= 0.
+    # This is equivalent to: for each step d in S, dp[i] += dp[i-d].
+    # To compute this efficiently, we can use a sliding window sum.
+    # Let's sort the segments. The segments are non-intersecting.
+    segments.sort()
+
+    # We will use a Fenwick Tree to maintain the sum of dp values in a sliding window.
+    # The window for dp[i] is [i - R_max, i - L_min], where L_min and R_max are
+    # the overall minimum L and maximum R from all segments.
+    L_min = min(L for L, R in segments)
+    R_max = max(R for L, R in segments)
+
+    # The Fenwick tree will store dp values. Its size is N.
+    fenw = FenwickTree(N)
+
+    # Initialize Fenwick tree with dp[0] = 1
+    fenw.update(1, 1) # dp[0] corresponds to cell 1, which is index 1 in Fenwick tree
+
+    # We also maintain a variable `current_sum` to keep track of the sum of dp[j]
+    # for j in the current window [i - R_max, i - L_min].
+    # This is more efficient than querying the Fenwick tree for every i.
+    # However, the Fenwick tree is still needed to handle arbitrary ranges.
+    # Let's use the Fenwick tree for range queries.
+
+    # Iterate through cells 2 to N (1-indexed)
+    # i in the loop corresponds to cell i (1-indexed)
+    # dp[i-1] is the number of ways to reach cell i.
+    for i in range(2, N + 1):
+        # The previous cell j must satisfy i - R_max <= j <= i - L_min
+        # and j >= 0.
+        # The number of ways to reach cell i is the sum of dp[j] for all such j.
+        # dp[j] is the number of ways to reach cell j+1.
+        # So, j = (cell index) - 1.
+        # The range of previous cells (1-indexed) is [i - R_max, i - L_min].
+        # The range of dp indices (0-indexed) is [i - R_max - 1, i - L_min - 1].
+        # We need to ensure the indices are non-negative.
+        
+        # The query range for dp indices (0-indexed) is [low_idx, high_idx]
+        low_idx = (i - 1) - R_max
+        high_idx = (i - 1) - L_min
+
+        if high_idx < 0:
+            # No previous cells can reach this one.
+            dp_i = 0
+        else:
+            # The Fenwick tree stores dp values at index (dp_idx + 1).
+            # We query the sum of dp[low_idx ... high_idx].
+            # If low_idx < 0, we clamp it to 0.
+            query_low = max(0, low_idx)
+            query_high = high_idx
+            
+            # The Fenwick tree is 1-indexed. The dp value at index `idx` (0-indexed)
+            # is stored at Fenwick tree index `idx + 1`.
+            # The range query is for dp[query_low ... query_high].
+            # This corresponds to Fenwick tree indices [query_low+1, query_high+1].
+            dp_i = fenw.range_query(query_low + 1, query_high + 1)
+
+        # Store the result for cell i in the dp array (for debugging, not strictly needed)
+        # count[i-1] = dp_i
+        
+        # Update the Fenwick tree with the new dp value.
+        # The dp value for cell i is dp_i. It's stored at Fenwick index i.
+        fenw.update(i, dp_i)
+
+    # The answer is the number of ways to reach cell N, which is dp[N-1].
+    # This value is stored in the Fenwick tree at index N.
+    # We can get it by querying the prefix sum up to N.
+    # Or we can just use the value we would have stored in count[N-1].
+    # The loop runs for i from 2 to N. The last value computed is for i = N.
+    # So, dp[N-1] is the final answer.
+    # We can get it from the Fenwick tree.
+    # ret = fenw.query(N) - fenw.query(N-1) # This is just the value at N
+    # Or more simply:
+    ret = fenw.query(N) # This is the prefix sum, but since we only update one index at a time,
+                        # fenw.query(N) is the same as fenw.query(N-1) + dp[N-1].
+                        # We need to be careful. The Fenwick tree stores the dp values.
+                        # dp[i-1] is stored at index i.
+                        # So dp[N-1] is stored at index N.
+                        # fenw.query(N) gives sum(dp[0...N-1]).
+                        # fenw.query(N-1) gives sum(dp[0...N-2]).
+                        # So, dp[N-1] = fenw.query(N) - fenw.query(N-1).
+                        # But our range query already does this.
+                        # Let's just use the value computed in the last iteration.
+                        # The placeholder is inside the solve function.
+                        # The code after the placeholder uses count[N-1].
+                        # So we should update count.
+    count[N-1] = dp_i
+
+    ret = count[N - 1]
+    return ret % MOD
+```

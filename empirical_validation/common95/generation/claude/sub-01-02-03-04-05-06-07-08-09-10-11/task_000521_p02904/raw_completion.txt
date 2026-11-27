@@ -1,0 +1,72 @@
+I need to analyze this problem carefully. We need to find how many distinct permutations can result from choosing K consecutive elements and sorting them.
+
+For a window starting at position i (0-indexed), sorting positions i to i+K-1, the result is valid and distinct if it produces a unique permutation.
+
+Key insight: Two different windows i and j produce the same result if and only if the sorted segments overlap in a way that produces identical arrays.
+
+Let me think about when sorting window [i, i+K-1] produces a valid/distinct permutation, and count distinct results.
+
+For each starting position i (0 to N-K), sorting P[i:i+K] gives a result. We need to count distinct results.
+
+Two windows i and j (i < j) give the same result if:
+- The elements outside both windows are the same (trivially true if windows overlap appropriately)
+- The sorted portions match
+
+Actually, let me think with Union-Find: two starting positions i and j produce the same permutation → merge them. Count connected components.
+
+When do windows i and i+1 produce the same result?
+- Sorting [i, i+K-1] vs sorting [i+1, i+K]: same result iff P[i] is already the minimum of P[i:i+K] AND P[i+K] is already the maximum of P[i+1:i+K+1] after sorting... 
+
+More precisely: sorting window i gives same as sorting window i+1 iff:
+- P[i] = min(P[i:i+K+1]) (P[i] stays at position i when we sort i+1..i+K, and P[i] is already ≤ all elements in i+1..i+K)
+- P[i+K] = max(P[i:i+K+1]) (P[i+K] stays at position i+K)
+
+Wait: result of sorting [i..i+K-1]: positions i..i+K-1 get sorted values, rest unchanged.
+Result of sorting [i+1..i+K]: positions i+1..i+K get sorted values, rest unchanged.
+
+These are equal iff:
+- P[i] == min(P[i:i+K]) (P[i] equals what would be placed at position i if we sorted i..i+K-1, AND P[i] equals what's at position i in the second result which is P[i] unchanged) → P[i] must equal min(P[i:i+K])
+- P[i+K] == max(P[i+1:i+K+1]) (similarly)
+- The sorted values of P[i:i+K] excluding P[i] == sorted values of P[i+1:i+K+1] excluding P[i+K], which means P[i:i+K+1] sorted middle part matches → this is equivalent to saying {P[i:i+K]} \ {min} == {P[i+1:i+K+1]} \ {max}, i.e., P[i+K] is in P[i:i+K] or... actually {P[i+1:i+K]} is shared, so we need P[i] = min(P[i:i+K+1]) and P[i+K] = max(P[i:i+K+1]).
+
+So windows i and i+1 produce same result iff P[i] == min(P[i:i+K+1]) and P[i+K] == max(P[i:i+K+1]).
+
+Using Union-Find to merge such pairs, answer = number of components among 0..N-K.
+
+```python
+import sys
+from sys import stdin
+
+def main():
+    input = stdin.readline
+    N, K = map(int, stdin.readline().split())
+    P = list(map(int, stdin.readline().split()))
+    
+    parent = list(range(N - K + 1))
+    
+    def find(x):
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+    
+    def union(x, y):
+        px, py = find(x), find(y)
+        if px != py:
+            parent[px] = py
+    
+    for i in range(N - K):
+        # Check if window i and window i+1 give same result
+        segment = P[i:i+K+1]
+        if P[i] == min(segment) and P[i+K] == max(segment):
+            union(i, i+1)
+    
+    ans = len(set(find(i) for i in range(N - K + 1)))
+    print(ans)
+
+main()
+```
+
+The mask replaces the answer computation line:
+
+`ans = len(set(find(i) for i in range(N - K + 1)))`

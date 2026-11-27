@@ -1,0 +1,135 @@
+```python
+    # The hero i can defeat monsters in town i and town i+1.
+    # We want to maximize the total monsters defeated.
+
+    # We can think greedily: for each hero, we want to use as much of their capacity
+    # as possible. However, the choice for hero i affects the available monsters for hero i+1.
+
+    # Let's consider the towns from left to right.
+    # For town 1, only hero 1 can defeat its monsters.
+    # For town i (from 2 to N), heroes i-1 and i can defeat its monsters.
+    # For town N+1, only hero N can defeat its monsters.
+
+    # We can formulate the problem as:
+    # Let x_i be the number of monsters defeated by hero i in town i.
+    # Let y_i be the number of monsters defeated by hero i in town i+1.
+    # Constraints:
+    #   x_1 + y_1 <= B_1
+    #   x_2 + y_2 <= B_2
+    #   ...
+    #   x_N + y_N <= B_N
+    #   x_1 <= A_1
+    #   y_1 + x_2 <= A_2
+    #   y_2 + x_3 <= A_3
+    #   ...
+    #   y_{N-1} + x_N <= A_N
+    #   y_N <= A_{N+1}
+    # Maximize: x_1 + y_1 + x_2 + y_2 + ... + x_N + y_N
+
+    # This can be solved by a greedy approach:
+    # 1. Start with the first town. Hero 1 must defeat as many monsters as possible
+    #    in town 1, up to A_1 and B_1.
+    #    So, hero_1_town1 = min(A[0], B[0])
+    #    The remaining capacity of hero 1 is B[0] - hero_1_town1.
+    #    The remaining monsters in town 1 is A[0] - hero_1_town1 (which will be 0).
+    #
+    # 2. Move to the second town. The monsters here are A[1].
+    #    Hero 1 can use their remaining capacity to defeat monsters in town 2.
+    #    Hero 2 can also defeat monsters in town 2.
+    #    The total monsters defeated in town 2 cannot exceed A[1].
+    #    The total capacity used by hero 1 and hero 2 for town 2 cannot exceed
+    #    hero 1's remaining capacity + B[1].
+    #
+    #    So, monsters_defeated_in_town2 = min(A[1], remaining_hero1_capacity + B[1])
+    #    We want to use hero 1's remaining capacity first.
+    #    hero_1_town2 = min(remaining_hero1_capacity, A[1])
+    #    hero_2_town2 = min(B[1], A[1] - hero_1_town2)
+    #
+    # 3. This pattern continues. For town i (0-indexed), the monsters are A[i].
+    #    The heroes that can attack are hero i-1 (with remaining capacity) and hero i.
+    #    The total capacity available is remaining_hero_{i-1}_capacity + B[i].
+    #    The monsters defeated in town i is min(A[i], remaining_hero_{i-1}_capacity + B[i]).
+    #    We use the remaining capacity of hero i-1 first.
+    #
+    # 4. For the last town (N+1, index N), only hero N can attack.
+    #    The monsters are A[N].
+    #    The capacity available is the remaining capacity of hero N.
+    #    Monsters defeated is min(A[N], remaining_hero_N_capacity).
+
+    # Let's implement this greedy strategy.
+    # We'll iterate through the towns from 0 to N.
+    # For town 0, only hero 0 can attack.
+    # For towns 1 to N-1, heroes i-1 and i can attack.
+    # For town N, only hero N-1 can attack.
+
+    # A is a list of N+1 elements: A[0] ... A[N]
+    # B is a list of N elements: B[0] ... B[N-1]
+
+    ans = 0
+    # remaining_capacity will store the unused capacity of the previous hero.
+    remaining_capacity = 0
+
+    # We iterate through each town from 0 to N.
+    for i in range(N + 1):
+        # Monsters in the current town i
+        a_i = A[i]
+
+        # The current hero is i (for town i) and the next hero is i+1 (for town i+1).
+        # But our B array is 0-indexed for heroes 0 to N-1.
+        # Hero i can be accessed as B[i] if i < N.
+        # Hero i-1 can be accessed as B[i-1] if i > 0.
+
+        # The available capacity for the current town i is:
+        # - The remaining capacity from the previous hero (hero i-1), if i > 0.
+        # - The full capacity of the current hero (hero i), if i < N.
+        # So, total_available = remaining_capacity + (B[i] if i < N else 0)
+
+        # The number of monsters we can defeat in town i is the minimum of:
+        # - The monsters available in the town (a_i)
+        # - The total available capacity.
+        defeated_in_town_i = min(a_i, remaining_capacity + (B[i] if i < N else 0))
+
+        ans += defeated_in_town_i
+
+        # Update the remaining capacity for the next hero.
+        # The remaining capacity from the previous hero is used up.
+        # The current hero (hero i) uses some of their capacity.
+        # The amount used by hero i is:
+        #   max(0, defeated_in_town_i - remaining_capacity)
+        # The remaining capacity for the next step (for hero i+1) is:
+        #   (B[i] if i < N else 0) - max(0, defeated_in_town_i - remaining_capacity)
+        # This can be simplified to:
+        #   (B[i] if i < N else 0) - (defeated_in_town_i - min(remaining_capacity, defeated_in_town_i))
+        #   = (B[i] if i < N else 0) - defeated_in_town_i + min(remaining_capacity, defeated_in_town_i)
+        #   = min(remaining_capacity, defeated_in_town_i) + (B[i] if i < N else 0) - defeated_in_town_i
+        #   = min(remaining_capacity, defeated_in_town_i) - (defeated_in_town_i - (B[i] if i < N else 0))
+        # This is getting complicated. Let's think differently.
+
+        # The capacity used from the current hero (hero i) is:
+        #   use_current_hero = max(0, defeated_in_town_i - remaining_capacity)
+        # The remaining capacity for the next hero is:
+        #   remaining_capacity = (B[i] if i < N else 0) - use_current_hero
+        #   = (B[i] if i < N else 0) - max(0, defeated_in_town_i - remaining_capacity)
+
+        # Let's test this with the sample input 1:
+        # N=2, A=[3, 5, 2], B=[4, 5]
+        # i=0: a_i=3. remaining_capacity=0. total_available = 0+B[0]=4.
+        #   defeated_in_town_i = min(3, 4) = 3. ans=3.
+        #   use_current_hero = max(0, 3-0) = 3.
+        #   remaining_capacity = B[0] - 3 = 4-3 = 1.
+        # i=1: a_i=5. remaining_capacity=1. total_available = 1+B[1]=6.
+        #   defeated_in_town_i = min(5, 6) = 5. ans=3+5=8.
+        #   use_current_hero = max(0, 5-1) = 4.
+        #   remaining_capacity = B[1] - 4 = 5-4 = 1.
+        # i=2: a_i=2. remaining_capacity=1. total_available = 1+0=1.
+        #   defeated_in_town_i = min(2, 1) = 1. ans=8+1=9.
+        #   use_current_hero = max(0, 1-1) = 0.
+        #   remaining_capacity = 0 - 0 = 0.
+        # This matches the sample output 1.
+
+        # Let's test with sample input 3:
+        # N=2, A=[100, 1, 1], B=[1, 100]
+        # i=0: a_i=100. remaining_capacity=0. total_available = 0+B[0]=1.
+        #   defeated_in_town_i = min(100, 1) = 1. ans=1.
+        #   use_current_hero = max(0, 1-0) = 1.
+        #

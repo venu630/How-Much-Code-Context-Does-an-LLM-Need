@@ -1,0 +1,50 @@
+Looking at this problem, I need to implement a DP solution where `dp[i][j]` represents the minimum cost to reach stone `i`, where `j` indicates something about the jump structure.
+
+Let me analyze the `dp` array structure: `dp` is `n × (k+1)`. The initialization sets `dp[0][i] = 0` for all `i` from 0 to k.
+
+Looking at the structure, `dp[i][j]` likely means: the minimum cost to reach stone `i`, where `j` is how many more steps we can still jump from the previous position (or some sliding window concept).
+
+Actually, let me think differently. A common approach for this type of problem with K steps uses a deque/sliding window minimum. But the dp shape suggests something else.
+
+Let me reconsider: `dp[i][j]` where `j` ranges 0..k. Perhaps `j` represents the "offset" - i.e., stone `i` was reached from stone `i-j` (jumped `j` steps to get here). Then `dp[i][j]` = min cost to reach stone `i` by jumping from stone `i-j`.
+
+But then `dp[-1][0]` would be wrong since j=0 means jumping 0 steps.
+
+Actually, maybe `dp[i][j]` = minimum cost to reach stone `i` where we still have `j` potential jumps remaining in some window. 
+
+Let me try a simpler interpretation: `dp[i][0]` = minimum cost to reach stone `i`. The extra dimension with k+1 might be used as a rolling window.
+
+Actually the simplest DP: `dp[i]` = min cost to reach stone i, computed as `min(dp[i-j] + |h[i] - h[i-j]|)` for j in 1..K.
+
+Given `dp[-1][0]` is printed, and `dp[0][i]=0` for all i, perhaps the second dimension is used as a circular buffer where index `i % (k+1)` stores the value for stone `i`.
+
+So `dp[i][i % (k+1)]` = min cost to reach stone `i`, and we look back at `dp[i-j][(i-j) % (k+1)]` for j in 1..K.
+
+Let me verify: `dp[0][0 % (k+1)] = dp[0][0] = 0` ✓ (and all dp[0][i]=0 covers all slots)
+
+`dp[-1][0]` = `dp[n-1][(n-1) % (k+1)]`... but that's only 0 if `(n-1) % (k+1) == 0`. That doesn't work generally.
+
+Wait, `dp[-1][0]` in Python accesses the last row, index 0. So maybe `dp[i][0]` is always the answer for stone `i`, and the other columns are intermediate.
+
+Let me try: for each stone `i`, compute min over j=1..K of `dp[i-j][0] + |h[i]-h[i-j]|`, store in `dp[i][0]`.
+
+The extra columns might not be needed then. Let me just implement the straightforward DP:
+
+```python
+for i in range(1, n):
+    for j in range(1, k + 1):
+        if i - j >= 0:
+            dp[i][0] = min(dp[i][0], dp[i-j][0] + abs(heights[i] - heights[i-j]))
+```
+
+This would make `dp[-1][0]` the answer. And `dp[0][0] = 0` is set by the initialization. Let me verify with sample 1: N=5, K=3, h=[10,30,40,50,20].
+
+- dp[1][0] = min(dp[0][0]+|30-10|) = 20
+- dp[2][0] = min(dp[0][0]+30, dp[1][0]+10) = min(30,30) = 30
+- dp[3][0] = min(dp[0][0]+40, dp[1][0]+20, dp[2][0]+10) = min(40,40,40) = 40
+- dp[4][0] = min(dp[1][0]+10, dp[2][0]+20, dp[3][0]+30) = min(30,50,70) = 30 ✓
+
+for i in range(1, n):
+    for j in range(1, k + 1):
+        if i - j >= 0:
+            dp[i][0] = min(dp[i][0], dp[i-j][0] + abs(heights[i] - heights[i-j]))

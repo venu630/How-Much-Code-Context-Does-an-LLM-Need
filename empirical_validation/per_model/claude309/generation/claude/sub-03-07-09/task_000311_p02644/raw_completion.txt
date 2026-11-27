@@ -1,0 +1,66 @@
+Looking at this problem, I need to implement a BFS on a grid where Snuke can move 1 to K squares in one stroke (like a limited sliding move).
+
+The key insight is that this requires a 0-1 BFS or a modified BFS. Since each stroke costs 1 regardless of distance (1 to K squares), we need BFS where from each cell, we can reach up to K cells in each direction (until blocked by a lotus leaf or boundary).
+
+The naive approach would be O(H*W*K) which could be too slow. The efficient approach uses a deque-based BFS with a "visited" optimization: when processing a cell in a direction, if we've already found a path to a neighbor with the same distance, we can propagate through it without re-adding to queue (similar to 0-1 BFS trick for this type of problem).
+
+The standard efficient solution for this type of "move 1 to K steps" BFS uses the observation: if `dist[next] >= dist[cur] + 1`, we can update it. But to avoid O(K) per cell, we use the trick where we process cells and propagate: if `dist[neighbor] == dist[cur]` (same cost, just continuing the slide), we add to front of deque with same distance... 
+
+Actually the standard approach: use BFS where for each cell, we explore all 4 directions up to K steps. To make it efficient, we note that if `dist[next] == dist[cur] + 1`, we can use `next` as a "relay" to continue in the same direction without extra cost. This gives O(H*W) complexity.
+
+The trick: when moving in a direction, if `dist[next] > dist[cur] + 1`, update and add to queue. Then when processing `next`, it can continue in the same direction. But we need to track direction... 
+
+Actually the simpler efficient BFS: for each cell popped, try all 4 directions, go up to K steps. Use the relay trick: if a cell at distance d is reached, and we continue from it in the same direction, the next cell also costs d+1 total (not d+2). So we use a modified BFS where continuing in same direction from an already-optimal cell is free.
+
+The standard solution uses: `if dist[next] >= dist[cur] + 1: update, and if dist[next] == dist[cur] + 1 (same stroke continues), add to front`.
+
+Let me implement the BFS function with this approach:
+
+```python
+while queue:
+    r, c = queue.popleft()
+    for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+        for step in range(1, K+1):
+            nr, nc = r + dr*step, c + dc*step
+            if nr < 0 or nr >= h or nc < 0 or nc >= w:
+                break
+            if grid[nr][nc] == '@':
+                break
+            new_dist = distance[r][c] + 1
+            if distance[nr][nc] > new_dist:
+                distance[nr][nc] = new_dist
+                queue.append((nr, nc))
+```
+
+But this is O(H*W*K). For the efficient version, I'll use the relay trick with a deque where same-stroke continuation uses distance propagation:
+
+```python
+while queue:
+    r, c = queue.popleft()
+    for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+        nr, nc = r + dr, c + dc
+        while 0 <= nr < h and 0 <= nc < w and grid[nr][nc] != '@':
+            if distance[nr][nc] <= distance[r][c] + 1:
+                break
+            distance[nr][nc] = distance[r][c] + 1
+            queue.append((nr, nc))
+            if abs(nr-r) + abs(nc-c) >= K:
+                break
+            nr += dr; nc += dc
+```
+
+The `[MASK]` replacement:
+
+```python
+while queue:
+            r, c = queue.popleft()
+            for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+                nr, nc = r + dr, c + dc
+                steps = 1
+                while 0 <= nr < h and 0 <= nc < w and C[nr][nc] != '@' and steps <= K:
+                    if distance[nr][nc] <= distance[r][c] + 1:
+                        break
+                    distance[nr][nc] = distance[r][c] + 1
+                    queue.append((nr, nc))
+                    nr += dr; nc += dc; steps += 1
+```

@@ -1,0 +1,40 @@
+Looking at the code, I need to understand what's happening in the `update` method of a Lazy Propagation Segment Tree.
+
+The context shows:
+1. We're in the middle of the `update` method
+2. We've already handled the leaf-level updates for odd boundaries
+3. `left` and `right` have been shifted right by 1 (divided by 2)
+4. We need to propagate the update `x` through the internal nodes while `left < right`
+5. After the loop, we need to call `_propagate_bottomup` with the indices
+
+The loop should update internal nodes with lazy values, similar to the leaf handling but for internal nodes. Looking at the pattern:
+
+```python
+while left < right:
+    if left & 1: lazy[left] = comp(lazy[left], x); v[left] = apply(v[left], x); left += 1
+    if right & 1: right -= 1; lazy[right] = comp(lazy[right], x); v[right] = apply(v[right], x)
+    left >>= 1; right >>= 1
+```
+
+Then we need to collect indices and call `_propagate_bottomup`. Looking at how `_propagate_bottomup` is called with `indices`, and how `_indices` works to generate the ancestor nodes, the indices here should be the same ones used for propagation.
+
+The `[MASK]` replaces the while loop body and the final call. Let me check the full structure - after the while loop, `_propagate_bottomup(indices)` is called, so `indices` must be collected during the loop or from `_indices`.
+
+Looking at the pattern, `indices` was already computed at the start: `*indices, = self._indices(l, r)` - wait, that's in a different method. In `update`, we need to collect indices for bottomup propagation.
+
+The mask should be the while loop that updates lazy/v for internal nodes, plus collecting indices:
+
+while left < right:
+    if left & 1: lazy[left] = comp(lazy[left], x); v[left] = apply(v[left], x); left += 1
+    if right & 1: right -= 1; lazy[right] = comp(lazy[right], x); v[right] = apply(v[right], x)
+    left >>= 1; right >>= 1
+indices = self._indices(l, r)
+self._propagate_bottomup(indices)
+
+But `indices` is passed to `_propagate_bottomup` - looking at the call `self._propagate_bottomup(indices)` after the mask, the mask must include the while loop and setting up indices.
+
+while left < right:
+            if left & 1: lazy[left] = comp(lazy[left], x); v[left] = apply(v[left], x); left += 1
+            if right & 1: right -= 1; lazy[right] = comp(lazy[right], x); v[right] = apply(v[right], x)
+            left >>= 1; right >>= 1
+        indices = self._indices(l, r)

@@ -1,0 +1,61 @@
+Looking at the `ctc` function, I need to understand what it does. Based on the context:
+
+- `ctc` appears to compute the "circle tangent circle" or more likely computes the distance/status between two circles
+- It takes two circles (center point, radius) and returns some value
+- The function has a swap when `r2 < r1`, and checks if points are the same
+- It's used in `intersection` function which checks `status` values 1-3
+
+Looking at how `intersection` uses `ctc`:
+- `status = ctc(p1, r1, p2, r2)` - so ctc returns a status
+- But also `d` is used in `intersection` without being defined there, so `ctc` must set `d` or `d` is computed in `intersection`
+
+Wait, looking more carefully at `intersection`:
+- It uses `d` which must be `abs(p2-p1)` (distance between centers)
+- `status` comes from `ctc`
+
+Actually, `ctc` seems to return the number of intersection points (0, 1, 2, or INF for coincident circles). Let me reconsider:
+
+- status 1: externally tangent or internally tangent (1 intersection)
+- status 2: two intersections  
+- status 3: internally tangent (1 intersection, different case)
+
+Looking at `intersection` with status 3 returning `[inner(p1, r1, p2, r2)]` - this is the internal tangent point.
+
+The `ctc` function after the swap and same-point check needs to:
+1. Compute distance `d`
+2. Determine the relationship and return status
+
+The missing code should compute `d = abs(p2-p1)` and return the appropriate status based on circle intersection geometry:
+- `abs(r1-r2) == d` → status 3 (internal tangency)
+- `r1+r2 == d` → status 1 (external tangency)  
+- `abs(r1-r2) < d < r1+r2` → status 2 (two intersections)
+- otherwise → status 0 (no intersection)
+
+But wait, `d` is already used before this point in `if p1 == p2 and d < EPS` - so `d` must be computed before that check. The mask is after that check.
+
+So the missing code just needs to return the status:
+
+```python
+    d = abs(p2-p1)
+    if abs(d-(r1+r2)) < EPS or abs(d-abs(r1-r2)) < EPS:
+        if abs(d-abs(r1-r2)) < EPS:
+            return 3
+        return 1
+    elif d < r1+r2 and d > abs(r1-r2):
+        return 2
+    return 0
+```
+
+Wait, but `d` is used in the `p1 == p2` check before the mask. Let me re-read... The `d` in `if p1 == p2 and d < EPS` - `d` must be defined before the mask. So the mask comes after `d` is already computed.
+
+The mask just needs to return the status:
+
+```python
+    if abs(d - (r1 + r2)) < EPS or abs(d - abs(r1 - r2)) < EPS:
+        if abs(d - abs(r1 - r2)) < EPS:
+            return 3
+        return 1
+    elif abs(r1 - r2) < d < r1 + r2:
+        return 2
+    return 0
+```

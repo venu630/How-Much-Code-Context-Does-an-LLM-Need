@@ -1,0 +1,93 @@
+    
+    print(ans)
+    return
+
+    
+    print(ans)
+    return
+
+    
+     
+     
+     
+     
+    for i in range(2*N):
+        
+        
+        if c=="W":
+            
+            
+        else:
+            
+            
+        ;    
+    [MASK]
+    for i in range(2*N):
+        if not i in W:
+            continue
+        
+        
+        
+        for j in range(2*N):
+            if not j in W:
+                
+                continue
+            if W[j]<=cur:
+                
+            
+
+        
+    
+    for i in range(N):
+        
+        
+    for i in range(N):
+        
+        for j in range(N):
+            
+             
+             
+            if costb<0:
+                
+            if costw < 0:
+                
+            
+    
+    print(ans)
+    return
+
+    
+    print(ans)
+    return
+
+read = sys.stdin.buffer.read
+readline = sys.stdin.buffer.readline
+readlines = sys.stdin.buffer.readlines
+return int(input())
+return list(map(int,sys.stdin.readline().split()))
+return dec(input())
+return list(map(dec,sys.stdin.readline().split()))
+return list(map(str,sys.stdin.readline().split()))
+return sys.stdin.readline().split()
+return sys.stdin.readline().strip()
+global mod,mod2,inf,alphabet,_ep
+mod = 10**9 + 7
+mod2 = 998244353
+inf = 10**18
+_ep = dec("0.000000000001")
+alphabet = [chr(ord('a') + i) for i in range(26)]
+alphabet_convert = {chr(ord('a') + i): i for i in range(26)}
+
+getcontext().prec = 28
+
+sys.setrecursionlimit()
+
+if __name__ == '__main__':
+    examE()
+
+"""
+142
+12 9 1445 0 1
+asd dfg hj o o
+aidn
+"""

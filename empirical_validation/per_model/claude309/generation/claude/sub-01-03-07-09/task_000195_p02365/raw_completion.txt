@@ -1,0 +1,39 @@
+Looking at the code, I need to understand the context of the `[MASK]` placeholder.
+
+The `contract` function is building a contracted graph `g` where cycle nodes are merged into a single node `c`. The `vvs` list maps old vertex indices to new vertex indices (cycle vertices map to `c`, others map to sequential indices).
+
+The mask is inside the `contract` function, after creating the new digraph `g`. It needs to add edges to `g` with adjusted weights (edges entering the cycle have their weight reduced by the minimum-cost edge in the cycle to that node).
+
+Looking at the structure:
+- `cycle` contains vertices in the cycle
+- `es` contains the selected minimum edges
+- For edges entering cycle nodes, the weight should be adjusted: `w - es[dest].weight` (subtracting the cycle edge weight that would be replaced)
+- For other edges, add them as-is (with new vertex mappings)
+
+The mask should iterate over all edges in the graph and add them to the contracted graph `g` with appropriate weight adjustments:
+
+```python
+for e in graph.edges():
+    u, v, w = vvs[e.src], vvs[e.dest], e.weight
+    if u == v:
+        continue
+    if e.dest in vs and vvs[e.dest] == c:
+        w -= es[e.dest].weight
+    g.add(WeightedEdge(u, v, w))
+```
+
+Wait, let me re-read. `vs` is used as a list of cycle vertices (from `find_cycle`). The variable `vs` in `contract` shadows the outer `vs`. Let me re-check - `cycle` is passed to `contract`, and inside `contract`, `vs` should be the cycle vertices set.
+
+Looking again at the code: `vs` in `contract` seems to be the cycle (the parameter). The code does `for v in range(graph.v): if v in vs:` - so `vs` is the cycle vertices.
+
+The contracted graph maps cycle vertices to node `c`, others to 0..c-1. For edges entering a cycle vertex, subtract the cycle edge weight.
+
+```python
+for e in graph.edges():
+    u, v, w = vvs[e.src], vvs[e.dest], e.weight
+    if u == v:
+        continue
+    if e.dest in vs:
+        w -= es[e.dest].weight
+    g.add(WeightedEdge(u, v, w))
+```

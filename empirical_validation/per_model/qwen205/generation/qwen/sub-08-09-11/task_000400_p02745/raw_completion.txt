@@ -1,0 +1,129 @@
+```python
+            # Check if b and c can overlap starting at position l in b and r in c
+            # We want to find the maximum overlap between suffix of b and prefix of c
+            # dpab[i] = minimum length of s that covers a and b with b starting at position i in a (or -inf if impossible)
+            # But here we need to compute overlaps between pairs
+            
+            # Let's compute the maximum overlap between b and c
+            # overlap_bc[i] = length of overlap when b starts at position i in c (or c starts at position i in b)
+            # Actually, we need to check for each possible alignment of b and c
+            
+            # For b and c: try all alignments where b and c overlap
+            # Let's define: for offset k (can be negative), b[i] aligns with c[i+k]
+            # We want to find the minimal total length = len(b) + len(c) - overlap
+            
+            # Similarly for a and b, a and c
+            
+            # We'll compute the minimal length for each pair of strings to be covered by the same substring
+            # Then combine them
+            
+            # Actually, the problem is: find the shortest string s such that:
+            # - a is a substring of s with some characters possibly replaced by '?'
+            # - b is a substring of s with some characters possibly replaced by '?'
+            # - c is a substring of s with some characters possibly replaced by '?'
+            
+            # This means: there exist positions i, j, k such that:
+            # s[i:i+len(a)] matches a (i.e., s[i+pos] == a[pos] or a[pos]=='?')
+            # s[j:j+len(b)] matches b
+            # s[k:k+len(c)] matches c
+            
+            # We want to minimize the length of s, which is max(i+len(a), j+len(b), k+len(c)) - min(i, j, k)
+            
+            # So we can try all relative positions of the three substrings
+            # But that would be O(n^6) which is too slow for |s| up to 6000
+            
+            # Better approach: try all possible alignments of the three strings
+            # Since the strings are up to 2000, we can try O(n^2) alignments
+            
+            # Let's fix the position of a to start at 0 (we can shift everything)
+            # Then b can start at position x (from -len(c)+1 to len(a)+len(c)-1)
+            # And c can start at position y
+            
+            # But we need to check consistency: for any position p in s, all characters assigned to it must be compatible
+            
+            # We'll try all possible relative positions of b and c with respect to a
+            # Let b start at offset b_off (can be negative), c start at offset c_off
+            
+            # The total length would be max(len(a), b_off + len(b), c_off + len(c)) - min(0, b_off, c_off)
+            
+            # We need to check for each (b_off, c_off) whether it's possible
+            
+            # Since len(a), len(b), len(c) <= 2000, the range of offsets is about [-2000, 4000], so O(n^2) is 36e6 which might be borderline in Pyton
+            
+            # But we can optimize by only trying offsets where overlaps occur
+            
+            # Alternative approach: use DP to compute the minimal length
+            
+            # Let's compute for each pair (x,y) whether a and b can be placed with b starting at offset x relative to a
+            # Similarly for other pairs
+            
+            # We'll precompute for a and b: can_match_ab[x] = True if a and b can coexist with b starting at offset x
+            # where offset x means b[0] aligns with a[x] (x can be negative)
+            
+            # Similarly for a and c, b and c
+            
+            # Then for each possible offset of b (x) and c (y) relative to a, check if can_match_ab[x] and can_match_ac[y] and can_match_bc[y-x]
+            
+            # The total length would be max(len(a), x+len(b), y+len(c)) - min(0, x, y)
+            
+            # Let's implement this
+            
+            lena, lenb, lenc = len(a), len(b), len(c)
+            
+            # Precompute can_match for pairs
+            def can_match(s1, s2):
+                # Returns a dict: offset -> bool
+                # offset k means s2[0] aligns with s1[k]
+                res = {}
+                # k ranges from -len(s2)+1 to len(s1)-1
+                for k in range(-len(s2)+1, len(s1)):
+                    valid = True
+                    # For each position i in s2, it aligns with s1[i+k]
+                    for i in range(len(s2)):
+                        j = i + k
+                        if 0 <= j < len(s1):
+                            if s1[j] != '?' and s2[i] != '?' and s1[j] != s2[i]:
+                                valid = False
+                                break
+                    res[k] = valid
+                return res
+            
+            ab = can_match(a, b)
+            ac = can_match(a, c)
+            bc = can_match(b, c)
+            
+            res = inf
+            # Try all offsets for b and c relative to a
+            # b starts at offset x, c starts at offset y
+            for x in range(-lenb+1, lena):
+                if not ab.get(x, False):
+                    continue
+                for y in range(-lenc+1, lena):
+                    if not ac.get(y, False):
+                        continue
+                    # Check b and c compatibility: c starts at y, b starts at x, so offset of c relative to b is y - x
+                    if not bc.get(y - x, False):
+                        continue
+                    # Compute total length
+                    start = min(0, x, y)
+                    end = max(lena, x + lenb, y + lenc)
+                    total = end - start
+                    if total < res:
+                        res = total
+            
+            return res if res != inf else max(lena, lenb, lenc)
+        
+        # Try all permutations of which string is the "base"
+        ans = inf
+        for perm in itertools.permutations([a, b, c]):
+            res = f(perm[0], perm[1], perm[2])
+            if res < ans:
+                ans = res
+        return ans
+    
+    a = S()
+    b = S()
+    c = S()
+    ans = solve()
+    print(ans)
+```

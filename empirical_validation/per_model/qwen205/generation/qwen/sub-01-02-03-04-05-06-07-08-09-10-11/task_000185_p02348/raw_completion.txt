@@ -1,0 +1,83 @@
+```python
+import sys
+from typing import List, Tuple, Callable, Any
+
+def main():
+    input = sys.stdin.readline
+    n, q = map(int, input().split())
+    
+    # Segment tree with lazy propagation for range updates
+    # Each node stores (value, time) where time is the latest update time
+    # For lazy propagation, we store (value, time) for pending updates
+    
+    INF = (1 << 31) - 1  # 2^31 - 1
+    
+    # We'll use a segment tree with lazy propagation
+    # tree: list of (value, time) for each node
+    # lazy: list of (value, time) for pending updates
+    
+    size = 1
+    while size < n:
+        size *= 2
+    
+    tree = [(INF, -1) for _ in range(2 * size)]
+    lazy = [(None, -1) for _ in range(2 * size)]
+    
+    def push(pos: int, l: int, r: int):
+        if lazy[pos][0] is not None:
+            val, time = lazy[pos]
+            # Apply lazy value to current node
+            tree[pos] = (val, time)
+            
+            # Propagate to children if not leaf
+            if r - l > 1:
+                lazy[2*pos+1] = (val, time)
+                lazy[2*pos+2] = (val, time)
+            
+            # Clear lazy value
+            lazy[pos] = (None, -1)
+    
+    def update(s: int, t: int, x: int, time: int, pos: int = 0, l: int = 0, r: int = size):
+        push(pos, l, r)
+        if r <= s or t < l:
+            return
+        if s <= l and r <= t:
+            lazy[pos] = (x, time)
+            push(pos, l, r)
+            return
+        mid = (l + r) // 2
+        update(s, t, x, time, 2*pos+1, l, mid)
+        update(s, t, x, time, 2*pos+2, mid, r)
+        # Merge: take the more recent update
+        left_val, left_time = tree[2*pos+1]
+        right_val, right_time = tree[2*pos+2]
+        if left_time > right_time:
+            tree[pos] = (left_val, left_time)
+        else:
+            tree[pos] = (right_val, right_time)
+    
+    def find(i: int, pos: int = 0, l: int = 0, r: int = size):
+        push(pos, l, r)
+        if r - l == 1:
+            return tree[pos][0]
+        mid = (l + r) // 2
+        if i < mid:
+            return find(i, 2*pos+1, l, mid)
+        else:
+            return find(i, 2*pos+2, mid, r)
+    
+    # Process queries
+    time_counter = 0
+    for _ in range(q):
+        query = list(map(int, input().split()))
+        if query[0] == 0:
+            s, t, x = query[1], query[2], query[3]
+            update(s, t+1, x, time_counter)
+            time_counter += 1
+        else:
+            i = query[1]
+            print(find(i))
+
+if __name__ == '__main__':
+    main()
+```

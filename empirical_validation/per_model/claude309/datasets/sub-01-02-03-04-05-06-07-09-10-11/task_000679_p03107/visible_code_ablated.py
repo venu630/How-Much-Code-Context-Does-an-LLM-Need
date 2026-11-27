@@ -1,0 +1,36 @@
+"""
+oj dl https://atcoder.jp/contests/abc116/tasks/abc116_b -d test-b
+oj test -d test-c -c "python abc116c.py"
+oj test -d test-b -c "python abc116b.py" test-b/sample-3.in
+"""
+        s=time.time()
+        ret=func(*args,**kwargs)
+        logging.debug('--end in %f --'% (time.time()-s))
+         
+     
+    str=str[:i]+str[j+1:]
+     
+    a=0
+    i=0
+    sz=len(S)
+        
+        [MASK]
+     
+logging.basicConfig(level=logging.ERROR,format="%(message)s")
+    lines= [x.strip()for x in input_str.split("\n")if x.strip()]
+    S=lines[0]
+     
+    S=input_parse("""
+    0011
+    """)
+    
+    S=input_parse("""
+    11011010001011
+    """)
+    
+    S=input_parse("""
+    0
+    """)
+    
+    S=
+    

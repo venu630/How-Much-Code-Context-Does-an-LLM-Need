@@ -1,0 +1,206 @@
+```python
+class SplayNode:
+    """Splay木のノードを定義
+    メンバ変数: 値、サイズ、親へのポインタ、左右の子へのポインタ
+    """
+    def __init__(self, val):
+        self.val = val
+        self.size = 1
+        self.parent = None
+        self.left = None
+        self.right = None
+
+
+class SplayTree:
+    """Splay木を定義"""
+    def __init__(self):
+        self.root = None
+
+    def __getitem__(self, ind: int):  
+        return self.get_ptr(ind,self.root).val
+        
+    def __setitem__(self, ind: int, val):  
+        ptr = self.get_ptr(ind, self.root)
+        ptr.val = val
+        self.splay(ptr)
+
+    def __len__(self):  
+        return self.root.size if self.root is not None else 0
+
+    def update(self, ptr):
+        """部分木の情報を更新する"""
+        ptr.size = 1
+        if ptr.left is not None:
+            ptr.size += ptr.left.size
+        if ptr.right is not None:
+            ptr.size += ptr.right.size
+
+    def state(self, ptr):
+        """スプレー操作を行うときの状況判定
+        親が存在しない: 0
+        左の兄弟が存在する: 1
+        右の兄弟が存在する: -1
+        """
+        if ptr.parent is None:
+            return 0
+        if ptr.parent.left == ptr:
+            return 1
+        if ptr.parent.right == ptr:
+            return-1
+
+    def splay(self, ptr):
+        """ptrが根になるようにスプレー操作を行う"""
+        while ptr.parent is not None:
+            p = ptr.parent
+            pp = p.parent
+            s = self.state(ptr)
+            if s == 0:
+                self.rotate(ptr)
+            elif s == self.state(p):
+                self.rotate(p)
+                self.rotate(ptr)
+            else:
+                self.rotate(ptr)
+                self.rotate(ptr)
+
+    def rotate(self, ptr):
+        """木の回転を行う"""
+        p = ptr.parent
+        pp = p.parent
+        if p.left == ptr:
+            c = ptr.right
+            ptr.right = p
+            p.left = c
+        else:
+            c = ptr.left
+            ptr.left = p
+            p.right = c
+        if c is not None:
+            c.parent = p
+        p.parent = ptr
+        ptr.parent = pp
+        if pp is not None and pp.left == p: 
+            pp.left = ptr
+        if pp is not None and pp.right == p: 
+            pp.right = ptr
+        self.update(p)
+        self.update(ptr)
+
+    def get_ptr(self, ind, root):
+        """ind番目のポインタを取得する"""
+        ptr = root
+        while True:
+            if ptr.left is None:
+                l_size = 0
+            else:
+                l_size = ptr.left.size
+            if ind < l_size:
+                ptr = ptr.left
+            elif ind == l_size:
+                self.splay(ptr)
+                return ptr
+            else:
+                ind -= l_size + 1
+                ptr = ptr.right
+
+    def merge(self, lroot, rroot):
+        if lroot is None:
+            return rroot
+        if rroot is None:
+            return lroot
+        ptr = lroot
+        while ptr.right is not None:
+            ptr = ptr.right
+        self.splay(ptr)
+        ptr.right = rroot
+        rroot.parent = ptr
+        self.update(ptr)
+        return lroot
+      
+    def split(self, left_cnt, root):
+        if left_cnt == 0:
+            return None,root
+        if left_cnt == root.size:
+            return root,None
+        ptr = self.get_ptr(left_cnt, root)
+        lroot = ptr.left
+        rroot = ptr
+        if lroot is not None:
+            lroot.parent = None
+        rroot.left = None
+        self.update(rroot)
+        return lroot,rroot
+      
+    def insert(self, ind, val):
+        """ind番目の値valの要素を挿入する"""
+        new_ptr = SplayNode(val)
+        if self.root is None:
+            self.root = new_ptr
+            return
+        lroot, rroot = self.split(ind, self.root)
+        new_ptr.left = lroot
+        if lroot is not None:
+            lroot.parent = new_ptr
+        new_ptr.right = rroot
+        if rroot is not None:
+            rroot.parent = new_ptr
+        self.root = new_ptr
+        self.update(self.root)
+    
+    def delete(self, ind):
+        """indの要素を削除する"""
+        ptr = self.get_ptr(ind, self.root)
+        lroot = ptr.left
+        rroot = ptr.right
+        if lroot is not None:
+            lroot.parent = None
+        if rroot is not None:
+            rroot.parent = None
+        self.root = self.merge(lroot, rroot)
+        return self.root, ptr.val
+
+    def add(self, val):
+        if self.root is None:
+            self.insert(0,val)
+            return
+        ptr = self.root
+        ind = 0
+        while True:
+            if val < ptr.val:
+                if ptr.left is None:
+                    self.insert(ind,val)
+                    return
+                else:
+                    ptr = ptr.left
+            else:
+                if ptr.left is not None:
+                    ind += ptr.left.size
+                ind += 1
+                if ptr.right is None:
+                    self.insert(ind,val)
+                    return
+                else:
+                    ptr = ptr.right
+
+
+from statistics import median
+
+n=int(input())
+a=list(map(int,input().split()))
+
+sp = SplayTree()
+for i in range(n):
+    sp.insert(i,a[i])
+for i in range(n):
+    sp[i] = a[i]
+
+ave = int(median([sp[i] for i in range(n)]))
+ans = 0
+
+for i in range(n):
+    diff = abs(sp[i] - ave)
+    if diff > ans:
+        ans = diff
+
+print(ans)
+```

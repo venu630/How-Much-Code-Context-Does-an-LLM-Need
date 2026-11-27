@@ -1,0 +1,91 @@
+       
+    if K*500>=X:
+          
+    else:
+          
+    print(ans)
+    return
+
+      
+      
+      
+    for i in range(N-2):
+        if S[i:i+3]=="ABC":
+             
+    print(ans)
+    return
+
+      
+      
+      
+          ; Cp.sort()
+           ; Cq.sort()
+    for k,i in enumerate(Cp):
+          
+        for j in range(N):
+            if P[j]!=i[j]:
+                  
+                break
+        if flag:
+              
+            break
+    for k,i in enumerate(Cq):
+          
+        for j in range(N):
+            if Q[j]!=i[j]:
+                  
+                break
+        if flag:
+              
+            break
+      
+    print(ans)
+    return
+
+    if y==0:
+        return x
+    while(y!=0):
+           
+    return x
+    return x * y // gcd(x, y)
+       
+      
+      
+    for i in range(1,32):
+        if A[0]%(2**i)==0:
+             
+        else:
+            break
+    [MASK]
+      
+    for i in range(1,N):
+          
+        if cur>2*M:
+            print(0)
+            return
+        
+    print(ans)
+    return
+
+      
+      
+
+
+    return
+
+import sys,copy,bisect,itertools,heapq,math
+from heapq import heappop,heappush,heapify
+from collections import Counter,defaultdict,deque
+return int(sys.stdin.readline())
+return list(map(int,sys.stdin.readline().split()))
+return list(map(str,sys.stdin.readline().split()))
+return sys.stdin.readline().split()
+return sys.stdin.readline().strip()
+global mod,mod2,inf,alphabet
+mod = 10**9 + 7
+mod2 = 998244353
+inf = 10**18
+alphabet = [chr(ord('a') + i) for i in range(26)]
+
+if __name__ == '__main__':
+    examD()

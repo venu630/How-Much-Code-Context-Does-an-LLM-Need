@@ -1,0 +1,108 @@
+```python
+    if n < 2:
+        return 0
+    # Compute convex hull using quickhull
+    s.sort()
+    k = []
+    left = s[0]
+    right = s[-1]
+    k.append((tuple(left), 0))
+    k.append((tuple(right), n-1))
+    
+    upper = []
+    lower = []
+    for x, y in s:
+        if y > left[1] + (right[1]-left[1])*(x-left[0])/(right[0]-left[0]) if right[0]!=left[0] else y > left[1]:
+            upper.append((x, y))
+        elif y < left[1] + (right[1]-left[1])*(x-left[0])/(right[0]-left[0]) if right[0]!=left[0] else y < left[1]:
+            lower.append((x, y))
+    
+    def cross(a, b):
+        return a[0]*b[1] - a[1]*b[0]
+    
+    def direction(l, r, p):
+        a = (r[0]-l[0], r[1]-l[1])
+        b = (p[0]-l[0], p[1]-l[1])
+        cr = cross(a, b)
+        if cr > 0:
+            return 1, cr  # left
+        elif cr < 0:
+            return -1, cr  # right
+        else:
+            return 0, cr  # collinear
+    
+    def quickhull(l, r, points, k_list, il, ir):
+        if not points:
+            return
+        
+        a = (r[0]-l[0], r[1]-l[1])
+        furthest = None
+        max_dist = -1
+        
+        for p in points:
+            b = (p[0]-l[0], p[1]-l[1])
+            cr = cross(a, b)
+            if cr > 0:  # point is on the left side of line lr
+                dist = abs(cr)
+                if dist > max_dist:
+                    max_dist = dist
+                    furthest = p
+        
+        if furthest is None:
+            return
+        
+        # Add furthest point to hull
+        idx = il + (ir - il) * len(points) // (len(points) + 1)
+        k_list.append((tuple(furthest), idx))
+        
+        # Partition points
+        left_points = []
+        right_points = []
+        for p in points:
+            if p == furthest:
+                continue
+            b1 = (p[0]-l[0], p[1]-l[1])
+            b2 = (p[0]-furthest[0], p[1]-furthest[1])
+            b3 = (p[0]-r[0], p[1]-r[1])
+            if cross(a, b1) > 0 and cross((furthest[0]-l[0], furthest[1]-l[1]), b1) > 0:
+                left_points.append(p)
+            if cross((r[0]-furthest[0], r[1]-furthest[1]), b2) > 0 and cross(a, b1) > 0:
+                right_points.append(p)
+        
+        quickhull(l, furthest, left_points, k_list, il, idx)
+        quickhull(furthest, r, right_points, k_list, idx, ir)
+    
+    # Build upper hull
+    quickhull(left, right, upper, k, 0, n-1)
+    # Build lower hull
+    quickhull(right, left, lower, k, n-1, 0)
+    
+    # Remove duplicates and sort by index
+    hull = []
+    seen = set()
+    for p, idx in k:
+        if p not in seen:
+            seen.add(p)
+            hull.append((p, idx))
+    hull.sort(key=lambda x: x[1])
+    
+    # Extract hull points
+    hull_points = [p for p, idx in hull]
+    
+    # Find maximum Manhattan distance between any two points on convex hull
+    max_dist = 0
+    m = len(hull_points)
+    if m < 2:
+        return 0
+    
+    # For Manhattan distance, use rotating calipers on transformed coordinates
+    # Manhattan distance |x1-x2|+|y1-y2| = max(|(x1+y1)-(x2+y2)|, |(x1-y1)-(x2-y2)|)
+    # So compute max and min of (x+y) and (x-y) on hull
+    max_sum = max(x + y for x, y in hull_points)
+    min_sum = min(x + y for x, y in hull_points)
+    max_diff = max(x - y for x, y in hull_points)
+    min_diff = min(x - y for x, y in hull_points)
+    
+    max_dist = max(max_sum - min_sum, max_diff - min_diff)
+    return max_dist
+```

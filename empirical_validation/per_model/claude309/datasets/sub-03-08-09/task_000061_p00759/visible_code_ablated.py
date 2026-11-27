@@ -1,0 +1,104 @@
+import math,string,itertools,fractions,heapq,collections,re,array,bisect,sys,random,time,copy,functools
+
+sys.setrecursionlimit()
+inf = 10**20
+eps = 1.0 / 10**10
+mod = 10**9+7
+dd = [(-1,0),(0,1),(1,0),(0,-1)]
+ddn = [(-1,0),(-1,1),(0,1),(1,1),(1,0),(1,-1),(0,-1),(-1,-1)]
+
+return [int(x) for x in sys.stdin.readline().split()]
+return [int(x)-1 for x in sys.stdin.readline().split()]
+return [float(x) for x in sys.stdin.readline().split()]
+return sys.stdin.readline().split()
+return int(sys.stdin.readline())
+return float(sys.stdin.readline())
+return input()
+return print(s, flush=True)
+
+
+      
+
+              
+          
+          
+        [MASK]
+
+               
+              
+              
+            heapq.heappush(q, (0, s))
+              
+            while len(q):
+                   
+                if v[u]:
+                    continue
+                  
+
+                for uv in e[u]:
+                    if v[uv]:
+                        continue
+                    if uv in ns and u in ns:
+                        continue
+                        
+                    if d[uv] > vd:
+                          
+                        heapq.heappush(q, (vd, uv))
+
+            return d
+
+           
+
+           
+        for ns in ds:
+               
+            for k in ns:
+                if nd[k] < td[k]:
+                      
+
+
+
+
+                
+               
+              
+            heapq.heappush(q, ((nd[s],0), s))
+              
+            while len(q):
+                   
+                if v[u]:
+                    continue
+                  
+
+                for uv in e[u]:
+                    if v[uv]:
+                        continue
+                    if uv in ns and u in ns:
+                        continue
+                      
+                    if k[0] < nd[uv] + vd[1]:
+                           
+                    if d[uv] > vd:
+                          
+                        heapq.heappush(q, (vd, uv))
+
+            return d
+
+          
+
+          
+        if r == inf:
+            return -1
+
+        return r
+
+    while True:
+          
+        if n == 0:
+            break
+        rr.append(f(n,m))
+
+    return '\n'.join(map(str, rr))
+
+
+print(main())

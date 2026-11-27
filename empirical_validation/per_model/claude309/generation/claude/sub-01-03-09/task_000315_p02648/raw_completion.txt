@@ -1,0 +1,38 @@
+Looking at the code, I need to understand what the `[MASK]` placeholder is replacing in the `__judgeValue` method.
+
+The method is evaluating whether a partial assignment (fixed_list) can potentially lead to a better solution than the current best. It's doing a branch-and-bound search.
+
+Looking at the loop:
+```python
+for index in range(len(fixed_list), len(self.index_list)):
+    if sum_weight > self.max_weight: 
+        return False 
+    [MASK]
+```
+
+After checking if we've exceeded the weight limit, we need to greedily fill the remaining items (fractional knapsack style) to get an upper bound on the value. The code after the loop checks if this upper bound exceeds the current best answer.
+
+The `evaluate_list` is being built up - it starts with `fixed_list` values and needs to be extended with fractional values for the remaining items to compute an upper bound.
+
+For the greedy upper bound in branch-and-bound, we add items greedily by value/weight ratio (already sorted). For each remaining item, we either take it fully (if it fits) or take a fraction of it.
+
+The evaluate_list needs fractional values appended for the upper bound calculation. Looking at how `evaluate_list` is used later:
+```python
+if np.dot(np.array(evaluate_list), self.target_array[:,2]) > self.target_ans:
+```
+
+It's dotted with values, so `evaluate_list` contains fractions (0 to 1) for each item.
+
+For the greedy fill of remaining capacity:
+- If the item fits entirely, add 1.0 and update sum_weight
+- Otherwise, add the fraction that fits and break
+
+```python
+remaining = self.max_weight - sum_weight
+            if self.target_array[self.index_list[index], 1] <= remaining:
+                evaluate_list.append(1.0)
+                sum_weight += self.target_array[self.index_list[index], 1]
+            else:
+                evaluate_list.append(remaining / self.target_array[self.index_list[index], 1])
+                break
+```

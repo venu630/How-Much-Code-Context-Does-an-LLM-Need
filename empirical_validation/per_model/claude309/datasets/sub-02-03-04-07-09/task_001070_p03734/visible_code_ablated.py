@@ -1,0 +1,79 @@
+import bisect
+import heapq
+import math
+import random
+from collections import Counter, defaultdict, deque
+from decimal import ROUND_CEILING, ROUND_HALF_UP, Decimal
+from fractions import Fraction
+from functools import lru_cache, reduce
+from itertools import combinations, combinations_with_replacement, product, permutations, accumulate
+from operator import add, mul, sub, itemgetter, attrgetter
+
+
+import sys
+
+
+
+     readline()
+
+
+      readline()
+
+
+     readline()
+
+
+      readline()
+
+
+     readline()
+
+
+     readline()
+
+
+    print(*args, file=sys.stderr)
+
+
+    import time
+
+        s = time.perf_counter()
+        ret = f(*args, **kwargs)
+        e = time.perf_counter()
+
+        ep(e - s, 'sec')
+         
+
+     
+
+
+@mt
+    vl = {}
+    vl[WV[0][0]] = list()
+    vl[WV[0][0]+1] = list()
+    vl[WV[0][0]+2] = list()
+    vl[WV[0][0]+3] = list()
+    for w, v in WV:
+        vl[w].append(v)
+
+    for v in vl.values():
+        v.sort(reverse=True)
+        v.insert(0, 0)
+
+
+    wi, wj, wk, wl = vl.keys()
+    ans = 0
+    vis = 0
+    [MASK]
+     
+
+
+
+
+
+    N, W = read_int_n()
+    WV = [read_int_n() for _ in range(N)]
+    print(slv(N, W, WV))
+
+
+    main()

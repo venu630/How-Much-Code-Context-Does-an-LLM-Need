@@ -1,0 +1,41 @@
+Looking at this problem, I need to find contiguous subsequences where `sum % K == length`.
+
+Let me analyze the approach:
+- For a subsequence from index `l` to `r` (0-indexed), sum = `A[l] + ... + A[r]`, length = `r - l + 1`
+- Condition: `(A[l] + ... + A[r]) % K == r - l + 1`
+- Using prefix sums: `(prefix[r+1] - prefix[l]) % K == r - l + 1`
+- Rearranging: `(prefix[r+1] - (r+1)) % K == (prefix[l] - l) % K`
+
+So `u[i] = (prefix[i] - i) % K`, and we need to count pairs `(i, j)` with `i < j` where `u[i] == u[j]`.
+
+The code handles two cases:
+1. `K <= N`: Uses a sliding window of size K
+2. `K > N`: Simple counting
+
+For the `K <= N` case, the code uses a sliding window approach. Looking at the structure:
+- It initializes a counter with the first K elements `u[0..K-1]`
+- It computes `ans += (current_count[u[0]] - 1)` for the first element
+- Then the `[MASK]` part should slide the window and count pairs
+
+The sliding window processes each element `u[i]` for `i` from 0 to N, counting how many previous elements within distance K have the same value. The window slides: for position `i`, we look at elements `i-K+1` to `i` (or similar).
+
+Looking more carefully: the counter starts with `u[0..K-1]`. Then `ans += count[u[0]] - 1` counts pairs for `u[0]` with elements `u[1..K-1]`.
+
+The mask should iterate from index 1 to N, sliding the window: add `u[i+K-1]` (if valid), remove `u[i-1]`, then count pairs for `u[i]`.
+
+Wait, let me re-examine. The window of size K means for each `i`, we count elements in `u[i+1..i+K]` that equal `u[i]`. Actually the window approach: for each left endpoint `i`, count matching right endpoints within `[i+1, i+K]` (since length can be at most... no, length isn't bounded by K here).
+
+Actually since `u[i] = (prefix[i] - i) % K`, values repeat with period K in the prefix array if all A_i are multiples of K. The sliding window of size K ensures we count all valid pairs.
+
+The pattern: slide from i=1 to N, add new element `u[i+K-1]` if `i+K-1 <= N`, remove old element `u[i-1]`, then `ans += count[u[i]] - 1` (subtract 1 for u[i] itself... wait, u[i] should be in the window).
+
+```python
+for i in range(1, N+1):
+    if i + K - 1 <= N:
+        counter.add(u[i + K - 1])
+    counter.remove(u[i-1])
+    current_count = counter.get_dict()
+    val = u[i]
+    if val in current_count:
+        ans += current_count[val]
+```

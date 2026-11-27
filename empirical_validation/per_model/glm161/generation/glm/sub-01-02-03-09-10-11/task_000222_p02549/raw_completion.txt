@@ -1,0 +1,138 @@
+```python
+MOD = 998244353
+
+def solve(N, K, SS):
+    # Precompute the set of all possible moves d
+    # Since K is small (<=10), we can iterate through segments
+    # and collect all unique d values.
+    # However, for efficiency, we can work with the segments directly.
+    # We will use a difference array to apply the range updates.
+    
+    # The main idea is to use dynamic programming with a Fenwick tree or
+    # a segment tree for efficient range sum queries and point updates.
+    # Let dp[i] be the number of ways to reach cell i.
+    # dp[0] = 1 (starting point, cell 1 is index 0 in 0-based)
+    # dp[i] = sum_{d in S} dp[i - d] for all i > 0.
+    # This can be rewritten as:
+    # dp[i] = sum_{l, r in segments} sum_{d=l}^{r} dp[i - d]
+    #        = sum_{l, r in segments} (prefix[i-l] - prefix[i-r-1])
+    # where prefix[j] = sum_{k=0}^{j} dp[k].
+    
+    # We can use a Fenwick Tree (Binary Indexed Tree) to handle these
+    # range sum queries and point updates efficiently.
+    
+    # Let's use a Fenwick Tree for the prefix sums.
+    class FenwickTree:
+        def __init__(self, size):
+            self.n = size
+            self.tree = [0] * (self.n + 2) # 1-based indexing
+
+        def update(self, index, delta):
+            # index is 0-based, convert to 1-based
+            i = index + 1
+            while i <= self.n + 1:
+                self.tree[i] = (self.tree[i] + delta) % MOD
+                i += i & -i
+
+        def query(self, index):
+            # query sum of [0, index] (0-based)
+            # if index < 0, return 0
+            if index < 0:
+                return 0
+            res = 0
+            i = index + 1
+            while i > 0:
+                res = (res + self.tree[i]) % MOD
+                i -= i & -i
+            return res
+
+    dp = [0] * N
+    dp[0] = 1  # Starting at cell 1 (index 0)
+
+    ft = FenwickTree(N)
+
+    # Initialize Fenwick tree with dp[0]
+    ft.update(0, dp[0])
+
+    for i in range(1, N):
+        # dp[i] = sum_{seg in SS} (ft.query(i - L_seg) - ft.query(i - R_seg - 1))
+        total_ways = 0
+        for L, R in SS:
+            # The valid previous positions are from i-R to i-L
+            # Sum of dp[j] for j in [i-R, i-L]
+            # This is ft.query(i-L) - ft.query(i-R-1)
+            sum_ways = (ft.query(i - L) - ft.query(i - R - 1)) % MOD
+            total_ways = (total_ways + sum_ways) % MOD
+        
+        dp[i] = total_ways
+        ft.update(i, dp[i])
+
+    return dp[N-1] % MOD
+
+def main():
+    import sys, io, doctest
+    sys.setrecursionlimit(10**6)
+
+    def _test():
+        # Sample Input 1
+        s = """5 2
+1 1
+3 4"""
+        print(*s.split(), file=sys.stderr)
+        N, K = 5, 2
+        SS = [(1, 1), (3, 4)]
+        assert solve(N, K, SS) == 4
+
+        # Sample Input 2
+        s = """5 2
+3 3
+5 5"""
+        print(*s.split(), file=sys.stderr)
+        N, K = 5, 2
+        SS = [(3, 3), (5, 5)]
+        assert solve(N, K, SS) == 0
+
+        # Sample Input 3
+        s = """5 1
+1 2"""
+        print(*s.split(), file=sys.stderr)
+        N, K = 5, 1
+        SS = [(1, 2)]
+        assert solve(N, K, SS) == 5
+
+        # Sample Input 4
+        s = """60 3
+5 8
+1 3
+10 15"""
+        print(*s.split(), file=sys.stderr)
+        N, K = 60, 3
+        SS = [(5, 8), (1, 3), (10, 15)]
+        assert solve(N, K, SS) == 221823067
+        
+        print("All tests passed.")
+
+    # This part is for the online judge
+    N, K = map(int, input().split())
+    SS = []
+    for _ in range(K):
+        SS.append(tuple(map(int, input().split())))
+    print(solve(N, K, SS))
+
+    # The following parts are for local testing with doctest
+    # and are not part of the solution for the judge.
+    doctest.testmod()
+    g = globals()
+    for k in sorted(g):
+        if k.startswith("TEST_"):
+            doctest.run_docstring_examples(g[k], g, name=k)
+
+    # This part is for a custom test runner
+    if sys.argv[-1] == "-t":
+        print("testing")
+        _test()
+        sys.exit()
+
+if __name__ == "__main__":
+    main()
+```

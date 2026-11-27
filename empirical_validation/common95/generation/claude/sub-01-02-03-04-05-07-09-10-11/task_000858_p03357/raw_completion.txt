@@ -1,0 +1,100 @@
+Looking at the code, I need to figure out what the `[MASK]` placeholder should be.
+
+Let me analyze the context:
+
+1. `SB` and `SW` are 2D arrays of size `(N+1) x (N*2)`
+2. After the mask, there's code that computes `SW[cur][i]` values - counting something related to positions
+3. `SB` should be similarly computed for black balls
+
+Looking at the pattern after the mask:
+```python
+cur=W[i]
+cnt=0
+SW[cur][i]=0
+    SW[cur][j]=cnt
+    cnt+=1
+SW[cur][j]=cnt
+```
+
+This seems to be computing for each white ball value `cur`, how many white balls with value < cur appear before each position. This is used to count inversions.
+
+`SB[i][pos]` = number of black balls with index < i that appear before position `pos`
+`SW[i][pos]` = number of white balls with index < i that appear before position `pos`
+
+The mask should initialize/compute `SB` similarly to how `SW` is computed after it.
+
+Looking at the structure, the mask likely contains the loop for computing `SB` (for black balls) and the beginning of the loop for `SW`.
+
+The code after mask computes SW - iterating over white ball positions. The mask should compute SB similarly.
+
+For `SB[cur][i]`: for each black ball number `cur`, count how many black balls numbered < cur are to the left of position i.
+
+The pattern would be:
+```python
+    for i in range(2*N):
+        cur=B[i]
+        cnt=0
+        SB[cur][i]=0
+        for j in range(i+1,2*N):
+            if j in B.values() and B_pos... 
+```
+
+Wait, let me re-read. `B[i]=a+1` maps position i to ball number. `Bnum[a]=i` maps ball number a to position i.
+
+`SB[j][b]` = number of black balls with number < j that are to the left of position b.
+
+This is a prefix count. For each threshold j, SB[j][pos] counts black balls numbered 1..j-1 that appear before pos.
+
+The mask should build SB incrementally:
+
+```python
+    for i in range(2*N):
+        for j in range(N+1):
+            SB[j][i+1]=SB[j][i]
+            SW[j][i+1]=SW[j][i]
+        if i in B and B[i]<=N:
+            SB[B[i]][i+1]... 
+```
+
+Actually, looking more carefully at how SB and SW are used: `SB[j][b]` = number of black balls with number ≤ j placed before position b.
+
+The mask should be the loop computing SB prefix sums:
+
+```python
+    for i in range(2*N):
+        for j in range(N+1):
+            SB[j][i]=SB[j][i-1] if i>0 else 0
+        if i in B:
+            for j in range(B[i],N+1):
+                SB[j][i]+=1
+```
+
+Given the structure and that SW is computed with a similar nested loop pattern shown after the mask, the mask likely contains the SB computation loop:
+
+```python
+    for i in range(2*N):
+        cur=B[i]
+        cnt=0
+        SB[cur][i]=0
+        for j in range(i+1,2*N):
+            if j in B and B[j]<cur:
+                SB[cur][j]=cnt
+                cnt+=1
+            SB[cur][j]=cnt
+    for i in range(2*N):
+```
+
+Based on the symmetry with the SW computation shown:
+
+```python
+    for i in range(2*N):
+        cur=B[i]
+        cnt=0
+        SB[cur][i]=0
+        for j in range(i+1,2*N):
+            if j in B and B[j]<cur:
+                SB[cur][j]=cnt
+                cnt+=1
+            SB[cur][j]=cnt
+    for i in range(2*N):
+```

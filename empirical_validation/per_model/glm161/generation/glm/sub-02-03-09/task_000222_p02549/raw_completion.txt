@@ -1,0 +1,76 @@
+```python
+import sys
+sys.setrecursionlimit(10**6)
+
+MOD = 998244353
+
+def solve(N, K, SS):
+    # Precompute the set of possible moves S
+    S = set()
+    for L, R in SS:
+        for d in range(L, R + 1):
+            S.add(d)
+    S = sorted(list(S))
+
+    # dp[i] will store the number of ways to reach cell i+1
+    dp = [0] * (N + 1)
+    dp[0] = 1  # Starting at cell 1 (index 0)
+
+    # We'll use a Fenwick tree (Binary Indexed Tree) for efficient range sum queries
+    class FenwickTree:
+        def __init__(self, size):
+            self.n = size
+            self.tree = [0] * (self.n + 1)
+
+        def update(self, index, delta):
+            # Converts 0-based index to 1-based for the tree
+            i = index + 1
+            while i <= self.n:
+                self.tree[i] = (self.tree[i] + delta) % MOD
+                i += i & -i
+
+        def query(self, index):
+            # Query sum of [0, index] (0-based)
+            res = 0
+            i = index + 1
+            while i > 0:
+                res = (res + self.tree[i]) % MOD
+                i -= i & -i
+            return res
+
+    ft = FenwickTree(N)
+    ft.update(0, 1)  # dp[0] = 1
+
+    for i in range(1, N):
+        # dp[i] = sum(dp[i - d] for d in S if i - d >= 0)
+        # We can use the Fenwick tree to get the sum of dp[j] for j in [i-R, i-L]
+        # where L and R are the min and max possible steps.
+        # Since S is a union of non-intersecting segments, we can iterate through them.
+        total_ways = 0
+        for L, R in SS:
+            l = i - R
+            r = i - L
+            if r < 0:
+                continue
+            l = max(l, 0)
+            if l > r:
+                continue
+            # Sum of dp[l] to dp[r]
+            sum_lr = (ft.query(r) - ft.query(l - 1)) % MOD
+            total_ways = (total_ways + sum_lr) % MOD
+        
+        dp[i] = total_ways
+        ft.update(i, total_ways)
+
+    return dp[N - 1]
+
+def main():
+    N, K = map(int, input().split())
+    SS = []
+    for i in range(K):
+        SS.append(tuple(map(int, input().split())))
+    print(solve(N, K, SS))
+
+if __name__ == '__main__':
+    main()
+```

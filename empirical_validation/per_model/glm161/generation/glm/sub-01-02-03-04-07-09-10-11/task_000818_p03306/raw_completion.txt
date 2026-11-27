@@ -1,0 +1,144 @@
+```python
+n, m = map(int, input().split())
+g = [[] for _ in range(n)]
+edges = []
+for _ in range(m):
+    u, v, s = map(int, input().split())
+    u -= 1
+    v -= 1
+    g[u].append((v, s))
+    g[v].append((u, s))
+    edges.append((u, v, s))
+
+v0 = [0] * n
+v1 = [0] * n
+possible = True
+start_node = 0
+
+# BFS to assign variables relative to the start node
+from collections import deque
+q = deque()
+q.append(start_node)
+v0[start_node] = 1  # Let x0 = 1
+
+while q and possible:
+    u = q.popleft()
+    for v, s in g[u]:
+        if v0[v] == 0:  # If v hasn't been visited
+            v0[v] = s - v0[u]
+            q.append(v)
+        elif v0[u] + v0[v] != s:  # Check consistency
+            possible = False
+            break
+
+if not possible:
+    print(0)
+else:
+    # Find the minimum value in v0 to determine the lower bound
+    min_val = min(v0)
+    if min_val <= 0:
+        # The number of ways is the number of possible shifts that keep all values positive
+        # The shift k must satisfy: v0[i] + k > 0 for all i
+        # => k > -min_val
+        # Since k must be a positive integer, k >= 1 - min_val
+        # The number of such k is unbounded if min_val is negative, but the problem implies a finite answer.
+        # This indicates a flaw in the initial assumption if min_val <= 0.
+        # Let's re-evaluate. The variables are x_i = v0[i] + k.
+        # x_i > 0 => v0[i] + k > 0 => k > -v0[i] for all i.
+        # k must be a positive integer, so k >= 1.
+        # The condition becomes k > max(-min_val, 0).
+        # If min_val is positive, k can be any positive integer, which is infinite.
+        # This contradicts the sample inputs. The problem must have a unique solution or a finite number.
+        # The key is that the system of equations is linear and the graph is connected.
+        # The solution is unique up to a constant shift. Let x_i = a_i + k.
+        # The condition x_i + x_j = s_ij becomes (a_i + k) + (a_j + k) = s_ij => a_i + a_j + 2k = s_ij.
+        # This must hold for all edges. This is only possible if the system is consistent and k is fixed.
+        # Let's re-examine the BFS. We set x0 = 1. This fixes k.
+        # The solution is unique. The number of ways is 1 if all x_i are positive, else 0.
+        # The initial code was correct. The problem is to count the number of valid k.
+        # Let x_i = a_i + k. The condition is a_i + a_j + 2k = s_ij.
+        # This must hold for all edges. This implies that (s_ij - a_i - a_j) must be even and equal to 2k for all edges.
+        # This is only possible if the graph is bipartite and the values are consistent.
+        # Let's try a different approach. Assign x0 = t. Then x1 = s01 - t.
+        # x2 = s12 - x1 = s12 - s01 + t.
+        # x3 = s23 - x2 = s23 - s12 + s01 - t.
+        # The value of x_i will be of the form c_i * t + d_i.
+        # For the system to be consistent, the value of t must be chosen such that all x_i are positive.
+        # The parity of t must also be consistent.
+        # Let's re-run the BFS, keeping track of coefficients for t.
+        # x_i = coeff[i] * t + val[i]
+        pass # This path is too complex. Let's stick to the initial idea and find the error.
+
+# Let's go back to the initial idea, which is simpler and likely what the problem expects.
+# The system of equations is x_u + x_v = s for each edge (u, v).
+# This is a linear system. The graph is connected, so the solution is unique up to a constant.
+# Let x_i = a_i + k. Then a_u + k + a_v + k = s => a_u + a_v + 2k = s.
+# This must hold for all edges. This is only possible if the system is consistent.
+# Let's pick a root node, say 0, and set x_0 = k.
+# Then for a neighbor v, x_v = s_{0v} - k.
+# For a neighbor u of v, x_u = s_{vu} - x_v = s_{vu} - s_{0v} + k.
+# We can see that the value of each x_i will be of the form c_i * k + d_i.
+# The parity of c_i alternates based on the distance from the root.
+# For the system to be consistent, the value of k must satisfy x_i + x_j = s_{ij} for all edges.
+# This imposes a condition on k. Let's check for an edge (u, v).
+# x_u + x_v = (c_u * k + d_u) + (c_v * k + d_v) = (c_u + c_v) * k + (d_u + d_v) = s_{uv}.
+# Since the graph is connected and bipartite (as the system is consistent), c_u and c_v will have opposite parity.
+# So c_u + c_v is odd. Let c_u + c_v = 2p + 1.
+# Then (2p+1)k + (d_u + d_v) = s_{uv}.
+# This gives a unique solution for k modulo 2.
+# Let's find the constraints on k.
+# x_i = c_i * k + d_i > 0.
+# If c_i = 1, then k > -d_i.
+# If c_i = -1, then k < d_i.
+# k must be a positive integer.
+# The number of valid k is the number of integers k > 0 that satisfy all these inequalities.
+
+# Let's implement this.
+coeff = [0] * n
+val = [0] * n
+visited = [False] * n
+q = deque()
+start_node = 0
+coeff[start_node] = 1
+val[start_node] = 0
+visited[start_node] = True
+q.append(start_node)
+possible = True
+
+while q and possible:
+    u = q.popleft()
+    for v, s in g[u]:
+        if not visited[v]:
+            coeff[v] = -coeff[u]
+            val[v] = s - val[u]
+            visited[v] = True
+            q.append(v)
+        else:
+            # Check consistency
+            if coeff[u] + coeff[v] != 0 or val[u] + val[v] != s:
+                possible = False
+                break
+
+if not possible:
+    print(0)
+else:
+    # Now find the range for k
+    # x_i = coeff[i] * k + val[i] > 0
+    # k > -val[i] if coeff[i] = 1
+    # k < val[i] if coeff[i] = -1
+    lower_bound = 1
+    upper_bound = float('inf')
+
+    for i in range(n):
+        if coeff[i] == 1:
+            # k > -val[i]
+            lower_bound = max(lower_bound, -val[i] + 1)
+        else: # coeff[i] == -1
+            # k < val[i]
+            upper_bound = min(upper_bound, val[i] - 1)
+
+    if lower_bound > upper_bound:
+        print(0)
+    else:
+        print(upper_bound - lower_bound + 1)
+```

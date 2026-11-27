@@ -1,0 +1,75 @@
+def input_as_int():
+    return list(map(int,input().split()))
+
+
+def get_comb(n):  
+
+    fac=get_fact(n)
+    com= [["error"for _ in range(n+1)]for _ in range (n+1)]
+    for i in range(n + 1):
+        for j in range(i + 1):
+            if  i >= j:
+                com[i][j]=fac[i]// (fac[i-j]*fac[j])
+
+    return com
+
+
+def get_fact(n):
+    temp=1
+    fac= [1]
+    for i in range(1, n + 1):
+        temp*=i
+        fac.append(temp)
+    return fac
+
+def prime_method(graph):
+    start=graph[0]
+    n=len(graph)
+    went= [False]*n
+    edges= []
+    for temp in start:
+        heapq.heappush(edges,temp)
+    went[0]=True
+    cost=0
+    while len(edges) != 0:
+        minedge=heapq.heappop(edges)
+        if went[minedge[1]]:
+            continue
+        v=minedge[1]
+        for temp in graph[v]:
+            if not went[temp[1]]: 
+                heapq.heappush(edges,temp)
+        went[v]=True
+        cost+=minedge[0]
+    return cost
+
+def get_graph():
+    n=input()
+    graph= [input_as_int()for _ in range(n)]
+
+
+
+
+input()
+ input()    
+
+cities.sort(key=lambda x:x[0][0])
+for city1,city2 in zip(s1,s2):
+    no1=city1[1]
+    no2=city2[1]
+    graph[no1].append([abs(city1[0][0]-city2[0][0]),no2])
+    graph[no2].append([abs(city1[0][0]-city2[0][0]),no1])
+cities.sort(key=lambda x:x[0][1])
+for city1,city2 in zip(s1,s2):
+    no1=city1[1]
+    no2=city2[1]
+    graph[no1].append([abs(city1[0][1]-city2[0][1]),no2])
+    graph[no2].append([abs(city1[0][1]-city2[0][1]),no1])
+
+
+for temp in start:
+    heapq.heappush(edges,temp)
+[MASK]
+
+
+print(prime_method(graph))

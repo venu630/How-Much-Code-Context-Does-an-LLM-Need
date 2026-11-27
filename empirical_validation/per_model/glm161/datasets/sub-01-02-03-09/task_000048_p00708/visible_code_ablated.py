@@ -1,0 +1,71 @@
+
+   sys.stdin.readline()
+
+
+    """
+    頂点の数:nと辺の情報i:infoから最小全域木([[辺の始点の頂点,辺の終点の頂点, 重み], ...])を返す。
+    info:[[辺の始点の頂点,辺の終点の頂点, 重み], ...](bellman_ford()の入力形式)
+    """
+    ans = []
+    info.sort(key=itemgetter(2))
+
+            self.n = n
+            self.parents = [-1] * n
+
+            if self.parents[x] < 0:
+                return x
+            else:
+                self.parents[x] = self.find(self.parents[x])
+                return self.parents[x]
+
+            x = self.find(x)
+            y = self.find(y)
+
+            if x == y:
+                return
+
+            if self.parents[x] > self.parents[y]:
+                x, y = y, x
+
+            self.parents[x] += self.parents[y]
+            self.parents[y] = x
+
+            return -self.parents[self.find(x)]
+
+            return self.find(x) == self.find(y)
+
+            root = self.find(x)
+            return [i for i in range(self.n) if self.find(i) == root]
+
+            return [i for i, x in enumerate(self.parents) if x < 0]
+
+            return len(self.roots())
+
+            return {r: self.members(r) for r in self.roots()}
+
+            return '\n'.join('{}: {}'.format(r, self.members(r)) for r in self.roots())
+
+    uf = UnionFind(n)
+    for i in info:
+        if not uf.same(i[0], i[1]):
+            ans.append(i)
+            uf.union(i[0], i[1])
+    return ans
+
+
+
+    if digit == 0:
+        if type(num) is int:
+            return num
+        else:
+            num = str(num)
+            return num[:num.index(".")]
+    else:
+        if type(num) is int:
+            return str(num) + "." + "0" * digit
+        else:
+            num = str(num) + "0" * digit
+            return num[:num.index(".") + digit + 1]
+
+
+[MASK]

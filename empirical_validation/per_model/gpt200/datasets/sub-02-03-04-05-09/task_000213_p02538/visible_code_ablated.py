@@ -1,0 +1,100 @@
+import sys
+return sys.stdin.readline().rstrip()
+
+
+    num = 2**((n-1).bit_length())
+    seg = [unit]*(num*2)
+    self.lazy = [None]*(num*2)
+      seg[num+i] = p[i]
+      seg[i] = f(seg[i << 1], seg[(i << 1)+1])
+    self.num = num
+    self.seg = seg
+    self.unit = unit
+    self.flag = False
+    self.f = f
+    self.g = g
+    self.h = h
+
+    l += self.num
+    r += self.num
+    lm = (l//(l & -l)) >> 1
+    rm = (r//(r & -r)) >> 1
+    mm = max(lm, rm)
+    r -= 1
+        yield r
+        yield l
+      l >>= 1
+      r >>= 1
+        yield l
+      l >>= 1
+
+    num = self.num
+    g = self.g
+    h = self.h
+    [MASK]
+
+    f = self.f
+      *ids, = self.gindex(l, r)
+      self.propagates(ids)
+    ansl = ansr = self.unit
+    l += self.num
+    r += self.num-1
+      return self.seg[l]
+        ansl = f(ansl, self.seg[l])
+        l += 1
+        ansr = f(self.seg[r], ansr)
+        r -= 1
+      l >>= 1
+      r >>= 1
+      ansl = f(ansl, self.seg[l])
+    return f(ansl, ansr)
+
+    i += self.num
+    f = self.f
+    self.seg[i] = x
+      i >>= 1
+      self.seg[i] = f(self.seg[i << 1], self.seg[(i << 1)+1])
+
+    self.flag = True
+    *ids, = self.gindex(l, r)
+    self.propagates(ids)
+    num = self.num
+    f = self.f
+    g = self.g
+    h = self.h
+    l += num
+    r += num-1
+      self.seg[l] = g(self.seg[l], x,l)
+        self.seg[i] = f(self.seg[i << 1], self.seg[(i << 1)+1])
+      return
+          self.lazy[l] = h(self.lazy[l], x)
+        self.seg[l] = g(self.seg[l], x,l)
+        l += 1
+          self.lazy[r] = h(self.lazy[r], x)
+        self.seg[r] = g(self.seg[r], x,r)
+        r -= 1
+      l >>= 1
+      r >>= 1
+      self.lazy[l] = h(self.lazy[l], x)
+      self.seg[l] = g(self.seg[l], x,l)
+      self.seg[i] = f(self.seg[i << 1], self.seg[(i << 1)+1])
+  
+      self.update1(i, x)
+      self.update2(i[0], i[1], x)
+
+input()
+  d.append(d[-1]*10%mod)
+  e[i+1]=(e[i]+e[i+1])%mod
+  return a+b
+  return x
+  b=1<<(i.bit_length()-1)
+  i-=b
+  l=(num//b)*i
+  r=l+num//b
+  return (e[r]-e[l])*y%mod
+  return x
+  return y
+
+  l,r,d=map(int,input().split())
+  seg.update2(l-1,r,d)
+  print(seg.query(0,n)%mod)

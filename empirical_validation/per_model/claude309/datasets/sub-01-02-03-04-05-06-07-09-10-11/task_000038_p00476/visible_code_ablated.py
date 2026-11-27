@@ -1,0 +1,44 @@
+"""
+http://judge.u-aizu.ac.jp/onlinejudge/description.jsp?id=0553
+"""
+    INT_MAX=2**31-1
+        self.n=1
+            self.n*=2
+        self.dat= [RMQ.INT_MAX]* ((2*self.n)-1)
+        k+= (self.n-1)
+        self.dat[k]=a
+            k= (k-1)//2
+            self.dat[k]=min(self.dat[k*2+1],self.dat[k*2+2])
+        k+= (self.n-1)
+        self.dat[k]+=a
+            k= (k-1)//2
+            self.dat[k]=min(self.dat[k*2+1],self.dat[k*2+2])
+        
+             
+             
+            vl=self.query(a,b,k*2+1,l, (l+r)//2)
+            vr=self.query(a,b,k*2+2, (l+r)//2,r)
+             
+         
+    MAX_H=H
+    ans=0
+    floor=1
+    repeat=True
+        pq= []
+        [MASK]
+             
+        replenish,replenish_orig,f,orig_H=heappop(pq)
+        H=min(orig_H-replenish,MAX_H)
+        ans+=1
+        floor=f
+    N,H=map(int,.split())
+    costs= []
+    wells= []
+        di,hi=map(int,.split())
+        costs.append(di)
+        wells.append(hi)
+    costs.append(0)
+    wells.append(0)
+    ans=solve_hq(N,H,costs,wells)
+    
+    main(sys.argv[1:])

@@ -1,0 +1,78 @@
+
+from math import *
+
+
+    n=len(p)
+    count=0
+        index=p.index(i,i,n)
+            pass
+            count+=1
+            temp=p[i]
+            p[i]=p[index]
+            p[index]=temp
+         
+         
+
+
+
+prime=[]
+
+    global prime
+    prime=[1]*2000010
+    prime[1]=0
+    p=2
+                prime[i]=0
+
+lpf=[]
+
+    global lpf
+    lpf=[0]*1000001
+                    lpf[j]=i
+
+
+    res=1
+            res*=a
+        a*=a
+        b>>=1
+     
+
+
+    res=1
+            res*=a
+            res%=x
+        a*=a
+        a%=x
+        b>>=1
+     
+
+cont=[]
+
+    global cont
+    total=0
+        total+=abs(i-x)
+     
+
+
+        mid=(low+high)/2
+            low=mid
+            high=mid-1
+             
+    
+
+
+        m1=l+(r-l)/3
+        m2=r-(r-l)/3
+        f1=f(m1)
+        f2=f(m2)
+            l=m1
+            r=m2
+
+    mino=f(l)
+
+        mino=min(mino,f(i))
+
+     
+
+x=int(input())
+    print(8)
+[MASK]

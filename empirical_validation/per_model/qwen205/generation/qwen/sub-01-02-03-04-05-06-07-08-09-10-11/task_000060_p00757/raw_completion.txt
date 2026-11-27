@@ -1,0 +1,117 @@
+```python
+import sys
+sys.setrecursionlimit(10000)
+
+def solve():
+    input = sys.stdin.read
+    data = input().split()
+    idx = 0
+    results = []
+    
+    while True:
+        h = int(data[idx]); w = int(data[idx+1]); s = int(data[idx+2])
+        idx += 3
+        if h == 0 and w == 0 and s == 0:
+            break
+        
+        grid = []
+        for i in range(h):
+            row = list(map(int, data[idx:idx+w]))
+            grid.append(row)
+            idx += w
+        
+        # Precompute prefix sums for efficient subgrid sum calculation
+        prefix = [[0] * (w+1) for _ in range(h+1)]
+        for i in range(h):
+            for j in range(w):
+                prefix[i+1][j+1] = grid[i][j] + prefix[i][j+1] + prefix[i+1][j] - prefix[i][j]
+        
+        def get_sum(r1, c1, r2, c2):
+            return prefix[r2+1][c2+1] - prefix[r1][c2+1] - prefix[r2+1][c1] + prefix[r1][c1]
+        
+        total_demand = get_sum(0, 0, h-1, w-1)
+        
+        # dp[r1][c1][r2][c2] = (max_groups, min_max_suppressed_demand, reserve_power)
+        # But this is too memory-intensive. Instead, we use memoization with (r1, c1, r2, c2)
+        # and compute for each rectangle the best (max_groups, reserve_power) pair
+        
+        from functools import lru_cache
+        
+        @lru_cache(maxsize=None)
+        def f(r1, c1, r2, c2):
+            # Returns (max_groups, reserve_power) for rectangle (r1,c1) to (r2,c2)
+            # If impossible to satisfy constraint, return (0, -1)
+            demand = get_sum(r1, c1, r2, c2)
+            
+            # Base case: no split possible (single cell)
+            if r1 == r2 and c1 == c2:
+                if demand <= s:
+                    return (1, s - demand)
+                else:
+                    return (0, -1)
+            
+            best_groups = 0
+            best_reserve = -1
+            
+            # Try all possible horizontal splits
+            for r in range(r1, r2):
+                left = f(r1, c1, r, c2)
+                right = f(r+1, c1, r2, c2)
+                
+                if left[0] == 0 or right[0] == 0:
+                    continue
+                
+                total_groups = left[0] + right[0]
+                # For this grouping, the max suppressed demand is max(
+                #   (total_demand - left_demand), (total_demand - right_demand)
+                # ) but actually it's max over all groups of (total_demand - group_demand)
+                # Since we have two groups, suppressed demand for left group = total_demand - left_demand
+                # suppressed demand for right group = total_demand - right_demand
+                # So max_suppressed = max(total_demand - left_demand, total_demand - right_demand)
+                left_demand = get_sum(r1, c1, r, c2)
+                right_demand = get_sum(r+1, c1, r2, c2)
+                max_suppressed = max(total_demand - left_demand, total_demand - right_demand)
+                
+                if max_suppressed <= s:
+                    reserve = s - max_suppressed
+                    if total_groups > best_groups or (total_groups == best_groups and reserve > best_reserve):
+                        best_groups = total_groups
+                        best_reserve = reserve
+            
+            # Try all possible vertical splits
+            for c in range(c1, c2):
+                top = f(r1, c1, r2, c)
+                bottom = f(r1, c+1, r2, c2)
+                
+                if top[0] == 0 or bottom[0] == 0:
+                    continue
+                
+                total_groups = top[0] + bottom[0]
+                top_demand = get_sum(r1, c1, r2, c)
+                bottom_demand = get_sum(r1, c+1, r2, c2)
+                max_suppressed = max(total_demand - top_demand, total_demand - bottom_demand)
+                
+                if max_suppressed <= s:
+                    reserve = s - max_suppressed
+                    if total_groups > best_groups or (total_groups == best_groups and reserve > best_reserve):
+                        best_groups = total_groups
+                        best_reserve = reserve
+            
+            # Also consider not splitting at all (1 group)
+            if demand <= s:
+                if 1 > best_groups or (1 == best_groups and s - demand > best_reserve):
+                    best_groups = 1
+                    best_reserve = s - demand
+            
+            return (best_groups, best_reserve)
+        
+        n, m = h, w
+        rr = []
+        f.cache_clear()
+        rr.append(f(0, 0, h-1, w-1))
+        results.append(f"{rr[0][0]} {rr[0][1]}")
+    
+    print("\n".join(results))
+
+solve()
+```

@@ -1,0 +1,85 @@
+input = sys.stdin.readline
+
+        self.n = len(lst)
+        self.depth = (self.n - 1).bit_length()
+        self.N = 1 << self.depth
+        self.op = op 
+        self.apply = apply 
+        self.comp = comp 
+        self.e = e 
+        self.identity = identity 
+        self.v = self._build(lst) 
+        self.lazy = [self.identity] * (2 * self.N)
+    
+        return self.fold(i, i+1)
+    
+        tree = [self.e] * (self.N) + lst + [self.e] * (self.N - self.n)
+        for i in range(self.N - 1, 0, -1): tree[i] = self.op(tree[i << 1], tree[(i << 1)|1])
+        return tree
+    
+        left = l + self.N; right = r + self.N
+        left //= (left & (-left)); right //= (right & (-right))
+        left >>= 1; right >>= 1
+        while left != right:
+            if left > right: yield left; left >>= 1
+            else: yield right; right >>= 1
+        while left > 0: yield left; left >>= 1
+    
+        identity, v, lazy, apply, comp = self.identity, self.v, self.lazy, self.apply, self.comp
+        for k in reversed(indices):
+            x = lazy[k]
+            if x == identity: continue
+            lazy[k << 1] = comp(lazy[k << 1], x)
+            lazy[(k << 1)|1] = comp(lazy[(k << 1)|1], x)
+            v[k << 1] = apply(v[k << 1], x)
+            v[(k << 1)|1] = apply(v[(k << 1)|1], x)
+            lazy[k] = identity 
+
+        v, op = self.v, self.op
+        for k in indices: v[k] = op(v[k << 1], v[(k << 1)|1])
+
+        *indices, = self._indices(l, r)
+        self._propagate_topdown(*indices)
+        
+        N, v, lazy, apply, comp = self.N, self.v, self.lazy, self.apply, self.comp
+        
+        left = l + N; right = r + N
+        if left & 1: v[left] = apply(v[left], x); left += 1
+        if right & 1: right -= 1; v[right] = apply(v[right], x)
+        left >>= 1; right >>= 1
+        [MASK]
+        self._propagate_bottomup(indices)
+    
+        self._propagate_topdown(*self._indices(l, r))
+        
+        e, N, v, op = self.e, self.N, self.v, self.op
+        
+        left = l + N; right = r + N
+        L = R = e
+        while left < right:
+            if left & 1: 
+                L = op(L, v[left])
+                left += 1
+            if right & 1: 
+                right -= 1
+                R = op(v[right], R)
+            left >>= 1; right >>= 1
+        return op(L, R)
+
+N, Q = map(int, input().split())
+op = lambda x, y: x+y
+apply = lambda x, f: x+f
+comp = lambda f, g: f+g
+e = 0
+identity = 0
+A = [e] * N
+lpsg = LazyPropSegmentTree(A, op, apply, comp, e, identity)
+ans = []
+for _ in range(Q):
+    t, *arg, = map(int, input().split())
+    if t == 0:
+        s, t, x = arg
+        lpsg.update(s-1, t, x)
+    else:
+        ans.append(lpsg[arg[0]-1])
+print('\n'.join(map(str, ans)))

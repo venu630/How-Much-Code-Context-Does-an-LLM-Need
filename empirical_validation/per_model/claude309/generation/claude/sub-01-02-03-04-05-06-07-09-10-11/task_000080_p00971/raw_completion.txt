@@ -1,0 +1,63 @@
+Looking at this problem, I need to find the shortest common non-subsequence of two binary strings.
+
+The approach uses BFS/dynamic programming where `dists[i][j]` represents the minimum length of a sequence that is not a subsequence of `S[i:]` nor `T[j:]`.
+
+Base cases:
+- `dists[sn+1][j] = 1` for all j (empty S means any single character works... wait, actually if we're past the end of S, any 1-length sequence works)
+- Actually: if `i == sn+1`, then any sequence of length 1 is not a subsequence of S[i:] (empty), so `dists[sn+1][j] = 1`
+- Similarly `dists[i][tn+1] = 1`
+
+The recurrence: `dists[i][j] = 1 + min over b in {0,1} of max(dists[sd[b][i]][j], dists[i][td[b][j]])`
+
+Wait, actually: to find a non-subsequence starting at positions i,j, we pick a bit b. Then in S, the next position after consuming b is `sd[b][i]` (next occurrence of b at or after i, +1). Similarly for T. We want BOTH to fail, so we need the sequence to not be a subsequence of S[i:] AND not a subsequence of T[j:]. 
+
+Actually `dists[i][j]` = min length of sequence that is non-subsequence of both S[i:] and T[j:].
+
+For the BFS working backwards, the mask fills in distances level by level.
+
+The missing part should be the BFS loop that computes `dists`:
+
+```python
+    while q:
+        nq=set()
+        for (i,j) in q:
+            dists[i][j]=d
+        for b in range(2):
+            for (i,j) in q:
+                for pi in sb[b][i]:
+                    for pj in tb[b][j]:
+                        if dists[pi][pj]==INF:
+                            nq.add((pi,pj))
+        q=nq
+        d+=1
+```
+
+Wait, but this BFS goes backwards. Let me reconsider. The base: `dists[sn+1][j]=0` and `dists[i][tn+1]=0`? No...
+
+When i=sn+1 or j=tn+1, the remaining string is empty, so any 1-char sequence is a non-subsequence. So distance = 1.
+
+The BFS starts from states where distance is known (boundary states with d=1), then propagates backwards.
+
+```python
+    for j in range(tn+2):
+        if dists[sn+1][j]==INF:
+            q.add((sn+1,j))
+            dists[sn+1][j]=1
+    for i in range(sn+2):
+        if dists[i][tn+1]==INF:
+            q.add((i,tn+1))
+            dists[i][tn+1]=1
+    d=1
+    while q:
+        nq=set()
+        for b in range(2):
+            for (i,j) in q:
+                for pi in sb[b][i]:
+                    for pj in tb[b][j]:
+                        if dists[pi][pj]==INF:
+                            nq.add((pi,pj))
+        for (pi,pj) in nq:
+            dists[pi][pj]=d+1
+        q=nq
+        d+=1
+```

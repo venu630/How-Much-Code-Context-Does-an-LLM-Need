@@ -1,0 +1,187 @@
+```python
+import sys,collections as cl,bisect as bs
+sys.setrecursionlimit(100000)
+
+def read_ints():
+    return list(map(int,input().split()))
+
+def read_ints_map():
+    return map(int,input().split())
+
+def read_int():
+    return int(input())
+
+def run_length_encoding(x):
+    a = []
+    aa = x[0]
+    su = 1
+    for i in range(len(x)-1):
+        if aa != x[i+1]:
+            a.append([aa,su])
+            aa = x[i+1]
+            su = 1
+        else:
+            su += 1
+    a.append([aa,su])
+    return a
+
+def to_str(x):
+    return " ".join(map(str,x))
+
+def max_matrix(x):
+    return max(map(max,x))
+
+def bisect_contains(a,x):
+    k = bs.bisect_left(a,x)
+    if k != len(a) and a[k] ==  x:
+        return True
+    else:
+        return False
+import collections
+import itertools
+import operator
+
+class UnionFind:
+    def __init__(self, x=None):
+        self.parent = KeyDict()
+        self.rank = collections.defaultdict(int)
+        self.size = collections.defaultdict(lambda: 1)
+        if x is not None:
+            for elem in range(x+1):
+                _, _, _ = self.parent[elem], self.rank[elem],self.size[elem]
+
+    def find(self, x):
+        if self.parent[x] == x:
+            return x
+        else:
+            self.parent[x] = self.find(self.parent[x])
+            return self.parent[x]
+
+    def union(self, x, y):
+        x = self.find(x)
+        y = self.find(y)
+        if not self.are_same(x,y):
+            xx = self.size[x]
+            yy = self.size[y]
+            if self.rank[x] < self.rank[y]:
+                self.parent[x] = y
+                self.size[y] += xx
+            else:
+                self.parent[y] = x
+                self.size[x] += yy
+            if self.rank[x] == self.rank[y]:
+                self.rank[x] += 1
+
+    def get_size(self, x):
+        return self.size[self.find(x)]
+
+    def are_same(self, x, y):
+        return self.find(x) == self.find(y)
+
+    def get_groups(self):
+        roots = [(x, self.find(x_par)) for x, x_par in self.parent.items()]
+        root = operator.itemgetter(1)
+        for _, group in itertools.groupby(sorted(roots, key=root), root):
+            yield [x for x, _ in group]
+
+class KeyDict(dict):
+    def __missing__(self, key):
+        self[key] = key
+        return key
+
+def main():
+    global H, W, s
+    H, W = map(int, input().split())
+    s = [input().strip() for _ in range(H)]
+
+    # Directions for moving: up, down, left, right
+    directions = [(-1, 0), (1, 0), (0, -1), (0, 1)]
+
+    # We will create two separate graphs: one for black nodes and one for white nodes.
+    # The path alternates between black and white, so we can model this as a bipartite graph.
+    # We can use a single Union-Find structure to manage connected components of the same parity.
+    # The key is to connect nodes that are two steps apart in the original grid.
+
+    # We'll create a single UF for all nodes, but we'll connect them in a way that
+    # preserves the alternating path property.
+    # The total number of nodes is H * W.
+    total_nodes = H * W
+    uf = UnionFind(total_nodes)
+
+    # We'll traverse the grid and connect nodes that are two steps away.
+    # For a black cell at (i, j), we connect it to the white cells at (i+di, j+dj) where (di, dj) is a direction.
+    # Then, for that white cell, we connect it to the black cells two steps away from it.
+    # This effectively builds a graph where edges represent a valid two-step move in the alternating path.
+
+    # We can simplify this by connecting every node to its neighbors of the opposite color,
+    # but then we need to ensure the path alternates. A better way is to use a bipartite graph
+    # and connect nodes based on their parity.
+
+    # Let's assign an index to each cell: index = i * W + j.
+    # We'll create a UF for all nodes. The idea is to connect a node to its neighbors of the opposite color.
+    # However, a direct connection would not enforce the alternating path over multiple steps.
+    # Instead, we can think of the problem as: two nodes are connected if they are in the same
+    # "meta-component" where the path alternates.
+
+    # A common trick for such grid problems with alternating colors is to use a single UF
+    # and connect nodes that are two steps apart. This creates a graph where edges represent
+    # a "black -> white -> black" or "white -> black -> white" sequence.
+    # Then, two nodes are in the same component if there's an alternating path between them.
+
+    # Let's connect each cell to its neighbors of the opposite color.
+    # This will form a bipartite graph. The connected components in this graph
+    # will represent sets of nodes that are reachable via alternating paths.
+
+    # We'll use a single Union-Find structure.
+    # We'll iterate through the grid. For each cell (i, j), we'll check its neighbors.
+    # If the neighbor has the opposite color, we'll union the two nodes.
+
+    # This is the correct approach. The alternating path condition is equivalent to
+    # being in the same connected component of the bipartite graph formed by connecting
+    # adjacent nodes of opposite colors.
+
+    for i in range(H):
+        for j in range(W):
+            current_index = i * W + j
+            for di, dj in directions:
+                ni, nj = i + di, j + dj
+                if 0 <= ni < H and 0 <= nj < W:
+                    neighbor_index = ni * W + nj
+                    # Check if colors are different
+                    if s[i][j] != s[ni][nj]:
+                        uf.union(current_index, neighbor_index)
+
+    # Now, we need to count the number of pairs (c1, c2) where c1 is black, c2 is white,
+    # and they are in the same connected component.
+
+    # We'll group nodes by their root in the UF structure.
+    # For each component, we'll count the number of black and white nodes.
+    # The number of valid pairs in that component is (black_count * white_count).
+    # The total answer is the sum of this over all components.
+
+    # We can use the get_groups method, but it's more efficient to iterate through all nodes
+    # and count black and white nodes per root.
+
+    root_black_counts = collections.defaultdict(int)
+    root_white_counts = collections.defaultdict(int)
+
+    for i in range(H):
+        for j in range(W):
+            node_index = i * W + j
+            root = uf.find(node_index)
+            if s[i][j] == '#':
+                root_black_counts[root] += 1
+            else:
+                root_white_counts[root] += 1
+
+    ans = 0
+    for root in root_black_counts:
+        black = root_black_counts[root]
+        white = root_white_counts.get(root, 0)
+        ans += black * white
+
+    print(ans)
+
+if __name__ == '__main__':
+    main()
+```

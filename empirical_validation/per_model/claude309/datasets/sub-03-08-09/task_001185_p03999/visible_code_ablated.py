@@ -1,0 +1,92 @@
+import sys
+import math
+import os
+import itertools
+import string
+import heapq
+import _collections
+from collections import Counter
+from collections import defaultdict
+from functools import lru_cache
+import bisect
+import re
+import queue
+from decimal import *
+
+
+    @staticmethod
+        return int(sys.stdin.readline().rstrip())
+
+    @staticmethod
+        return sys.stdin.readline().rstrip()
+
+    @staticmethod
+        return [int(x) for x in Scanner.string().split()]
+
+    @staticmethod
+        return [input() for i in range(n)]
+
+    @staticmethod
+        return [Scanner.map_int() for i in range(n)]
+
+    @staticmethod
+        return [int(input()) for i in range(n)]
+
+
+    @staticmethod
+        if b == 0:
+            return a
+        return Math.gcd(b, a % b)
+
+    @staticmethod
+        return (a * b) // Math.gcd(a, b)
+
+    @staticmethod
+          
+          
+        for i in range(1, int(n ** 0.5) + 1):
+            if n % i == 0:
+                res.append(i)
+                if i != n // i:
+                    res.append(  )
+        return res
+
+    @staticmethod
+        return -(-a // b)
+
+    @staticmethod
+        if n < 2:
+            return False
+        if n == 2:
+            return True
+        if n % 2 == 0:
+            return False
+              
+        for i in range(3, d + 1, 2):
+            if n % i == 0:
+                return False
+        return True
+
+
+            
+              
+            
+          
+          
+          
+    return x & 0x0000007f
+
+
+MOD = int(1e09) + 7
+INF = int(1e15)
+
+
+      
+        
+      
+    [MASK]
+    print(ans)
+
+
+if __name__ == "__main__":
+    main()

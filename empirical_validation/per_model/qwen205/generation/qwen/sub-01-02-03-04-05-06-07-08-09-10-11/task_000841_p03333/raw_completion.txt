@@ -1,0 +1,167 @@
+```python
+import heapq
+import sys
+
+def bitadd(idx, bit):
+    while idx < len(bit):
+        bit[idx] += 1
+        idx += idx & -idx
+
+def bitsum(idx, bit):
+    s = 0
+    while idx > 0:
+        s += bit[idx]
+        idx -= idx & -idx
+    return s
+
+def bitsum_range(l, r, bit):
+    return bitsum(r, bit) - bitsum(l-1, bit)
+
+def main():
+    input = sys.stdin.read
+    data = input().split()
+    N = int(data[0])
+    segs = []
+    for i in range(N):
+        L = int(data[1 + 2*i])
+        R = int(data[1 + 2*i + 1])
+        segs.append((L, R))
+    
+    # Coordinate compression
+    coords = set()
+    coords.add(0)
+    for L, R in segs:
+        coords.add(L)
+        coords.add(R)
+    coords = sorted(coords)
+    coord_to_idx = {v: i+1 for i, v in enumerate(coords)}
+    
+    # Offset to make all coordinates positive (shift by 10^5+1)
+    OFFSET = 10**5 + 1
+    # We'll work in the shifted coordinate system: x' = x + OFFSET
+    # So 0 becomes OFFSET, and all L_i, R_i become L_i + OFFSET, R_i + OFFSET
+    
+    # Prepare arrays for BITs
+    # RBIT: count of segments with R <= x (in shifted coords)
+    # LBIT: count of segments with L <= x (in shifted coords)
+    MAX_COORD = 2 * 10**5 + 2
+    RBIT = [0] * (MAX_COORD + 2)
+    LBIT = [0] * (MAX_COORD + 2)
+    
+    # Initialize BITs with all segments
+    for L, R in segs:
+        shifted_L = L + OFFSET
+        shifted_R = R + OFFSET
+        bitadd(shifted_R, RBIT)
+        bitadd(shifted_L, LBIT)
+    
+    # Priority queues: 
+    # rq: min-heap of R values (shifted)
+    # lq: max-heap of L values (use negative for max-heap)
+    rq = []
+    lq = []
+    for L, R in segs:
+        heapq.heappush(rq, R + OFFSET)
+        heapq.heappush(lq, -(L + OFFSET))
+    
+    # Current position (shifted)
+    cur = OFFSET  # starting at 0 -> 0 + OFFSET = OFFSET
+    
+    total_dist = 0
+    
+    # Process segments one by one
+    for _ in range(N):
+        # Count segments where cur is to the left of R (i.e., cur <= R) -> segments that cover cur or are to the right
+        # Actually, we need: 
+        #   count_left_R = number of segments with R >= cur (i.e., cur <= R)
+        #   count_right_L = number of segments with L <= cur (i.e., cur >= L)
+        # But the problem says: Takahashi wants to minimize total distance, Aoki wants to maximize it.
+        # Strategy: 
+        #   Aoki will choose a segment that forces Takahashi to move as much as possible.
+        #   Takahashi will choose the point in the segment closest to his current position.
+        # So for a segment [L, R], the cost to move from cur is:
+        #   if cur < L: cost = L - cur
+        #   if cur > R: cost = cur - R
+        #   if L <= cur <= R: cost = 0
+        #
+        # Aoki will choose the segment that maximizes the minimal cost Takahashi must pay.
+        # So for each segment, the minimal cost Takahashi can achieve is:
+        #   max(0, L - cur, cur - R)
+        # Aoki will pick the segment with the maximum such cost.
+        #
+        # However, the problem is more subtle: Takahashi can choose the order of segments (by Aoki's choice),
+        # but Aoki chooses the order to maximize total distance, while Takahashi chooses positions to minimize it.
+        #
+        # Alternate approach (known solution for this problem):
+        #   Sort segments by R (ascending) and L (descending)
+        #   Use greedy: maintain two sets: segments that are "left" (R < cur) and "right" (L > cur)
+        #   But the known solution uses:
+        #       - Maintain two heaps: one for segments with R < cur (left segments), one for segments with L > cur (right segments)
+        #       - At each step, compare the number of left segments and right segments.
+        #       - If left segments >= right segments, then Aoki will force Takahashi to go left (to the smallest R in left segments? or largest L?)
+        #         Actually: Takahashi should go to the point in the chosen segment closest to cur.
+        #         To maximize the distance, Aoki will choose a segment where cur is far from the segment.
+        #         So if there are more left segments (R < cur), then Aoki will pick a segment with small R (far left), 
+        #         and Takahashi must go to R (closest point in [L,R] to cur when cur > R).
+        #         Similarly, if more right segments (L > cur), Aoki picks segment with large L, Takahashi goes to L.
+        #       - After moving, update cur and remove the chosen segment.
+        #
+        # Implementation:
+        #   We maintain:
+        #       left_segments: segments with R < cur (stored by R in min-heap)
+        #       right_segments: segments with L > cur (stored by L in max-heap, i.e., -L in min-heap)
+        #   But initially, we don't know cur, so we start with all segments in neither set.
+        #   Instead, we can maintain:
+        #       left_segments: segments with R < cur (we'll use a min-heap of R)
+        #       right_segments: segments with L > cur (we'll use a max-heap of L, i.e., min-heap of -L)
+        #   At each step:
+        #       Count left_segments and right_segments.
+        #       If len(left_segments) >= len(right_segments):
+        #           Then Aoki will pick a segment from left_segments (since more left segments, he can force a left move)
+        #           Takahashi must move to R (the right endpoint of that segment, since cur > R for left segments)
+        #           So new cur = R, and distance += cur_old - R
+        #           Remove that segment from left_segments.
+        #       Else:
+        #           Aoki picks a segment from right_segments, Takahashi moves to L, distance += L - cur_old
+        #           Remove that segment from right_segments.
+        #
+        #   How to maintain left_segments and right_segments?
+        #       Initially, all segments are in neither set.
+        #       We can pre-sort segments by R and L, and use two pointers to move segments between sets as cur changes.
+        #
+        # Known efficient solution:
+        #   Sort segments by R (ascending) and by L (descending)
+        #   Use two pointers: 
+        #       left_ptr: for segments with R < cur (in sorted-by-R order)
+        #       right_ptr: for segments with L > cur (in sorted-by-L-descending order)
+        #   But cur changes, so we need to dynamically move segments between sets.
+        #
+        # Alternate known solution (from similar problems like "Segment Game"):
+        #   Sort segments by R (ascending)
+        #   Sort segments by L (descending)
+        #   Use two pointers i (for R) and j (for L)
+        #   cur = 0
+        #   total = 0
+        #   left_count = 0, right_count = 0
+        #   But actually, we can simulate:
+        #       while there are segments:
+        #           if left_count >= right_count:
+        #               take the segment with smallest R (that hasn't been taken) -> move to R, add cur - R
+        #               left_count -= 1, and also move segments that now have R < new_cur from the "unassigned" to left? 
+        #           else:
+        #               take the segment with largest L -> move to L, add L - cur
+        #               right_count -= 1
+        #
+        # However, the key insight is:
+        #   The optimal strategy is:
+        #       - Takahashi will always move to either the leftmost possible point (min R of remaining segments that are to the left) 
+        #         or the rightmost possible point (max L of remaining segments that are to the right).
+        #       - Aoki will choose the direction (left or right) that has more segments, and then pick the extreme point in that direction.
+        #
+        # Implementation with heaps:
+        #   We maintain:
+        #       left_heap: min-heap of R for segments with R < cur (left segments)
+        #       right_heap: max-heap of L for segments with L > cur (right segments)
+        #   Initially, cur = 0, and we need to classify all segments:
+        #       For each segment [L, R]:
+        #           if R < 0: push

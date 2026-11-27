@@ -1,0 +1,88 @@
+```python
+import sys
+from collections import deque
+
+def main():
+    input = sys.stdin.read
+    data = input().splitlines()
+    
+    H, W = map(int, data[0].split())
+    C_h, C_w = map(int, data[1].split())
+    D_h, D_w = map(int, data[2].split())
+    
+    # Convert to 0-indexed
+    C_h -= 1
+    C_w -= 1
+    D_h -= 1
+    D_w -= 1
+    
+    S = []
+    for i in range(H):
+        S.append(data[3+i])
+    
+    # Directions for adjacent moves (up, down, left, right)
+    dirs = [(-1,0), (1,0), (0,-1), (0,1)]
+    # Directions for 5x5 area (all positions within distance 2 in both directions)
+    magic_dirs = [(i,j) for i in range(-2,3) for j in range(-2,3)]
+    
+    # Build graph for normal moves (only adjacent road squares)
+    g = [[[] for _ in range(W)] for _ in range(H)]
+    # wpg: list of road squares
+    wpg = []
+    # wpg2: 2D array to mark road squares
+    wpg2 = [[0]*W for _ in range(H)]
+    
+    for i in range(H):
+        for j in range(W):
+            if S[i][j] == '.':
+                wpg.append((i,j))
+                wpg2[i][j] = 1
+                # Add adjacent road squares
+                for di, dj in dirs:
+                    ni, nj = i + di, j + dj
+                    if 0 <= ni < H and 0 <= nj < W and S[ni][nj] == '.':
+                        g[i][j].append((ni, nj))
+    
+    # BFS for 0-1 BFS (0 cost for walking, 1 cost for magic)
+    # dist[i][j] = minimum number of magic uses to reach (i,j)
+    INF = 10**18
+    dist = [[INF]*W for _ in range(H)]
+    parent = [[None]*W for _ in range(H)]
+    
+    q = deque()
+    q.append((C_h, C_w))
+    dist[C_h][C_w] = 0
+    
+    while q:
+        hi, wi = q.popleft()
+        
+        # If reached destination
+        if hi == D_h and wi == D_w:
+            print(dist[hi][wi])
+            sys.exit()
+        
+        # Move A: walk to adjacent road squares (cost 0)
+        for hj, wj in g[hi][wi]:
+            if dist[hj][wj] > dist[hi][wi]:
+                dist[hj][wj] = dist[hi][wi]
+                parent[hj][wj] = (hi, wi)
+                q.appendleft((hj, wj))
+        
+        # Move B: use magic to warp to any road square in 5x5 area (cost +1)
+        for di, dj in magic_dirs:
+            hj, wj = hi + di, wi + dj
+            if 0 <= hj < H and 0 <= wj < W and wpg2[hj][wj]:
+                if dist[hj][wj] > dist[hi][wi] + 1:
+                    dist[hj][wj] = dist[hi][wi] + 1
+                    parent[hj][wj] = (hi, wi)
+                    q.append((hj, wj))
+    
+    # If destination not reached
+    if dist[D_h][D_w] == INF:
+        print(-1)
+    else:
+        print(dist[D_h][D_w])
+
+if __name__ == "__main__":
+    main()
+```

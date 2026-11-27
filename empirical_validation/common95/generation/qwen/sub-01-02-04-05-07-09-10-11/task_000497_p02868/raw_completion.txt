@@ -1,0 +1,107 @@
+Looking at this problem, I need to understand what's happening:
+
+1. We have N points in a line (vertices 1 to N)
+2. M operations add edges: for each operation (L_i, R_i, C_i), we add edges of length C_i between every pair (s, t) where L_i ≤ s < t ≤ R_i
+3. We need to find the shortest path from vertex 1 to vertex N
+
+The issue with the provided code is that it's incomplete and has several problems:
+- It's trying to build an adjacency matrix which would be O(N²) - too large for N up to 10^5
+- The Dijkstra implementation is incomplete
+- There's incorrect input parsing logic
+
+The key insight is that instead of adding all O(N²) edges explicitly, we can use a more efficient approach. Since edges are added for consecutive vertices within ranges, we can use the fact that for a range [L, R] with cost C, we only need to add edges between consecutive vertices (i, i+1) with cost C, because any longer edge (i, j) where j > i+1 can be decomposed into consecutive edges with the same or lower cost.
+
+However, we need to be careful - if multiple operations cover the same consecutive pair, we should take the minimum cost.
+
+Actually, a better approach is to use the "line graph" technique with segment trees or use the fact that we can build edges only between consecutive vertices with the minimum cost from all operations that cover that consecutive pair.
+
+For each consecutive pair (i, i+1), we can find the minimum cost C among all operations where L ≤ i and i+1 ≤ R (i.e., operations that cover this edge).
+
+Then we can run Dijkstra on a graph with only N-1 edges (between consecutive vertices) plus potentially direct edges if needed, but actually the consecutive edges are sufficient because any path from 1 to N can be decomposed into consecutive steps.
+
+Wait, but the problem allows edges between non-consecutive vertices too. However, for shortest paths, if we have edges (i, j) with cost C for all i < j in [L, R], then the shortest path will use either:
+1. Direct edges when beneficial, or
+2. A sequence of consecutive edges
+
+But actually, for a fixed range [L, R] with cost C, the shortest path between any two vertices in this range using only edges from this operation would be to use consecutive edges (since going through intermediate vertices doesn't increase cost - it's C per edge, so going from i to j directly costs C, but going through i+1, i+2, ..., j-1 would cost C*(j-i), which is worse). Wait, that's not right - the direct edge costs C, while the path through intermediates would cost C*(j-i), which is more expensive.
+
+So for a single operation, direct edges are better. But when we have multiple operations, we need to consider that sometimes using multiple cheaper edges might be better than one expensive direct edge.
+
+The correct approach is to use the fact that we can build a graph where for each operation (L, R, C), we add edges between consecutive vertices in [L, R] with cost C, and then run Dijkstra. This works because:
+
+- If there's a direct edge (i, j) with cost C, then we can simulate it by going through consecutive edges (i, i+1), (i+1, i+2), ..., (j-1, j) each with cost C, for a total cost of C*(j-i), which is worse than C. So this doesn't preserve the original graph's shortest paths.
+
+Actually, the right approach is to use a technique called "edge compression" or use a segment tree to avoid explicitly adding all edges.
+
+But looking at the constraints (N, M up to 10^5), we need an O(N log N + M log N) solution.
+
+A standard approach for this problem is to use the following idea:
+- For each vertex i, we want to know the minimum cost to reach vertex i from vertex 1.
+- We can use Dijkstra, but instead of having explicit edges, we need to efficiently find all vertices reachable from the current vertex with minimum cost.
+
+However, the most efficient approach is to use the fact that we can build a graph with only O(N + M) edges by using the following observation:
+
+For each operation (L, R, C), instead of adding edges between all pairs, we can add edges only from L to each vertex in [L+1, R] with cost C, and from each vertex in [L, R-1] to R with cost C. But this is still O(N²) in worst case.
+
+The correct efficient approach is to use a segment tree or a priority queue to handle range updates, but since this is a shortest path problem, we can use the following approach:
+
+1. Create an array `min_cost[i]` for each vertex i, representing the minimum cost to reach vertex i from vertex 1.
+2. Use Dijkstra where for each vertex u, we want to update all vertices v > u that are reachable via some operation that covers both u and v.
+
+But this is still inefficient.
+
+Actually, the standard solution for this problem is to use the following insight: 
+Instead of adding all edges, we can add only edges between consecutive vertices with the minimum cost from all operations that cover that consecutive pair. This works because:
+
+- If there's an operation (L, R, C), then for any consecutive pair (i, i+1) where L ≤ i < i+1 ≤ R, we can use cost C for that edge.
+- For the shortest path, using consecutive edges with cost C is equivalent to using the direct edge with cost C only if we're allowed to use the minimum cost available for that segment.
+
+Wait, no. Let me think again.
+
+The key insight is that for any path from 1 to N, we can decompose it into a sequence of moves where each move goes from vertex i to vertex j > i. For any such move, if there's an operation (L, R, C) that covers [i, j] (i.e., L ≤ i < j ≤ R), then we can use cost C for that move.
+
+But for the shortest path, we want to minimize the total cost. So for moving from i to j, we want the minimum C among all operations that cover [i, j].
+
+However, computing this for all pairs (i, j) is O(N²).
+
+The efficient solution is to use the following approach:
+- For each vertex i, maintain the minimum cost to reach i.
+- Use a priority queue for Dijkstra.
+- For each vertex i, we want to update all vertices j > i that can be reached from i with some operation.
+
+But to do this efficiently, we can use the following trick:
+- For each operation (L, R, C), we can think of it as providing a way to go from any vertex in [L, R] to any other vertex in [L, R] with cost C.
+- In Dijkstra, when we process vertex i, we want to find all operations that cover i and update vertices in [i+1, R] for those operations.
+
+This can be done efficiently using a segment tree or a priority queue of operations.
+
+However, looking at the sample inputs and the expected output, and considering the constraints, the intended solution is likely to use the following approach:
+
+1. For each consecutive pair (i, i+1), find the minimum cost C among all operations where L ≤ i and i+1 ≤ R.
+2. Build a graph with only these consecutive edges.
+3. Run Dijkstra on this graph.
+
+Let's verify with Sample Input 1:
+- Operation 1: (1,3,2) → covers edges (1,2) and (2,3) with cost 2
+- Operation 2: (2,4,3) → covers edges (2,3) and (3,4) with cost 3
+- Operation 3: (1,4,6) → covers edges (1,2), (2,3), (3,4) with cost 6
+
+So minimum costs for consecutive edges:
+- (1,2): min(2,6) = 2
+- (2,3): min(2,3,6) = 2
+- (3,4): min(3,6) = 3
+
+Then the path 1→2→3→4 costs 2+2+3 = 7, but the expected answer is 5.
+
+Wait, that's not right. The sample says: "We have an edge of length 2 between Vertex 1 and Vertex 2, and an edge of length 3 between Vertex 2 and Vertex 4, so there is a path of length 5 between Vertex 1 and Vertex 4."
+
+So the edge (2,4) with cost 3 is used, which is not a consecutive edge. This means we can't just use consecutive edges.
+
+The edge (2,4) comes from operation 2: (2,4,3), which adds edges between all pairs (s,t) where 2 ≤ s < t ≤ 4, so (2,3), (2,4), and (3,4).
+
+So the path 1→2 (cost 2) + 2→4 (cost 3) = 5.
+
+This means we need to consider non-consecutive edges.
+
+The efficient solution is to use the following approach:
+- For each operation (L, R, C), we can add edges only from L to each vertex in [L+1, R] with cost C,

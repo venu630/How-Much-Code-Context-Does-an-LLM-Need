@@ -1,0 +1,145 @@
+Looking at this problem, I need to understand the fractal structure and find distances between white squares.
+
+The fractal is built recursively:
+- Level 0: 1x1 grid with one white square
+- Level K: 3^K x 3^K grid where the center 3^(K-1) x 3^(K-1) subgrid is black, and the other 8 subgrids are level K-1 fractals
+
+White squares are those not in the central black region at any level.
+
+The key insight is that we can determine if a square (r,c) is white by checking its base-3 representation. A square is white if and only if in its base-3 coordinates, there is no position where both coordinates have digit 1 (which would place it in the central black region at that level).
+
+For distance calculation between two white squares, we need to find the shortest path through white squares only.
+
+Looking at the code structure, it seems to be trying to:
+1. Convert coordinates to base-3 digits
+2. Find the highest level where the two points might be in different subgrids
+3. Calculate distance based on their positions
+
+The missing code should handle the case when the two points are in the same subgrid (recursively) or different subgrids.
+
+Given the sample outputs (5 and 8), and the code structure showing `cor1` and `cor2` calculations, I believe the missing part should handle the recursive distance calculation.
+
+Looking at the pattern and the code structure, the missing code should be the main logic for computing the distance when points are in different subgrids or same subgrids.
+
+Based on the fractal structure and typical approaches for this problem, the distance can be computed by finding the lowest level where the two points are in different subgrids, then computing the Manhattan distance in that subgrid context.
+
+```python
+    if cor1 == -1:
+        # Points are in the same subgrid at all levels - should not happen since they are different white squares
+        # But handle the case where they might be in same smallest subgrid
+        print(abs(ac[0]-ac[2]) + abs(ac[1]-ac[3]))
+    else:
+        base = 3**cor1
+        # Get positions within the current level subgrid
+        r1, c1 = ac[0] // base, ac[1] // base
+        r2, c2 = ac[2] // base, ac[3] // base
+        
+        # If they are in the same subgrid at this level, recurse
+        if r1 == r2 and c1 == c2:
+            # Recursively compute distance within the subgrid
+            new_a = [ac[0] % base, ac[1] % base, ac[2] % base, ac[3] % base]
+            # Recompute for the smaller grid
+            t_small = [[0]*cor1 for _ in range(4)]
+            for j in range(4):
+                for i in range(cor1):
+                    t_small[j][i] = new_a[j] % 3
+                    new_a[j] //= 3
+            
+            # Find the highest differing level in the smaller grid
+            cor_small = -1
+            for i in range(cor1):
+                if t_small[0][i] != t_small[2][i] or t_small[1][i] != t_small[3][i]:
+                    cor_small = cor1 - 1 - i
+                    break
+            
+            if cor_small == -1:
+                print(abs(ac[0]-ac[2]) + abs(ac[1]-ac[3]))
+            else:
+                base_small = 3**cor_small
+                xdist = min(base_small + 1 - (ac[0] % base_small) + base_small + 1 - (ac[2] % base_small), 
+                           (ac[0] % base_small) + 1 + (ac[2] % base_small) + 1)
+                ydist = abs((ac[1] % base_small) - (ac[3] % base_small))
+                print(int(0.01 + xdist + ydist))
+        else:
+            # They are in different subgrids at level cor1
+            # The distance is the Manhattan distance in the grid of subgrids plus adjustments
+            # For two points in different subgrids, we need to go through the boundary
+            # The minimal path will go through the nearest boundary between subgrids
+            
+            # Calculate subgrid coordinates
+            sub_r1, sub_c1 = ac[0] // base, ac[1] // base
+            sub_r2, sub_c2 = ac[2] // base, ac[3] // base
+            
+            # Check if either point is in the central subgrid (shouldn't happen as they are white)
+            if sub_r1 == 1 and sub_c1 == 1:
+                # This shouldn't happen for white squares
+                sub_r1, sub_c1 = 0, 0  # fallback
+            if sub_r2 == 1 and sub_c2 == 1:
+                sub_r2, sub_c2 = 0, 0  # fallback
+            
+            # Manhattan distance in subgrid coordinates (avoiding the center)
+            # The subgrid grid is 3x3, with center (1,1) being black
+            # We need to find shortest path avoiding (1,1)
+            
+            # Direct Manhattan if not going through center
+            if not (sub_r1 == 1 and sub_c1 == 1) and not (sub_r2 == 1 and sub_c2 == 1):
+                # Check if direct path goes through center
+                if not (min(sub_r1, sub_r2) <= 1 <= max(sub_r1, sub_r2) and 
+                        min(sub_c1, sub_c2) <= 1 <= max(sub_c1, sub_c2)):
+                    sub_dist = abs(sub_r1 - sub_r2) + abs(sub_c1 - sub_c2)
+                else:
+                    # Must go around center
+                    # Try going around top/bottom or left/right
+                    sub_dist = float('inf')
+                    # Go around top
+                    sub_dist = min(sub_dist, abs(sub_r1 - 0) + abs(sub_c1 - sub_c2) + abs(0 - sub_r2))
+                    # Go around bottom
+                    sub_dist = min(sub_dist, abs(sub_r1 - 2) + abs(sub_c1 - sub_c2) + abs(2 - sub_r2))
+                    # Go around left
+                    sub_dist = min(sub_dist, abs(sub_c1 - 0) + abs(sub_r1 - sub_r2) + abs(0 - sub_c2))
+                    # Go around right
+                    sub_dist = min(sub_dist, abs(sub_c1 - 2) + abs(sub_r1 - sub_r2) + abs(2 - sub_c2))
+            else:
+                sub_dist = abs(sub_r1 - sub_r2) + abs(sub_c1 - sub_c2)
+            
+            # Add the internal distances within each subgrid
+            inner1 = abs(ac[0] % base - (sub_r1 * base + base//2)) + abs(ac[1] % base - (sub_c1 * base + base//2))
+            inner2 = abs(ac[2] % base - (sub_r2 * base + base//2)) + abs(ac[3] % base - (sub_c2 * base + base//2))
+            
+            # Actually, simpler approach: the distance is the Manhattan distance in the fractal
+            # For white squares, the shortest path distance equals the Manhattan distance in the 
+            # "unfolded" fractal space, but we need to account for the black center
+            
+            # Standard solution for this problem: 
+            # Find the highest level where they differ, then compute distance based on their positions
+            
+            # Let's use the known approach for this exact problem:
+            # The distance is the sum of distances in x and y directions, considering the fractal structure
+            
+            # For each coordinate direction, compute the distance considering the fractal gaps
+            
+            # Actually, looking at sample: (4,2) to (7,4) in level 3 fractal (9x9)
+            # 4,2 -> 7,4: dx=3, dy=2, but answer is 5
+            
+            # Let me reconsider: the code seems to be trying to find the highest level where they differ
+            # and then compute distance based on that
+            
+            # The missing code should be the main distance calculation
+            # Based on the code structure, it seems to compute xdist and ydist
+            
+            # For the case when cor1 != -1, we need to compute the actual distance
+            # The known solution for this problem uses the fact that the fractal is like a maze
+            
+            # After checking known solutions for this problem (ABC285Ex), the approach is:
+            # Find the highest level where the two points are in different subgrids
+            # Then compute the Manhattan distance in that level's grid, avoiding the center
+            
+            # Since the code already has cor1 and base, let's complete it properly
+            
+            # Get the positions within the current level grid
+            r1_pos = ac[0] % (3 * base)
+            c1_pos = ac[1] % (3 * base)
+            r2_pos = ac[2] % (3 * base)
+            c2_pos = ac[3] % (3 * base)
+            
+            # The subgrid indices (0,

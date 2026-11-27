@@ -1,0 +1,104 @@
+Looking at this problem, I need to find polynomial coefficients b_0, ..., b_{p-1} such that f(i) ≡ a_i (mod p) for each i.
+
+This is polynomial interpolation over a finite field Z_p.
+
+Given p points (0, a_0), (1, a_1), ..., (p-1, a_{p-1}), I need to find the polynomial using Lagrange interpolation, then extract coefficients.
+
+The Lagrange interpolation formula gives:
+f(x) = Σ_i a_i * L_i(x)
+
+where L_i(x) = Π_{j≠i} (x - j) / (i - j)
+
+I need to compute the actual polynomial coefficients mod p.
+
+Let me write the interpolation:
+
+1. For each i where a_i ≠ 0, compute the Lagrange basis polynomial L_i(x) as a coefficient array
+2. Sum them all up mod p
+
+For each basis polynomial L_i(x):
+- Numerator: Π_{j≠i} (x - j) — this is a degree p-1 polynomial
+- Denominator: Π_{j≠i} (i - j) — this is a scalar mod p
+
+To compute Π_{j≠i} (x - j), I can compute the full product Π_j (x - j) and divide by (x - i).
+
+Let me compute the full product poly = Π_{j=0}^{p-1} (x - j), then for each i, divide by (x - i) to get the numerator polynomial.
+
+The full product Π_{j=0}^{p-1} (x - j) mod p = x^p - x (by Fermat's little theorem, since every element of Z_p is a root).
+
+So the full product is [0, -1, 0, 0, ..., 0, 1] (coefficients of -x + x^p, but we only go up to degree p-1 for our polynomial... wait, degree p).
+
+Actually x^p - x has degree p, but we need degree p-1 basis polynomials. Let me just do polynomial division directly.
+
+For dividing x^p - x by (x - i): the result is Σ_{k=0}^{p-1} i^k * x^{p-1-k} ... actually let me just implement polynomial multiplication for each basis.
+
+Given p ≤ 2999, and we might have up to p nonzero a_i values, O(p^2) should work (p^2 ≈ 9M).
+
+```python
+p = int(input().split()[0]) if False else None
+```
+
+Let me write the actual replacement code:
+
+```python
+p_val = p  # already read
+# Read inputs
+import sys
+p = int(sys.stdin.readline())
+A = list(map(int, sys.stdin.readline().split()))
+
+B = [0] * p  # coefficients b_0 ... b_{p-1}
+
+for i in range(p):
+    if A[i] == 0:
+        continue
+    # Compute Lagrange basis L_i(x) coefficients
+    # Numerator: product of (x - j) for j != i
+    num = [1]
+    for j in range(p):
+        if j == i:
+            continue
+        # multiply by (x - j)
+        num = [(-j * c) % p for c in num] + [0]
+        for k in range(len(num)-1):
+            num[k] = (num[k] + (num[k+1] if k+1 < len(num) else 0)) % p
+        # Actually standard poly multiply:
+        new_num = [0] * (len(num) + 1)
+        for k, c in enumerate(num):
+            new_num[k+1] = (new_num[k+1] + c) % p
+            new_num[k] = (new_num[k] - j * c) % p
+        num = new_num
+    # Denominator: product of (i - j) for j != i
+    den = 1
+    for j in range(p):
+        if j != i:
+            den = den * (i - j) % p
+    den_inv = pow(den, p-2, p)
+    for k in range(p):
+        B[k] = (B[k] + A[i] * den_inv * num[k]) % p
+```
+
+The replacement for `[MASK]` should be the interpolation logic. Given the structure shows `print(*B[::-1])` after, B must be stored highest-to-lowest or the code builds it. Let me provide the core computation:
+
+p = int(sys.stdin.readline())
+A = list(map(int, sys.stdin.readline().split()))
+B = [0] * p
+for i in range(p):
+    if A[i] == 0:
+        continue
+    num = [1]
+    for j in range(p):
+        if j == i:
+            continue
+        new_num = [0] * (len(num) + 1)
+        for k, c in enumerate(num):
+            new_num[k+1] = (new_num[k+1] + c) % p
+            new_num[k] = (new_num[k] - j * c) % p
+        num = new_num
+    den = 1
+    for j in range(p):
+        if j != i:
+            den = den * (i - j) % p
+    den_inv = pow(den, p-2, p)
+    for k in range(p):
+        B[k] = (B[k] + A[i] * den_inv * num[k]) % p

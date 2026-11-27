@@ -1,0 +1,138 @@
+```python
+import math,string,itertools,fractions,heapq,collections,re,array,bisect,sys,copy,functools
+import time,random
+
+sys.setrecursionlimit(10**7)
+
+def LI(): return list(map(int, sys.stdin.readline().split()))
+def I(): return int(sys.stdin.readline())
+def LF(): return list(map(float, sys.stdin.readline().split()))
+def F(): return float(sys.stdin.readline())
+def S(): return sys.stdin.readline().rstrip()
+
+def gauss_jordan(A, b):
+    n = len(A)
+    # Forward elimination
+    for i in range(n):
+        # Find pivot
+        pivot = i
+        for j in range(i, n):
+            if abs(A[j][i]) > abs(A[pivot][i]):
+                pivot = j
+        # Swap rows
+        A[i], A[pivot] = A[pivot], A[i]
+        b[i], b[pivot] = b[pivot], b[i]
+        
+        # Check for singularity
+        if abs(A[i][i]) < 1e-10:
+            return None # No unique solution
+
+        # Normalize pivot row
+        div = A[i][i]
+        for j in range(i, n):
+            A[i][j] /= div
+        b[i] /= div
+
+        # Eliminate other rows
+        for j in range(n):
+            if i != j:
+                factor = A[j][i]
+                for k in range(i, n):
+                    A[j][k] -= factor * A[i][k]
+                b[j] -= factor * b[i]
+    
+    return b
+
+def main():
+    while True:
+        n, s, t = LI()
+        if n == 0 and s == 0 and t == 0:
+            break
+        
+        s -= 1
+        t -= 1
+        q = LI()
+        aa = [LI() for _ in range(n)]
+
+        # Dijkstra's algorithm to find shortest distances from t
+        dist = [float('inf')] * n
+        dist[t] = 0
+        heap = [(0, t)]
+        
+        while heap:
+            d, u = heapq.heappop(heap)
+            if d > dist[u]:
+                continue
+            for v in range(n):
+                if aa[u][v] > 0: # if there is an edge
+                    new_dist = d + aa[u][v]
+                    if new_dist < dist[v]:
+                        dist[v] = new_dist
+                        heapq.heappush(heap, (new_dist, v))
+
+        # If theater is unreachable from home
+        if dist[s] == float('inf'):
+            print("impossible")
+            continue
+
+        # Build system of linear equations for expected values
+        # E[i] is the expected distance from intersection i to the theater
+        A = [[0.0] * n for _ in range(n)]
+        b = [0.0] * n
+
+        for i in range(n):
+            if i == t:
+                A[i][i] = 1.0
+                b[i] = 0.0
+                continue
+
+            neighbors = []
+            total_weight = 0
+            for j in range(n):
+                if aa[i][j] > 0:
+                    neighbors.append(j)
+                    total_weight += aa[i][j]
+            
+            if not neighbors:
+                # No outgoing edges, can't reach theater
+                A[i][i] = 1.0
+                b[i] = 0.0
+                continue
+
+            if q[i] == 1: # Has a sign
+                # Choose the neighbor(s) on the shortest path
+                min_dist = float('inf')
+                best_neighbors = []
+                for j in neighbors:
+                    if dist[j] < min_dist:
+                        min_dist = dist[j]
+                        best_neighbors = [j]
+                    elif dist[j] == min_dist:
+                        best_neighbors.append(j)
+                
+                count = len(best_neighbors)
+                for j in best_neighbors:
+                    A[i][j] -= 1.0 / count
+                A[i][i] += 1.0
+                # b[i] remains 0
+            else: # No sign
+                # Choose any neighbor with equal probability
+                count = len(neighbors)
+                for j in neighbors:
+                    A[i][j] -= 1.0 / count
+                A[i][i] += 1.0
+                # b[i] remains 0
+        
+        # Solve the system of equations
+        solution = gauss_jordan(A, b)
+        
+        if solution is None:
+            print("impossible")
+        else:
+            # The expected distance from home s is solution[s]
+            # Format to 8 decimal places
+            print("{0:.8f}".format(solution[s]))
+
+if __name__ == '__main__':
+    main()
+```

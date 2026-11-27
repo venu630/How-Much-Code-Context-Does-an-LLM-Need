@@ -1,0 +1,122 @@
+Looking at the problem, I need to understand what the code is trying to do and what the missing part should be.
+
+The problem is about maximizing money through stock trading where we know future prices. The optimal strategy is to buy low and sell high. Since we can make unlimited transactions each day, the optimal approach is:
+
+1. For each consecutive pair of days where the price increases (A[i] < A[i+1]), we should buy as many stocks as possible on day i and sell them on day i+1.
+
+However, looking at the provided code structure:
+- It initializes `now = 1000` (starting money)
+- It has variables `kabu` (stocks held)
+- It creates an array `bos` that seems to be trying to mark buying/selling opportunities
+- The loop processes each day, adding `kabu * a[i]` to `now` and setting `kabu = 0`
+
+The missing part should handle the buying and selling logic. Looking at the sample:
+- Day 1: price 100, buy 10 stocks (spend 1000)
+- Days 2-3: sell stocks at 130
+- Day 5-6: buy at 115
+- Day 7: sell at 150
+
+The key insight is that we should buy stocks whenever the current price is lower than the next day's price (or any future higher price), and sell when the current price is higher than future prices.
+
+But since we can do unlimited transactions per day, the optimal strategy is to:
+- On day i, if A[i] < A[j] for some j > i, we should buy as many stocks as possible on day i and sell them on the day j with maximum A[j] after day i.
+
+However, a simpler approach works: we can simulate buying at local minima and selling at local maxima.
+
+Looking at the code structure, it seems like `bos` array is meant to mark days where we should buy (1) or sell (0). But the current code sets all `bos[i] = 1`, which doesn't make sense.
+
+The missing part should be where we decide how many stocks to buy or sell on day i.
+
+Given the sample solution:
+- Day 1: buy 10 stocks (1000/100 = 10)
+- Day 2: sell 7 stocks (keep 3 for later)
+- Day 3: sell remaining 3
+- Day 5: buy 1 stock (115 yen)
+- Day 6: buy 10 more stocks (1150 yen, total 11 stocks)
+- Day 7: sell all 11 stocks
+
+The optimal strategy is to buy stocks on day i if there's a future day j where A[j] > A[i], and sell on the day with the highest price after i.
+
+But since we can do multiple transactions per day, we can break this down: whenever A[i] < A[i+1], we should buy as many as possible on day i and sell them on day i+1.
+
+Actually, the optimal greedy approach is:
+- For each day i from 0 to n-2:
+  - If A[i] < A[i+1], buy as many stocks as possible on day i, then sell all on day i+1
+
+But the sample shows we don't always sell immediately the next day - we hold through day 3 to sell at 130.
+
+Wait, let me reconsider. Since we can do unlimited transactions per day, the optimal strategy is equivalent to: for every increasing consecutive pair (A[i] < A[i+1]), we can make profit by buying on day i and selling on day i+1. And since we can do this repeatedly, we should do it.
+
+But the sample solution doesn't follow this exactly. Let me check the math:
+
+Day 1: buy 10 at 100 → 0 yen, 10 stocks
+Day 2: sell 7 at 130 → 910 yen, 3 stocks  
+Day 3: sell 3 at 130 → 1300 yen, 0 stocks
+Day 5: buy 1 at 115 → 1185 yen, 1 stock
+Day 6: buy 10 at 115 → 35 yen, 11 stocks
+Day 7: sell 11 at 150 → 1650 + 35 = 1685 yen
+
+The key insight is that we should buy stocks on day i if there exists any future day j where A[j] > A[i], and sell them on the day with the maximum price after day i.
+
+But since we can do multiple transactions per day, we can simulate this by:
+- For each day i, if A[i] is a local minimum (A[i] < A[i+1]), buy as many as possible
+- For each day i, if A[i] is a local maximum (A[i] > A[i-1] or i == n-1), sell all
+
+Looking at the code structure, the missing part should be where we decide how many stocks to buy or sell.
+
+Given that `bos` array is initialized but not properly used, and the loop processes each day, the missing part likely handles the buying/selling decision.
+
+The most logical approach is:
+- If we're at a day where the price is lower than future prices, buy as many as possible
+- If we're at a day where the price is higher than future prices, sell all
+
+But since we can only buy/sell within our current money/stocks, we need to calculate how many stocks to buy: `now // A[i]`
+
+Looking at the code:
+```python
+for i in range(n):
+    now=now+kabu*a[i]
+    kabu=0
+    [MASK]
+```
+
+So on each day, we first sell all stocks (adding `kabu * a[i]` to `now` and setting `kabu = 0`), then we need to decide whether to buy stocks.
+
+But wait, the sample doesn't sell all stocks on day 2 - it sells only 7. So maybe the approach is different.
+
+Actually, re-reading the problem: "In the i-th day, M-kun can make the following trade any number of times". This means we can buy and sell multiple times on the same day.
+
+The optimal strategy is to use all price differences: for every i < j where A[i] < A[j], we can make profit by buying on day i and selling on day j. But since we can do unlimited transactions, we can break this into consecutive days: for every i where A[i] < A[i+1], we should buy as many as possible on day i and sell on day i+1.
+
+Let me verify with sample 1:
+- Day 1→2: 100→130, profit 30 per stock
+- Day 2→3: 130→130, no profit
+- Day 3→4: 130→130, no profit  
+- Day 4→5: 130→115, loss, skip
+- Day 5→6: 115→115, no profit
+- Day 6→7: 115→150, profit 35 per stock
+
+So optimal: buy on day 1, sell on day 2; then buy on day 6, sell on day 7.
+
+But the sample solution sells on day 3, not day 2. Let me check if that's equivalent:
+
+If we buy 10 on day 1 (1000 yen), sell all on day 2: 10*130 = 1300 yen
+Then buy 10 on day 6 (1150 yen), sell on day 7: 10*150 = 1500 yen
+Total: 1500 + (1300-1150) = 1650? No, that's not right.
+
+Wait, after selling on day 2 we have 1300 yen. Then we can buy on day 5-6:
+- Day 5: buy 1 at 115 → 1185 yen, 1 stock
+- Day 6: buy 10 at 115 → 35 yen, 11 stocks
+- Day 7: sell 11 at 150 → 1650 + 35 = 1685
+
+So the strategy is not just consecutive days. We need to find the maximum price after each day.
+
+The optimal strategy is:
+- On day i, if A[i] is the minimum price from day i to some future day j where A[j] is maximum, then buy as many as possible on day i and sell on day j.
+
+But since we can do unlimited transactions per day, we can simulate this by:
+- For each day i, calculate the maximum price from day i+1 to end: max_future = max(A[i+1:])
+- If A[i] < max_future, buy as many stocks as possible on day i
+- If A[i] == max_future and we have stocks, sell all
+
+Actually, a simpler approach: we can use dynamic programming where dp[i][0] = max money on day i with 0 stocks, dp[i][1] = max money on day i with k stocks

@@ -1,0 +1,53 @@
+sys.setrecursionlimit(10**6)
+
+def debug(*x):
+    print(*x, file=sys.stderr)
+def solve(SOLVE_PARAMS):
+    "void()"
+    pass
+def main():
+    v=0
+    e=0
+    N=int(input())
+    for i in range(N):
+        v+= (N-i)* (i+1)
+    for i in range(N - 1):
+        v1,v2=sorted(map(int,input().split()))
+        v1-=1
+        v2-=1
+        e+= (N-v2)* (v1+1)
+    debug(": e, v",e,v)
+    print(v - e)
+def test_T1():
+    """
+    >>> as_input(T1)
+    >>> main()
+    7
+    """
+def test_T2():
+    """
+    >>> as_input(T2)
+    >>> main()
+    113
+    """
+def _test():
+    doctest.testmod()
+def as_input(s):
+    "use in test, use given string as input file"
+    global read,input
+    f=io.StringIO(s.strip())
+    def input():
+         f.readline()
+    def read():
+         f.read()
+if (USE_NUMBA and sys.argv[-1] == 'ONLINE_JUDGE') or sys.argv[-1] == '-c':
+    print("compiling")
+    cc=CC('my_module')
+    cc.export('solve',solve.__doc__.strip().split()[0])(solve)
+    cc.compile()
+    exit()
+else:
+    input=sys.stdin.buffer.readline
+    read=sys.stdin.buffer.read
+    [MASK]
+    main()

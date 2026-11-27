@@ -1,0 +1,95 @@
+import sys
+from collections import deque
+
+input = sys.stdin.readline
+
+N = int(input())
+R = [tuple(map(int, input().split())) for _ in range(N)]
+B = [tuple(map(int, input().split())) for _ in range(N)]
+
+xs = sorted(set([x for x, y, c in R] + [x for x, y, c in B]))
+ys = sorted(set([y for x, y, c in R] + [y for x, y, c in B]))
+
+rx = {x: i + 1 for i, x in enumerate(xs)}
+by = {y: i + 1 for i, y in enumerate(ys)}
+
+n = 1 + len(xs) + len(ys) + 1
+s = 0
+t = n - 1
+links = [[] for _ in range(n)]
+
+def add_edge(u, v, cap, cost):
+    links[u].append([v, cap, cost, len(links[v])])
+    links[v].append([u, 0, -cost, len(links[u]) - 1])
+
+for x, y, c in R:
+    add_edge(s, rx[x], c, 0)
+for x, y, c in B:
+    add_edge(1 + len(xs) + by[y] - 1, t, c, 0)
+
+INF = 10**18
+for x, y, c in R:
+    ri = rx[x]
+    for yy in ys:
+        bi = 1 + len(xs) + by[yy] - 1
+        add_edge(ri, bi, INF, abs(x - x) + abs(y - yy))
+for x, y, c in B:
+    pass
+
+# Rebuild correctly with all red-blue edges
+links = [[] for _ in range(n)]
+def add_edge(u, v, cap, cost):
+    links[u].append([v, cap, cost, len(links[v])])
+    links[v].append([u, 0, -cost, len(links[u]) - 1])
+
+for x, y, c in R:
+    add_edge(s, rx[x], c, 0)
+for x, y, c in B:
+    add_edge(1 + len(xs) + by[y] - 1, t, c, 0)
+
+for x1, y1, c1 in R:
+    ri = rx[x1]
+    for x2, y2, c2 in B:
+        bi = 1 + len(xs) + by[y2] - 1
+        add_edge(ri, bi, INF, abs(x1 - x2) + abs(y1 - y2))
+
+def min_cost_flow():
+    res = 0
+    while True:
+        dist = [INF] * n
+        inq = [False] * n
+        prevv = [-1] * n
+        preve = [-1] * n
+        q = deque([s])
+        dist[s] = 0
+        inq[s] = True
+        while q:
+            v = q.popleft()
+            inq[v] = False
+            for i, e in enumerate(links[v]):
+                to, cap, cost, rev = e
+                if cap > 0 and dist[to] > dist[v] + cost:
+                    dist[to] = dist[v] + cost
+                    prevv[to] = v
+                    preve[to] = i
+                    if not inq[to]:
+                        inq[to] = True
+                        q.append(to)
+        if dist[t] == INF:
+            break
+        d = INF
+        v = t
+        while v != s:
+            e = links[prevv[v]][preve[v]]
+            d = min(d, e[1])
+            v = prevv[v]
+        v = t
+        while v != s:
+            e = links[prevv[v]][preve[v]]
+            e[1] -= d
+            links[v][e[3]][1] += d
+            res += e[2] * d
+            v = prevv[v]
+    return res
+
+print(min_cost_flow())

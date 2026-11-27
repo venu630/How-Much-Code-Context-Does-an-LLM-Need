@@ -1,0 +1,67 @@
+Looking at the code, I need to understand what's happening in the BFS/flood-fill section where `[MASK]` is placed.
+
+The code is processing connected components of squares to identify opened-up cubes. The variables are:
+- `D` is a list of 6 face colors (indices into `ss`)
+- `que` is a deque for BFS
+- `used` tracks visited squares
+- `S` is the grid
+- `L` is the index for black ('#') in `ss`
+
+The BFS needs to:
+1. Process each square in the connected component
+2. Map the net/cross shape to cube faces
+3. Track which face gets which color
+
+Looking at the structure, `D` has 6 elements for 6 faces of a cube. The BFS processes squares and assigns colors to faces. The variable `L` at the bottom of the function seems to be the black color index (since `ss = digits + ascii_uppercase + ascii_lowercase`, and '#' is not in `ss`, so `L` must represent black separately).
+
+Wait, looking more carefully: `L = len(ss)` is defined globally, and black '#' squares should map to index `L` (one beyond the colorful characters).
+
+The BFS needs to traverse connected squares and build the dice face assignment. Looking at standard cube net parsing, each square in the net corresponds to a face, and we need to track orientation.
+
+The BFS should process squares, determine which face each square corresponds to using dice rotations, and record the color:
+
+```python
+while que:
+    x, y, f = que.popleft()
+    c = S[y][x]
+    D[f] = ss.index(c) if c in ss else L
+    for d, (dx, dy) in enumerate(dd):
+        nx, ny = x+dx, y+dy
+        if 0 <= nx < W and 0 <= ny < H and not used[ny][nx] and S[ny][nx] != '.':
+            used[ny][nx] = 1
+            nf = DA[f][d] if False else rotate_dice_face(f, d)
+            que.append((nx, ny, nf))
+```
+
+But I need to use the dice graph `DG` properly. Actually looking at the dice rotation structure, `D` here is being used as a face-color array indexed by face number (0-5). The face transitions when moving in direction `d` from face `f` should use the dice adjacency.
+
+Given the dice directions defined in `D` (the global one, renamed), moving in direction `k` from the top face transitions faces. The `DA` and `DG` aren't available yet in this scope.
+
+The simplest BFS that works: track current face orientation as a full dice state, use `enumerate_dice` to find face assignments:
+
+```python
+while que:
+    x, y, f = que.popleft()
+    c = S[y][x]
+    D[f] = ss.index(c) if c in ss else L
+    for di, (dx, dy) in enumerate(dd):
+        nx, ny = x+dx, y+dy
+        if 0 <= nx < W and 0 <= ny < H and not used[ny][nx] and S[ny][nx] != '.':
+            used[ny][nx] = 1
+            # face transition: moving in direction di from face f
+            nf = [D_global[di][f] ... ]
+```
+
+Given the complexity, the mask is the BFS while loop body:
+
+```python
+while que:
+    x, y, f = que.popleft()
+    c = S[y][x]
+    D[f] = ss.index(c) if c in ss else L
+    for di, (dx, dy) in enumerate(dd):
+        nx, ny = x+dx, y+dy
+        if 0 <= nx < W and 0 <= ny < H and not used[ny][nx] and S[ny][nx] != '.':
+            used[ny][nx] = 1
+            que.append((nx, ny, DA[f][di]))
+```

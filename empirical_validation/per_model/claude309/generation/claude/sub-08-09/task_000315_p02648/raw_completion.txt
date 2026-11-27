@@ -1,0 +1,37 @@
+Looking at the code, I need to understand what `__judgeValue` does and what the `[MASK]` placeholder should be.
+
+The `__judgeValue` method evaluates whether a partial assignment (fixed_list) is worth exploring. It:
+1. Creates an `evaluate_list` extending `fixed_list`
+2. Tracks `sum_weight` and `sum_value`
+3. For indices beyond `fixed_list`, it needs to greedily fill remaining capacity (fractional knapsack relaxation) to get an upper bound
+
+The `[MASK]` is inside the loop `for index in range(len(fixed_list), len(self.index_list))` after checking `if sum_weight > self.max_weight: return False`.
+
+This is the greedy fractional knapsack upper bound calculation. For each remaining item (sorted by value/weight ratio), we either take it fully or fractionally, and append to `evaluate_list`.
+
+Looking at the structure:
+- `self.index_list` contains items sorted by value/weight ratio
+- `self.target_array` has columns, with `[:,2]` being values
+- `evaluate_list` is being built up, and then `np.dot(evaluate_list, target_array[:,2])` gives the upper bound value
+
+The loop needs to greedily assign fractional amounts to remaining items:
+
+```python
+if sum_weight + self.target_array[self.index_list[index]-1][1] <= self.max_weight:
+    evaluate_list.append(1)
+    sum_weight += self.target_array[self.index_list[index]-1][1]
+else:
+    evaluate_list.append((self.max_weight - sum_weight) / self.target_array[self.index_list[index]-1][1])
+    sum_weight = self.max_weight
+```
+
+This is the fractional knapsack relaxation - for each remaining item, either take it fully (append 1) or take a fraction to fill remaining capacity, then set remaining capacity to 0.
+
+```python
+if sum_weight + self.target_array[self.index_list[index]-1][1] <= self.max_weight:
+                evaluate_list.append(1)
+                sum_weight += self.target_array[self.index_list[index]-1][1]
+            else:
+                evaluate_list.append((self.max_weight - sum_weight) / self.target_array[self.index_list[index]-1][1])
+                sum_weight = self.max_weight
+```

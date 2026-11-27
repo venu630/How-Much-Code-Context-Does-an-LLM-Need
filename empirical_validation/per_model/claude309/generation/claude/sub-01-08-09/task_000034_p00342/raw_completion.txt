@@ -1,0 +1,80 @@
+Looking at the problem, I need to find the maximum value of (A+B)/(C-D) where A, B, C, D are distinct numbers chosen from the input.
+
+To maximize (A+B)/(C-D):
+- A+B should be maximized → choose the two largest numbers
+- C-D should be minimized (but positive) → choose two consecutive numbers (after sorting) with the smallest difference
+
+Let me analyze the samples:
+- Sample 1: A=9, B=10 (two largest), C=2, D=1 (smallest difference = 1), result = 19/1 = 19
+- Sample 2: A=100, B=86 (two largest), C=22, D=3 (difference=19), result = 186/19 ≈ 9.789
+- Sample 3: A=21, B=15 (not the two largest... wait 36 and 34 are larger), but C=36, D=34 gives difference 2, and A=21, B=15 gives 36/2=18. If we used A=36,B=34 as numerator, we'd need different C,D.
+
+So the strategy is: try all pairs for (C,D) where C>D, and for each such pair, pick the two largest remaining numbers as A and B.
+
+After sorting, the two largest are a[-1] and a[-2]. For C-D, we want the minimum positive difference. The minimum differences occur between consecutive elements after sorting.
+
+But we need A,B,C,D to be distinct. So if C and D are the two largest, we need to pick A,B from remaining.
+
+The approach: sort the array. The optimal solution likely uses:
+- The two largest for A+B (unless they're needed for C,D)
+- Consecutive elements for C-D (minimum difference)
+
+Since N can be up to 1000, we can try all pairs for (C,D) - that's O(N²) pairs, and for each find the best A+B from remaining elements. That's O(N²) * O(1) if we precompute.
+
+Actually for each pair (C,D), the best A+B is the sum of the two largest elements not equal to C or D. After sorting, we can check: take a[-1]+a[-2], but if either is C or D, adjust.
+
+Let me implement this:
+
+```python
+a.sort()
+n = len(a)
+ans = 0
+for i in range(n):
+    for j in range(i+1, n):
+        c, d = a[j], a[i]  # c > d, so c-d > 0
+        diff = c - d
+        # find two largest not equal to c or d
+        top = []
+        for k in range(n-1, -1, -1):
+            if a[k] != c and a[k] != d:
+                top.append(a[k])
+            if len(top) == 2:
+                break
+        val = (top[0] + top[1]) / diff
+        if val > ans:
+            ans = val
+```
+
+But this is O(N³) which for N=1000 is 10^9 - too slow.
+
+Better: after sorting, for each pair (i,j) as indices of D and C, the two largest not at positions i and j are easy to find: check a[-1], a[-2], a[-3].
+
+The mask should replace the core computation part. Looking at the code structure, `ans` needs to be computed:
+
+```python
+ans = 0
+n = len(a)
+for i in range(n):
+    for j in range(i+1, n):
+        diff = a[j] - a[i]
+        tops = [a[k] for k in [n-1, n-2, n-3] if k != i and k != j][:2]
+        if len(tops) < 2:
+            tops = sorted([a[k] for k in range(n) if k != i and k != j], reverse=True)[:2]
+        val = (tops[0] + tops[1]) / diff
+        if val > ans:
+            ans = val
+```
+
+The mask is the main computation block inside B():
+
+```python
+ans = 0
+n = len(a)
+for i in range(n):
+    for j in range(i+1, n):
+        diff = a[j] - a[i]
+        candidates = [a[k] for k in [n-1, n-2, n-3] if k != i and k != j][:2]
+        val = (candidates[0] + candidates[1]) / diff
+        if val > ans:
+            ans = val
+```

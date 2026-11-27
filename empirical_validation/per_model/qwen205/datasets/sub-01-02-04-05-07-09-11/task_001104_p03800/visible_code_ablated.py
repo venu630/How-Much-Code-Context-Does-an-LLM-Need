@@ -1,0 +1,64 @@
+sys.setrecursionlimit(10**7)
+
+input()
+input()
+
+
+def dfs(now,ans):
+
+        [MASK]
+
+            ans[now+1]='S'
+             
+            ans[now+1]='W'
+             
+            ans[now+1]='W'
+             
+            ans[now+1]='S'
+             
+            ans[now+1]='W'
+             
+            ans[now+1]='S'
+             
+            ans[now+1]='S'
+             
+            ans[now+1]='W'
+             
+
+
+    ans[:2]=['S','W']
+    ans[-1]='W'
+    ANS[0]=dfs(0,ans)[:]
+
+    ans[:2]=['S','S']
+    ans[-1]='S'
+    ANS[1]=dfs(0,ans)[:]
+
+    ans[:2]=['W','S']
+    ans[-1]='W'
+    ANS[2]=dfs(0,ans)[:]
+
+    ans[:2]=['W','W']
+    ans[-1]='S'
+    ANS[3]=dfs(0,ans)[:]
+
+    ans[:2]=['S','S']
+    ans[-1]='W'
+    ANS[0]=dfs(0,ans)[:]
+
+    ans[:2]=['S','W']
+    ans[-1]='S'
+    ANS[1]=dfs(0,ans)[:]
+
+    ans[:2]=['W','S']
+    ans[-1]='S'
+    ANS[2]=dfs(0,ans)[:]
+
+    ans[:2]=['W','W']
+    ans[-1]='W'
+    ANS[3]=dfs(0,ans)[:]
+
+        print(*ANS[i],sep='')
+        exit()
+
+print(-1)

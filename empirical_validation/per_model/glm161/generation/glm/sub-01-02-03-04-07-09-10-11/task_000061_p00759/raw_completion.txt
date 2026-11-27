@@ -1,0 +1,211 @@
+```python
+import sys
+import heapq
+import collections
+from collections import defaultdict
+
+def LI():
+    return list(map(int, sys.stdin.readline().split()))
+
+def main():
+    sys.setrecursionlimit(10**7)
+    results = []
+    while True:
+        h, w = LI()
+        if h == 0 and w == 0:
+            break
+        
+        # Read the maze structure
+        # Horizontal walls (between columns in a row)
+        hor = []
+        for i in range(h):
+            if i == 0:
+                line = sys.stdin.readline().split()
+            else:
+                line = sys.stdin.readline().split()
+            hor.append(list(map(int, line)))
+        
+        # Vertical walls (between rows in a column)
+        ver = []
+        for i in range(h-1):
+            line = sys.stdin.readline().split()
+            ver.append(list(map(int, line)))
+        
+        # Build graph: (r, c) -> list of (nr, nc, door_id)
+        # door_id is a unique identifier for each door
+        graph = defaultdict(list)
+        door_id = 0
+        doors = {} # (r1, c1, r2, c2) -> door_id
+        
+        # Check horizontal doors (left/right)
+        for r in range(h):
+            for c in range(w-1):
+                if hor[r][c] == 0: # There is a door
+                    graph[(r, c)].append((r, c+1, door_id))
+                    graph[(r, c+1)].append((r, c, door_id))
+                    doors[(r, c, r, c+1)] = door_id
+                    doors[(r, c+1, r, c)] = door_id
+                    door_id += 1
+        
+        # Check vertical doors (up/down)
+        for r in range(h-1):
+            for c in range(w):
+                if ver[r][c] == 0: # There is a door
+                    graph[(r, c)].append((r+1, c, door_id))
+                    graph[(r+1, c)].append((r, c, door_id))
+                    doors[(r, c, r+1, c)] = door_id
+                    doors[(r+1, c, r, c)] = door_id
+                    door_id += 1
+        
+        total_doors = door_id
+        
+        # Dijkstra's algorithm to find shortest path and the set of doors used
+        def dijkstra(start, forbidden_doors=None):
+            if forbidden_doors is None:
+                forbidden_doors = set()
+            
+            dist = defaultdict(lambda: float('inf'))
+            prev_door = defaultdict(lambda: -1)
+            dist[start] = 0
+            heap = [(0, start)]
+            
+            while heap:
+                d, node = heapq.heappop(heap)
+                if d != dist[node]:
+                    continue
+                
+                r, c = node
+                for nr, nc, door_idx in graph[node]:
+                    if door_idx in forbidden_doors:
+                        continue
+                    
+                    new_dist = d + 1
+                    if new_dist < dist[(nr, nc)]:
+                        dist[(nr, nc)] = new_dist
+                        prev_door[(nr, nc)] = door_idx
+                        heapq.heappush(heap, (new_dist, (nr, nc)))
+            
+            return dist, prev_door
+        
+        # Find the shortest path from start to end
+        start = (0, 0)
+        end = (h-1, w-1)
+        
+        # Case 1: No door is broken
+        dist_no_broken, _ = dijkstra(start)
+        if dist_no_broken[end] == float('inf'):
+            results.append(-1)
+            continue
+        
+        # Find all doors on the shortest path
+        # We need to reconstruct the path to find the doors
+        def get_path_doors(start, end, prev_door):
+            doors_on_path = set()
+            current = end
+            while current != start:
+                r, c = current
+                # Find the previous node
+                found = False
+                for pr, pc, door_idx in graph[current]:
+                    if (pr, pc) == start or dist_no_broken[(pr, pc)] + 1 == dist_no_broken[current]:
+                        doors_on_path.add(door_idx)
+                        current = (pr, pc)
+                        found = True
+                        break
+                if not found:
+                    break # Should not happen on a valid path
+            return doors_on_path
+        
+        doors_on_shortest_path = get_path_doors(start, end, None)
+        
+        # If there are no doors on the path, the answer is just the path length
+        if not doors_on_shortest_path:
+            results.append(dist_no_broken[end])
+            continue
+        
+        # Case 2: One of the doors on the shortest path is broken
+        # We need to find the worst-case scenario for each broken door
+        # and then take the minimum of the worst cases
+        
+        # Precompute the shortest path from start to every node, avoiding each door
+        # and the shortest path from every node to the end, avoiding each door
+        
+        # dist_start_avoid[door_id] = shortest path from start to end avoiding door_id
+        # But this is too expensive. Instead, we can compute for each door d:
+        # 1. The shortest path from start to the node just before d
+        # 2. The shortest path from the node just after d to the end
+        # But this is also complex.
+        
+        # Alternative approach:
+        # For each door d in doors_on_shortest_path:
+        #   Find the shortest path from start to end that does not use d.
+        #   The cost is the length of this path.
+        # The answer is the maximum of these costs.
+        
+        # However, this is O(Dijkstra * number of doors), which might be slow for 30x30 maze.
+        # But the number of doors on the shortest path is at most h*w-1, which is 900.
+        # And Dijkstra is O(E log V), which is also manageable.
+        
+        max_cards = 0
+        for broken_door in doors_on_shortest_path:
+            dist_avoid, _ = dijkstra(start, {broken_door})
+            if dist_avoid[end] == float('inf'):
+                # If avoiding this door makes the maze unsolvable, the answer is -1
+                max_cards = -1
+                break
+            if dist_avoid[end] > max_cards:
+                max_cards = dist_avoid[end]
+        
+        if max_cards == -1:
+            results.append(-1)
+        else:
+            # The answer is the maximum between the no-broken case and the worst broken case
+            # But the problem states that we must have a strategy that works for any broken door.
+            # The strategy is to follow the shortest path until a broken door is found,
+            # then take the shortest path avoiding that door.
+            # The total cards is the length of the path to the broken door + the length of the path from there to the exit.
+            # The worst case is the maximum over all broken doors d of (dist_to_d + dist_from_d_to_end_avoiding_d)
+            
+            # We need to find for each door d on the shortest path:
+            # 1. The distance from start to the node just before d (let's call it u)
+            # 2. The distance from u to the end, avoiding d
+            
+            # Let's re-calculate for each door d on the shortest path
+            worst_case = 0
+            for broken_door in doors_on_shortest_path:
+                # Find the node u just before the broken door on the shortest path
+                u = None
+                v = None
+                # Find the edge (u, v) that corresponds to broken_door
+                for (r1, c1, r2, c2), did in doors.items():
+                    if did == broken_door:
+                        u = (r1, c1)
+                        v = (r2, c2)
+                        break
+                
+                # The distance from start to u is dist_no_broken[u]
+                dist_to_u = dist_no_broken[u]
+                
+                # The distance from u to end, avoiding the door (u,v)
+                # We can run Dijkstra from u, avoiding the door
+                dist_u_to_end_avoid, _ = dijkstra(u, {broken_door})
+                if dist_u_to_end_avoid[end] == float('inf'):
+                    worst_case = -1
+                    break
+                
+                total_cards = dist_to_u + dist_u_to_end_avoid[end]
+                if total_cards > worst_case:
+                    worst_case = total_cards
+            
+            if worst_case == -1:
+                results.append(-1)
+            else:
+                # The answer is the worst_case
+                results.append(worst_case)
+    
+    for res in results:
+        print(res)
+
+if __name__ == '__main__':
+    main()
+```

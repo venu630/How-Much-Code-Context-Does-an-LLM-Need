@@ -1,0 +1,88 @@
+import sys
+from collections import defaultdict
+
+sys.setrecursionlimit(10**9)
+
+class UnionFind:
+    def __init__(self, size=None, nodes=None):
+        assert size is not None or nodes is not None
+        if size is not None:
+            self._parents = [i for i in range(size)]
+            self._ranks = [0 for _ in range(size)]
+            self._sizes = [1 for _ in range(size)]
+        else:
+            self._parents = {k: k for k in nodes}
+            self._ranks = {k: 0 for k in nodes}
+            self._sizes = {k: 1 for k in nodes}
+
+    def unite(self, x, y):
+        x = self.root(x)
+        y = self.root(y)
+        if x == y:
+            return
+        if self._ranks[x] < self._ranks[y]:
+            x, y = y, x
+        self._parents[y] = x
+        self._sizes[x] += self._sizes[y]
+        if self._ranks[x] == self._ranks[y]:
+            self._ranks[x] += 1
+
+    def root(self, x):
+        if self._parents[x] == x:
+            return x
+        self._parents[x] = self.root(self._parents[x])
+        return self._parents[x]
+
+    def size(self, x):
+        return self._sizes[self.root(x)]
+
+def argsort(li, key=None, reverse=False):
+    return [i for _, i in sorted(
+        [(a, i) for i, a in enumerate(li)],
+        key=(lambda t: key(t[0])) if key else None,
+        reverse=reverse
+    )]
+
+input = sys.stdin.buffer.readline
+N, M = map(int, input().split())
+A = [0] * N
+B = [0] * N
+for i in range(N):
+    A[i], B[i] = map(int, input().split())
+
+graph = [[] for _ in range(N)]
+for _ in range(M):
+    u, v = map(int, input().split())
+    u -= 1
+    v -= 1
+    graph[u].append(v)
+    graph[v].append(u)
+
+idx = argsort(A)
+uf = UnionFind(size=N)
+seen = [False] * N
+reqs = [0] * N
+uses = [0] * N
+ans = 0
+
+for v in idx:
+    seen[v] = True
+    roots = set()
+    for u in graph[v]:
+        if not seen[u]:
+            continue
+        roots.add(uf.root(u))
+    use_all = B[v]
+    for r in roots:
+        use_all += uses[r]
+    req_v = A[v] + use_all
+    for r in roots:
+        req_v = min(req_v, max(reqs[r], A[v]) + use_all - uses[r])
+    for r in roots:
+        uf.unite(v, r)
+    rv = uf.root(v)
+    reqs[rv] = req_v
+    uses[rv] = use_all
+    ans = req_v
+
+print(ans)

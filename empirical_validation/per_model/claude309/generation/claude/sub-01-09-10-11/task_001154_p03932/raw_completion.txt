@@ -1,0 +1,58 @@
+Looking at the MinCostFlow implementation, I need to fill in the Dijkstra/SPFA (shortest path) algorithm part. The code uses a queue `q` with a bitmask hint (`mask = (1<<20)-1`), which suggests it's using a heap-based Dijkstra with potential (Johnson's algorithm style using H[] for potentials).
+
+Let me analyze the context:
+- `dist` is initialized with INF, `dist[source]=0`
+- `q = [source]` - this looks like it could be a heap
+- `mask = (1<<20)-1` - this is used for heap operations (a common trick)
+- After the loop, `prev_v` and `prev_e` are used to trace back the path
+
+This is a Dijkstra implementation using a heap. The mask trick is used for a bucket/indexed approach, but more likely it's just standard heapq usage. Let me look at the structure - it needs to update `prev_v[v]` and `prev_e[v]` for path reconstruction.
+
+The standard Dijkstra with potentials (H[] array for reduced costs):
+
+```python
+import heapq
+heapq.heapify(q)  # q = [source] already
+# Need dist with potentials
+```
+
+Actually, looking more carefully, `q = [source]` and then the mask suggests this might be using a priority queue where the key is encoded. Let me write a standard Dijkstra:
+
+```python
+            visited = [False]*N
+            heapq.heapify(q)  # q starts as [source] but needs (dist, node) format
+```
+
+Wait, `q = [source]` not `q = [(0, source)]`. Let me reconsider - perhaps the mask is used differently. The standard pattern for this type of MCF in competitive programming Python:
+
+The placeholder should be the Dijkstra loop body:
+
+```python
+            heapq.heapify(q)
+            dist[source] = 0
+            q = [(0, source)]
+```
+
+But `q` and `dist[source]` are already set. The mask `(1<<20)-1` is a common trick for encoding (cost, node) in a single integer for a heap. Let me write the Dijkstra loop:
+
+            while q:
+                d,v = divmod(heapq.heappop(q),1<<20)
+                if dist[v] < d:
+                    continue
+                for i,(to,cap,cost,_) in enumerate(G[v]):
+                    if cap and dist[v]+cost+H[v]-H[to] < dist[to]:
+                        dist[to]=dist[v]+cost+H[v]-H[to]
+                        prev_v[to]=v;prev_e[to]=i
+                        heapq.heappush(q,dist[to]<<20|to)
+
+This uses the mask to pack (distance, node) into one integer, which is the pattern suggested by `mask = (1<<20)-1`.
+
+            while q:
+                d,v = divmod(heapq.heappop(q),1<<20)
+                if dist[v] < d:
+                    continue
+                for i,(to,cap,cost,_) in enumerate(G[v]):
+                    if cap and dist[v]+cost+H[v]-H[to] < dist[to]:
+                        dist[to]=dist[v]+cost+H[v]-H[to]
+                        prev_v[to]=v;prev_e[to]=i
+                        heapq.heappush(q,dist[to]<<20|to)

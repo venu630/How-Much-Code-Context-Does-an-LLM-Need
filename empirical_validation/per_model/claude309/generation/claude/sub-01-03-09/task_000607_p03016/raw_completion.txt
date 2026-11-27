@@ -1,0 +1,62 @@
+Looking at the code, I need to figure out what `C` is used for and what the `[MASK]` should be.
+
+`C` is an array of 18 elements, and it's used in the loop `for i in range(18)` where `C[i]` is passed to `powDetMod` as the exponent `k`. The matrix `now` at index `i` represents multiplication by `10^(i+1)` (shifting by `i+1` digits).
+
+The idea is: for each digit length `i` (from 0 to 17), we need to apply the transformation matrix `pow(10, i+1)` times for each term that has `i+1` digits. So `C[i]` should be the count of terms in the arithmetic progression that have exactly `i+1` digits (i.e., terms in range `[10^i, 10^(i+1))`).
+
+The terms are `A, A+B, A+2B, ..., A+(L-1)*B`. We need to count how many terms fall in each digit-length bucket.
+
+Let me think about how to compute `C[i]` - the number of terms with exactly `i+1` digits:
+- Terms with `d` digits are in range `[10^(d-1), 10^d)` (for d>=1), or `[0, 10)` for d=1 (but A >= 1)
+- For digit length `i+1` (0-indexed as `i`): range is `[10^i, 10^(i+1))`
+- Count of terms `A + B*k` in `[lo, hi)` where `k` in `[0, L-1]`
+
+The count of terms in arithmetic progression `A, A+B, ..., A+(L-1)*B` that fall in `[lo, hi)`:
+- k ranges from 0 to L-1
+- We need `lo <= A + B*k < hi`
+- `(lo - A) / B <= k < (hi - A) / B`
+
+```python
+for i in range(18):
+    lo = 10**i if i > 0 else 0
+    hi = 10**(i+1)
+    # count terms s_k = A + B*k in [lo, hi), k in [0, L-1]
+    # k >= ceil((lo - A) / B), k <= floor((hi - 1 - A) / B)
+    # also 0 <= k <= L-1
+    if B == 0:
+        if lo <= A < hi:
+            C[i] = L
+        else:
+            C[i] = 0
+    else:
+        k_lo = max(0, -(-max(0, lo - A) // B) if lo > A else 0)
+        # k >= ceil((lo - A) / B)
+        import math
+        if lo <= A:
+            k_min = 0
+        else:
+            k_min = (lo - A + B - 1) // B
+        if hi - 1 < A:
+            k_max = -1
+        else:
+            k_max = (hi - 1 - A) // B
+        k_max = min(k_max, L - 1)
+        C[i] = max(0, k_max - k_min + 1)
+```
+
+The mask should be the computation of `C[i]` for each digit length. Given the structure (it's before the loop and `cnt = L` is set), the replacement is:
+
+```python
+for i in range(18):
+    lo = 10**i if i > 0 else 1
+    hi = 10**(i+1)
+    if lo <= A:
+        k_min = 0
+    else:
+        k_min = (lo - A + B - 1) // B
+    if hi - 1 < A:
+        k_max = -1
+    else:
+        k_max = min((hi - 1 - A) // B, L - 1)
+    C[i] = max(0, k_max - k_min + 1)
+```

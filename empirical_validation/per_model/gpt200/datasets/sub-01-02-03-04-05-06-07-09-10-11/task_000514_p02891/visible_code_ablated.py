@@ -1,0 +1,98 @@
+sys.setrecursionlimit(10**5)
+ 
+ 
+  
+ 
+ 
+ 
+ 
+    
+    
+    
+    
+    
+    
+    
+         
+     
+          
+    S=
+    S.rstrip('\n')
+    K=II()
+    i=0
+    ans=0
+    A=1
+    [MASK]
+    
+    
+    N,K=map(int,.split())
+    h=LI()
+    count=0
+            count+=1
+            
+    
+    
+    N=II()
+    A=LI()
+    J= [0]*N
+        J[n-1]=i+1
+        
+    
+    A,B=map(int,.split())
+    g=gcd(A,B)
+    sq=int(sqrt(g))+2
+    ans=1
+            ans+=1
+            g/=i
+            
+            ans+=1
+    
+    
+    N,M=LI()
+    bit_max=1<<N
+    dp= [[inf for i in range(bit_max)]for j in range(M+1)]
+    dp[0][0]=0
+        a,b=LI()
+        c=LI()
+        bit=0
+            bit|=1<< (d-1)
+            t=w|bit
+            cost=dp[i][w]+a
+            dp[i+1][t]=min(dp[i+1][t],cost)
+            dp[i+1][w]=min(dp[i][w],dp[i+1][w])
+    if dp[-1][-1]==inf else 
+    
+    N,M=LI()
+    value= [0]*M
+    power= [0]*M
+        a,b=LI()
+        value[i]=a
+        c=LI()
+        L= ['0']*N
+            L[k-1]='1'
+        bint=''.join(L)
+        power[i]=int(bint,2)
+    bint=''.join(list(['1']*N))
+    dp= [inf]* (int(bint,2)+1)
+    t=0
+    cost=0
+    dp[0]=0
+            t=s|power[i]
+            cost=dp[s]+value[i]
+            dp[t]=min(dp[t],cost)
+    if(dp[-1]==inf)else 
+    
+    vowels="AIUEO"
+    count=0
+    consonants=0
+    newC= []
+    newV= []
+            count+=1
+            newV.append(i)
+            consonants+=1
+            newC.append(i)
+         
+    a=math.factorial(len(set(newC)))*math.factorial(len(set(newV)))
+     
+    pass
+    A()

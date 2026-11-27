@@ -1,0 +1,70 @@
+Looking at this problem, I need to understand what ABC → BCA does:
+- ABC becomes BCA
+- The A moves two positions to the right
+- The B moves one position to the left
+- The C stays... wait, let me re-examine.
+
+ABC → BCA: A was at position 0, now at position 2. B was at position 1, now at position 0. C was at position 2, now at position 1.
+
+So A jumps over BC to the right. Each time ABC appears, A moves right by 2 (past BC).
+
+Let me think about counting. When we see 'B' followed eventually by 'C', and there are A's before the B... 
+
+Actually, let me think differently. When we encounter 'B' in the string, it can pair with a 'C' later. Each 'A' that was before this 'B' (and came after the previous non-A character) contributes `cnt_a` operations... 
+
+Wait, let me trace through ABCABC:
+- A: cnt_a=1, last_ch=A
+- B: last_ch=B
+- C: ans += cnt_a = 1, last_ch=C
+- A: cnt_a=1, last_ch=A  
+- B: last_ch=B
+- C: ans += cnt_a = 1... but answer should be 3.
+
+Hmm. Let me think again. When we see 'C', we add cnt_a. But cnt_a should accumulate across B's too?
+
+Let me reconsider: cnt_a tracks A's. When we see B, we don't reset cnt_a. When we see C, we add cnt_a to ans.
+
+Trace ABCABC:
+- A: cnt_a=1
+- B: (no change to cnt_a)
+- C: ans += 1 = 1
+- A: cnt_a=2 (since last_ch was C, not A... wait the code resets cnt_a=0 if last_ch != 'A')
+
+The code resets cnt_a when last_ch != 'A'. So after C, cnt_a resets to 0, then A makes cnt_a=1. That gives ans=2, not 3.
+
+Let me think: maybe cnt_a should NOT reset after B. Only reset after C?
+
+Trace with reset only after C:
+- A: cnt_a=1
+- B: keep cnt_a=1
+- C: ans+=1=1, reset cnt_a=0
+- A: cnt_a=1
+- B: keep cnt_a=1  
+- C: ans+=1=2... still 2.
+
+Hmm. Maybe cnt_a accumulates: after first C, cnt_a becomes 1 (the A that passed through). Then next A adds to make cnt_a=2?
+
+Let me try: on 'C', ans += cnt_a, but DON'T reset cnt_a (A's that passed C can still interact with future C's).
+
+- A: cnt_a=1
+- B: -
+- C: ans+=1=1, cnt_a stays 1
+- A: cnt_a=2
+- B: -
+- C: ans+=2=3 ✓
+
+So the logic for 'C' should be: ans += cnt_a, and keep cnt_a. And for 'B', do nothing to cnt_a. The reset of cnt_a only happens... maybe never, or only in specific cases.
+
+Looking at the existing code: it resets cnt_a=0 when last_ch != 'A' before incrementing. This means consecutive A's accumulate but non-consecutive don't. 
+
+The fix: on 'C', add cnt_a to ans (and keep cnt_a as is - A's can still move past future C's). On 'B', do nothing. The `last_ch` reset logic for cnt_a seems wrong - we should never reset cnt_a (or reset only on C).
+
+The missing block handles 'B' and 'C' cases:
+
+```python
+        elif ch == 'C':
+            ans += cnt_a
+            last_ch = ch
+        else:  # B
+            last_ch = ch
+```

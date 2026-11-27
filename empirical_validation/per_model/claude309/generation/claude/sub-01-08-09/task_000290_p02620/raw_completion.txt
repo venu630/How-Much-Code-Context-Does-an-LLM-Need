@@ -1,0 +1,74 @@
+Looking at this problem, I need to implement a fast incremental score calculation for a contest scheduling problem.
+
+Let me analyze the problem structure:
+- D days, 26 contest types
+- Each day has a contest type t[d]
+- Score = sum of s[d][t[d]] for all d (satisfaction from holding contests) minus penalties for not holding each contest type
+- The penalty for contest type q on day d is c[q] * (days since last contest of type q)
+
+Let me understand the `scores` function signature: `scores(c, s, t, t_days)` where:
+- `c`: cost coefficients (26 values)
+- `s`: satisfaction matrix (D x 26)
+- `t`: schedule array (t[d] = contest type on day d)
+- `t_days`: for each contest type, sorted list of days when it's held
+
+The score calculation:
+- `s_score` = sum of s[d][t[d]-1] for each day d
+- `t_score` = for each contest type q and each day d, c[q] * (d - last day q was held before d)
+
+Looking at the mask location - it's inside the `scores` function, which needs to compute the total score.
+
+The satisfaction score: sum over all days of s[d-1][t[d]-1]
+
+The penalty: for each contest type q, for each day d from 1 to D, c[q-1] * (d - last occurrence of q before or on d). If t_days[q] contains the days when q is held (plus a sentinel 0 at start and D+1 or similar at end), we can compute this.
+
+For each contest type i (0-indexed), with sorted days list `t_days[i]`, the penalty contribution for days between consecutive contest days:
+- Between day `prev` and day `curr` (exclusive), each day d contributes c[i] * (d - prev)
+
+The mask replaces the core computation. Given the structure, it should compute `s_score` and `t_score`:
+
+```python
+s_score = sum(s[d-1][t[d]-1] for d in range(1, len(t)+1))
+```
+
+For t_score, for each type i, sum over all days d of c[i] * (d - last[i][d]):
+
+```python
+t_score = []
+D = len(t)
+for i in range(26):
+    days = t_days[i]  # sorted days including sentinel 0 at end
+    total = 0
+    prev = 0
+    for day in days[:-1]:  # exclude sentinel
+        # days from prev+1 to day, last held at prev
+        for d in range(prev+1, day+1):
+            total += c[i] * (d - prev)
+        prev = day
+    # days from prev+1 to D
+    for d in range(prev+1, D+1):
+        total += c[i] * (d - prev)
+    t_score.append(total)
+```
+
+But this is O(D) per type. A faster formula: sum from d=prev+1 to next_prev of (d-prev) = sum k=1 to (next_prev-prev) of k = n*(n+1)/2 where n = next_prev - prev.
+
+The mask is just the body computing s_score and t_score:
+
+```python
+D = len(t)
+    s_score = sum(s[d][t[d+1]-1] for d in range(D))
+    t_score = []
+    for i in range(26):
+        days = t_days[i]
+        total = 0
+        prev = 0
+        for j in range(len(days)-1):
+            cur = days[j]
+            n = cur - prev
+            total += c[i] * n * (n+1) // 2
+            prev = cur
+        n = D - prev
+        total += c[i] * n * (n+1) // 2
+        t_score.append(total)
+```

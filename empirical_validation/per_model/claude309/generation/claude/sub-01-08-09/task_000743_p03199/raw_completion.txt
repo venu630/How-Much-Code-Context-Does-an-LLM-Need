@@ -1,0 +1,72 @@
+Looking at this problem, I need to understand the Union-Find structure and what the `unite` method should do.
+
+The Union-Find here tracks:
+- `_parent`: parent array
+- `_size`: size of each component
+- `bit`: parity bit for each root (-1 means unset, 0 or 1 means fixed)
+- `ans`: multiplier for the answer (starts at 1, becomes 0 if contradiction)
+
+The `unite` method needs to merge two components. Looking at the context:
+- `freeze` sets a bit value for a root, checking for contradictions
+- `in_ans` multiplies the answer
+- The structure tracks parity relationships
+
+For the `unite` method, it needs to:
+1. Find roots of x and y (already done as `gx` and `gy` before the call, but wait - looking at the code, `gx` and `gy` are used but not defined in `unite`)
+
+Actually, looking more carefully at `unite(self, x, y)`:
+- It uses `gx` and `gy` which must be computed inside
+- It merges by size (union by size)
+- It needs to handle the `bit` values when merging
+
+The `unite` method should:
+1. Find roots gx, gy
+2. If same, return
+3. Merge smaller into larger
+4. Handle bit propagation (if both have bits set, check consistency; if one has bit, propagate)
+
+Given the structure where `bit` represents a fixed value (0 or 1, or -1 for free), when uniting two components:
+- If both bits are set and equal: merge, keep bit
+- If both bits are set and different: contradiction → `in_ans(0)` ... but wait, `in_ans` seems to multiply ans
+- If one bit is set: the merged component gets that bit
+- If neither: merged component bit stays -1
+
+The `[MASK]` replaces the body after the `if gx == gy: return` check:
+
+```python
+        gx = self.find_root(x)
+        gy = self.find_root(y)
+        if gx == gy: return
+
+        if self._size[gx] < self._size[gy]: gx, gy = gy, gx
+        self._parent[gy] = gx
+        self._size[gx] += self._size[gy]
+        if self.bit[gx] == -1 and self.bit[gy] == -1:
+            pass
+        elif self.bit[gx] == -1:
+            self.bit[gx] = self.bit[gy]
+        elif self.bit[gy] == -1:
+            pass
+        else:
+            if self.bit[gx] != self.bit[gy]:
+                self.ans = 0
+```
+
+But the `[MASK]` is only the part after `if gx == gy: return`, and `gx`/`gy` need to be defined inside `unite`. Let me re-read... the `if gx == gy: return` is already in the code before `[MASK]`, so `gx` and `gy` must be computed before that line (inside `unite`).
+
+So the `[MASK]` is just the merge logic after the early return:
+
+```python
+        if self._size[gx] < self._size[gy]: gx, gy = gy, gx
+        self._parent[gy] = gx
+        self._size[gx] += self._size[gy]
+        if self.bit[gx] == -1 and self.bit[gy] == -1:
+            pass
+        elif self.bit[gx] == -1:
+            self.bit[gx] = self.bit[gy]
+        elif self.bit[gy] == -1:
+            pass
+        else:
+            if self.bit[gx] != self.bit[gy]:
+                self.ans = 0
+```

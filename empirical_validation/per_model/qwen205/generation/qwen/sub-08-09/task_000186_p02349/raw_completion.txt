@@ -1,0 +1,103 @@
+```python
+        self.N = len(lst)
+        self.size = 1
+        while self.size < self.N:
+            self.size *= 2
+        self.tree = [e] * (2 * self.size)
+        self.lazy = [identity] * (2 * self.size)
+        for i in range(self.N):
+            self.tree[self.size + i] = lst[i]
+        for i in range(self.size - 1, 0, -1):
+            self.tree[i] = op(self.tree[2*i], self.tree[2*i+1])
+    
+    def __getitem__(self, i):
+        return self.fold(i, i+1)
+    
+    def _build(self, lst):
+        for i in range(self.N):
+            self.tree[self.size + i] = lst[i]
+        for i in range(self.size - 1, 0, -1):        
+            self.tree[i] = op(self.tree[2*i], self.tree[2*i+1])
+        return self.tree
+    
+    def _indices(self, l, r):
+        l += self.size
+        r += self.size
+        left = l
+        right = r
+        while left < right:
+            if left & 1:
+                yield left
+                left += 1
+            if right & 1:
+                right -= 1
+                yield right
+            left >>= 1
+            right >>= 1
+        while left > 0:
+            yield left
+            left >>= 1
+    
+    def _propagate_topdown(self, *indices):
+        for k in reversed(indices):
+            if self.lazy[k] != self.identity:
+                # Apply lazy value to children
+                self.tree[2*k] = self.apply(self.tree[2*k], self.lazy[k])
+                self.tree[2*k+1] = self.apply(self.tree[2*k+1], self.lazy[k])
+                # Propagate lazy value to children
+                self.lazy[2*k] = self.comp(self.lazy[2*k], self.lazy[k])
+                self.lazy[2*k+1] = self.comp(self.lazy[2*k+1], self.lazy[k])
+                # Clear current node's lazy value
+                self.lazy[k] = self.identity
+
+    def _propagate_bottomup(self, indices):
+        for k in indices:
+            self.tree[k] = self.op(self.tree[2*k], self.tree[2*k+1])
+            if self.lazy[k] != self.identity:
+                self.tree[k] = self.apply(self.tree[k], self.lazy[k])
+    
+    def update(self, l, r, x):
+        indices = list(self._indices(l, r))
+        self._propagate_topdown(*indices)
+        
+        l += self.size
+        r += self.size
+        left = l
+        right = r
+        
+        while left < right:
+            if left & 1:
+                self.tree[left] = self.apply(self.tree[left], x)
+                self.lazy[left] = self.comp(self.lazy[left], x)
+                left += 1
+            if right & 1:
+                right -= 1
+                self.tree[right] = self.apply(self.tree[right], x)
+                self.lazy[right] = self.comp(self.lazy[right], x)
+            left >>= 1
+            right >>= 1
+        
+        self._propagate_bottomup(indices)
+    
+    def fold(self, l, r):
+        self._propagate_topdown(*self._indices(l, r))
+        
+        L = self.e
+        R = self.e
+        
+        l += self.size
+        r += self.size
+        left = l
+        right = r
+        
+        while left < right:
+            if left & 1:
+                L = self.op(L, self.tree[left])
+                left += 1
+            if right & 1:
+                right -= 1
+                R = self.op(self.tree[right], R)
+            left >>= 1
+            right >>= 1
+        return self.op(L, R)
+```

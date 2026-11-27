@@ -1,0 +1,170 @@
+```python
+import math,string,itertools,fractions,heapq,collections,re,array,bisect,sys,copy,functools
+import time,random
+
+sys.setrecursionlimit(10**6)
+inf = 10**20
+eps = 1.0 / 10**10
+mod = 10**9+7
+mod2 = 998244353
+dd = [(-1,0),(0,1),(1,0),(0,-1)]
+ddn = [(-1,0),(-1,1),(0,1),(1,1),(1,0),(1,-1),(0,-1),(-1,-1)]
+
+def readints():
+    return list(map(int, sys.stdin.readline().split()))
+def readints2():
+    return [list(map(int, l.split())) for l in sys.stdin.readlines()]
+def readints1():
+    return [int(x)-1 for x in sys.stdin.readline().split()]
+def readfloats():
+    return [float(x) for x in sys.stdin.readline().split()]
+def reads():
+    return sys.stdin.readline().split()
+def readint():
+    return int(sys.stdin.readline())
+def readfloat():
+    return float(sys.stdin.readline())
+def input():
+    return input()
+def print_flush(s):
+    return print(s, flush=True)
+def print_err(s):
+    return print(str(s), file=sys.stderr)
+def join(a, sep):
+    return sep.join(map(str, a))
+def join2(a, s, t):
+    return s.join(t.join(map(str, b)) for b in a)
+
+def solve():
+    while True:
+        n, s, t = readints()
+        if n == 0 and s == 0 and t == 0:
+            break
+        s -= 1
+        t -= 1
+        q = readints1()
+        a = readints2()
+
+        # Dijkstra's algorithm to compute shortest distances from t
+        d = [inf] * n
+        d[t] = 0
+        q_dijkstra = []
+        heapq.heappush(q_dijkstra, (0, t))
+        while q_dijkstra:
+            dist, u = heapq.heappop(q_dijkstra)
+            if dist != d[u]:
+                continue
+            for v, w in enumerate(a[u]):
+                if w == 0:
+                    continue
+                if d[v] > d[u] + w:
+                    d[v] = d[u] + w
+                    heapq.heappush(q_dijkstra, (d[v], v))
+
+        if d[s] == inf:
+            print("impossible")
+            continue
+
+        # Build graph for expected value calculation
+        # E[i] = expected distance from i to t
+        # E[t] = 0
+        # For a node i:
+        #   if q[i] == 1 (has a sign):
+        #       choose neighbors j with d[j] + a[i][j] == d[i]
+        #   else:
+        #       choose all neighbors j with a[i][j] > 0
+        # E[i] = (sum over chosen neighbors j of (a[i][j] + E[j])) / (number of chosen neighbors)
+
+        # We will solve this system of linear equations using Gaussian elimination
+        # Variables: E[0], E[1], ..., E[n-1]
+        # Equations:
+        #   E[t] = 0
+        #   For i != t:
+        #       E[i] * deg(i) - sum_{j in adj(i)} E[j] = sum_{j in adj(i)} a[i][j]
+        # where deg(i) is the number of valid neighbors for i
+
+        mat = [[0.0] * n for _ in range(n)]
+        rhs = [0.0] * n
+
+        for i in range(n):
+            if i == t:
+                mat[i][i] = 1.0
+                rhs[i] = 0.0
+                continue
+
+            neighbors = []
+            total_dist = 0.0
+            for j in range(n):
+                if a[i][j] == 0:
+                    continue
+                if q[i] == 1: # has a sign
+                    if d[j] + a[i][j] == d[i]:
+                        neighbors.append(j)
+                        total_dist += a[i][j]
+                else: # no sign
+                    neighbors.append(j)
+                    total_dist += a[i][j]
+
+            if not neighbors:
+                # This node is a dead end unless it's t
+                # But we already handled t
+                # So if s is here, it's impossible, but we checked d[s] != inf
+                # So this node is not on the path from s to t, but we still need to solve for it
+                # However, if it's not connected to t, its E[i] is undefined, but the problem says there's a route
+                # So we can assume this doesn't happen for nodes on the path from s
+                # For other nodes, their value doesn't affect E[s]
+                # So we can set up an equation like 0*E[i] = 0, which is always true
+                # But to avoid division by zero, we can skip this node or set a trivial equation
+                # Let's set E[i] = 0, which is not correct but won't affect the path from s
+                # A better way is to not include it in the system, but that complicates indexing
+                # Let's set up a trivial equation: 1*E[i] = 0
+                mat[i][i] = 1.0
+                rhs[i] = 0.0
+                continue
+
+            deg = len(neighbors)
+            mat[i][i] = deg
+            for j in neighbors:
+                mat[i][j] = -1.0
+            rhs[i] = total_dist
+
+        # Gaussian elimination
+        for col in range(n):
+            # Find pivot
+            pivot_row = -1
+            for r in range(col, n):
+                if abs(mat[r][col]) > eps:
+                    pivot_row = r
+                    break
+            if pivot_row == -1:
+                # This means the system is singular, which shouldn't happen for a connected graph
+                # But if there are disconnected components, it might
+                # In that case, the expected value for s is undefined if s is in a component without t
+                # But we already checked d[s] != inf, so s is connected to t
+                # So this should not happen
+                print("impossible")
+                break
+
+            # Swap current row with pivot row
+            mat[col], mat[pivot_row] = mat[pivot_row], mat[col]
+            rhs[col], rhs[pivot_row] = rhs[pivot_row], rhs[col]
+
+            # Normalize pivot row
+            pivot_val = mat[col][col]
+            for c in range(col, n):
+                mat[col][c] /= pivot_val
+            rhs[col] /= pivot_val
+
+            # Eliminate other rows
+            for r in range(n):
+                if r == col:
+                    continue
+                factor = mat[r][col]
+                for c in range(col, n):
+                    mat[r][c] -= mat[col][c] * factor
+                rhs[r] -= rhs[col] * factor
+        else: # if not broken
+            print("{:.9f}".format(rhs[s]))
+
+solve()
+```

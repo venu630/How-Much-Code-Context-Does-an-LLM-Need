@@ -1,0 +1,79 @@
+  n = int(input())
+  ar = list(map(int,input().split(' ')))
+  ans , mod = 0 , int(1e9+7)
+
+  [MASK]
+  
+  print(ans%mod)
+
+
+
+
+py2 = round(0.5)
+if py2:
+    range = xrange
+
+
+BUFSIZE = 8192
+    newlines = 0
+
+        self._file = file
+        self._fd = file.fileno()
+        self.writable = "x" in file.mode or "w" in file.mode
+        self.write = super(FastIO, self).write if self.writable else None
+
+        s = os.read(self._fd, max(os.fstat(self._fd).st_size, BUFSIZE))
+        self.seek((self.tell(), self.seek(0,2), super(FastIO, self).write(s))[0])
+        return s
+
+        while self._fill(): pass
+        return super(FastIO,self).read()
+
+        while self.newlines == 0:
+            s = self._fill(); self.newlines = s.count(b"\n") + (not s)
+        self.newlines -= 1
+        return super(FastIO, self).readline()
+
+        if self.writable:
+            os.write(self._fd, self.getvalue())
+            self.truncate(0), self.seek(0)
+
+        self.buffer = FastIO(file)
+        self.flush = self.buffer.flush
+        self.writable = self.buffer.writable
+        if py2:
+            self.write = self.buffer.write
+            self.read = self.buffer.read
+            self.readline = self.buffer.readline
+        else:
+            self.write = lambda s:self.buffer.write(s.encode('ascii'))
+            self.read = lambda:self.buffer.read().decode('ascii')
+            self.readline = lambda:self.buffer.readline().decode('ascii')
+
+
+sys.stdin, sys.stdout = IOWrapper(sys.stdin), IOWrapper(sys.stdout)
+input = lambda: sys.stdin.readline().rstrip('\r\n')
+
+        sys.stdout.write(str(a))
+        return self
+cout = ostream()
+endl = '\n'
+
+    conv = ord if py2 else lambda x:x
+    A = []; numb = zero; sign = 1; i = 0; s = sys.stdin.buffer.read()
+    try:
+        while True:
+            if s[i] >= b'0' [0]:
+                numb = 10 * numb + conv(s[i]) - 48
+            elif s[i] == b'-' [0]: sign = -1
+            elif s[i] != b'\r' [0]:
+                A.append(sign*numb)
+                numb = zero; sign = 1
+            i += 1
+    except:pass
+    if s and s[-1] >= b'0' [0]:
+        A.append(sign*numb)
+    return A
+
+if __name__== "__main__":
+  main()

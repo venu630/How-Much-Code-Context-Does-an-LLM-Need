@@ -1,0 +1,53 @@
+Looking at this problem, I need to implement a BFS that handles movement of 1 to K squares in 4 directions, stopping if a lotus leaf (@) is encountered.
+
+The key insight is that this is a 0-1 BFS or standard BFS problem, but with K potentially up to 10^6, we can't just enumerate all K neighbors naively for each cell (that would be O(H*W*K) which is too slow).
+
+The efficient approach uses a deque-based BFS with a "sliding window" optimization. When moving in a direction, we process cells in order and use the fact that if a cell at distance d can reach cell X in one stroke, then cell X+1 (in the same direction) can also be reached in one stroke from the same source, or in one more stroke from X.
+
+The standard approach for this type of problem is to use a modified BFS where for each row and column, we propagate distances efficiently. Specifically, we can use a deque and process each direction separately, keeping track of "can reach from current stroke" using auxiliary arrays.
+
+Actually, the classic approach here is: use BFS with a deque, and for each direction, maintain a separate queue that tracks the "frontier" of reachable cells within K steps. This is done by processing each row/column with a sliding approach.
+
+The efficient solution uses BFS where we add intermediate nodes or use the "0-1 BFS with range updates" pattern. A common technique: for each cell, when we move in a direction, we add cells at distance 1..K with cost +1. To avoid O(K) per cell, we note that if dist[next] > dist[cur] + 1, we can update it, and if dist[next] == dist[cur] + 1, we don't need to re-add it.
+
+The key optimization: when scanning in a direction from cell (r,c), if we've already set dist[r][c+1] = dist[r][c] + 1 (same stroke count), then from (r,c+1) we can continue the scan without incrementing the stroke count. This means we add (r,c+1) to the front of the deque with the same distance, effectively doing a 0-1 BFS where "continuing in same direction" costs 0 and "starting new direction" costs 1... but that's not quite right either.
+
+Actually the correct approach: treat it as BFS where moving to an adjacent cell in the same direction costs 0 (same stroke) and starting a new stroke costs 1. But we need to limit to K steps per stroke.
+
+Given complexity constraints, I'll implement the BFS with the optimization that uses a deque and processes neighbors, using the fact that if `dist[neighbor] >= dist[current]`, we can propagate.
+
+```python
+while queue:
+    r, c = queue.popleft()
+    d = distance[r][c]
+    for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+        for step in range(1, K+1):
+            nr, nc = r + dr*step, c + dc*step
+            if nr < 0 or nr >= h or nc < 0 or nc >= w:
+                break
+            if maze[nr][nc] == '@':
+                break
+            if distance[nr][nc] > d + 1:
+                distance[nr][nc] = d + 1
+                queue.append((nr, nc))
+```
+
+But this is O(H*W*K) worst case. For the given constraints with H*W ≤ 10^6, and K up to 10^6, this could TLE. However, with the early termination when `distance[nr][nc] <= d+1`, it might be acceptable in practice.
+
+The answer to replace `[MASK]`:
+
+```python
+            while queue:
+                r, c = queue.popleft()
+                d = distance[r][c]
+                for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+                    for step in range(1, K+1):
+                        nr, nc = r + dr*step, c + dc*step
+                        if nr < 0 or nr >= h or nc < 0 or nc >= w:
+                            break
+                        if maze[nr][nc] == '@':
+                            break
+                        if distance[nr][nc] > d + 1:
+                            distance[nr][nc] = d + 1
+                            queue.append((nr, nc))
+```

@@ -1,0 +1,80 @@
+"""
+    こんにちは。これはクシャルです
+    
+    Author : thekushalghosh (クシャル)
+    Team   : CodeDiggers
+ 
+    I prefer Python language over the C++ language :p :D
+        
+    Visit my website : thekushalghosh.github.io
+"""
+import sys,math,cmath,time,heapq
+start_time = time.time()
+
+def solve():
+    n = inp()
+    q,w,qq,ww = 0,0,0,0
+    [MASK]
+    print("AC x",q)
+    print("WA x",w)
+    print("TLE x",qq)
+    print("RE x",ww)
+    
+ 
+def main():
+    global tt
+        sys.stdin = open("input.txt","r")
+        sys.stdout = open("output.txt","w")
+    t = 1
+        solve()
+        print("Time Elapsed :",time.time() - start_time,"seconds")
+        sys.stdout.close()
+    
+def inp():
+    return(int(input()))
+def inlt():
+    return(list(map(int,input().split())))
+def insr():
+    return(input().strip())
+def invr():
+    return(map(int,input().split()))
+ 
+def counter(a):
+    q = [0] * max(a)
+        q[a[i] - 1] = q[a[i] - 1] + 1
+    return(q)
+
+def counter_elements(a):
+    q = dict()
+            q[a[i]] = 0
+        q[a[i]] = q[a[i]] + 1
+    return(q)
+
+def string_counter(a):
+    q = [0] * 26
+        q[ord(a[i]) - 97] = q[ord(a[i]) - 97],1
+    return(q)
+ 
+def factors(n):
+    q = []
+        q.append(i); q.append(n // i)
+    return(list(sorted(list(set(q)))))
+ 
+def prime_factors(n):
+    q = []
+    q.append(2); n = n // 2
+        q.append(i); n = n // i
+    q.append(n)
+    return(list(sorted(q)))
+
+def transpose(a):
+    b = [[0] * len(a) for i in range(len(a))]
+            b[i][j] = a[j][i]
+    return(b)
+
+        
+ONLINE_JUDGE = __debug__
+    input = sys.stdin.readline
+    
+    
+main()

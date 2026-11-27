@@ -1,0 +1,90 @@
+Looking at this problem, I need to understand what's happening:
+
+1. We parse expressions and compute all possible results by trying all possible orders of operations
+2. The code uses memoization with `memo[S.S]` where `S.S` is the string representation
+
+The `[MASK]` is inside the `expr` function, after computing `left=factor(S)` and initializing `res=set()`. I need to figure out what goes there.
+
+Looking at the structure:
+- `expr(S)` computes all possible values for an expression starting at position S.pos
+- `factor(S)` handles parenthesized expressions and numbers
+- The expr function needs to handle operators by trying all possible split points
+
+The key insight: after getting `left` (a set of values from the first factor), we need to look for operators and right operands, trying all combinations.
+
+Looking at the code structure more carefully:
+- `res` starts as a set
+- After the mask, `memo[S.S]=res` is set
+- The function returns `res`
+
+The expr function needs to:
+1. Get left factor values
+2. If there's an operator, get right expr values  
+3. Combine them with the operator
+4. Also consider left alone as a result
+
+The mask should handle the operator combination logic. Given the surrounding code has operator handling with `+`, `-`, `*`, `/` and the division truncation toward zero:
+
+```python
+res=res|left
+    while S.pos<len(S.S) and peek(S) in '+-*/':
+        op=peek(S)
+        next(S)
+        right=expr(Source(S.S[S.pos:]))
+        new_res=set()
+        for l in left:
+            for r in right:
+                if op=='+': new_res.add(l+r)
+                elif op=='-': new_res.add(l-r)
+                elif op=='*': new_res.add(l*r)
+                elif op=='/' and r!=0:
+                    new_res.add(int(l/r) if l*r>=0 else -abs(l)//abs(r))
+        res=res|new_res
+        left=new_res
+```
+
+Wait, but this doesn't handle all orderings. The problem requires trying ALL possible orderings of operators. Let me reconsider.
+
+The approach should be: for each possible split point (operator position), compute left part and right part recursively.
+
+Given the memoization is on `S.S` (the full string), the expr function likely tries all possible first operators:
+
+```python
+res=res|left
+    while S.pos<len(S.S) and peek(S) in '+-*/':
+        op=peek(S)
+        next(S)
+        right=expr(Source(S.S[S.pos:]))
+        new_res=set()
+        for l in left:
+            for r in right:
+                if op=='+': new_res.add(l+r)
+                elif op=='-': new_res.add(l-r)
+                elif op=='*': new_res.add(l*r)
+                elif op=='/' and r!=0:
+                    if l*r>0: new_res.add(abs(l)//abs(r))
+                    elif l*r<0: new_res.add(-(abs(l)//abs(r)))
+                    else: new_res.add(0)
+        res=res|new_res
+        left=new_res
+```
+
+Based on the existing code snippets showing the division logic with `abs(l)//abs(r)* ((l*r)//abs(l*r))`, the mask should be:
+
+```python
+res=res|left
+    while S.pos<len(S.S) and peek(S) in '+-*/':
+        op=peek(S)
+        next(S)
+        right=expr(Source(S.S[S.pos:]))
+        new_res=set()
+        for l in left:
+            for r in right:
+                if op=='+': new_res.add(l+r)
+                elif op=='-': new_res.add(l-r)
+                elif op=='*': new_res.add(l*r)
+                elif op=='/' and r!=0:
+                    new_res.add(abs(l)//abs(r)*((l*r)//abs(l*r)) if l*r!=0 else 0)
+        res=res|new_res
+        left=new_res
+```

@@ -1,0 +1,89 @@
+```python
+        if self._ranks[x] < self._ranks[y]:
+            x, y = y, x
+        self._parents[y] = x
+        if self._ranks[x] == self._ranks[y]:
+            self._ranks[x] += 1
+        self._sizes[x] += self._sizes[y]
+
+
+def main():
+    import sys
+    input = sys.stdin.buffer.readline
+    N, M = map(int, input().split())
+    A = [0] * N
+    B = [0] * N
+    for i in range(N):
+        A[i], B[i] = map(int, input().split())
+
+    graph = [[] for _ in range(N)]
+    for _ in range(M):
+        u, v = map(int, input().split())
+        u -= 1
+        v -= 1
+        graph[u].append(v)
+        graph[v].append(u)
+
+    # We will use a DSU to manage connected components.
+    # For each component, we will store:
+    # reqs[comp]: the minimum initial W required to start in this component and donate to all nodes in it.
+    # uses[comp]: the total amount of money that must be donated (i.e., sum of B_i) for all nodes in this component.
+    uf = UnionFind(size=N)
+    reqs = [0] * N
+    uses = [0] * N
+
+    # We process vertices in an order that ensures when we process a vertex v,
+    # all its neighbors that have been processed belong to different components.
+    # A good order is to sort by A_i in descending order.
+    idx = argsort(range(N), key=lambda i: A[i], reverse=True)
+
+    seen = [False] * N
+    ans = 0
+
+    for v in idx:
+        seen[v] = True
+        roots = set()
+        for u in graph[v]:
+            if not seen[u]:
+                continue
+            roots.add(uf.root(u))
+
+        use_all = uses[v]
+        for r in roots:
+            use_all += uses[r]
+        
+        # The cost if we start in this component.
+        # We must have at least A_v to start here.
+        # Then we need to cover the total donation of the component (use_all).
+        # So, req_v = A_v + use_all.
+        req_v = A[v] + use_all
+
+        # The cost if we start in a neighboring component and then move to v.
+        # For a neighboring component r, we must have at least max(A_r, A_v) to be able to move from r to v.
+        # The total donation is use_all (which includes the donation for v and all components in roots).
+        # The cost for component r is reqs[r] + (use_all - uses[r]).
+        # We take the minimum of these costs over all neighboring components.
+        for r in roots:
+            cost = max(reqs[r], A[v]) + (use_all - uses[r])
+            if cost < req_v:
+                req_v = cost
+
+        # Merge all neighboring components with the current vertex v.
+        for r in roots:
+            uf.unite(v, r)
+        
+        # Update the DSU for the new component.
+        root_v = uf.root(v)
+        reqs[root_v] = req_v
+        uses[root_v] = use_all
+
+    # The answer is the minimum reqs among all components.
+    # However, the graph is connected, so there will be only one component at the end.
+    # But to be safe, we can take the min.
+    ans = min(reqs)
+    print(ans)
+
+
+if __name__ == '__main__':
+    main()
+```

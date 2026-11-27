@@ -1,0 +1,154 @@
+```python
+total_a = sum(A)
+total_b = sum(B)
+
+if total_a < total_b:
+    print(-1)
+    exit()
+
+# For each exam, if A[i] < B[i], we must increase it to at least B[i]
+# The deficit is B[i] - A[i] for such exams
+# We need to cover all deficits by taking from exams where A[i] > B[i] (surplus)
+# We want to minimize the number of changes, so we should use as few exams as possible to cover the deficit
+
+# First, count how many exams already satisfy A[i] >= B[i] (no change needed for those)
+# But we might need to change some of them to provide surplus to cover deficits
+
+# Calculate total deficit and surplus
+deficit_exams = []  # (deficit, index)
+surplus_exams = []  # (surplus, index)
+
+for i in range(N):
+    if A[i] < B[i]:
+        deficit_exams.append((B[i] - A[i], i))
+    elif A[i] > B[i]:
+        surplus_exams.append((A[i] - B[i], i))
+
+total_deficit = sum(d[0] for d in deficit_exams)
+
+if total_deficit == 0:
+    print(0)
+    exit()
+
+# Sort surplus exams by surplus in descending order (greedy: use largest surpluses first)
+surplus_exams.sort(reverse=True)
+
+# We need to cover total_deficit using surplus exams
+# Each surplus exam we use will be changed (so count += 1)
+# We want minimum number of changes
+
+changes = 0
+current_surplus = 0
+
+for surplus, idx in surplus_exams:
+    if current_surplus >= total_deficit:
+        break
+    current_surplus += surplus
+    changes += 1
+
+if current_surplus < total_deficit:
+    print(-1)
+    exit()
+
+# But wait: we also need to change all deficit exams (they must be increased)
+# So total changes = number of deficit exams + number of surplus exams used
+# However, note: if an exam is in deficit_exams, it must be changed (A[i] -> B[i])
+# If an exam is in surplus_exams and we use it to cover deficit, it must be changed (A[i] -> some value <= B[i])
+# But what if we don't need to change a surplus exam? Actually, if we don't use it, it stays as A[i] which is > B[i], so it's fine.
+
+# However, there's a catch: when we take surplus from an exam, we reduce it to exactly B[i] (or maybe less? but we only need to cover deficit)
+# Actually, we only need to reduce it enough to cover the deficit. But to minimize changes, we want to use as few exams as possible.
+
+# So the minimal number of changes is:
+# - All deficit exams must be changed (since A[i] < B[i])
+# - Plus the minimal number of surplus exams needed to cover the total deficit
+
+# But wait: what if we can avoid changing some deficit exams by adjusting multiple exams? No, deficit exams must be increased to at least B[i], so they must be changed.
+
+# Therefore:
+# changes = len(deficit_exams) + (number of surplus exams used)
+
+# However, reconsider: when we take surplus from an exam, we might be able to reduce it to exactly B[i] (so it becomes equal to B[i]), which is acceptable.
+# But the key is: we need to cover the total deficit by taking from surplus exams.
+
+# But there's a better way: think of it as we need to have sum(C) = sum(A), and C[i] >= B[i] for all i.
+# The minimal sum of C is sum(B), so if sum(A) < sum(B), impossible.
+# Otherwise, we have extra = sum(A) - sum(B) to distribute.
+
+# For exams where A[i] >= B[i], we can keep A[i] if we don't need to take from it.
+# For exams where A[i] < B[i], we must increase to at least B[i], so we need to add (B[i] - A[i]) to them.
+
+# The total amount we need to add to deficit exams is total_deficit.
+# We can take this from surplus exams (where A[i] > B[i]), and we want to minimize the number of exams we change.
+
+# Note: changing a deficit exam is mandatory (must change from A[i] to at least B[i]).
+# Changing a surplus exam is optional (only if we need to take from it).
+
+# So minimal changes = number of deficit exams + minimal number of surplus exams needed to cover total_deficit.
+
+# But wait: what if we change a surplus exam to a value less than B[i]? No, because C[i] must be >= B[i]. So the maximum we can take from a surplus exam i is A[i] - B[i].
+
+# Therefore, the algorithm is:
+# 1. If sum(A) < sum(B): print -1
+# 2. Count deficit exams (where A[i] < B[i]) and total deficit
+# 3. If total_deficit == 0: print 0
+# 4. Collect surplus from exams where A[i] > B[i], sort descending
+# 5. Greedily take from largest surplus until we cover total_deficit
+# 6. Answer = len(deficit_exams) + (number of surplus exams used)
+
+# However, let's test with sample 1:
+# A = [2,3,5], B = [3,4,1]
+# deficit exams: 
+#   i=0: A[0]=2 < B[0]=3 -> deficit=1
+#   i=1: A[1]=3 < B[1]=4 -> deficit=1
+#   i=2: A[2]=5 > B[2]=1 -> surplus=4
+# total_deficit = 2
+# surplus_exams = [(4,2)] -> need 1 surplus exam
+# changes = 2 (deficit exams) + 1 (surplus exam) = 3 -> matches sample output.
+
+# Sample 2:
+# A = [2,3,3], B = [2,2,1]
+# All A[i] >= B[i], so deficit_exams is empty -> total_deficit=0 -> output 0.
+
+# Sample 3:
+# A = [17,7,1], B = [25,6,14]
+# deficit exams:
+#   i0: 17<25 -> deficit=8
+#   i1: 7>=6 -> surplus=1
+#   i2: 1<14 -> deficit=13
+# total_deficit = 21
+# surplus = 1 < 21 -> impossible -> output -1.
+
+# So the code should be:
+
+deficit_count = 0
+total_deficit = 0
+surplus_list = []
+
+for i in range(N):
+    if A[i] < B[i]:
+        deficit_count += 1
+        total_deficit += B[i] - A[i]
+    elif A[i] > B[i]:
+        surplus_list.append(A[i] - B[i])
+
+if total_deficit == 0:
+    print(0)
+    exit()
+
+surplus_list.sort(reverse=True)
+
+used_surplus = 0
+surplus_count = 0
+for s in surplus_list:
+    if used_surplus >= total_deficit:
+        break
+    used_surplus += s
+    surplus_count += 1
+
+if used_surplus < total_deficit:
+    print(-1)
+    exit()
+
+print(deficit_count + surplus_count)
+```

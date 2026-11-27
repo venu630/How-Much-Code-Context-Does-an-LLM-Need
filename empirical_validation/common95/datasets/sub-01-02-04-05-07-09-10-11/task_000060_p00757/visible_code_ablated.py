@@ -1,0 +1,56 @@
+sys.setrecursionlimit(10**7)
+def LI():     sys.stdin.readline()
+def LI_():     sys.stdin.readline()
+def LF():     sys.stdin.readline()
+def LS():  sys.stdin.readline()
+def I():  sys.stdin.readline()
+def F():  sys.stdin.readline()
+def S():  input()
+def pf(s):  print(s, flush=True)
+class Ruiwa():
+    def __init__(self, a):
+        self.H=h=len(a)
+        self.W=w=len(a[0])
+        self.R=r=a
+                r[i][j]+=r[i][j-1]
+                r[i][j]+=r[i-1][j]
+    def search(self, x1, y1, x2, y2):
+        x2-=1
+        y2-=1
+             
+        r=self.R
+        rr=r[y2][x2]
+             
+            rr-=r[y2][x1-1]
+            rr-=r[y1-1][x2]
+         
+def main():
+    rr= []
+    def f(h,w,s):
+        a= [LI()for _ in range(h)]
+        rui=Ruiwa(a)
+        ss=rui.R[-1][-1]-s
+        fm= {}
+        def _f(x1,y1,x2,y2):
+            key= (x1,y1,x2,y2)
+                 
+            t=rui.search(x1,y1,x2,y2)
+                fm[key]= (-1,-1)
+                 
+            r= (1,t)
+                r1=_f(x1,y1,x,y2)
+                    
+                r2=_f(x,y1,x2,y2)
+                    
+                tr= (r1[0]+r2[0],min(r1[1],r2[1]))
+                    r=tr
+            [MASK]
+            fm[key]=r
+             
+        r,rs=_f(0,0,w,h)
+         
+        n,m,s=LI()
+            
+        rr.append(f(n,m,s))
+    
+print(main())

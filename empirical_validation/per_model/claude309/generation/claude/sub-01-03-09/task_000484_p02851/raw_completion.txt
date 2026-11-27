@@ -1,0 +1,53 @@
+Looking at this problem, I need to find contiguous subsequences where `sum % K == length`.
+
+Let me analyze the approach:
+- For a subsequence from index `l` to `r` (0-indexed), length = `r - l + 1`, sum = `prefix[r+1] - prefix[l]`
+- Condition: `(prefix[r+1] - prefix[l]) % K == r - l + 1`
+- Rearranging: `(prefix[r+1] - (r+1)) % K == (prefix[l] - l) % K`
+
+So `u[i] = (prefix[i] - i) % K`, and we need pairs `i < j` where `u[i] == u[j]`.
+
+The code handles two cases:
+1. `K <= N`: Uses a sliding window of size K
+2. `K > N`: Simple counting
+
+For the `K <= N` case, it uses a sliding window counter of size K. Let me trace through:
+- Initialize counter with `u[0..K-1]` (indices 0 to K-1)
+- `ans += (current_count[u[0]] - 1)` counts pairs with `u[0]` among indices `1..K-1`
+
+Then the sliding window moves: for each new index `K` to `N`, we:
+- Remove `u[i - K]` from counter (the element leaving the window)
+- Add `u[i]` to counter (the new element)
+- Count pairs: `ans += current_count[u[i-K+1]]` after removing `u[i-K]` but before... 
+
+Wait, let me re-think. The pattern seems to be: for each position `i` from 1 to N, count how many `j < i` with `u[j] == u[i]`, but only within a window of K.
+
+Actually since `K <= N`, any pair `(i, j)` with `j < i` and `u[i] == u[j]` satisfies `i - j <= K` automatically? No, that's not right either.
+
+Wait - actually when `K <= N`, we need `i - j` (the length) to satisfy `(sum) % K == length`. The length can be anything from 1 to N. The condition is just `u[i] == u[j]` for `i > j`. So both branches should give the same answer...
+
+Looking more carefully at the sliding window: it processes each starting point, counting valid pairs within a window. The `ans += (current_count[u[0]] - 1)` handles index 0. Then the mask should handle indices 1 to N-K, sliding the window.
+
+The sliding window of size K means for index `i` (from 1 to N-K+1... or similar), we slide by removing the leftmost and adding a new rightmost, then count.
+
+For `i` from 1 to `N-K+1`, slide window: remove `u[i-1]`, add `u[i+K-1]`, count pairs for `u[i]`.
+
+```python
+for i in range(1, N-K+2):
+            counter.remove(u[i-1])
+            counter.add(u[i+K-1])
+            current_count = counter.get_dict()
+            ans += (current_count[u[i]])
+```
+
+Wait, but this only counts within windows of size K. Let me reconsider - perhaps the sliding window approach here counts each pair exactly once when the left element is at position `i` and right is within `[i, i+K-1]`.
+
+The mask replaces the loop that slides the window and accumulates counts:
+
+```python
+for i in range(1, N-K+2):
+            counter.remove(u[i-1])
+            counter.add(u[i+K-1])
+            current_count = counter.get_dict()
+            ans += current_count.get(u[i], 0)
+```

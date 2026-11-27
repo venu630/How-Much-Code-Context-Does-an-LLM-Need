@@ -1,0 +1,58 @@
+Looking at this problem, I need to understand the structure:
+
+- All weights are within range [w_1, w_1 + 3], so there are at most 4 distinct weights
+- I need to find the maximum value knapsack
+
+The code groups items by their weight into 4 buckets (wi, wj, wk, wl with weights w_1, w_1+1, w_1+2, w_1+3).
+
+For each bucket, items are sorted by value descending with a 0 prepended.
+
+The approach: iterate over how many items we take from each weight class. Since weights differ by at most 3, and W can be up to 10^9, we need to be smart.
+
+Key insight: if we take `a` items of weight `wi`, `b` items of weight `wj=wi+1`, `c` items of weight `wk=wi+2`, `d` items of weight `wl=wi+3`, the total weight is:
+`a*wi + b*(wi+1) + c*(wi+2) + d*(wi+3) <= W`
+
+Which means: `(a+b+c+d)*wi + b + 2c + 3d <= W`
+
+So total items `n = a+b+c+d` satisfies `n*wi <= W`, meaning `n <= W//wi` (at most ~10^9 items, but N<=100 so at most 100 items total).
+
+We can iterate over b, c, d (each 0..100), then compute max a from weight constraint, then greedily pick top values.
+
+The prefix sums of sorted values let us quickly get sum of top-k items.
+
+Let me write the loop that iterates over counts of items from wj, wk, wl buckets, computes max items from wi, and accumulates the best value:
+
+```python
+for b in range(len(vl[wj])):
+    for c in range(len(vl[wk])):
+        for d in range(len(vl[wl])):
+            rem = W - b*(wj) - c*(wk) - d*(wl)
+            if rem < 0:
+                break
+            a = min(len(vl[wi])-1, rem // wi)
+            val = vl[wi][a] + vl[wj][b] + vl[wk][c] + vl[wl][d]
+            if val > ans:
+                ans = val
+```
+
+Wait, but `vl[w]` contains cumulative prefix sums or just sorted values? Looking at the code, it just sorts and inserts 0 at front. So `vl[w][k]` is the k-th largest value (with `vl[w][0]=0`). We need prefix sums for sum of top-k.
+
+Actually re-reading: `v.insert(0, 0)` - so index 0 is 0, index 1 is largest, etc. We need prefix sums. But the code uses `vl[wi][a]` directly suggesting it's already prefix summed... Let me assume the values need to be converted to prefix sums before the loop. The `[MASK]` likely includes that conversion plus the loop.
+
+```python
+for v in vl.values():
+    for i in range(1, len(v)):
+        v[i] += v[i-1]
+
+for b in range(len(vl[wj])):
+    for c in range(len(vl[wk])):
+        for d in range(len(vl[wl])):
+            rem = W - b*wj - c*wk - d*wl
+            if rem < 0:
+                break
+            a = min(len(vl[wi])-1, rem // wi)
+            val = vl[wi][a] + vl[wj][b] + vl[wk][c] + vl[wl][d]
+            if val > ans:
+                ans = val
+ans
+```

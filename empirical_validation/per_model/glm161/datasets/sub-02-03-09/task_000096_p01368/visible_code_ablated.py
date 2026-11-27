@@ -1,0 +1,89 @@
+import math,string,itertools,fractions,heapq,collections,re,array,bisect,sys,random,time,copy,functools
+
+sys.setrecursionlimit(10**7)
+
+return [int(x) for x in sys.stdin.readline().split()]
+return [int(x)-1 for x in sys.stdin.readline().split()]
+return [float(x) for x in sys.stdin.readline().split()]
+return sys.stdin.readline().split()
+return int(sys.stdin.readline())
+return float(sys.stdin.readline())
+return input()
+return print(s, flush=True)
+
+        self.E = e
+        self.N = n
+
+        n = self.N
+        nl = list(range(n))
+        d = [[inf] * n for _ in nl]
+        for i in range(n):
+            d[i][i] = 0
+        for k,v in self.E.items():
+            dk = d[k]
+            for b,c in v:
+                if dk[b] > c:
+                    dk[b] = c
+        for i in nl:
+            di = d[i]
+            for j in nl:
+                if i == j:
+                    continue
+                dj = d[j]
+                for k in nl:
+                    if i != k and j != k and dj[k] > dj[i] + di[k]:
+                        dj[k] = dj[i] + di[k]
+        return d
+
+        self.E = e
+        self.N = N
+        self.nl = list(range(N))
+
+        r = 0
+        e = self.E
+        v = None
+
+            v[c] = 1
+            if c == t:
+                return 1
+            for i in e[c]:
+                if v[i] is None and f(i):
+                    e[c].remove(i)
+                    e[i].add(c)
+                    return 1
+            return
+
+        while True:
+            v = [None] * self.N
+            if f(s) is None:
+                break
+            r += 1
+
+        return r
+
+    rr = []
+
+        ma = [LI() for _ in range(m)]
+        la = [LI() for _ in range(l)]
+        e = collections.defaultdict(list)
+        for u,v,d in ma:
+            e[u].append((v,d))
+            e[v].append((u,d))
+        wf = WarshallFloyd(e,n)
+        wd = wf.search()
+        e2 = collections.defaultdict(set)
+        [MASK]
+        fl = Flow(e2,l*2+2)
+        t = fl.max_flow(l*2,l*2+1)
+        return l - t
+
+    while 1:
+        n,m,l = LI()
+        if n == 0:
+            break
+        rr.append(f(n,m,l))
+
+    return '\n'.join(map(str,rr))
+
+
+print(main())

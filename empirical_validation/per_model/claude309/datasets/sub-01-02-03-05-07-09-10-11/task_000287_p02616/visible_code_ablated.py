@@ -1,0 +1,66 @@
+sys.setrecursionlimit(10000)
+       
+     
+       
+    if b == 0:
+         
+     
+    g=gcd(a,b)
+     
+    N,K=map(int,input().split())
+    A=list(map(int,input().split()))
+    MOD=10**9+7
+    num_zero=0
+    neg_list= []
+    pos_list= []
+        if a == 0:
+            num_zero+=1
+        elif a < 0:
+            neg_list.append(a)
+        else:
+            pos_list.append(a)
+    if len(pos_list) + len(neg_list) < K:
+        print(0)
+    else:
+        min_num_neg=K-len(pos_list)
+        max_num_neg=min(K,len(neg_list))
+        if min_num_neg == max_num_neg and min_num_neg % 2 == 1:
+            if num_zero > 0:
+                print(0)
+                
+            ans=1
+            neg_list.sort()
+            pos_list.sort(reverse=True)
+            [MASK]
+            print(ans)
+        else:
+            ans=1
+            neg_list.sort(reverse=True)
+            pos_list.sort()
+            if K % 2 == 1:
+                K-=1
+                ans*=pos_list[-1]
+                pos_list.pop()
+                use_pos=False
+                if len(neg_list) <= 1 or len(pos_list) <= 1:
+                    if len(neg_list) <= 1:
+                        use_pos=True
+                    else:
+                        use_pos=False
+                elif abs(neg_list[-1] * neg_list[-2]) > (pos_list[-1] * pos_list[-2]):
+                    use_pos=False
+                else:
+                    use_pos=True
+                if use_pos:
+                    ans*=pos_list[-1]*pos_list[-2]
+                    pos_list.pop()
+                    pos_list.pop()
+                else:
+                    ans*=neg_list[-1]*neg_list[-2]
+                    neg_list.pop()
+                    neg_list.pop()
+                ans%=MOD
+            print(ans)
+    solve()
+if __name__ == '__main__':
+    main()

@@ -1,0 +1,82 @@
+```python
+import sys
+import collections
+import bisect
+import operator
+
+def main():
+    data = sys.stdin.read().splitlines()
+    if not data: 
+        print(0)
+        return
+    H, W = map(int, data[0].split())
+    grid = [line.strip() for line in data[1:1+H]]
+
+    # Union-Find data structure for bipartite graph components
+    class UnionFind:
+        def __init__(self):
+            self.parent = {}
+            self.rank = collections.defaultdict(int)
+            self.size = collections.defaultdict(lambda: 1)
+
+        def find(self, x):
+            if x not in self.parent:
+                self.parent[x] = x
+                return x
+            if self.parent[x] != x:
+                self.parent[x] = self.find(self.parent[x])
+            return self.parent[x]
+
+        def union(self, x, y):
+            x_root = self.find(x)
+            y_root = self.find(y)
+            if x_root == y_root:
+                return
+
+            x_size = self.size[x_root]
+            y_size = self.size[y_root]
+
+            if self.rank[x_root] < self.rank[y_root]:
+                self.parent[x_root] = y_root
+                self.size[y_root] += x_size
+            else:
+                self.parent[y_root] = x_root
+                self.size[x_root] += y_size
+                if self.rank[x_root] == self.rank[y_root]:
+                    self.rank[x_root] += 1
+
+    uf = UnionFind()
+    directions = [(0, 1), (1, 0), (0, -1), (-1, 0)]
+
+    for i in range(H):
+        for j in range(W):
+            if grid[i][j] == '#':
+                for di, dj in directions:
+                    ni, nj = i + di, j + dj
+                    if 0 <= ni < H and 0 <= nj < W and grid[ni][nj] == '.':
+                        uf.union((i, j), (ni, nj))
+
+    # Group nodes by their root and count black and white nodes in each component
+    root_to_nodes = collections.defaultdict(list)
+    for i in range(H):
+        for j in range(W):
+            node = (i, j)
+            root = uf.find(node)
+            root_to_nodes[root].append(node)
+
+    total_pairs = 0
+    for root, nodes in root_to_nodes.items():
+        black_count = 0
+        white_count = 0
+        for i, j in nodes:
+            if grid[i][j] == '#':
+                black_count += 1
+            else:
+                white_count += 1
+        total_pairs += black_count * white_count
+
+    print(total_pairs)
+
+if __name__ == '__main__':
+    main()
+```

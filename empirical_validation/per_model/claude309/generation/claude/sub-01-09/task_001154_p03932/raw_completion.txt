@@ -1,0 +1,73 @@
+Looking at the MinCostFlow implementation, I need to fill in the Dijkstra's algorithm (with potential/Johnson's algorithm for handling the reduced costs) that finds shortest paths from source to all nodes.
+
+The code uses a priority queue `q` initialized with `[source]`, and uses `H` as potentials (Johnson's algorithm). The `mask` variable suggests bit manipulation for a heap structure, but looking more carefully, this seems to use a simple BFS/Dijkstra with a heap.
+
+Let me analyze the context:
+- `dist` array initialized with INF, `dist[source] = 0`
+- `q = [source]` - this looks like it should be a heap
+- `mask = (1 << 20) - 1` - used for encoding (distance, node) in heap
+- `prev_v` and `prev_e` track the path
+
+The Dijkstra with potentials (reduced costs) approach: for each edge (fr, to, cap, cost), the reduced cost is `cost + H[fr] - H[to]`.
+
+The heap encodes priority as `(dist << 20) | node` using the mask for extraction.
+
+```python
+            while q:
+                qu = min(q)
+                q.remove(qu)
+                v = qu & mask
+                d = qu >> 20
+                if d > dist[v]:
+                    continue
+                for to, cap, cost, _ in G[v]:
+                    if cap > 0:
+                        nd = dist[v] + cost + H[v] - H[to]
+                        if nd < dist[to]:
+                            dist[to] = nd
+                            prev_v[to] = v
+                            prev_e[to] = G[v].index([to, cap, cost, _])
+                            q.append((nd << 20) | to)
+```
+
+Wait, but `prev_e` needs the index in `G[v]`. Let me reconsider using `enumerate`.
+
+Also using a proper heapq:
+
+```python
+            import heapq
+            heapq.heapify(q)
+            q = [(0, source)]
+            dist[source] = 0
+            while q:
+                d, v = heapq.heappop(q)
+                if d > dist[v]:
+                    continue
+                for i, (to, cap, cost, _) in enumerate(G[v]):
+                    if cap > 0:
+                        nd = d + cost + H[v] - H[to]
+                        if nd < dist[to]:
+                            dist[to] = nd
+                            prev_v[to] = v
+                            prev_e[to] = i
+                            heapq.heappush(q, (nd, to))
+```
+
+This is the standard Dijkstra with potentials. Let me write the replacement:
+
+```python
+            import heapq
+            q = [(0, source)]
+            while q:
+                d, v = heapq.heappop(q)
+                if d > dist[v]:
+                    continue
+                for i, (to, cap, cost, _) in enumerate(G[v]):
+                    if cap > 0:
+                        nd = d + cost + H[v] - H[to]
+                        if nd < dist[to]:
+                            dist[to] = nd
+                            prev_v[to] = v
+                            prev_e[to] = i
+                            heapq.heappush(q, (nd, to))
+```

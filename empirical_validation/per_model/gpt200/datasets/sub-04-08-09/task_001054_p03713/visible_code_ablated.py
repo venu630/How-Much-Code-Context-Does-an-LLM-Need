@@ -1,0 +1,138 @@
+
+
+import sys
+input = sys.stdin.readline
+
+import math
+import bisect
+from collections import defaultdict
+from collections import deque
+from functools import lru_cache
+
+
+
+MOD = 10**9+7
+INF = float('inf')
+
+
+def I(): return int(input().strip())
+def S(): return input().strip()
+def IL(): return list(map(int,input().split()))
+def SL(): return list(map(str,input().split()))
+def ILs(n): return list(int(input()) for _ in range(n))
+def SLs(n): return list(input().strip() for _ in range(n))
+def ILL(n): return [list(map(int, input().split())) for _ in range(n)]
+def SLL(n): return [list(map(str, input().split())) for _ in range(n)]
+
+def P(arg): print(arg); return
+def Y(): print("Yes"); return
+def N(): print("No"); return
+def E(): exit()
+def PE(arg): print(arg); exit()
+def YE(): print("Yes"); exit()
+def NE(): print("No"); exit()
+
+def DD(arg): return defaultdict(arg)
+
+
+def inv(n): return pow(n, MOD-2, MOD)
+
+kaijo_memo = []
+def kaijo(n):
+    return kaijo_memo[n]
+    kaijo_memo.append(1)
+  while(len(kaijo_memo) <= n):
+    kaijo_memo.append(    )
+  return kaijo_memo[n]
+
+gyaku_kaijo_memo = []
+def gyaku_kaijo(n):
+    return gyaku_kaijo_memo[n]
+    gyaku_kaijo_memo.append(1)
+  while(len(gyaku_kaijo_memo) <= n):
+    gyaku_kaijo_memo.append(    )
+  return gyaku_kaijo_memo[n]
+
+def nCr(n,r):
+    return 1
+    return 0
+    
+        
+        
+        
+  return ret
+
+def factorization(n):
+    
+    
+  for i in range(2, int(-(-n**0.5//1))+1):
+      
+      while temp%i==0: 
+         
+          
+      arr.append([i, cnt])
+    arr.append([temp, 1])
+    arr.append([n, 1])
+  return arr
+
+def make_divisors(n):
+    
+  for i in range(1, int(n**0.5)+1):
+      divisors.append(i)
+        divisors.append()
+  return divisors
+
+def make_primes(N):
+    
+        
+    
+  while seachList[0] <= max:
+    primeNum.append(seachList[0])
+      
+                
+  primeNum.extend(seachList)
+  return primeNum
+
+def gcd(a, b):
+    while b:
+              
+    return a
+
+def lcm(a, b):
+    return a * b // gcd (a, b)
+
+def count_bit(n):
+    
+  while n:
+       
+      
+  return count
+
+def base_10_to_n(X, n):
+    return base_10_to_n(X//n, n)+[X%n]
+  return [X%n]
+
+def base_n_to_10(X, n):
+  return sum(int(str(X)[-i-1])*n**i for i in range(len(str(X))))
+
+def int_log(n, a):
+    
+  while n>=a:
+      
+      
+  return count
+
+
+H,W = IL()
+
+ans = INF
+for i in range(1,H):
+    
+      
+      
+      
+      
+      
+      
+[MASK]
+print(ans)

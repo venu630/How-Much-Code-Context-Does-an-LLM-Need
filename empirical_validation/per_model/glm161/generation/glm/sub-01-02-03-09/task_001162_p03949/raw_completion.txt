@@ -1,0 +1,132 @@
+```python
+import sys
+from sys import stdin
+from functools import reduce
+from operator import imin
+
+def main():
+    sys.setrecursionlimit(1000000)
+    
+    def read():
+        return int(stdin.readline())
+    
+    def reads():
+        return [int(x) for x in stdin.readline().split()]
+    
+    N = read()
+    edges = [[] for _ in range(N)]
+    for _ in range(N-1):
+        (A, B) = reads()
+        (A, B) = (A-1, B-1)
+        edges[A].append(B)
+        edges[B].append(A)
+    
+    K = read()
+    d = [None] * N
+    for _ in range(K):
+        (V, P) = reads()
+        V = V - 1
+        d[V] = (P, P, P % 2)
+    
+    parent = [-1] * N
+    children = [[] for _ in range(N)]
+    
+    def walk(n):
+        children[n] = list(edges[n])
+        if parent[n] != -1:
+            children[n].remove(parent[n])
+        for i in children[n]:
+            parent[i] = n
+            walk(i)
+        
+        if d[n] is None:
+            if not children[n]:
+                d[n] = ("Any",)
+            else:
+                child_data = [d[i] for i in children[n]]
+                if any(c == "No" for c in child_data):
+                    d[n] = "No"
+                elif any(c == "Any" for c in child_data):
+                    d[n] = "Any"
+                else:
+                    min_vals = []
+                    max_vals = []
+                    parities = []
+                    for c in child_data:
+                        (a, b, p) = c
+                        min_vals.append(a - 1)
+                        max_vals.append(b + 1)
+                        parities.append(p)
+                    
+                    # Find intersection of [a-1, b+1] and common parity
+                    final_min = reduce(imin, min_vals)
+                    final_max = reduce(imin, max_vals)
+                    common_parity = parities[0]
+                    if not all(p == common_parity for p in parities):
+                        d[n] = "No"
+                    else:
+                        if final_min > final_max:
+                            d[n] = "No"
+                        else:
+                            d[n] = (final_min, final_max, common_parity)
+        else:
+            (a, b, p) = d[n]
+            if not children[n]:
+                pass
+            else:
+                child_data = [d[i] for i in children[n]]
+                if any(c == "No" for c in child_data):
+                    d[n] = "No"
+                elif any(c == "Any" for c in child_data):
+                    d[n] = "Any"
+                else:
+                    for c in child_data:
+                        (ca, cb, cp) = c
+                        if abs(a - ca) != 1 or p != cp:
+                            d[n] = "No"
+                            break
+                    else:
+                        d[n] = (a, b, p)
+    
+    walk(0)
+    
+    if d[0] == "No":
+        print("No")
+        return
+    
+    f = [0] * N
+    
+    def walk2(n, k):
+        if d[n] == "Any":
+            f[n] = k
+        else:
+            (a, b, p) = d[n]
+            if k is None:
+                if a % 2 == p:
+                    f[n] = a
+                else:
+                    f[n] = a + 1
+            else:
+                if a <= k - 1 <= b:
+                    f[n] = k - 1
+                elif a <= k + 1 <= b:
+                    f[n] = k + 1
+                else:
+                    print("No")
+                    exit()
+        for i in children[n]:
+            walk2(i, f[n])
+    
+    if d[0] == "Any":
+        walk2(0, 0)
+    else:
+        (a, b, p) = d[0]
+        walk2(0, a)
+    
+    print("Yes")
+    for i in range(N):
+        print(f[i])
+
+if __name__ == "__main__":
+    main()
+```

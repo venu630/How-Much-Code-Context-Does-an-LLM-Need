@@ -1,0 +1,52 @@
+Looking at the code, I need to understand what the `__judgeValue` method is doing. It's iterating through items after the fixed ones and needs to compute an upper bound estimate.
+
+The method builds `evaluate_list` by extending with `fixed_list`, then iterates from `len(fixed_list)` to the end. For each remaining item, if `sum_weight > max_weight`, return False. Otherwise, it needs to add fractional/full items to estimate the upper bound.
+
+Looking at the context:
+- `evaluate_list` starts as a copy of `fixed_list`
+- We're iterating through remaining items greedily
+- We need to add items to `evaluate_list` to compute an upper bound
+- After the loop, it checks if `np.dot(evaluate_list, values) > target_ans`
+
+The greedy upper bound for branch and bound knapsack works by:
+1. Adding items greedily (sorted by value/weight ratio, which is already done)
+2. If an item fits fully, add it with value 1
+3. If it doesn't fit, add a fractional part
+
+So in the loop, for each remaining item, we should try to add it fully if it fits, or fractionally if it doesn't:
+
+```python
+if sum_weight + self.target_array[self.index_list[index], 1] <= self.max_weight:
+    sum_weight += self.target_array[self.index_list[index], 1]
+    evaluate_list.append(1)
+else:
+    remaining = self.max_weight - sum_weight
+    evaluate_list.append(remaining / self.target_array[self.index_list[index], 1])
+    break
+```
+
+But we also need to handle the case where we break early (not all items added). Looking at the final check `np.dot(np.array(evaluate_list), self.target_array[:,2])` - this requires `evaluate_list` to have the same length as `target_array`. So after the break, we need to pad with zeros, or the loop should always append something.
+
+Let me reconsider - the loop should append a value for each index and potentially break:
+
+```python
+            if sum_weight + self.target_array[self.index_list[index],1] <= self.max_weight:
+                sum_weight += self.target_array[self.index_list[index],1]
+                evaluate_list.append(1)
+            else:
+                remaining = self.max_weight - sum_weight
+                evaluate_list.append(remaining / self.target_array[self.index_list[index],1])
+                break
+```
+
+This is the standard branch-and-bound upper bound calculation for knapsack.
+
+```python
+            if sum_weight + self.target_array[self.index_list[index],1] <= self.max_weight:
+                sum_weight += self.target_array[self.index_list[index],1]
+                evaluate_list.append(1)
+            else:
+                remaining = self.max_weight - sum_weight
+                evaluate_list.append(remaining / self.target_array[self.index_list[index],1])
+                break
+```

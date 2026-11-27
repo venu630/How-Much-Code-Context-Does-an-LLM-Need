@@ -1,0 +1,41 @@
+Looking at this problem, I need to find the minimum cost to unlock all N treasure boxes using a subset of M keys.
+
+This is a set cover problem with N ≤ 12, so I can use bitmask DP.
+
+Let me analyze the code structure:
+- We have M keys, each with a cost `a` and a bitmask `s` of boxes it unlocks
+- `v` is a list of `(a, s)` pairs for each key
+- We need DP over subsets of boxes
+
+The DP approach:
+- `dp[s]` = minimum cost to unlock exactly the set of boxes represented by bitmask `s`
+- Target: `dp[(1<<N) - 1]`
+
+Looking at the code, it seems `dp[m][-1]` is used, suggesting `dp` is indexed by number of keys considered and then by subset. This looks like a knapsack-style DP where:
+- `dp[i][s]` = minimum cost using first `i` keys to cover subset `s`
+- `dp[m][-1]` = `dp[m][(1<<N)-1]` = minimum cost using any of M keys to cover all boxes
+
+The mask for all boxes is `(1<<N)-1`, and `-1` index in Python gives the last element, so `dp[m]` must be an array of size `2^N`.
+
+So `dp` is a 2D array: `dp[i][s]` = min cost using first `i` keys to cover subset `s`.
+
+Transition: for each key `i` with cost `a` and mask `s_key`:
+- `dp[i][s | s_key] = min(dp[i][s | s_key], dp[i-1][s] + a)` (buy key i)
+- `dp[i][s] = min(dp[i][s], dp[i-1][s])` (don't buy key i)
+
+But since each key can be used multiple times (any number of times), it's like unbounded knapsack. However, since we only care about coverage (bitmask), buying a key more than once doesn't help. So we just need to decide whether to include each key or not.
+
+The [MASK] should initialize and fill the DP table.
+
+```python
+dp = [[float("inf")]*(1<<n) for _ in range(m+1)]
+dp[0][0] = 0
+for i in range(m):
+    a, s = v[i]
+    for j in range(1<<n):
+        if dp[i][j] == float("inf"):
+            dp[i+1][j] = min(dp[i+1][j], dp[i][j])
+        else:
+            dp[i+1][j] = min(dp[i+1][j], dp[i][j])
+            dp[i+1][j|s] = min(dp[i+1][j|s], dp[i][j]+a)
+```

@@ -1,0 +1,97 @@
+Looking at the problem, I need to compute the remainder when concatenating terms of an arithmetic progression is divided by M.
+
+The key insight is that we need to efficiently compute:
+- The arithmetic progression: A, A+B, A+2B, ..., A+(L-1)B
+- Concatenate these numbers as strings and convert to a large integer
+- Compute that integer mod M
+
+Since L, A, B can be up to 10^18, we cannot generate all terms explicitly. We need to use matrix exponentiation or similar technique to handle the concatenation efficiently.
+
+The concatenation process can be viewed as:
+- For each term s_i, we need to shift the current result left by the number of digits in s_i, then add s_i
+- If d_i is the number of digits in s_i, then: result = result * 10^(d_i) + s_i
+
+The challenge is that the number of digits d_i depends on the value of s_i, which changes as i increases. However, since all terms are < 10^18, the number of digits can only be from 1 to 18.
+
+We can group terms by their digit length. For a number x, the number of digits is floor(log10(x)) + 1, or equivalently, the smallest k such that x < 10^k.
+
+Since the sequence is arithmetic, the terms with the same number of digits form contiguous subsequences. We can find the boundaries where the digit count changes.
+
+For each group of terms with the same digit length d:
+- We need to compute: result = result * (10^d)^count + (sum of geometric-like series)
+
+This can be done using matrix exponentiation. The transformation for adding a term with d digits is:
+[result, 1] → [result * 10^d + term, 1]
+
+But since terms are arithmetic, we need a more sophisticated approach.
+
+Looking at the incomplete code, I can see it's trying to implement matrix exponentiation with `powDetMod` function. The function seems to be designed for matrix power with modulo.
+
+The missing part should handle the digit grouping and matrix exponentiation for concatenation.
+
+Here's the missing code:
+
+```python
+    L, A, B, M = map(int, input().split())
+    
+    def get_digits(x):
+        if x == 0:
+            return 1
+        return len(str(x))
+    
+    ans = 0
+    i = 0
+    while i < L:
+        term = A + B * i
+        d = get_digits(term)
+        
+        # Find the last index j where terms have the same digit length
+        j = i
+        while j < L:
+            current_term = A + B * j
+            if get_digits(current_term) != d:
+                break
+            j += 1
+        
+        count = j - i
+        
+        # Compute concatenation of count terms with d digits each
+        # Each term: s_k = A + B * (i + k) for k in [0, count-1]
+        # We need: ans = ans * (10^d)^count + sum_{k=0}^{count-1} s_k * (10^d)^(count-1-k)
+        
+        pow10_d = pow(10, d, M)
+        pow10_d_count = pow(pow10_d, count, M)
+        
+        # For the sum part: sum_{k=0}^{count-1} (A + B*(i+k)) * (10^d)^(count-1-k)
+        # = A * sum_{k=0}^{count-1} (10^d)^(count-1-k) + B * sum_{k=0}^{count-1} (i+k) * (10^d)^(count-1-k)
+        
+        # Geometric series: S0 = sum_{t=0}^{count-1} r^t = (r^count - 1) / (r - 1)
+        # Weighted geometric: S1 = sum_{t=0}^{count-1} t * r^t
+        
+        r = pow10_d
+        r_count = pow10_d_count
+        
+        if r == 1:
+            S0 = count % M
+            S1 = (count * (count - 1) // 2) % M
+        else:
+            # S0 = (r^count - 1) / (r - 1) mod M
+            inv = pow(r - 1, -1, M)
+            S0 = (r_count - 1) * inv % M
+            
+            # S1 = r * (count * r^(count-1) - (count-1) * r^count - 1) / (r-1)^2
+            # Or use formula: S1 = (r * (1 - (count+1)*r^count + count*r^(count+1))) / (r-1)^2
+            denom = (r - 1) * (r - 1) % M
+            inv2 = pow(denom, -1, M)
+            S1 = (r * (1 - (count + 1) * r_count % M + count * r_count * r % M) % M) * inv2 % M
+        
+        # Sum of terms: A * S0 + B * (i * S0 + S1)
+        sum_terms = (A * S0 + B * (i * S0 + S1)) % M
+        
+        # Update ans: ans = ans * r_count + sum_terms
+        ans = (ans * r_count + sum_terms) % M
+        
+        i = j
+    
+    print(ans)
+```

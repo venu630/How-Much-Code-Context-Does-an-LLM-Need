@@ -1,0 +1,71 @@
+sys.setrecursionlimit(10**6)
+
+def debug(*x):
+    global debug_indent
+    x=list(x)
+    indent=0
+        indent=1
+        debug_indent-=1
+    x[0]="  "*debug_indent+x[0]
+    
+    debug_indent+=indent
+def solve(N):
+    for n in range(1, N + 1):
+        ret=0
+        for x in range(1, floor(sqrt(n))):
+            v0=x*x
+            [MASK]
+        
+def main():
+    N=int()
+    solve(N)
+def test_T1():
+    """
+    >>> as_input(T1)
+    >>> main()
+    0
+    0
+    0
+    0
+    0
+    1
+    0
+    0
+    0
+    0
+    3
+    0
+    0
+    0
+    0
+    0
+    3
+    3
+    0
+    0
+    """
+def _test():
+    doctest.testmod()
+def as_input(s):
+    "use in test, use given string as input file"
+    global read,input
+    f=io.StringIO(s.strip())
+    def input():
+         
+    def read():
+         
+    
+    cc=CC('my_module')
+    cc.export('solve',solve.__doc__.strip().split()[0])(solve)
+    cc.compile()
+    exit()
+    input=sys.stdin.buffer.readline
+    read=sys.stdin.buffer.read
+        pass  
+        
+        _test()
+        sys.exit()
+        input_as_file=
+        input=input_as_file.buffer.readline
+        read=input_as_file.buffer.read
+    main()

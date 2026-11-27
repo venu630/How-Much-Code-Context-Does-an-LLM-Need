@@ -1,0 +1,149 @@
+Looking at this problem, I need to understand what the code is trying to do.
+
+The problem is about finding the minimum initial money W to donate to all vertices in a graph. The key insight is that this is a graph traversal problem where we need to find an optimal order to visit vertices and donate.
+
+From the sample and constraints, this appears to be solvable using a greedy approach with Union-Find (Disjoint Set Union). The idea is likely:
+
+1. For each vertex, we need at least `A_i` yen to visit it, and we spend `B_i` yen when donating.
+2. The "net requirement" to visit vertex i is `max(0, A_i - B_i)` - this represents how much money we need to have before visiting to be able to donate and still have non-negative money.
+3. We should process vertices in order of increasing `A_i - B_i` (or `max(0, A_i - B_i)`).
+
+Looking at the incomplete code structure:
+- There's a UnionFind class that's partially implemented
+- The main logic processes vertices in sorted order of `reqs` (which is `max(0, a - b)`)
+- For each vertex, it looks at neighbors and unions components
+
+The missing parts in UnionFind and the main loop need to be completed.
+
+Let me analyze the UnionFind class first:
+- It needs to initialize `_parents` and `_sizes`
+- The `unite` method is missing its implementation
+- The `root` method has incomplete logic
+
+For the main loop:
+- `roots` is used but not defined (should be a set)
+- There are incomplete loops that need implementation
+
+Based on typical UnionFind implementations and the problem structure, here's what's missing:
+
+```python
+import os
+import sys
+
+sys.stdin = open("_in.txt", "r")
+
+sys.setrecursionlimit(10**6)
+INF = float("inf")
+IINF = 10 ** 18
+MOD = 10 ** 9 + 7
+
+
+class UnionFind:
+    def __init__(self, size=None, nodes=None):
+        """
+        size か nodes どっちか指定。
+        nodes は set、size は list を使う。
+        :param int size:
+        :param collections.Iterable nodes:
+        """
+        assert size is not None or nodes is not None
+        
+        if size is not None:
+            self._n = size
+            self._parents = [-1] * size
+            self._sizes = [1] * size
+        else:
+            nodes = list(nodes)
+            self._n = len(nodes)
+            self._parents = {x: x for x in nodes}
+            self._sizes = {x: 1 for x in nodes}
+
+    def unite(self, x, y):
+        """
+        x が属する木と y が属する木を併合
+        :param x:
+        :param y:
+        """
+        x = self.root(x)
+        y = self.root(y)
+        if x == y:
+            return
+
+        if self._sizes[x] < self._sizes[y]:
+            x, y = y, x
+        self._parents[y] = x
+        self._sizes[x] += self._sizes[y]
+
+    def root(self, x):
+        """
+        x が属する木の root
+        :param x:
+        """
+        if isinstance(self._parents, list):
+            if self._parents[x] < 0:
+                return x
+            self._parents[x] = self._parents[self._parents[x]]
+            return self._parents[x]
+        else:
+            if self._parents[x] == x:
+                return x
+            self._parents[x] = self.root(self._parents[x])
+            return self._parents[x]
+
+    def size(self, x):
+        """
+        x が属する木のノード数
+        :param x:
+        """
+        return self._sizes[self.root(x)]
+
+
+def argsort(li, key=None, reverse=False):
+    return [i for _, i in sorted(
+        [(a, i) for i, a in enumerate(li)], key=(lambda t: key(t[0])) if key else None, reverse=reverse
+    )]
+
+
+N, M = list(map(int, sys.stdin.buffer.readline().split()))
+A, B = list(zip(*[map(int, sys.stdin.buffer.readline().split()) for _ in range(N)]))
+VU = [list(map(int, sys.stdin.buffer.readline().split())) for _ in range(M)]
+
+
+graph = [[] for _ in range(N)]
+for v, u in VU:
+    v -= 1
+    u -= 1
+    graph[v].append(u)
+    graph[u].append(v)
+
+reqs = [max(0, a - b) for a, b in zip(A, B)]
+uses = list(B)
+
+idx = argsort(reqs)
+uf = UnionFind(size=N)
+seen = [False] * N
+ans = [INF] * N
+for v in idx:
+    roots = set()
+    for u in graph[v]:
+        if seen[u]:
+            roots.add(uf.root(u))
+    
+    if not roots:
+        ans[v] = reqs[v]
+    else:
+        max_req = 0
+        for r in roots:
+            max_req = max(max_req, ans[r])
+        ans[v] = max(max_req, reqs[v])
+    
+    for r in roots:
+        ans[r] = INF
+    
+    for r in roots:
+        uf.unite(v, r)
+    
+    seen[v] = True
+
+print(min(ans))
+```

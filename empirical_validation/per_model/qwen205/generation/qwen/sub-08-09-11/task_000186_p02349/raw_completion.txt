@@ -1,0 +1,114 @@
+```python
+import sys
+input = sys.stdin.readline
+
+class LazyPropSegmentTree:
+    def __init__(self, lst, op, apply, comp, e, identity):
+        self.N = 1
+        while self.N < len(lst):
+            self.N *= 2
+        self.tree = [e] * (2 * self.N)
+        self.lazy = [identity] * (2 * self.N)
+        self.op = op
+        self.apply = apply
+        self.comp = comp
+        self.e = e
+        self.identity = identity
+        for i in range(len(lst)):
+            self.tree[self.N + i] = lst[i]
+        for i in range(self.N - 1, 0, -1):
+            self.tree[i] = self.op(self.tree[2*i], self.tree[2*i+1])
+    
+    def __getitem__(self, i):
+        return self.fold(i,i+1)
+    
+    def _indices(self, l, r):
+        l += self.N
+        r += self.N
+        left = l
+        right = r
+        while left < right:
+            if left & 1:
+                yield left
+                left += 1
+            if right & 1:
+                right -= 1
+                yield right
+            left >>= 1
+            right >>= 1
+        while left > 0:
+            yield left
+            left >>= 1
+    
+    def _propagate_topdown(self, *indices):
+        for k in reversed(indices):
+            if self.lazy[k] != self.identity:
+                self.tree[k] = self.apply(self.tree[k], self.lazy[k])
+                if k < self.N:
+                    self.lazy[2*k] = self.comp(self.lazy[2*k], self.lazy[k])
+                    self.lazy[2*k+1] = self.comp(self.lazy[2*k+1], self.lazy[k])
+                self.lazy[k] = self.identity
+    
+    def _propagate_bottomup(self, indices):
+        for k in indices:
+            if k < self.N:
+                self.tree[k] = self.op(self.tree[2*k], self.tree[2*k+1])
+                self.tree[k] = self.apply(self.tree[k], self.lazy[k])
+    
+    def update(self, l, r, x):
+        indices = list(self._indices(l, r))
+        self._propagate_topdown(*indices)
+        
+        l += self.N
+        r += self.N
+        left = l
+        right = r
+        while left < right:
+            if left & 1:
+                self.lazy[left] = self.comp(self.lazy[left], x)
+                left += 1
+            if right & 1:
+                right -= 1
+                self.lazy[right] = self.comp(self.lazy[right], x)
+            left >>= 1
+            right >>= 1
+        self._propagate_bottomup(indices)
+    
+    def fold(self, l, r):
+        self._propagate_topdown(*self._indices(l,r))
+        
+        l += self.N
+        r += self.N
+        left = l
+        right = r
+        L = self.e
+        R = self.e
+        while left < right:
+            if left & 1:
+                L = self.op(L, self.tree[left])
+                left += 1
+            if right & 1:
+                right -= 1
+                R = self.op(self.tree[right], R)
+            left >>= 1
+            right >>= 1
+        return self.op(L, R)
+
+N,Q=map(int,input().split())
+op = lambda x, y: x+y
+apply = lambda x, f: x+f
+comp = lambda f, g: f+g
+e = 0
+identity = 0
+A = [e] * N
+lpsg = LazyPropSegmentTree(A, op, apply, comp, e, identity)
+ans = []
+for _ in range(Q):
+    t, *args = map(int, input().split())
+    if t == 0:
+        s, x = args[0], args[2]
+        lpsg.update(s-1, args[1], x)
+    else:
+        ans.append(lpsg[args[0]-1])
+print('\n'.join(map(str, ans)))
+```

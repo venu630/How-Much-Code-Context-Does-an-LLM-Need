@@ -1,0 +1,57 @@
+sys.setrecursionlimit(10**7)
+    
+    
+    
+ 
+ 
+ 
+ 
+ 
+    mm=-1
+        mm= (ma+mi)//2
+            mi=mm+1
+            ma=mm
+         
+     
+    rr= []
+        n,m=LI()
+        a= [S()for _ in range(n)]
+        t=I()
+        d= {}
+            c,i=LS()
+            d[c]=int(i)
+        t=I()
+        mv= [LS()for _ in range(t)]
+        t=I()
+        p= [I()for _ in range(t)]
+        b= [[d[c]for c in s]for s in a]
+        cu= [0,0]
+        dms= []
+            i=int(i)
+                    cu[0]+=1
+                    cu[0]-=1
+                    cu[1]+=1
+                    cu[1]-=1
+                dm=b[cu[0]][cu[1]]
+                    dms.append(dm)
+        dl=len(dms)
+        fm= {}
+        sh=hi
+        si=dl
+                si=i
+                
+            sh-=dms[i]
+        pl=len(p)
+                 
+                 
+            r= (0,sh)
+                [MASK]
+            fm[k]=r
+             
+        r=ff(2**pl-1)
+            
+        
+        n,m=LI()
+            
+        rr.append(f(n,m))
+    

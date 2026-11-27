@@ -1,0 +1,97 @@
+Looking at this problem, I need to find the sum of ABC numbers across all possible strings formed by replacing '?' with 'A', 'B', or 'C'.
+
+For each triple (i, j, k) where i < j < k, I need to count the contribution to the total sum. By linearity of expectation (summing over all replacements), each triple (i, j, k) contributes:
+- (number of strings where S[i]='A', S[j]='B', S[k]='C') 
+
+For a given triple, the number of strings where positions i, j, k are fixed to A, B, C respectively is 3^(Q - q_ijk) where q_ijk is the number of '?' among positions i, j, k that are being fixed.
+
+Instead of iterating over all triples (O(n³)), I use a sweep approach:
+- For each position j (as 'B'), count the number of valid 'A's to the left and 'C's to the right, weighted by 3^(remaining ?s).
+
+Let me think more carefully. For each j where S[j] can be 'B':
+- Count weighted_A = sum over i < j where S[i] can be 'A' of 3^(Q - q_i - q_j) ... 
+
+Actually, let me think in terms of: for each position, track a running count.
+
+For each j that could be 'B' (S[j]=='B' or S[j]=='?'):
+- weight_j = 1 if S[j]=='B', else 1/3 * ... 
+
+Let me use the standard approach: multiply by appropriate powers of 3.
+
+Let Q = total number of '?'. For a triple (i,j,k):
+- prob_A(i) = 1 if S[i]=='A', 1/3 if S[i]=='?', 0 otherwise
+- prob_B(j) = 1 if S[j]=='B', 1/3 if S[j]=='?', 0 otherwise  
+- prob_C(k) = 1 if S[k]=='C', 1/3 if S[k]=='?', 0 otherwise
+
+Contribution = 3^Q * prob_A(i) * prob_B(j) * prob_C(k)
+
+So I sweep left to right, maintaining a running sum of "weighted A counts" and for each j compute contribution with weighted C counts to the right.
+
+Let me precompute suffix weighted C counts, then sweep.
+
+```python
+S = input().strip()
+```
+
+Now the mask replacement - looking at the code structure, after `input()` we need the main logic, and the loop `for i in range(1,n-1)` uses `ch` and accumulates `ans`. Let me reconstruct:
+
+```python
+S = input().strip()
+n = len(S)
+mo = 10**9 + 7
+Q = S.count('?')
+inv3 = pow(3, mo-2, mo)
+pow3 = [1] * (Q+1)
+for i in range(1, Q+1):
+    pow3[i] = pow3[i-1] * 3 % mo
+
+# weight for position: if '?', multiply by inv3 (since 3^Q * 1/3)
+def w(c, target):
+    if S[c] == target: return 1
+    if S[c] == '?': return inv3
+    return 0
+
+# Precompute suffix sum of weighted C
+suffC = [0] * (n+1)
+q_count = 0
+for i in range(n-1, -1, -1):
+    suffC[i] = suffC[i+1]
+    if S[i] == 'C' or S[i] == '?':
+        wc = 1 if S[i] == 'C' else inv3
+        suffC[i] = (suffC[i] + wc) % mo
+
+ans = 0
+prefA = 0
+ch_idx = 0
+for i in range(n):
+    ch = S[i]
+```
+
+Given the existing loop structure uses `ch` and `i`, and the answer accumulates:
+
+`(suffC[i+1] * prefA) * weight_B(i) * 3^Q`
+
+Let me write the mask:
+
+```python
+S = input().strip()
+n = len(S)
+mo = 10**9 + 7
+Q = S.count('?')
+inv3 = pow(3, mo-2, mo)
+pow3Q = pow(3, Q, mo)
+suffC = [0]*(n+1)
+for i in range(n-1,-1,-1):
+    suffC[i] = suffC[i+1]
+    if S[i]=='C': suffC[i]=(suffC[i]+pow3Q)%mo
+    elif S[i]=='?': suffC[i]=(suffC[i]+pow3Q*inv3)%mo
+prefA = 0
+ans = 0
+for i in range(n):
+    ch = S[i]
+    if ch=='B' or ch=='?':
+        wb = pow3Q if ch=='B' else pow3Q*inv3%mo
+        ans = (ans + wb * prefA % mo * suffC[i+1]) % mo
+    if ch=='A': prefA=(prefA+pow3Q)%mo
+    elif ch=='?': prefA=(prefA+pow3Q*inv3)%mo
+```

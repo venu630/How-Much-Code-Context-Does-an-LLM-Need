@@ -1,0 +1,78 @@
+I need to find coefficients B of a polynomial f(x) such that f(i) ≡ a_i (mod p) for each i.
+
+The approach uses Lagrange interpolation over Z_p. We can use the fact that for a prime p, we can construct the polynomial using basis polynomials.
+
+Let me think about the structure. We need to find B[0..p-1] where B[i] is the coefficient of x^i.
+
+The key insight: We can use the Lagrange interpolation formula. For each point (i, a_i), the Lagrange basis polynomial is:
+
+L_i(x) = product_{j≠i} (x-j)/(i-j) mod p
+
+But there's a clever approach using the fact that for prime p:
+
+The polynomial can be built using the "Newton forward difference" or using properties of polynomials mod p.
+
+Actually, let me think about a direct approach. We build the polynomial coefficient by coefficient using the values.
+
+A cleaner approach: Use the fact that we can represent f(x) in terms of falling factorials or use DFT-like approach.
+
+Actually, the standard approach for this problem:
+
+For each subset, we use Lagrange interpolation. The polynomial that passes through points (0,a_0), (1,a_1), ..., (p-1, a_{p-1}) is:
+
+f(x) = sum_{i=0}^{p-1} a_i * L_i(x)
+
+where L_i(x) = product_{j≠i} (x-j)/(i-j)
+
+We need to compute the coefficients of this polynomial mod p.
+
+Let me think of a simpler way. Note that product_{j=0}^{p-1} (x-j) ≡ x^p - x (mod p) by Fermat's little theorem.
+
+So L_i(x) = product_{j≠i}(x-j) / product_{j≠i}(i-j)
+
+The denominator: product_{j≠i}(i-j) = product_{k=1}^{p-1} k * (-1)^{p-1-i} ... let me compute it as (i-0)(i-1)...(i-(i-1)) * (i-(i+1))...(i-(p-1)) = i! * (-1)^{p-1-i} * (p-1-i)!
+
+Since p is prime, (-1)^{p-1-i} mod p: p-1 is even when p>2, so (-1)^{p-1-i} = (-1)^{-i} = (-1)^i (since (-1)^{p-1}=1).
+
+So denominator = (-1)^{p-1-i} * i! * (p-1-i)! mod p.
+
+The numerator polynomial: product_{j≠i}(x-j) = (x^p - x)/(x - i) mod p... but we need polynomial division.
+
+Let me use a different approach: build the polynomial iteratively.
+
+Start with poly = [0]*P, then for each i where a_i != 0, add a_i * L_i(x) to poly.
+
+To compute L_i(x) as a polynomial: 
+- numerator = product of (x - j) for j != i → polynomial multiplication
+- divide by the scalar denominator
+
+This is O(p^2) which should be fine for p ≤ 2999.
+
+Let me implement: for each i, compute the numerator polynomial, multiply by modular inverse of denominator, scale by a_i, add to B.
+
+```python
+for i in range(P):
+    if A[i] == 0:
+        continue
+    # compute numerator polynomial: product of (x - j) for j != i
+    num = [1]  # start with 1
+    for j in range(P):
+        if j == i:
+            continue
+        # multiply by (x - j)
+        new_num = [0] * (len(num) + 1)
+        for k in range(len(num)):
+            new_num[k+1] = (new_num[k+1] + num[k]) % P
+            new_num[k] = (new_num[k] - j * num[k]) % P
+        num = new_num
+    # compute denominator
+    denom = 1
+    for j in range(P):
+        if j == i:
+            continue
+        denom = denom * (i - j) % P
+    inv_denom = pow(denom, P-2, P)
+    scale = A[i] * inv_denom % P
+    for k in range(P):
+        B[k] = (B[k] + scale * num[k]) % P
+```

@@ -1,0 +1,71 @@
+sys.setrecursionlimit(10**7)
+    sys.stdin.readline()
+    sys.stdin.readline()
+    sys.stdin.readline()
+ sys.stdin.readline()
+ sys.stdin.readline()
+ sys.stdin.readline()
+ input()
+ print(s, flush=True)
+    mm=-1
+        mm= (ma+mi)//2
+        if f(mm):
+            mi=mm+1
+        else:
+            ma=mm
+    if f(mm):
+         
+     
+    rr= []
+        n,m=LI()
+        a= [S()for _ in range(n)]
+        t=I()
+        d= {}
+            c,i=LS()
+            d[c]=int(i)
+        t=I()
+        mv= [LS()for _ in range(t)]
+        t=I()
+        p= [I()for _ in range(t)]
+        b= [[d[c]for c in s]for s in a]
+        cu= [0,0]
+        dms= []
+            i=int(i)
+                if c == 'D':
+                    cu[0]+=1
+                elif c == 'U':
+                    cu[0]-=1
+                elif c == 'R':
+                    cu[1]+=1
+                else:
+                    cu[1]-=1
+                dm=b[cu[0]][cu[1]]
+                if dm > 0:
+                    dms.append(dm)
+        dl=len(dms)
+        fm= {}
+        sh=hi
+        si=dl
+            if dms[i] >= sh:
+                si=i
+                
+            sh-=dms[i]
+        pl=len(p)
+            if k == 0:
+                 
+            if k in fm:
+                 
+            r= (0,sh)
+                [MASK]
+            fm[k]=r
+             
+        r=ff(2**pl-1)
+        if r[0] == dl:
+            
+        
+        n,m=LI()
+        if n == 0:
+            
+        rr.append(f(n,m))
+    
+print(main())

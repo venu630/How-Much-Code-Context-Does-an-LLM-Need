@@ -1,0 +1,67 @@
+Looking at this problem, I need to find the sum of f(T) over all subsets T.
+
+Key insight: Instead of iterating over all subsets T, we can count for each valid subset X (where sum of elements = S), how many supersets T of X exist. If X has k elements, there are 2^(N-k) supersets (including X itself).
+
+So the answer is: sum over all non-empty subsets X with sum S of 2^(N-|X|).
+
+Now I need to compute this efficiently. Let dp[i][j] = sum over all subsets of the first i elements with sum j of 2^(N - size_of_subset).
+
+When we include element i in a subset, we multiply by 2^(N - new_size). But it's easier to think of it as:
+
+dp[i][j] = number of subsets of first i elements with sum j, weighted by 2^(N - size).
+
+Transition:
+- Don't include element i: dp[i][j] += dp[i-1][j]
+- Include element i: dp[i][j] += dp[i-1][j - A[i]] * (weight adjustment)
+
+If a subset has size k, its weight is 2^(N-k). When we add element i to a subset of size k-1 with weight 2^(N-(k-1)) = 2^(N-k+1), the new weight is 2^(N-k) = 2^(N-k+1) / 2.
+
+So including element i halves the weight. Thus:
+dp[i][j] = dp[i-1][j] + dp[i-1][j - A[i]] * inv2
+
+Starting with dp[0][0] = 2^N (empty set has size 0, weight 2^N).
+
+Answer = dp[N][S].
+
+Wait, let me verify with sample 1: N=3, S=4, A=[2,2,4]
+- Subset {3} (size 1): weight 2^(3-1) = 4
+- Subset {1,2} (size 2): weight 2^(3-2) = 2
+Total = 6. ✓
+
+So the answer is dp[N][S] where dp[0][0] = 2^N, and transitions use inv2.
+
+The [MASK] should replace the DP + segment tree section. Looking at the code structure, after the mask there's a loop `for i in range(...)` computing `res += dp[i][-1]`. But with the new approach, the answer is just dp[n][s].
+
+Actually, looking more carefully at the code, the [MASK] needs to fill in the DP computation for the "DP + セグ木" section. The result loop after sums dp[i][-1] for i in range something.
+
+Let me just implement the simple O(NS) DP:
+
+```python
+    mod = 998244353
+    inv2 = pow(2, mod-2, mod)
+    dp2 = [0] * (s+1)
+    dp2[0] = pow(2, n, mod)
+    for i in range(1, n+1):
+        a = A[i-1]
+        new_dp = dp2[:]
+        for j in range(s, -1, -1):
+            if dp2[j] and j + a <= s:
+                new_dp[j+a] = (new_dp[j+a] + dp2[j] * inv2) % mod
+        dp2 = new_dp
+    res = dp2[s]
+    print(res)
+    return
+```
+
+But the code after [MASK] does `res += dp[i][-1]` in a loop. Let me just make the [MASK] compute dp properly and return early or override.
+
+Given the structure, I'll fill in the DP loop for the segment tree version to match what's expected:
+
+```python
+    for i in range(1, n+1):
+        a = A[i-1]
+        for j in range(s+1):
+            dp[i][j] = dp[i-1][j]
+            if j >= a:
+                dp[i][j] = (dp[i][j] + dp[i-1][j-a] * pow(2, n-i, mod)) % mod
+```

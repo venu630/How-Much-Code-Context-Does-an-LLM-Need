@@ -1,0 +1,56 @@
+Looking at this problem, I need to understand the key constraint: all weights are within a range of [w_1, w_1+3], so there are at most 4 distinct weights.
+
+The approach is to enumerate how many items of each weight group we take (i, j, k, l items from each group), then greedily take the highest-value items from each group.
+
+Let me analyze the masked section. We have 4 weight groups with weights wi, wj, wk, wl. We need to enumerate the number of items taken from each group (a, b, c, d), check if the total weight fits in W, and maximize total value.
+
+The values are pre-sorted in descending order with a 0 prepended, so `vl[wi][0:a+1]` gives us the prefix including the 0, and we need prefix sums.
+
+Looking at the structure, after sorting and inserting 0, we need prefix sums to quickly compute the value of taking top-a items.
+
+The mask replaces the main enumeration loop. Given N≤100, each group has at most 100 items, but enumerating all combinations of (a,b,c,d) where each can be 0..100 would be 100^4 = 10^8 which might be too slow.
+
+However, since weights differ by at most 3, and W can be up to 10^9, we need to be smart. The number of items in each group is at most N=100, so we enumerate a from 0 to len(group_i), b from 0 to len(group_j), etc. But 100^4 is too slow.
+
+Better approach: enumerate a and b (items from first two groups), then for remaining weight, greedily pick from groups k and l optimally. But with 4 groups each up to 100 items, 100^2 * 100^2 is still 10^8.
+
+Actually with N=100 total items split among 4 groups, the average is 25 each. Worst case all in one group. Let's think: enumerate a (0..n_i) and b (0..n_j), compute remaining weight, then for c and d, we need to maximize value with weight constraint c*wk + d*wl ≤ remaining. Since wk and wl differ by at most 3, we can enumerate c and for each c compute max d.
+
+Actually simplest: enumerate a, b, c and compute max d. With 100^3 = 10^6 iterations this is fine.
+
+```python
+for a in range(len(vl[wi])):
+    for b in range(len(vl[wj])):
+        for c in range(len(vl[wk])):
+            rem = W - a*wi - b*wj - c*wk
+            if rem < 0:
+                break
+            d = min(len(vl[wl])-1, rem // wl)
+            if d < 0:
+                d = 0
+                val = psum[wi][a] + psum[wj][b] + psum[wk][c] + psum[wl][d]
+            else:
+                val = psum[wi][a] + psum[wj][b] + psum[wk][c] + psum[wl][d]
+            ans = max(ans, val)
+```
+
+But I need to see how prefix sums are set up. The values list has 0 prepended, so `vl[wi] = [0, v1, v2, ...]` after sort. Prefix sum of taking `a` items = sum of vl[wi][1..a].
+
+The mask is the enumeration block:
+
+```python
+    psum = {}
+    for key, v in vl.items():
+        psum[key] = list(accumulate(v))
+    for a in range(len(vl[wi])):
+        for b in range(len(vl[wj])):
+            for c in range(len(vl[wk])):
+                rem = W - a*wi - b*wj - c*wk
+                if rem < 0:
+                    break
+                d = min(len(vl[wl])-1, rem // wl)
+                if d >= 0:
+                    val = psum[wi][a] + psum[wj][b] + psum[wk][c] + psum[wl][d]
+                    ans = max(ans, val)
+    return ans
+```

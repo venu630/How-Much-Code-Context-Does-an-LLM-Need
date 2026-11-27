@@ -1,0 +1,90 @@
+Looking at the code, I need to implement the ray casting algorithm to count intersections of a ray from point A (now at origin after translation) with the polygon edges.
+
+The ray direction is `u = min_v + Vec(1, 0)` where `min_v` is chosen to avoid passing through vertices.
+
+For each edge of the polygon, I need to:
+1. Check if the point is on the edge (return ON_EDGE)
+2. Count how many times the ray intersects the edge
+
+The ray casting uses the direction `u`. I need to count intersections where the ray from origin in direction `u` crosses each edge.
+
+For a segment from `P[i]` to `P[j]`, I need to check:
+- If origin lies on the segment → ON_EDGE
+- If the ray intersects the segment, count it
+
+The cross product approach: for ray from origin in direction `u`, and segment from `a` to `b`:
+- The ray intersects if `a` and `b` are on opposite sides of the ray line, AND the intersection point is in the positive ray direction.
+
+Using cross products with `u`:
+- `u.cross(a)` and `u.cross(b)` should have opposite signs for the segment to straddle the ray
+- The intersection parameter `t` for the ray should be positive
+
+Also need to check if point is on segment (ON_EDGE case).
+
+For the segment `a` to `b`, point is on it if `(b-a).cross(-a) == 0` and dot product conditions hold.
+
+```python
+for i in range(N):
+    a = P[i]
+    b = P[(i + 1) % N]
+    
+    # Check if origin is on segment a->b
+    ab = b - a
+    ao = Vec(-a.x, -a.y)  # a to origin = -a
+    cross_ab_ao = ab.cross(ao)
+    if cross_ab_ao == 0:
+        # Collinear, check if origin is between a and b
+        if min(a.x, b.x) <= 0 <= max(a.x, b.x) and min(a.y, b.y) <= 0 <= max(a.y, b.y):
+            neg_count = -1  # signal ON_EDGE
+            break
+    
+    # Ray from origin in direction u
+    # Segment from a to b
+    # Check if they intersect with t >= 0 and s in [0,1]
+    # origin + t*u = a + s*(b-a)
+    # t*u - s*(b-a) = a
+    # cross with (b-a): t * u.cross(b-a) = a.cross(b-a)  ... wait
+    # u.cross(ab) * t = a.cross(ab) ... no
+    # Let's use: cross of u and ab
+    denom = u.cross(ab)
+    if denom == 0:
+        continue  # parallel
+    
+    # t = (a cross ab) ... 
+    # origin + t*u = a + s*ab
+    # cross both sides with ab: t*(u cross ab) = (a) cross ab ... 
+    # (a - origin) = a, so:
+    t_num = a.cross(ab)  # (a - origin).cross(ab) but origin=0
+    s_num = a.cross(u)   # (a - origin).cross(u)
+    
+    t = Fraction(t_num, denom)
+    s = Fraction(s_num, denom)
+    
+    if t >= 0 and 0 <= s <= 1:
+        neg_count += 1
+
+if neg_count == -1:
+    neg_count = 1  # reuse as ON_EDGE signal
+```
+
+Wait, let me restructure properly:
+
+```python
+for i in range(N):
+    a = P[i]
+    b = P[(i + 1) % N]
+    ab = b - a
+    cross_ab = ab.cross(Vec(-a.x, -a.y))
+    if cross_ab == 0:
+        if min(a.x, b.x) <= 0 <= max(a.x, b.x) and min(a.y, b.y) <= 0 <= max(a.y, b.y):
+            return ON_EDGE
+    denom = u.cross(ab)
+    if denom == 0:
+        continue
+    t_num = a.cross(ab)
+    s_num = a.cross(u)
+    t = Fraction(t_num, denom)
+    s = Fraction(s_num, denom)
+    if t >= 0 and 0 <= s <= 1:
+        neg_count += 1
+```

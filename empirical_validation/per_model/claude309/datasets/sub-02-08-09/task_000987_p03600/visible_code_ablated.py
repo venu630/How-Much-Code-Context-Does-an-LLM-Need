@@ -1,0 +1,81 @@
+from collections import defaultdict
+from heapq import heappop, heappush
+from itertools import combinations
+
+class Graph:
+    def __init__(self, n, edges, weight=False):
+          
+              
+            
+           
+        [MASK]
+
+    def dijkstra(self, start, goal=None):  
+          
+            
+          
+             
+              
+        while heap:
+               
+            if dist[v] < dist_v:
+                continue
+            for adj in self.adj[v]:
+                   
+                if dist[v] + edge_weight < dist[adj]:
+                        
+                      
+                    heappush(heap, (dist[adj], adj))
+
+        if goal is not None:
+            if dist[goal] == INF:
+                return dist, []
+            else:
+                  
+                  
+                while v != start:
+                      
+                    path.append(v)
+                path.reverse()
+                return dist, path
+        else:
+            return dist, sp_prev
+
+    def warshall_floyd(self):  
+          
+                
+        for u in range(self.n):
+              
+            for v in self.adj[u]:
+                   
+        for k in range(self.n):
+            for u in range(self.n):
+                for v in range(self.n):
+                         
+        return dist
+
+
+  input()
+      input()    
+for i in range(n):
+    for j in range(n):
+        if i < j:
+            dist.append((i, j, A[i][j]))
+
+
+for i in range(n):
+    for j in range(n):
+        if A[i][j] != wf[i][j]:
+            print(-1)
+            exit()
+
+for i, j in combinations(range(n), 2):
+    for k in range(n):
+        if i == k or j == k:
+            continue
+        if A[i][j] == A[i][k] + A[k][j]:
+            break
+    else:
+          
+
+print(ans)

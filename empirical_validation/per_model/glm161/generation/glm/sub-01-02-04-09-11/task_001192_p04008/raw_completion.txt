@@ -1,0 +1,152 @@
+```python
+import sys
+from collections import deque
+
+def main():
+    data = sys.stdin.read().split()
+    if not data:
+        return
+    
+    n = int(data[0])
+    k = int(data[1])
+    a_list = list(map(int, data[2:2+n]))
+    
+    if k == 1:
+        print(int(a_list[0] != 1))
+        return
+        
+    e = [[] for _ in range(n+1)]
+    for i in range(n):
+        e[a_list[i]].append(i+1)
+        
+    d = [-1] * (n+1)
+    Q = deque()
+    d[1] = 0
+    Q.append(1)
+    res = 0
+    if a_list[0] != 1:
+        a_list[0] = 1
+        res += 1
+        
+    while len(Q):
+        p = Q.popleft()
+        for q in e[p]:
+            if d[q] == -1:
+                d[q] = d[p] + 1
+                Q.append(q)
+                
+    eulbase = n + 10
+    euler = []
+    table = [0] * (n+1)
+    depth = [0] * (n+1)
+    
+    def eulerdfs(x, d):
+        global euler
+        global depth
+        global table
+        table[x] = len(euler)
+        depth[x] = d
+        euler.append(d * eulbase + x)
+        for y in e[x]:
+            eulerdfs(y, d+1)
+            euler.append(d * eulbase + x)
+            
+    eulerdfs(1, 0)
+    
+    for i in range(len(euler) - 1, -1, -1):
+        table[euler[i] % eulbase] = i
+        
+    class minSegTree:
+        def segfunc(self, x, y):
+            return min(x, y)
+        def __init__(self, n, ide_ele, init_val):
+            self.ide_ele = ide_ele
+            self.num = 2**((n-1).bit_length())
+            self.seg = [self.ide_ele] * (2 * self.num)
+            for i in range(n):
+                self.seg[i + self.num - 1] = init_val[i]
+            for i in range(self.num - 2, -1, -1):
+                self.seg[i] = self.segfunc(self.seg[2*i+1], self.seg[2*i+2])
+        def update(self, k, x):
+            k += self.num - 1
+            self.seg[k] = x
+            while k > 0:
+                k = (k - 1) // 2
+                self.seg[k] = self.segfunc(self.seg[2*k+1], self.seg[2*k+2])
+        def query(self, p, q):
+            if p >= q:
+                return self.ide_ele
+            p += self.num - 1
+            q += self.num - 2
+            res = self.ide_ele
+            while q - p > 1:
+                if p % 2 == 0:
+                    res = self.segfunc(res, self.seg[p])
+                if q % 2 == 1:
+                    res = self.segfunc(res, self.seg[q])
+                p = p // 2
+                q = (q - 1) // 2
+            return res
+
+    class maxSegTree:
+        def segfunc(self, x, y):
+            return max(x, y)
+        def __init__(self, n, ide_ele, init_val):
+            self.ide_ele = ide_ele
+            self.num = 2**((n-1).bit_length())
+            self.seg = [self.ide_ele] * (2 * self.num)
+            for i in range(n):
+                self.seg[i + self.num - 1] = init_val[i]
+            for i in range(self.num - 2, -1, -1):
+                self.seg[i] = self.segfunc(self.seg[2*i+1], self.seg[2*i+2])
+        def update(self, k, x):
+            k += self.num - 1
+            self.seg[k] = x
+            while k > 0:
+                k = (k - 1) // 2
+                self.seg[k] = self.segfunc(self.seg[2*k+1], self.seg[2*k+2])
+        def query(self, p, q):
+            if p >= q:
+                return self.ide_ele
+            p += self.num - 1
+            q += self.num - 2
+            res = self.ide_ele
+            while q - p > 1:
+                if p % 2 == 0:
+                    res = self.segfunc(res, self.seg[p])
+                if q % 2 == 1:
+                    res = self.segfunc(res, self.seg[q])
+                p = p // 2
+                q = (q - 1) // 2
+            return res
+
+    min_seg = minSegTree(len(euler), 10**18, euler)
+    max_seg = maxSegTree(len(euler), -10**18, euler)
+    
+    L = 0
+    R = len(euler) - 1
+    while L < R:
+        M = (L + R) // 2
+        if euler[M] // eulbase < k:
+            L = M + 1
+        else:
+            R = M
+            
+    pos = L
+    ans = 0
+    while pos < len(euler):
+        l = table[euler[pos] % eulbase]
+        r = pos
+        min_val = min_seg.query(l, r+1)
+        max_val = max_seg.query(l, r+1)
+        if max_val // eulbase - min_val // eulbase >= k:
+            ans += 1
+            pos = table[euler[pos] % eulbase]
+        else:
+            pos = table[(min_val // eulbase + k) * eulbase + (min_val % eulbase)]
+            
+    print(ans + res)
+
+if __name__ == '__main__':
+    main()
+```

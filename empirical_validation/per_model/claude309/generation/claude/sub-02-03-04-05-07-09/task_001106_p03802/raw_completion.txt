@@ -1,0 +1,67 @@
+Looking at this problem, I need to binary search on the answer `d` (the minimum distance between flags), and for each candidate `d`, use 2-SAT to check if it's feasible.
+
+For a given distance `d`, I need to place each flag at either `x_i` or `y_i` such that all pairs of flags are at least `d` apart.
+
+For each pair `(i, j)`, if placing flag `i` at position `p` and flag `j` at position `q` would violate `|p - q| < d`, then we add a 2-SAT clause: NOT(i=p) OR NOT(j=q).
+
+In 2-SAT terms:
+- Variable `i`: True means place at `x_i`, False means place at `y_i`
+- If `|x_i - x_j| < d`: can't both be True → add clause (NOT i_true OR NOT j_true) = (i_false OR j_false)
+- If `|x_i - y_j| < d`: can't i be True and j be False → add clause (i_false OR j_true)
+- If `|y_i - x_j| < d`: can't i be False and j be True → add clause (i_true OR j_false)
+- If `|y_i - y_j| < d`: can't both be False → add clause (i_true OR j_true)
+
+The `add_implication` in 2-SAT: `add_clause(i, f, j, g)` means: if i=f then j=g (and contrapositive).
+
+Looking at the code structure, `ts.add_clause(i, f, j, g)` adds implications: `(i=f) → (j=g)` and `(j=NOT g) → (i=NOT f)`.
+
+Actually from the code: `s.scc.add_edge(2*i + (not f), 2*j + g)` and `s.scc.add_edge(2*j + (not g), 2*i + f)`.
+
+This means: if NOT(i=f) is false (i.e., i=f is true), then j=g. So it's the implication (i=f) → (j=g).
+
+For the clause (NOT i_true OR NOT j_true): this is equivalent to (i_true → j_false) and (j_true → i_false).
+- `add_clause(i, True, j, False)`: (i=True) → (j=False)
+
+For (i_false OR j_true): (i=True → j=True) and (j=False → i=False):
+- `add_clause(i, True, j, True)`
+
+For (i_true OR j_false): (i=False → j=False) and (j=True → i=True):
+- `add_clause(i, False, j, False)`
+
+For (i_true OR j_true): (i=False → j=True) and (j=False → i=True):
+- `add_clause(i, False, j, True)`
+
+Now the binary search and the check function:
+
+```python
+N = int(input())
+flags = []
+for _ in range(N):
+    x, y = map(int, input().split())
+    flags.append((x, y))
+
+def check(d):
+    ts = two_sat(N)
+    for i in range(N):
+        for j in range(i + 1, N):
+            xi, yi = flags[i]
+            xj, yj = flags[j]
+            if abs(xi - xj) < d:
+                ts.add_clause(i, True, j, False)
+            if abs(xi - yj) < d:
+                ts.add_clause(i, True, j, True)
+            if abs(yi - xj) < d:
+                ts.add_clause(i, False, j, False)
+            if abs(yi - yj) < d:
+                ts.add_clause(i, False, j, True)
+    return ts.satisfiable()
+
+ok = 0
+ng = 10**9 + 1
+while abs(ok - ng) > 1:
+    mid = (ok + ng) // 2
+    if check(mid):
+        ok = mid
+    else:
+        ng = mid
+```

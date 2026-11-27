@@ -1,0 +1,55 @@
+Looking at the problem, I need to find contiguous subsequences where `sum % K == length`.
+
+Let me analyze the approach:
+- For a subsequence from index `i+1` to `j` (1-indexed), sum = `v[j] - v[i]`, length = `j - i`
+- Condition: `(v[j] - v[i]) % K == j - i`
+- Rearranging: `(v[j] - j) % K == (v[i] - i) % K`
+- So `u[i] = (v[i] - i) % K`, and we need pairs where `u[i] == u[j]` with `i < j`
+
+The sliding window approach when `K <= N`:
+- We maintain a window of size K of the `u` values
+- We slide through, adding new elements and removing old ones
+- For each position, count how many previous positions in the window have the same `u` value
+
+Looking at the existing code structure:
+- `s = u[:K]` initializes with first K elements
+- `counter` tracks counts in the window
+- `ans += (current_count[u[0]] - 1)` counts pairs with `u[0]`
+
+The sliding window needs to:
+1. For each new position `i` from `K` to `N`, slide the window
+2. Remove `u[i-K]` from counter, add `u[i]`
+3. Count pairs involving the new element
+
+Let me trace through: the window slides from position `[0..K-1]` to `[1..K]`, etc.
+
+For each step `i` from 1 to N-K+1 (or similar), we:
+- Remove `u[i-1]` from counter
+- Add `u[i+K-1]` to counter  
+- Count pairs with `u[i]` (the leftmost of next window... wait)
+
+Actually looking more carefully: `ans += (current_count[u[0]] - 1)` counts pairs where `u[0]` matches something else in window `[0..K-1]`. Then we slide.
+
+The mask should slide the window for positions 1 through N-K+1, updating counter and accumulating answers:
+
+```python
+for i in range(1, N-K+2):
+    counter.remove(u[i-1])
+    counter.add(u[i+K-1])
+    current_count = counter.get_dict()
+    ans += (current_count[u[i]] - 1)
+```
+
+Wait, but this counts each pair multiple times. Let me reconsider.
+
+Actually `ans += (current_count[u[0]] - 1)` means: for position 0, count how many other positions in window `[0..K-1]` have same value. Then slide window to `[1..K]` and count for position 1, etc.
+
+Each pair `(i,j)` with `i<j` and `j-i < K` will be counted exactly once when the window is `[i..i+K-1]` and we process position `i`.
+
+```python
+for i in range(1, N-K+2):
+            counter.remove(u[i-1])
+            counter.add(u[i+K-1])
+            current_count = counter.get_dict()
+            ans += (current_count[u[i]] - 1)
+```

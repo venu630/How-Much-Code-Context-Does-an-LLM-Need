@@ -1,0 +1,111 @@
+def _combine(a, b):
+    return a if a > b else b
+
+        self._len = len(data)
+        _size = 1 << (self._len - 1).bit_length()
+        self._size = _size
+        self.data = [default] * (2 * _size)
+        self.lazy = [None] * (2 * _size)
+        self.default = default
+        self.func = func
+        self._default = default
+        for i, v in enumerate(data):
+            self.data[_size + i] = v
+        for i in reversed(range(_size)):
+            self.data[i] = func(self.data[i << 1], self.data[i << 1 | 1])
+
+    def _push(self, idx):
+        """push query on idx to its children"""
+        if self.lazy[idx] is not None:
+            v = self.lazy[idx]
+            self.data[idx << 1] = v
+            self.data[idx << 1 | 1] = v
+            self.lazy[idx << 1] = v
+            self.lazy[idx << 1 | 1] = v
+            self.lazy[idx] = None
+
+    def _update(self, idx):
+        """updates the node idx to know of all queries applied to it via its ancestors"""
+        for i in reversed(range(1, idx.bit_length())):
+            self._push(idx >> i)
+
+    def _build(self, idx):
+        """make the changes to idx be known to its ancestors"""
+        idx >>= 1
+        while idx:
+            self.data[idx] = self.func(self.data[idx << 1], self.data[idx << 1 | 1])
+            idx >>= 1
+
+    def update(self, start, stop, value):
+        """lazily update [start, stop)"""
+        start += self._size
+        stop += self._size
+        start_copy = start
+        stop_copy = stop
+        self._update(start)
+        self._update(stop - 1)
+        while start < stop:
+            if start & 1:
+                self.data[start] = value
+                self.lazy[start] = value
+                start += 1
+            if stop & 1:
+                stop -= 1
+                self.data[stop] = value
+                self.lazy[stop] = value
+            start >>= 1
+            stop >>= 1
+        self._build(start_copy)
+        self._build(stop_copy - 1)
+
+    def query(self, start, stop, default=0):
+        """func of data[start, stop)"""
+        start += self._size
+        stop += self._size
+        self._update(start)
+        self._update(stop - 1)
+        res = default
+        while start < stop:
+            if start & 1:
+                res = self.func(res, self.data[start])
+                start += 1
+            if stop & 1:
+                stop -= 1
+                res = self.func(res, self.data[stop])
+            start >>= 1
+            stop >>= 1
+        return res
+
+    def __repr__(self):
+        return "LazySegmentTree({0})".format(self.data)
+
+
+def solve(N, Q, queries):
+    rows = LazySegmentTree(list(range(N)), default=-10**18, func=_combine)
+    cols = LazySegmentTree(list(range(N)), default=-10**18, func=_combine)
+    total = (N - 2) * (N - 2)
+    for t, x in queries:
+        assert 2 <= x <= N - 1
+        if t == 1:
+            c = x - 1
+            assert cols.query(c, c + 1) == c
+            removed = rows.query(0, c + 1) + 1
+            assert removed >= 2
+            total -= removed - 2
+            cols.update(c, c + 1, N)
+            rows.update(0, removed, N)
+        else:
+            r = x - 1
+            assert rows.query(r, r + 1) == r
+            removed = cols.query(0, r + 1) + 1
+            assert removed >= 2
+            total -= removed - 2
+            rows.update(r, r + 1, N)
+            cols.update(0, removed, N)
+    return total
+
+
+N, Q = [int(x) for x in input().split()]
+queries = [[int(x) for x in input().split()] for i in range(Q)]
+
+print(solve(N, Q, queries))

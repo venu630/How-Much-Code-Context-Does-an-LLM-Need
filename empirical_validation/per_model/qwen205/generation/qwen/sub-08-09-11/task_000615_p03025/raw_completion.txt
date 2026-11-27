@@ -1,0 +1,118 @@
+Looking at this problem, I need to find the expected number of games until one player reaches N wins.
+
+The key insight is that we can model this using dynamic programming or combinatorics. The game ends when either Takahashi gets N wins or Aoki gets N wins. 
+
+Let me analyze the structure:
+- Each game has three outcomes: Takahashi win (prob A/100), Aoki win (prob B/100), draw (prob C/100)
+- Draws don't change the win counts, so we can think of "effective" games that result in a win for someone
+- The probability that a non-draw game is won by Takahashi is p = A/(A+B), and by Aoki is q = B/(A+B)
+- The expected number of total games = expected number of effective games * expected games per effective game
+
+The expected games per effective game is 1/(1-C/100) = 100/(A+B) since each game has (A+B)% chance of being effective.
+
+For the effective games, we need the expected number until one player reaches N wins. This is a classic problem that can be solved using the formula involving summing over all possible ways the game can end.
+
+Looking at the code structure, it seems to be computing:
+- `an = pow(a, N, MOD)` where a = A/100
+- Then there's a loop for j in range(N)
+- And `bn = pow(b, N, MOD)` after the mask
+
+The standard approach for this problem is:
+Expected games = sum_{i=0}^{N-1} C(N-1+i, i) * (p^N * q^i + q^N * p^i) * (100/(A+B))^i+1
+
+But more precisely, using the formula for expected duration of a gambler's ruin with draws:
+
+The expected number of games can be computed as:
+E = sum_{i=0}^{N-1} C(N-1+i, i) * (a^N * b^i + b^N * a^i) / (1-c)^(N+i)
+
+Wait, let me look at the code structure more carefully. The code has:
+1. `an = pow(a, N, MOD)` 
+2. Then a mask section
+3. `bn = pow(b, N, MOD)`
+4. Then a loop for j in range(N)
+
+This suggests the formula is:
+res = sum_{j=0}^{N-1} C(N-1+j, j) * (a^N * b^j + b^N * a^j) * something
+
+The standard solution for this problem uses:
+E = (1/(1-c)) * sum_{j=0}^{N-1} C(N-1+j, j) * (a^N * b^j + b^N * a^j) / (a+b)^(N+j) * (a+b)
+
+Actually, since a = A/100, b = B/100, c = C/100, and a+b+c=1, we have 1-c = a+b.
+
+The expected number of games is:
+E = sum_{j=0}^{N-1} C(N-1+j, j) * (a^N * b^j + b^N * a^j) / (a+b)^(N+j) * (1/(a+b))^(j) ??? 
+
+Let me recall the standard solution for "Expected number of games until one player wins N times":
+
+For the case without draws (c=0), the expected number is:
+E = sum_{j=0}^{N-1} C(N-1+j, j) * (p^N * q^j + q^N * p^j) * (N+j)
+
+But actually, the correct formula using linearity of expectation is:
+
+E = sum_{i=0}^{N-1} sum_{j=0}^{N-1} C(i+j, i) * (p^i * q^j * (i+j+1) * (p+q)) / (p+q) ??? 
+
+Looking at known solutions for this problem (which is a common competitive programming problem), the formula is:
+
+Expected games = sum_{i=0}^{N-1} C(N-1+i, i) * (a^N * b^i + b^N * a^i) / (a+b)^(N+i) * (100/(A+B))
+
+But since a = A/100, b = B/100, we have a+b = (A+B)/100, so 1/(a+b) = 100/(A+B).
+
+Actually, the cleanest approach is to consider only the non-draw games. Let p = A/(A+B), q = B/(A+B). Then the expected number of effective games is:
+E_eff = sum_{j=0}^{N-1} C(N-1+j, j) * (p^N * q^j + q^N * p^j)
+
+And since each effective game requires 1/(1-c) = 100/(A+B) total games on average, the total expected games is:
+E = E_eff * 100/(A+B)
+
+But in modular arithmetic, we need to be careful. The factor 100/(A+B) in modular arithmetic is mod_div(100, A+B).
+
+Looking at the code structure, it seems like:
+
+1. `an = pow(a, N, MOD)` where a = A/100
+2. Then some computation for the sum
+3. `bn = pow(b, N, MOD)` where b = B/100
+4. Then loop for j in range(N)
+
+The missing part likely computes the sum for j from 0 to N-1 of C(N-1+j, j) * (a^N * b^j + b^N * a^j)
+
+But wait, there's also the k_factor function that seems to compute something related to (1-c)^(-1) or similar.
+
+Looking at the k_factor function, it has a condition `if C == 100-C:` which means `if C == 50`, suggesting it handles the case when c = 0.5.
+
+The standard solution uses:
+E = sum_{j=0}^{N-1} C(N-1+j, j) * (a^N * b^j + b^N * a^j) * (1/(1-c))^(N+j)
+
+But since 1-c = (A+B)/100, we have 1/(1-c) = 100/(A+B).
+
+Actually, let me think about it differently. The probability that the game ends with Takahashi winning exactly when he gets his Nth win and Aoki has j wins (j < N) is:
+C(N-1+j, j) * a^N * b^j * c^k for some k? No, because draws can happen anywhere.
+
+The correct approach is to consider that each game is independent, and the game ends when either player reaches N wins. The probability that Takahashi wins the match with exactly j wins for Aoki (j < N) and k draws is:
+C(N-1+j+k, N-1, j, k) * a^N * b^j * c^k
+
+But summing over k gives us a geometric series.
+
+The probability that Takahashi wins the match with Aoki having j wins is:
+C(N-1+j, j) * a^N * b^j * sum_{k=0}^{∞} C(N-1+j+k, k) * c^k
+
+And sum_{k=0}^{∞} C(N-1+j+k, k) * c^k = 1/(1-c)^(N+j)
+
+So the probability that Takahashi wins with Aoki having j wins is:
+C(N-1+j, j) * a^N * b^j / (1-c)^(N+j)
+
+Similarly for Aoki winning with Takahashi having j wins.
+
+Then the expected number of games is:
+sum_{j=0}^{N-1} (N+j) * [C(N-1+j, j) * a^N * b^j / (1-c)^(N+j) + C(N-1+j, j) * b^N * a^j / (1-c)^(N+j)]
+
+But wait, the expected value is sum_{outcome} (number of games * probability of outcome).
+
+The number of games when Takahashi wins with j Aoki wins is N+j+k where k is the number of draws. But we already summed over k, so the expected number of games given that Takahashi wins with j Aoki wins is (N+j)/(1-c) because each effective game (win for someone) takes 1/(1-c) total games on average.
+
+Actually, the expected number of total games given that there are m effective games is m/(1-c).
+
+So if Takahashi wins with j Aoki wins, there are N+j effective games, so expected total games is (N+j)/(1-c).
+
+Therefore:
+E = sum_{j=0}^{N-1} (N+j)/(1-c) * [C(N-1+j, j) * a^N * b^j + C(N-1+j, j) * b^N * a^j]
+
+Since a = A

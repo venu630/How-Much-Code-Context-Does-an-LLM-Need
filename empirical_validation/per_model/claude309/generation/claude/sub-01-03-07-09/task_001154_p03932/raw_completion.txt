@@ -1,0 +1,38 @@
+Looking at the code, I need to implement the Dijkstra's algorithm part inside the `MinCost` method. The code uses a priority queue (heap) approach with potential `H` for handling costs.
+
+The mask `(1 << 20) - 1` suggests a heap encoding where priority and vertex index are packed together. Let me analyze the surrounding code:
+
+- `dist` is initialized with `INF`, `dist[source] = 0`
+- `q = [source]` starts as a simple list but needs to be used as a heap
+- `prev_v` and `prev_e` track the path
+- `H` is the potential array for Johnson's algorithm
+
+The Dijkstra loop needs to:
+1. Process nodes from the priority queue
+2. Update distances using reduced costs (`cost + H[fr] - H[to]`)
+3. Track previous vertex and edge for path reconstruction
+
+The mask `(1 << 20) - 1` is used to extract the vertex from a packed integer (lower 20 bits = vertex, upper bits = distance).
+
+```python
+            while q:
+                d_v = heapq.heappop(q)
+                v = d_v & mask
+                d = d_v >> 20
+                if d > dist[v]:
+                    continue
+                for i,(to,cap,cost,_) in enumerate(G[v]):
+                    if cap > 0:
+                        nd = dist[v] + cost + H[v] - H[to]
+                        if nd < dist[to]:
+                            dist[to] = nd
+                            prev_v[to] = v
+                            prev_e[to] = i
+                            heapq.heappush(q, (nd << 20) | to)
+```
+
+Wait, looking more carefully at the mask usage - the heap stores packed values. Let me reconsider: `d_v & mask` gets lower 20 bits (vertex), `d_v >> 20` gets distance. But heapq needs the distance first for ordering... unless the packing puts distance in high bits and vertex in low bits, which would still sort by distance first since higher bits dominate.
+
+This is the correct approach - pack as `(dist << 20) | vertex` so heap ordering works by distance.
+
+(nd << 20) | to

@@ -1,0 +1,97 @@
+sys.setrecursionlimit(  )
+
+INF = float('inf')
+
+def mycol(data,col):
+    return [ row[col] for row in data ]
+
+def mysort(data,col,reverse=False):
+    data.sort(key=lambda x:x[col],reverse=revese)
+    return data
+
+def mymax(data):
+      
+    for i in range(len(data)):
+          
+          
+    return M
+
+def mymin(data):
+      
+    for i in range(len(data)):
+          
+          
+    return m
+
+def mycount(ls,x):
+      
+      
+    return (r-l)
+
+def mydictvaluesort(dictionary):
+    return sorted( dictionary.items(), key=lambda x:x[1] )
+
+def mydictkeysort(dictionary):
+    return sorted( dictionary.items(), key=lambda x:x[0] )
+
+def myoutput(ls,space=True):
+    [MASK]
+
+def I():
+    return int(input())
+
+def MI():
+    return map(int,input().split())
+
+def RI():
+    return list(map(int,input().split()))
+
+def CI(n):
+    return [ int(input()) for _ in range(n) ]
+
+def LI(n):
+    return [ list(map(int,input().split())) for _ in range(n) ]
+
+def S():
+    return input()
+
+def MS():
+    return input().split()
+
+def RS():
+    return list(input())
+
+def CS(n):
+    return [ input() for _ in range(n) ]
+
+def LS(n):
+    return [ list(input()) for _ in range(n) ]
+
+
+mod = 10**9 + 7
+
+n = I()
+s = CS(n)
+
+
+m = INF
+for i in s:
+    if m>len(i):
+          
+          
+ms = list(ms)
+        
+def mycheck(a,b):
+      
+    for i in a:
+        if i in list(b):
+            b.remove(i)
+            ls.append(i)    
+    return ls
+
+for i in s:
+      
+      
+
+ms.sort()
+myoutput(ms,space=False)

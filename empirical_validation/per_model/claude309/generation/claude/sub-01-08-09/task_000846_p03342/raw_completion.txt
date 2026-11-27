@@ -1,0 +1,53 @@
+I need to find pairs (l, r) where XOR equals sum. 
+
+Key insight: XOR equals sum if and only if there are no carries in binary addition, which means no two numbers in the range share a common bit (i.e., for every bit position, at most one number has that bit set).
+
+XOR = SUM iff there are no carries, which happens iff for every bit position, at most one element in the range has that bit set. This is equivalent to saying the XOR of any two elements in the range has no common bits, or more simply: the pairwise AND of any two elements is 0.
+
+Actually, XOR = SUM iff for every bit position k, at most one number in the subarray has bit k set. This means the sum of bits at each position is 0 or 1, so no carrying occurs.
+
+The approach: use a sliding window. We maintain a window [left, right] where XOR == SUM. We can expand right as long as the new element doesn't share any bits with the current XOR (since if A[right] & current_xor == 0, adding it won't cause carries).
+
+When we add a new element to the right, if it shares a bit with the current XOR, we need to move left forward.
+
+For each right, find the smallest left such that XOR == SUM for [left, right]. All subarrays ending at right with l in [left, right] are valid, contributing (right - left + 1) pairs.
+
+Wait, but moving left forward: when left moves, we need to update XOR. But XOR isn't easily reversible in a sliding window... actually XOR is reversible (XOR again to remove).
+
+Let me think: maintain window [left, right]. When we add a[right]:
+- If a[right] & xor == 0: we can extend, xor ^= a[right], total += a[right]
+- Else: we need to shrink from left until a[right] & xor == 0
+
+When shrinking, xor ^= a[left], left += 1.
+
+For each right, the number of valid l values is (right - left + 1).
+
+Let me re-examine the initial state and the loop structure. The code already initializes left=0, right=0, total=a[0], xor=a[0], ans=1.
+
+The mask should be the main loop starting from right=1.
+
+for right in range(1, n):
+    xor ^= a[right]
+    total += a[right]
+    while xor != total:
+        xor ^= a[left]
+        total -= a[left]
+        left += 1
+    ans += right - left + 1
+
+This works because: when xor != total, there's a carry somewhere, so we shrink from left. Once xor == total, all subarrays [left..right], [left+1..right], ..., [right..right] are valid (since if [l..r] has xor==sum and we remove from left, the property is maintained - actually we need to verify this).
+
+Actually, if [left, right] has xor==sum, does [left+1, right] also have xor==sum? Not necessarily. But the sliding window approach works here because: if a[right] shares a bit with xor of [left, right-1], we move left until no sharing. The valid lefts form a contiguous range ending at right.
+
+The key property: if [l, r] has xor==sum, then [l+1, r] also has xor==sum (removing an element that doesn't conflict). This holds because if no two elements share bits in [l,r], then no two elements share bits in [l+1,r].
+
+So the sliding window is correct.
+
+for right in range(1, n):
+    xor ^= a[right]
+    total += a[right]
+    while xor != total:
+        xor ^= a[left]
+        total -= a[left]
+        left += 1
+    ans += right - left + 1

@@ -1,0 +1,74 @@
+Looking at the code, I need to implement the ray casting algorithm to count how many polygon edges the ray from point A (now at origin) in direction `u` crosses.
+
+The ray starts at origin (0,0) and goes in direction `u = min_v + Vec(1, 0)`. I need to count how many polygon segments the ray intersects, and also check if the point is on any edge.
+
+Let me analyze the algorithm:
+- `P` has been translated so `A` is at origin
+- `u` is the ray direction
+- `neg_count` counts crossings
+
+For each edge of the polygon (from P[i] to P[i+1]), I need to check:
+1. If the point lies on the segment → return ON_EDGE
+2. If the ray intersects the segment → increment neg_count
+
+The ray casting: a ray from origin in direction `u` intersects segment (p, q) if we can find t≥0 and s∈[0,1] such that `t*u = p + s*(q-p)`.
+
+Let me implement the segment intersection check with the ray:
+
+For segment from `p` to `q`, the ray from origin in direction `u`:
+- Cross products to determine if origin is on the segment
+- Use the standard ray-segment intersection
+
+For the ray from origin in direction `u`, intersecting segment (p1, p2):
+- `t = (p1 × p2) / (u × (p2 - p1))` ... let me think more carefully.
+
+The ray: `r(t) = t * u` for t >= 0
+The segment: `s(λ) = p1 + λ*(p2-p1)` for λ ∈ [0,1]
+
+Setting equal: `t*u = p1 + λ*(p2-p1)`
+
+`t*(u × (p2-p1)) = p1 × (p2-p1)` → `t = p1.cross(p2-p1) / u.cross(p2-p1)`... 
+
+Actually: `t*u.x - λ*(p2.x-p1.x) = p1.x` and `t*u.y - λ*(p2.y-p1.y) = p1.y`
+
+Using Cramer's rule:
+- `denom = u.cross(p2-p1)` (= `u.x*(p2.y-p1.y) - u.y*(p2.x-p1.x)`)
+- `t = p1.cross(p2-p1) / denom`... 
+
+Let me use: `t = (p1 × d) / (u × d)` where `d = p2 - p1`... 
+
+`u × d * t = p1 × d`... no. Let me just do it directly.
+
+`t*u - λ*d = p1` where `d = p2-p1`
+Cross with d: `t*(u × d) = p1 × d` → `t = p1.cross(d) / u.cross(d)`
+Cross with u: `-λ*(d × u) = p1 × u` → `λ = -p1.cross(u) / d.cross(u) = p1.cross(u) / u.cross(d)`
+
+```python
+for i in range(N):
+    p1 = P[i]
+    p2 = P[(i + 1) % N]
+    d = p2 - p1
+    denom = u.cross(d)
+    if denom == 0:
+        continue
+    t_num = p1.cross(d)
+    lam_num = p1.cross(u)
+    # t = t_num / denom, lam = lam_num / denom
+    if denom > 0:
+        if t_num < 0:
+            continue
+        if lam_num < 0 or lam_num > denom:
+            continue
+        if lam_num == 0 or lam_num == denom:
+            # on vertex, check on-edge
+            pass
+    else:
+        if t_num > 0:
+            continue
+        if lam_num > 0 or lam_num < denom:
+            continue
+    # Check if point is on segment
+    if t_num == 0:
+        return ON_EDGE
+    neg_count += 1
+```

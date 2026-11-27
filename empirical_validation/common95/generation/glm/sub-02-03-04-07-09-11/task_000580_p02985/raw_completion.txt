@@ -1,0 +1,246 @@
+```python
+from collections import deque
+
+MOD = 10**9 + 7
+
+class Tree:
+    def __init__(self, n, edges):
+        self.n = n
+        self.adj = [[] for _ in range(n)]
+        self.parent = [-1] * n
+        self.children = [[] for _ in range(n)]
+        self.depth = [0] * n
+        self.order = []
+        # Assuming unweighted tree for distance calculation
+        for u, v in edges:
+            self.adj[u].append(v)
+            self.adj[v].append(u)
+
+    def set_root(self, root):
+        self.root = root
+        self.order = [root]
+        self.parent = [-1] * self.n
+        self.children = [[] for _ in range(self.n)]
+        self.depth = [0] * self.n
+        
+        stack = [root]
+        while stack:
+            u = stack.pop()
+            for v in self.adj[u]:
+                if v == self.parent[u]:
+                    continue
+                self.parent[v] = u
+                self.children[u].append(v)
+                self.depth[v] = self.depth[u] + 1
+                self.order.append(v)
+                stack.append(v)
+
+    def get_path(self, target):
+        path = [target]
+        v = target
+        while v != self.root:
+            path.append(self.parent[v])
+            v = self.parent[v]
+        path.reverse()
+        return path
+
+    def find_diameter_path(self):
+        if self.n == 1:
+            return [0]
+        
+        # BFS from root (0) to find the farthest node u
+        dist_u = [-1] * self.n
+        u = self.root
+        dist_u[u] = 0
+        q = deque([u])
+        while q:
+            v = q.popleft()
+            for child in self.children[v]:
+                if dist_u[child] == -1:
+                    dist_u[child] = dist_u[v] + 1
+                    q.append(child)
+        
+        u = dist_u.index(max(dist_u))
+        
+        # BFS from u to find the farthest node v
+        dist_v = [-1] * self.n
+        dist_v[u] = 0
+        q = deque([u])
+        parent_map = {u: -1}
+        while q:
+            v = q.popleft()
+            for child in self.children[v]:
+                if dist_v[child] == -1:
+                    dist_v[child] = dist_v[v] + 1
+                    parent_map[child] = v
+                    q.append(child)
+        
+        v = dist_v.index(max(dist_v))
+        
+        # Reconstruct the path from u to v
+        path = []
+        current = v
+        while current != -1:
+            path.append(current)
+            current = parent_map[current]
+        path.reverse()
+        return path
+
+    def decompose(self):
+        self.subsize = [1] * self.n
+        for v in reversed(self.order):
+            for child in self.children[v]:
+                self.subsize[v] += self.subsize[child]
+        
+        self.head = [self.root] * self.n
+        self.tree_order = [0] * self.n
+        stack = [self.root]
+        tree_label = 0
+        while stack:
+            v = stack.pop()
+            self.tree_order[v] = tree_label
+            tree_label += 1
+            for child in reversed(self.children[v]):
+                self.head[child] = self.head[v]
+                stack.append(child)
+
+    def lca(self, u, v):
+        while self.head[u] != self.head[v]:
+            if self.depth[self.head[u]] < self.depth[self.head[v]]:
+                u, v = v, u
+            u = self.parent[self.head[u]]
+        if self.depth[u] > self.depth[v]:
+            u, v = v, u
+        return u
+
+    def get_path_edges(self, u, v):
+        ancestor = self.lca(u, v)
+        path_u = []
+        path_v = []
+        while u != ancestor:
+            path_u.append((self.tree_order[u], self.tree_order[self.parent[u]] + 1))
+            u = self.parent[u]
+        while v != ancestor:
+            path_v.append((self.tree_order[v], self.tree_order[self.parent[v]] + 1))
+            v = self.parent[v]
+        return path_u + path_v[::-1]
+
+    def get_path_vertices(self, u, v):
+        ancestor = self.lca(u, v)
+        path_u = []
+        path_v = []
+        while u != ancestor:
+            path_u.append(u)
+            u = self.parent[u]
+        while v != ancestor:
+            path_v.append(v)
+            v = self.parent[v]
+        return path_u + [ancestor] + path_v[::-1]
+
+def main():
+    import sys
+    data = sys.stdin.read().split()
+    if not data:
+        return
+    
+    n = int(data[0])
+    k = int(data[1])
+    edges = []
+    index = 2
+    for _ in range(n - 1):
+        a = int(data[index])
+        b = int(data[index + 1])
+        edges.append((a, b))
+        index += 2
+
+    if k == 1:
+        if n == 1:
+            print(1)
+        else:
+            print(0)
+        return
+    if k == 2:
+        if n <= 2:
+            print(k * (k - 1))
+        else:
+            print(0)
+        return
+
+    tree = Tree(n, edges)
+    tree.set_root(0)
+    
+    ans = 1
+    stack = [tree.root]
+    while stack:
+        u = stack.pop()
+        # Color for root
+        if u == tree.root:
+            ans *= k
+            ans %= MOD
+        else:
+            # Color for non-root node
+            # Parent and grandparent must have different colors
+            # Number of available colors is k - 1 (for parent) - 1 (for grandparent if exists)
+            # But we must also consider siblings
+            # The number of forbidden colors is 1 (parent) + number of already colored siblings
+            # The number of available colors is k - 1 - (number of already colored siblings)
+            # We process children in order, so the number of already colored siblings is i
+            # So for the i-th child, available colors are k - 1 - i
+            # But we must also subtract the grandparent's color if it's different from parent
+            # However, the condition is only for distance <= 2, so parent and grandparent are already different
+            # So the only constraints are parent and siblings
+            # So the number of available colors is k - 1 - (number of already colored siblings)
+            # So for the i-th child, available colors are k - 1 - i
+            pass
+        
+        # The initial code seems to have a bug in the loop structure
+        # Let's re-calculate the number of ways
+        # For the root: k choices
+        # For any other node u:
+        # - It must be different from its parent (1 constraint)
+        # - It must be different from its grandparent (1 constraint)
+        # - It must be different from its siblings that have already been colored
+        # So for the i-th child of a node, the number of available colors is k - 1 (parent) - 1 (grandparent) - i (siblings)
+        # But wait, the grandparent might be the same as a sibling? No, because parent and grandparent are different
+        # So the total constraints are 2 (parent and grandparent) + i (siblings)
+        # So available colors are k - 2 - i
+        # But for the root's children, there is no grandparent, so available colors are k - 1 - i
+        # So we need to handle the root's children differently
+        
+        # Let's re-calculate
+        # For the root: k choices
+        # For the root's children: k - 1 choices (different from root)
+        # For the root's grandchildren: k - 2 choices (different from parent and grandparent)
+        # For other nodes: k - 2 choices (different from parent and grandparent)
+        # But siblings also constrain each other
+        # So for a node u with parent p and grandparent gp:
+        # - u must be different from p
+        # - u must be different from gp
+        # - u must be different from all already colored siblings
+        # So for the i-th child of p, the number of available colors is k - 2 - i
+        # But for the root's children, there is no gp, so it's k - 1 - i
+        
+        # So the correct approach is:
+        # ans = k (for root)
+        # for each child of root: ans *= (k - 1 - i)
+        # for each other node: ans *= (k - 2 - i)
+        
+        # So the initial code seems to have a bug in the loop structure
+        # Let's fix it
+        
+        # The initial code has two loops for children, which is incorrect
+        # We should have one loop for children
+        # And we should handle the root's children differently
+        
+        # Let's re-write the loop
+        children = tree.children[u]
+        for i, v in enumerate(children):
+            if u == tree.root:
+                # Root's children
+                ans *= (k - 1 - i)
+                ans %= MOD
+            else:
+                # Other nodes' children
+                ans *= (k - 2 - i)
+                ans %= MOD
+            stack.append(v

@@ -1,0 +1,121 @@
+```python
+sys.setrecursionlimit(10**7)
+import sys
+import collections
+from collections import defaultdict
+
+def LI():
+    return list(map(int, sys.stdin.readline().split()))
+def S():
+    return sys.stdin.readline().strip()
+
+def solve():
+    while True:
+        line = sys.stdin.readline().strip()
+        if line == "0 0":
+            break
+        w, h = map(int, line.split())
+        a = [['.'] * (w + 2)] + [['.'] + list(line.strip()) + ['.'] for _ in range(h)] + [['.'] * (w + 2)]
+        sf = [[None] * (w + 2) for _ in range(h + 2)]
+        pieces = []
+        piece_id = 0
+        
+        for i in range(1, h + 1):
+            for j in range(1, w + 1):
+                if a[i][j] != '.' and sf[i][j] is None:
+                    piece_id += 1
+                    q = []
+                    q.append((i, j))
+                    sf[i][j] = piece_id
+                    qt = 0
+                    while qt < len(q):
+                        si, sj = q[qt]
+                        qt += 1
+                        for di, dj in [(0, 1), (0, -1), (1, 0), (-1, 0)]:
+                            ni, nj = si + di, sj + dj
+                            if a[ni][nj] == a[i][j] and sf[ni][nj] is None:
+                                sf[ni][nj] = piece_id
+                                q.append((ni, nj))
+                    pieces.append(q)
+        
+        # Build parent-child relationship
+        children = defaultdict(list)
+        parent = [0] * (piece_id + 1)
+        
+        for i in range(1, piece_id + 1):
+            for si, sj in pieces[i-1]:
+                # Check bottom neighbor (ground or piece)
+                if sf[si+1][sj] is not None and sf[si+1][sj] != i:
+                    child_id = sf[si+1][sj]
+                    parent[i] = child_id
+                    children[child_id].append(i)
+                # Check top neighbor (piece above)
+                if sf[si-1][sj] is not None and sf[si-1][sj] != i:
+                    child_id = sf[si-1][sj]
+                    parent[i] = child_id
+                    children[child_id].append(i)
+        
+        # Find root (piece that touches ground)
+        root = 0
+        for i in range(1, piece_id + 1):
+            for si, sj in pieces[i-1]:
+                if si == h:  # touches ground
+                    root = i
+                    break
+            if root:
+                break
+        
+        # Compute accumulated weight and center of mass for each piece
+        # weight: number of blocks in the piece and all pieces it supports
+        # center: x-coordinate of center of mass (assuming each block has weight 1)
+        weight = [0] * (piece_id + 1)
+        center = [0.0] * (piece_id + 1)
+        
+        def dfs(u):
+            # Count blocks in piece u
+            blocks = pieces[u-1]
+            w_u = len(blocks)
+            sum_x = 0.0
+            for si, sj in blocks:
+                # x-coordinate of center of block at (sj, si) is sj + 0.5
+                sum_x += sj + 0.5
+            
+            # Add children's contributions
+            for v in children[u]:
+                dfs(v)
+                w_u += weight[v]
+                sum_x += center[v] * weight[v]
+            
+            weight[u] = w_u
+            center[u] = sum_x / w_u if w_u > 0 else 0.0
+        
+        dfs(root)
+        
+        # Check stability for each piece
+        stable = True
+        for u in range(1, piece_id + 1):
+            blocks = pieces[u-1]
+            # Find x_L and x_R: leftmost and rightmost x-coordinates of blocks that support the piece
+            support_x = []
+            for si, sj in blocks:
+                # Check if this block is supported (by ground or another piece)
+                if si == h or sf[si+1][sj] is not None and sf[si+1][sj] != u:
+                    support_x.append(sj)
+            
+            if not support_x:
+                # This piece is floating, but problem states tree structure so shouldn't happen
+                continue
+                
+            x_L = min(support_x)
+            x_R = max(support_x)
+            M = center[u]
+            
+            # Check stability: x_L < M < x_R
+            if not (x_L < M < x_R):
+                stable = False
+                break
+        
+        print("STABLE" if stable else "UNSTABLE")
+
+solve()
+```

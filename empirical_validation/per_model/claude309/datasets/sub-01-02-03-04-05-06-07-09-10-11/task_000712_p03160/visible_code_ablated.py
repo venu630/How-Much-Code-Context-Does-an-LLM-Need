@@ -1,0 +1,58 @@
+sys.setrecursionlimit(10**6)
+
+    
+    heights+= [INF]
+    costs= [INF]* (N+1)
+    costs[0]=0
+        costs[i+1]=min(
+            costs[i+1],
+            costs[i]+abs(heights[i+1]-heights[i]))
+        costs[i+2]=min(
+            costs[i+2],
+            costs[i]+abs(heights[i+2]-heights[i]))
+     
+    costs= [0]*N
+    costs[0]=0
+    costs[1]=abs(heights[1]-heights[0])
+        costs[i]=min(
+            costs[i-2]+abs(heights[i]-heights[i-2]),
+            costs[i-1]+abs(heights[i]-heights[i-1]),
+        )
+     
+    costs= [None]*N
+    costs[0]=0
+    costs[1]=abs(heights[1]-heights[0])
+             
+        c=min(
+            get_cost(i-2)+abs(heights[i]-heights[i-2]),
+            get_cost(i-1)+abs(heights[i]-heights[i-1]),
+        )
+        costs[i]=c
+         
+     
+    N=int()
+    heights=list(map(int,.split()))
+    
+    """
+    >>> solve(4, [10, 30, 40, 20])
+    30
+    >>> solve(2, [10, 10])
+    0
+    >>> solve(6, [30, 10, 60, 10, 60, 50])
+    40
+    """
+    doctest.testmod()
+    "use in test, use given string as input file"
+    global read,input
+    f=io.StringIO(s.strip())
+    input=f.readline
+    read=f.read
+    
+    cc=CC('my_module')
+    cc.export('solve',solve.__doc__.strip().split()[0])(solve)
+    cc.compile()
+    exit()
+    input=sys.stdin.buffer.readline
+    read=sys.stdin.buffer.read
+    [MASK]
+    main()

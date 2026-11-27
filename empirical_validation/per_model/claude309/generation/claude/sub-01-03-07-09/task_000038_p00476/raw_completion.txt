@@ -1,0 +1,58 @@
+Looking at this problem, I need to understand the algorithm structure.
+
+The code uses a priority queue (heap) approach. Let me analyze what's happening:
+
+1. We're on floor 1 with stamina H, trying to reach floor N
+2. We can use healing springs to recover stamina
+3. We want to minimize spring uses
+
+The algorithm seems to be a greedy approach: when we can't proceed (stamina would drop to 0 or below), we look back at all the springs we've passed and use the best one (highest recovery).
+
+Looking at the code structure:
+- `pq` is a priority queue
+- We push springs we encounter as we walk forward
+- When stuck, we pop the best spring (most recovery) and use it
+
+The `[MASK]` is inside the `while floor < N` loop, right after creating `pq = []`. This is where we need to greedily walk forward, collecting springs into the priority queue, until we either reach floor N or can't proceed.
+
+The pattern should be: walk forward as far as possible collecting springs, then when blocked, use the best spring available.
+
+Looking at the existing code after `[MASK]`:
+- `if H > 0:` suggests we check if we can move
+- `replenish, replenish_orig, f, orig_H = heappop(pq)` - pops best spring
+- `H = min(orig_H - replenish, MAX_H)` - restores H to what it was at that floor, then subtracts the replenish cost... 
+
+Wait, `replenish` seems to be the net cost after using that spring. Let me reconsider.
+
+The heap stores `(-hi, something, floor, H_at_that_floor)` - using negative for max-heap on recovery amount.
+
+The `[MASK]` should advance the floor as far as possible while stamina > costs[floor-1], pushing springs onto the heap:
+
+```python
+        while floor < N and H > costs[floor - 1]:
+            H -= costs[floor - 1]
+            heappush(pq, (-wells[floor - 1], -wells[floor - 1], floor, H + costs[floor - 1]))
+            floor += 1
+```
+
+Wait, looking at `H = min(orig_H - replenish, MAX_H)` where `replenish` is negative (min-heap with negative values for max), `orig_H - replenish` = `orig_H + |replenish|` which would be H at that floor plus recovery.
+
+Let me reconsider: push `(replenish_cost_to_use_spring, original_replenish, floor, H_before_descent)`. The replenish stored negatively for max-heap.
+
+The mask should be the greedy advance loop:
+
+```python
+        while floor < N and H > costs[floor - 1]:
+            heappush(pq, (-wells[floor - 1], wells[floor - 1], floor, H))
+            H -= costs[floor - 1]
+            floor += 1
+```
+
+Then `orig_H - replenish` = `H_at_floor - (-well)` = `H_at_floor + well` = recovered stamina, then we subtract costs already paid... but that doesn't match well.
+
+Given `H = min(orig_H - replenish, MAX_H)` and replenish is negative (heap min on negative = max recovery), this gives `orig_H + well_value` capped at MAX_H. So `orig_H` is H *after* descending from that floor.
+
+        while floor < N and H > costs[floor - 1]:
+            H -= costs[floor - 1]
+            heappush(pq, (-wells[floor - 1], wells[floor - 1], floor, H))
+            floor += 1

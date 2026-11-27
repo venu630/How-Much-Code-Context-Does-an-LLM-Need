@@ -1,0 +1,95 @@
+Looking at this problem, I need to find the maximum satisfaction when choosing K pieces of sushi.
+
+The key insight is: for a fixed number of distinct toppings `x` (from 1 to K), I want to maximize the sum of deliciousness + x².
+
+Strategy:
+- For each possible value of x (number of distinct toppings, from 1 to K):
+  1. Pick the best (highest deliciousness) piece from x different toppings
+  2. Fill remaining K-x slots with the highest deliciousness pieces available (regardless of topping)
+  3. Calculate satisfaction = sum of deliciousness + x²
+
+Implementation:
+- Sort sushi by deliciousness descending
+- For each topping, track the best piece (for variety) and remaining pieces
+- For a given x distinct toppings: take top x distinct toppings' best pieces, then fill with next best available
+
+Let me think about the efficient approach:
+1. Group by topping, sort each group descending
+2. `best_per_topping` = list of best deliciousness per topping, sorted descending
+3. `rest` = all remaining pieces (non-best), sorted descending
+4. For x distinct toppings (x from 1 to min(K, num_toppings)):
+   - Take top x from `best_per_topping` (sum them)
+   - Need K-x more from the remaining pieces (both non-best of chosen toppings AND best of unchosen toppings)
+   - Actually: merge `best_per_topping[x:]` with `rest`, take top K-x
+
+This requires prefix sums. Let me build:
+- `top_best[x]` = sum of top x values from best_per_topping
+- For the remaining K-x pieces: merge best_per_topping[x:] with rest, take top K-x
+
+I'll use a sorted merge with prefix sums.
+
+```python
+from heapq import merge
+
+def sol(n, k, S):
+    from collections import defaultdict
+    groups = defaultdict(list)
+    for t, d in S:
+        groups[t].append(d)
+    
+    best_list = []
+    rest_list = []
+    for t, dlist in groups.items():
+        dlist.sort(reverse=True)
+        best_list.append(dlist[0])
+        rest_list.extend(dlist[1:])
+    
+    best_list.sort(reverse=True)
+    rest_list.sort(reverse=True)
+    
+    # prefix sum of best_list
+    num_toppings = len(best_list)
+    
+    # For each x, we take best_list[:x] + top (K-x) from merge(best_list[x:], rest_list)
+    # Precompute prefix sums of best_list
+    prefix_best = [0] * (num_toppings + 1)
+    for i in range(num_toppings):
+        prefix_best[i+1] = prefix_best[i] + best_list[i]
+    
+    # Merge best_list[x:] and rest_list for varying x is expensive
+    # Instead: precompute merged sorted list of all non-top-x pieces
+    # Use the fact that as x increases by 1, we remove best_list[x-1] from the pool
+    
+    # Build combined pool prefix sums for x=0: all of rest_list + best_list[0:]
+    # We iterate x from 0 to min(k, num_toppings), maintaining a sorted structure
+    
+    import sortedcontainers
+    from sortedcontainers import SortedList
+    
+    pool = SortedList(rest_list)
+    for i in range(num_toppings):
+        pool.add(best_list[i])
+    
+    # prefix sum of pool (top K elements) - need running sum
+    pool_prefix = [0] * (k + 1)
+    pool_list = list(reversed(pool))  # descending
+    for i in range(min(k, len(pool_list))):
+        pool_prefix[i+1] = pool_prefix[i] + pool_list[i]
+    
+    maxi = 0
+    for x in range(0, min(k, num_toppings) + 1):
+        need = k - x
+        if need <= len(pool):
+            base = prefix_best[x] + pool_prefix[need]
+            sat = base + x * x
+            if sat > maxi:
+                maxi = sat
+        if x < num_toppings:
+            pool.remove(best_list[x])
+            pool_list = list(reversed(pool))
+            pool_prefix = [0] * (k + 1)
+            for i in range(min(k, len(pool_list))):
+                pool_prefix[i+1] = pool_prefix[i] + pool_list[i]
+    
+    return maxi
+```

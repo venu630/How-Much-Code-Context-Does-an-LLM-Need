@@ -1,0 +1,54 @@
+Looking at this problem, I need to understand the algorithm being used.
+
+The approach uses a Union-Find (DSU) structure where rows and columns are nodes. Each card connects a row node to a column node. We want to maximize the sum of selected cards.
+
+The key insight: When we select cards, each row can contribute at most once and each column at most once. This is a bipartite matching/selection problem.
+
+The greedy approach with Union-Find:
+- Sort cards by value descending
+- For each card (row r, col c, value a):
+  - If row r and col c are in different components: unite them, add value (this is always beneficial)
+  - If row r and col c are in the same component: this creates a cycle. We can still add one card per cycle (the cycle allows one extra pick). Track cycles.
+
+The Union-Find needs to track:
+- Components (for union-find)
+- Whether a cycle exists in each component (so we can add one extra card per cycle)
+
+Looking at the code structure:
+- `add_cycle(r)` - marks that a cycle was added in the component containing r
+- `unite(r, h+c)` - unites row r with column c (offset by h)
+- When nodes are already connected (same root), `add_cycle` is called and value is added
+- When nodes are not connected, `unite` is called and value is added
+
+The `[MASK]` is in the `unite` method, after computing roots r1, r2 and their "depths" d1, d2. This should be the union by rank/size logic.
+
+The table stores negative values for roots (like rank-based union-find where negative means it's a root with that rank). The standard union by rank:
+
+```python
+if d1 <= d2:  # d1 is more negative = larger rank
+    self.table[r2] = r1
+    if d1 == d2:
+        self.table[r1] -= 1
+else:
+    self.table[r1] = r2
+```
+
+Also need to propagate cycle information when merging:
+```python
+self.cycle[r1] |= self.cycle[r2]  # or similar
+```
+
+Looking at `add_cycle`: `self.cycle[self.root(x)] += 1` - so cycle counts are stored at root.
+
+The unite should merge cycle info too. Let me write the complete union logic:
+
+```python
+        if d1 <= d2:
+            self.table[r2] = r1
+            if d1 == d2:
+                self.table[r1] -= 1
+            self.cycle[r1] += self.cycle[r2]
+        else:
+            self.table[r1] = r2
+            self.cycle[r2] += self.cycle[r1]
+```

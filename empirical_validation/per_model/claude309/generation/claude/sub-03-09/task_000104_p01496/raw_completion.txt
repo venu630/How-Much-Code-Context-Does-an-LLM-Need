@@ -1,0 +1,49 @@
+Looking at the code, I need to understand what's happening in the BFS section where we're processing connected components of squares to identify cube nets.
+
+The BFS starts at position `(j, i, 0)` where the third element is the face index. The code needs to:
+1. Process the queue
+2. For each cell, determine its color and assign it to the appropriate face of the dice
+3. Expand to neighbors
+
+Looking at the context:
+- `D = [0]*6` stores the color for each of the 6 faces
+- `L` is the "black" color index (used for `#`)
+- The dice rotation system maps faces when moving in directions
+
+The BFS needs to:
+1. Dequeue a position `(x, y, face_index)`
+2. Look up the color of `S[y][x]` and store it in `D[face_index]`
+3. For each of 4 directions, if the neighbor is unvisited and not `.`, enqueue it with the appropriate rotated face
+
+The face transitions when moving in directions (left=0, down=1, right=2, up=3) correspond to the `D` rotation array defined at the top.
+
+The color encoding: `ss = digits + ascii_uppercase + ascii_lowercase`, so `ss.index(char)` gives the color index. `#` maps to `L` (black).
+
+```python
+while que:
+    x, y, f = que.popleft()
+    c = S[y][x]
+    D[f] = L if c == '#' else ss.index(c)
+    for k, (dx, dy) in enumerate(dd):
+        nx, ny = x+dx, y+dy
+        if 0 <= nx < W and 0 <= ny < H and not used[ny][nx] and S[ny][nx] != '.':
+            used[ny][nx] = 1
+            nf = DA[f][k] if False else [D_rot[k][f] for D_rot in []][0]
+            que.append((nx, ny, nf))
+```
+
+Wait, I need to look at the rotation more carefully. The `D` array at the top defines face permutations for 4 directions. When moving in direction `k`, face `f` becomes `D[k][f]`... but `D[k]` is a tuple like `(1, 5, 2, 3, 0, 4)` meaning face 0 goes to face 1, etc. But we need the inverse: if we're on face `f` and move in direction `k`, what face are we on in the neighbor?
+
+Actually, `D[k]` gives the new arrangement - if current top is face `f`, after rotation `k`, the new faces are `D[k]`. So the neighbor's face index when moving direction `k` from face `f` would be `D[k][f]`.
+
+```python
+while que:
+    x, y, f = que.popleft()
+    c = S[y][x]
+    D[f] = L if c == '#' else ss.index(c)
+    for k, (dx, dy) in enumerate(dd):
+        nx, ny = x+dx, y+dy
+        if 0 <= nx < W and 0 <= ny < H and not used[ny][nx] and S[ny][nx] != '.':
+            used[ny][nx] = 1
+            que.append((nx, ny, D[k][f]))
+```

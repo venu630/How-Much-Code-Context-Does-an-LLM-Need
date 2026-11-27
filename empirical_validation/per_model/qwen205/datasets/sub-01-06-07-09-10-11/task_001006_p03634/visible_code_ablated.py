@@ -1,0 +1,200 @@
+def Golf():*a,=map(int,)
+def I(): 
+def S_(): 
+def IS(): 
+def LS():     
+def LI():    
+def LI_():    
+def NI(n):    
+def NI_(n):    
+def StoLI():    
+def ItoS(n): 
+def LtoS(ls):   
+def GI(V,E,ls=None,Directed=False,index=1):
+    org_inp=[];g=[[]for i in range(V)]
+    FromStdin=True if ls==None else False
+    [MASK]
+     
+def GGI(h,w,search=None,replacement_of_found='.',mp_def={'#':1,'.':0}):
+    mp=[1]*(w+2);found={}
+    for i in range(h):
+        s=
+        for char in search:
+            if char in s:
+                found[char]=((i+1)*(w+2)+s.index(char)+1)
+                mp_def[char]=mp_def[replacement_of_found]
+        mp+=[1]+[mp_def[j]for j in s]+[1]
+    mp+=[1]*(w+2)
+     
+def TI(n): 
+def bit_combination(k,n=2):
+    rt=[]
+    for tb in range(n**k):
+        s=[tb//(n**bt)%n for bt in range(k)];rt+=[s]
+     
+def show(*inp,end='\n'):
+    if show_flg:
+YN=['YES','NO'];Yn=['Yes','No']
+mo=10**9+7
+inf=float('inf')
+l_alp=string.ascii_lowercase
+input=lambda:.rstrip()
+class Comb:
+    def __init__(self,n,mo=10**9+7):
+        self.fac=[0]*(n+1)
+        self.inv=[1]*(n+1)
+        self.fac[0]=1
+        self.fact(n)
+        for i in range(1,n+1):
+            self.fac[i]=i*self.fac[i-1]%mo
+            self.inv[n]*=i
+            self.inv[n]%=mo
+        self.inv[n]=pow(self.inv[n],mo-2,mo)
+        for i in range(1,n):
+            self.inv[n-i]=self.inv[n-i+1]*(n-i+1)%mo
+        
+    def fact(self,n):
+         
+    def invf(self,n):
+         
+    def comb(self,x,y):
+        if y<0 or y>x:
+             
+         
+show_flg=False
+show_flg=True
+class SegTree:
+    def __init__(self,n,init_val=0,function=lambda a,b:a+b,ide=0):
+        self.n=n
+        self.ide_ele=ide_ele=ide
+        self.num=num=2**(n-1).bit_length()
+        self.seg=seg=[self.ide_ele]*2*self.num
+        self.lazy=lazy=[self.ide_ele]*2*self.num
+        self.segfun=segfun=function
+        for i in range(n):
+            self.seg[i+self.num-1]=init_val
+        for i in range(self.num-2,-1,-1):
+            self.seg[i]=self.segfun(self.seg[2*i+1],self.seg[2*i+2])
+    def update(self,k,x):
+        k+=self.num-1
+        self.seg[k]=x
+        while k:
+            k= (k-1)//2
+            self.seg[k]=self.segfun(self.seg[k*2+1],self.seg[k*2+2])
+    def evaluate(k,l,r): 
+        if lazy[k]!=0:
+            node[k]+=lazy[k]
+            if(r-l>1):
+                lazy[2*k+1]+=lazy[k]//2
+                lazy[2*k+2]+=lazy[k]//2
+        lazy[k]=0
+    def query(self,p,q):
+        if q<=p:
+             
+        p+=self.num-1
+        q+=self.num-2
+        res=self.ide_ele
+        while q-p>1:
+            if p&1 == 0:
+                res=self.segfun(res,self.seg[p])
+            if q&1 == 1:
+                res=self.segfun(res,self.seg[q])
+                q-=1
+            p=p//2
+            q= (q-1)//2
+        if p == q:
+            res=self.segfun(res,self.seg[p])
+        else:
+            res=self.segfun(self.segfun(res,self.seg[p]),self.seg[q])
+         
+    def find_min_index(self,p,q,m):
+        if q<=p:
+             
+        p+=self.num-1
+        q+=self.num-2
+        res=self.ide_ele
+        while q-p>1:
+            if p&1 == 0:
+                res=self.segfun(res,self.seg[p])
+            if q&1 == 1:
+                res=self.segfun(res,self.seg[q])
+                q-=1
+            p=p//2
+            q= (q-1)//2
+        if p == q:
+            res=self.segfun(res,self.seg[p])
+        else:
+            res=self.segfun(self.segfun(res,self.seg[p]),self.seg[q])
+         
+    def __str__(self):
+        rt=self.seg[self.num-1:self.num-1+self.n]
+         
+class Tree:
+    def __init__(self,inp_size=None,init=True):
+        if init:
+            self.stdin(inp_size)
+        
+    def stdin(self,inp_size=None):
+        if inp_size==None:
+            self.size=int()
+        else:
+            self.size=inp_size
+        self.edges,_=GI(self.size,self.size-1)
+        
+    def listin(self,ls):
+        self.size=len(ls)+1
+        self.edges,_=GI(self.size,self.size-1,ls)
+        
+    def __str__(self):
+         
+    def dfs(self,x,func=lambda prv,nx,dist:prv+dist,root_v=0):
+        q=deque()
+        q.append(x)
+        v=[-1]*self.size
+        v[x]=root_v
+        while q:
+            c=q.pop()
+            for nb,d in self.edges[c]:
+                if v[nb]==-1:
+                    q.append(nb)
+                    v[nb]=func(v[c],nb,d)
+         
+    def EulerTour(self,x,func=lambda prv,nx,dist:prv+dist,root_v=0):
+        q=deque()
+        q.append((-1,x))
+        v=[None]*self.size
+        v[x]=root_v
+        et=[]
+        while q:
+            cb,ce=q.pop()
+            et.append(ce)
+            for nb,d in self.edges[ce]:
+                if v[nb]==None:
+                    q.append((nb,ce))
+                    q.append((ce,nb))
+                    v[nb]=func(v[ce],nb,d)
+        vid=[[-1,-1]for i in range(self.size)]
+        for i,j in enumerate(et):
+            if vid[j][0]==-1:
+                vid[j][0]=i
+            else:
+                vid[j][1]=i
+         
+    def LCA_init(self,depth,et):
+        self.st=SegTree(self.size*2-1,func=min,ide=inf)
+        for i,j in enumerate(et):
+            self.st.update(i,j)
+        self.LCA_init_stat==True
+        
+    def LCA(self,root,x,y):
+        if self.LCA_init_stat==False:
+            depth,et,vid=self.EulerTour(root)
+            self.LCA_init(depth,et)
+         
+n=I()
+tr=Tree(n)
+q,k=LI()
+v=tr.dfs(k-1)
+for i in range(q):
+    x,y=LI_()
+    

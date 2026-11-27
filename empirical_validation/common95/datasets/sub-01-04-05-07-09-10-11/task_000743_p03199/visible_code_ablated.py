@@ -1,0 +1,64 @@
+class UnionFindVerSize():
+    def __init__(self, N):
+        self._parent= [n for n in range(0,N)]
+        self._size= [1]*N
+        self.bit=[-1]*N
+        self.ans=1
+    def find_root(self, x):
+         
+        self._parent[x]=self.find_root(self._parent[x])
+         
+    def unite(self, x, y):
+        gx=self.find_root(x)
+        gy=self.find_root(y)
+        
+        [MASK]
+    def freeze(self,x,b):
+        r=self.find_root(x)
+            self.bit[r]=b
+            self.ans=0
+    def get_bit(self,x):
+         
+    def get_ans(self):
+         
+    def in_ans(self,x):
+        self.ans=x
+    def get_size(self, x):
+         
+    def is_same_group(self, x, y):
+         
+    def calc_group_num(self):
+        N=len(self._parent)
+        ans=0
+                ans+=1
+         
+input=sys.stdin.buffer.readline
+N,M=map(int,input().split())
+free=(N-3)*(N-2)//2
+co=N-1
+t=N-2
+connect=[-1]*(N+1)
+decide=[-1]*(N+1)
+freedic={}
+uf=UnionFindVerSize(N)
+    a,b,c=map(int,input().split())
+        a,b=b,a
+        uf.freeze(a-1,c)
+            uf.unite(b-1,a-1)
+            connect[b]=1
+            co-=1
+        id=(a+b)//2
+            check=(decide[id]+c)%2
+            uf.freeze(id-1,check)
+            decide[id]=c
+            t-=1
+            freedic[(a,b)]=0
+            freedic[(a,b)]=c
+            free-=1
+                uf.in_ans(0)
+diag=set([])
+    r=uf.find_root(i)
+        diag.add(uf.find_root(i))
+dddd=len(diag)
+mod=998244353
+print(pow(2,free+co+t+dddd,mod)*uf.get_ans())

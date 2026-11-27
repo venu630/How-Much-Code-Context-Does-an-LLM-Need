@@ -1,0 +1,67 @@
+def LI(): return list(map(int,sys.stdin.readline().split()))
+def I(): return int(sys.stdin.readline())
+def LS():return list(map(list,sys.stdin.readline().split()))
+def S(): return list(sys.stdin.readline())[:-1]
+def IR(n):
+    l= [None for i in range(n)]
+    for i in range(n):l[i]=I()
+    return l
+def LIR(n):
+    l= [None for i in range(n)]
+    for i in range(n):l[i]=LI()
+    return l
+def SR(n):
+    l= [None for i in range(n)]
+    for i in range(n):l[i]=S()
+    return l
+def LSR(n):
+    l= [None for i in range(n)]
+    for i in range(n):l[i]=LS()
+    return l
+sys.setrecursionlimit(1000000)
+
+def A():
+    s=input()
+    c=I()
+    a=eval(s)
+    b=int(s[0])
+    n=len(s)
+            print("U")
+            print("I")
+        quit()
+    key=0if s[1]=="+"else 1
+    for i in range(2,n):
+                b*=int(s[i])
+                b+=int(s[i])
+            key=0if s[i]=="+"else 1
+    [MASK]
+    return
+
+def B():
+    return
+
+def C():
+    return
+
+def D():
+    return
+
+def E():
+    return
+
+def F():
+    return
+
+def G():
+    return
+
+def H():
+    return
+
+def I_():
+    return
+
+def J():
+    return
+
+    A()

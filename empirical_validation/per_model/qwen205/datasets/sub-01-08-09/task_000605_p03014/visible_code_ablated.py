@@ -1,0 +1,111 @@
+
+sys.setrecursionlimit()
+inf=10**20
+mod=10**9+7
+dd=[(-1,0),(0,1),(1,0),(0,-1)]
+ddn=[(-1,0),(-1,1),(0,1),(1,1),(1,0),(1,-1),(0,-1),(-1,-1)]
+
+def LI(): return [int(x) for x in sys.stdin.readline().split()]
+def LI_(): return [int(x)-1 for x in sys.stdin.readline().split()]
+def I(): return int(sys.stdin.readline())
+def LS(): return sys.stdin.readline().split()
+def S(): return input()
+
+def main():
+  
+      
+
+         
+         
+         
+         
+
+  for i in range(h):
+    [MASK]
+
+  for i in range(h)[::-1]:
+    for j in range(w)[::-1]:
+      if s[i][j]=='#':
+        
+        continue
+
+      if i==h-1:
+        
+
+      if j==w-1:
+        
+
+      if i!=h-1 and j!=w-1:
+        
+        
+
+  
+  for i in range(h):
+    for j in range(w):
+      
+
+  return ans
+
+print(main())
+
+sys.setrecursionlimit()
+inf=10**20
+mod=10**9+7
+dd=[(-1,0),(0,1),(1,0),(0,-1)]
+ddn=[(-1,0),(-1,1),(0,1),(1,1),(1,0),(1,-1),(0,-1),(-1,-1)]
+
+def LI(): return [int(x) for x in sys.stdin.readline().split()]
+def LI_(): return [int(x)-1 for x in sys.stdin.readline().split()]
+def I(): return int(sys.stdin.readline())
+def LS(): return sys.stdin.readline().split()
+def S(): return input()
+
+def main():
+  
+      
+
+         
+         
+         
+         
+
+  for i in range(h):
+    for j in range(w):
+      if s[i][j]=='#':
+        
+        continue
+
+      if i==0:
+        
+
+      if j==0:
+        
+
+      if i!=0 and j!=0:
+        
+        
+
+  for i in range(h)[::-1]:
+    for j in range(w)[::-1]:
+      if s[i][j]=='#':
+        
+        continue
+
+      if i==h-1:
+        
+
+      if j==w-1:
+        
+
+      if i!=h-1 and j!=w-1:
+        
+        
+
+  
+  for i in range(h):
+    for j in range(w):
+      
+
+  return ans
+
+print(main())

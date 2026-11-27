@@ -1,0 +1,85 @@
+ 
+    s._n = 0
+    s.scc = scc_graph(0)
+    s._n = n
+    s._answer = [False] * n
+    s.scc = scc_graph(2 * n)
+ 
+    s.scc.add_edge(2 * i + (not f), 2 * j + (g))
+    s.scc.add_edge(2 * j + (not g), 2 * i + (f))
+  
+    id = s.scc.scc_ids()[1]
+       
+      s._answer[i] = id[2 * i] < id[2 * i + 1]
+     
+ 
+   
+ 
+ 
+ 
+ 
+ 
+import copy
+import sys
+sys.setrecursionlimit(1000000)
+ 
+    s.start = [0] * (n + 1)
+    s.elist = [[] for _ in range(len(edges))]
+      s.start[e[0] + 1] += 1
+      s.start[i] += s.start[i - 1]
+    counter = copy.deepcopy(s.start)
+      s.elist[counter[e[0]]] = e[1]
+      counter[e[0]] += 1
+ 
+ 
+    s._n = n
+    s.edges = []
+   
+  s.edges.append([frm, [to]])
+ 
+    g = csr(s._n, s.edges)
+    now_ord = group_num = 0
+    visited = []
+    low = [0] * s._n
+    ord = [-1] * s._n
+    ids = [0] * s._n
+      low[v] = ord[v] = now_ord
+      now_ord += 1
+      visited.append(v)
+        to = g.elist[i][0]
+          now_ord, group_num = self(self, to, now_ord, group_num)
+          low[v] = min(low[v], low[to])
+          low[v] = min(low[v], ord[to])
+          u = visited.pop()
+          ord[u] = s._n
+          ids[u] = group_num
+          
+        group_num += 1
+        
+ 
+      now_ord, group_num = dfs(dfs, i, now_ord, group_num)
+      ids[i] = group_num - 1 - ids[i]
+      
+ 
+    ids = s.scc_ids()
+    group_num = ids[0]
+    counts = [0] * group_num
+    counts[x] += 1
+    groups = [[] for _ in range(group_num)]
+      groups[ids[1][i]].append(i)
+     
+ 
+  ts = two_sat(N)
+  [MASK]
+     
+   
+
+  input()
+   input()    
+
+
+  mid = (ok + ng) // 2
+    ok = mid
+    ng = mid
+
+print(ok)

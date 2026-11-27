@@ -1,0 +1,83 @@
+from collections import defaultdict
+from collections import deque
+from heapq import heappush, heappop
+import sys
+import math
+import bisect
+import random
+def LI(): return list(map(int, sys.stdin.readline().split()))
+def I(): return int(sys.stdin.readline())
+def LS():return list(map(list, sys.stdin.readline().split()))
+def S(): return list(sys.stdin.readline())[:-1]
+def IR(n):
+    l = [None for i in range(n)]
+    l[i] = I()
+    return l
+def LIR(n):
+    l = [None for i in range(n)]
+    l[i] = LI()
+    return l
+def SR(n):
+    l = [None for i in range(n)]
+    l[i] = S()
+    return l
+def LSR(n):
+    l = [None for i in range(n)]
+    l[i] = LS()
+    return l
+sys.setrecursionlimit(1000000)
+mod = 1000000007
+
+def A():
+    return
+
+def B():
+    return
+
+def C():
+    return
+
+def D():
+    return
+
+def E():
+    d = [(1,0),(-1,0),(0,1),(0,-1)]
+    h,w = LI()
+    s = SR(h)
+    [MASK]
+    print("Yes")
+    return
+
+def F():
+    a,b,c,X,Y = LI()
+    ans = float("inf")
+            m = c*z
+            x = z//2
+            y = z//2
+            m += a*max(0,X-x)
+            m += b*max(0,Y-y)
+                ans = m
+    print(ans)
+    return
+
+def G():
+    n = I()
+    x = LI()
+    f = [(i,x[i]) for i in range(n)]
+    f.sort(key = lambda x:x[1])
+    g = [(f[i][0],i) for i in range(n)]
+    g.sort(key = lambda x:x[0])
+            print(f[n//2][1])
+            print(f[n//2-1][1])
+    return
+
+def H():
+    return
+
+def I_():
+    return
+
+def J():
+    return
+
+    E()

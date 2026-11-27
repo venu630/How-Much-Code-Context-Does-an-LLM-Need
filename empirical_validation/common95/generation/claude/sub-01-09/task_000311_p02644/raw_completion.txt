@@ -1,0 +1,63 @@
+Looking at this problem, I need to implement a BFS that handles movement of 1 to K squares in 4 directions, stopping if a lotus leaf or boundary is hit.
+
+The key insight is that this is a 0-1 BFS or standard BFS problem, but with K potentially up to 10^6, we can't just enumerate all K neighbors naively for each cell (that would be O(H*W*K) which is too slow).
+
+The efficient approach uses a deque-based BFS with a "sliding window" optimization. When moving in a direction, we can use the fact that if a cell at distance d can reach cell X in one stroke, and cell X can reach cell X+1 in one stroke (same direction, continuing), then we can propagate using a modified BFS.
+
+The standard approach for this type of problem is to use BFS with a deque and process each row/column with a sweep. Specifically, for each direction, we maintain a queue of cells that can be reached, and we use a "0-1 BFS" style where we add intermediate cells with cost+1 only if not yet visited, but allow "free" continuation along the same direction.
+
+The trick: use a deque. When processing a cell, for each of 4 directions, we try to extend up to K steps. But to avoid O(K) per cell, we use the observation that if neighbor cell has distance <= current+1, we can skip. We add cells to the front of deque with same distance (like 0-1 BFS) when they're "relay" nodes.
+
+Actually, the standard solution uses BFS where for each direction sweep, we use an auxiliary queue per row/column. Let me implement the O(H*W) BFS with the "relay" trick:
+
+For each direction, when we visit cell (r,c) with distance d, we try to move to (r,c+1) (east). If that cell is free and unvisited, we set its distance to d+1 and add to queue. But we also add a "relay" - if (r,c+1) was already visited with distance d+1, it can still propagate eastward for free (within K steps). We track steps remaining.
+
+Let me implement using a deque where each entry is (row, col, steps_remaining, direction) - but that's complex.
+
+Simpler: BFS where state is (row, col) and we use the relay approach - when we move from cell A to adjacent cell B in direction d, if B hasn't been visited, set dist[B] = dist[A]+1. Also, B can continue in direction d for up to K-1 more steps "for free" (same stroke count). We handle this by adding B to a secondary queue with remaining steps.
+
+I'll use a deque with entries (r, c, remaining_steps, dr, dc) for continuation, and process them with dist already set.
+
+```python
+while queue:
+    r, c, rem, dr, dc = queue.popleft()
+    # try to continue in same direction
+    nr, nc = r + dr, c + dc
+    if 0 <= nr < h and 0 <= nc < w and maze[nr][nc] == '.' and distance[nr][nc] == inf:
+        distance[nr][nc] = distance[r][c]
+        if rem - 1 > 0:
+            queue.appendleft((nr, nc, rem - 1, dr, dc))
+        else:
+            queue.append((nr, nc, 0, 0, 0))
+    # try all 4 directions as new stroke
+    for ddr, ddc in [(-1,0),(1,0),(0,-1),(0,1)]:
+        if ddr == dr and ddc == dc:
+            continue
+        nr2, nc2 = r + ddr, c + ddc
+        if 0 <= nr2 < h and 0 <= nc2 < w and maze[nr2][nc2] == '.' and distance[nr2][nc2] == inf:
+            distance[nr2][nc2] = distance[r][c] + 1
+            if K - 1 > 0:
+                queue.appendleft((nr2, nc2, K - 1, ddr, ddc))
+            else:
+                queue.append((nr2, nc2, 0, 0, 0))
+```
+
+Wait, this doesn't handle the initial push correctly. Let me write the complete while block:
+
+```python
+queue = deque([(s[0], s[1], 0, 0, 0)])
+distance[s[0]][s[1]] = 0
+while queue:
+    r, c, rem, dr, dc = queue.popleft()
+    for ddr, ddc in [(-1,0),(1,0),(0,-1),(0,1)]:
+        nr, nc = r+ddr, c+ddc
+        if not(0<=nr<h and 0<=nc<w) or maze[nr][nc]!='.' : continue
+        if ddr==dr and ddc==dc:
+            if rem>0 and distance[nr][nc]==inf:
+                distance[nr][nc]=distance[r][c]; queue.appendleft((nr,nc,rem-1,ddr,ddc))
+        else:
+            if distance[nr][nc]==inf:
+                distance[nr][nc]=distance[r][c]+1
+                if K-1>0: queue.appendleft((nr,nc,K-1,ddr,ddc))
+                else: queue.append((nr,nc,0,0,0))
+```

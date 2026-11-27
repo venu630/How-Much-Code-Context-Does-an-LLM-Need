@@ -1,0 +1,117 @@
+```python
+def main():
+    import sys
+    from itertools import combinations
+    
+    data = sys.stdin.read().strip().split('\n')
+    N = int(data[0])
+    X, Y, P = [], [], []
+    for i in range(1, N+1):
+        x, y, p = map(int, data[i].split())
+        X.append(x)
+        Y.append(y)
+        P.append(p)
+    
+    # Precompute base cost (K=0): sum of min(|x|, |y|) * p for each point
+    # Actually, for K=0, only the two main streets (x=0, y=0) exist, so distance = min(|x|, |y|)
+    base_cost = sum(min(abs(x), abs(y)) * p for x, y, p in zip(X, Y, P))
+    
+    # For each K from 0 to N, compute minimum possible sum
+    # We can build railroads on K streets: some horizontal (y = c) and some vertical (x = c)
+    # Since building a railroad on a street that doesn't pass through any residential area's x or y coordinate
+    # is never better than building on one that does (because distance function is piecewise linear and convex),
+    # we only need to consider streets at x-coordinates in X and y-coordinates in Y.
+    
+    # But note: for a point (x_i, y_i), the distance to the nearest vertical railroad at x = c is min_j |x_i - c_j|
+    # and to nearest horizontal railroad at y = d is min_k |y_i - d_k|
+    # So total distance for point i is min( min_j |x_i - c_j|, min_k |y_i - d_k| )
+    
+    # Since N <= 15, we can try all subsets of horizontal and vertical railroads
+    # Let h be number of horizontal railroads, v = K - h vertical railroads
+    
+    # Precompute for each possible set of vertical railroads (subset of X) the cost contribution
+    # Similarly for horizontal railroads (subset of Y)
+    
+    # But better: iterate over all ways to choose K streets from the set of all possible x and y coordinates
+    # However, note that we can choose both horizontal and vertical streets, and total K streets
+    
+    # Alternative approach: DP over subsets
+    # Since N is small (<=15), we can use bitmask DP
+    
+    # Let's consider: for each point i, the best distance when we have some vertical and horizontal railroads
+    # is min( dist_to_nearest_vertical, dist_to_nearest_horizontal )
+    
+    # We can precompute for each subset of x-coordinates (vertical railroads) the cost for each point
+    # Similarly for y-coordinates (horizontal railroads)
+    
+    # But total number of subsets is 2^N for x and 2^N for y, which is 2^30 ~ 1e9, too big.
+    
+    # Better: iterate over all possible numbers of vertical railroads v from 0 to K, and horizontal h = K - v
+    # For each v, choose v x-coordinates from the set of distinct X's, and h y-coordinates from distinct Y's
+    # But distinct X's and Y's can be up to 15 each, so C(15, v) * C(15, h) summed over v+h=K is at most 2^15 = 32768 per K, and K up to 15, so total ~ 15*32768 ~ 500k, acceptable.
+    
+    # However, note: the optimal vertical railroads don't have to be at the X coordinates of the points? 
+    # Actually, for a single point, the best vertical railroad position is at x_i (distance 0), but for multiple points, 
+    # the optimal set of vertical railroads for minimizing sum of min distances is to place them at some of the x_i's.
+    # Why? Because the cost function for vertical railroads for a fixed set of horizontal railroads is separable per point:
+    # For point i, cost_v = min_j |x_i - c_j|, and this is minimized (for fixed horizontal cost) by choosing c_j's from the x_i's.
+    # More formally, the optimal vertical railroads for minimizing sum_i P_i * min_j |x_i - c_j| are always at some x_i.
+    # Same for horizontal.
+    
+    # So we only need to consider vertical railroads at x-coordinates in X, and horizontal at y-coordinates in Y.
+    
+    # Let X_set = sorted(set(X)), Y_set = sorted(set(Y))
+    # But note: multiple points can share same x or y, but since locations are distinct, same x means different y, etc.
+    
+    # Precompute for each subset S of indices (for x-coordinates), the vertical distance for each point
+    # Similarly for y.
+    
+    # But we can compute on the fly.
+    
+    # Let's get distinct x and y coordinates
+    distinct_x = sorted(set(X))
+    distinct_y = sorted(set(Y))
+    
+    # For each K from 0 to N:
+    #   ans[K] = min over v=0..K of [ min over vertical subset V of size v (from distinct_x) 
+    #                                 min over horizontal subset H of size h=K-v (from distinct_y)
+    #                                 sum_i P_i * min( min_{c in V} |x_i - c|, min_{d in H} |y_i - d| ) ]
+    
+    # Precompute for each subset of distinct_x (represented by bitmask or tuple) the vertical distances for all points
+    # Similarly for distinct_y
+    
+    # Since |distinct_x| <= 15, |distinct_y| <= 15, we can iterate over all subsets.
+    
+    # But total subsets: 2^15 = 32768 for x, same for y, so total combinations 32768 * 32768 = 1e9, too big.
+    
+    # Instead, for each K, iterate v from 0 to K, then iterate over all subsets of distinct_x of size v, and all subsets of distinct_y of size h=K-v.
+    # Number of subsets of size v: C(|distinct_x|, v) <= C(15,7) = 6435, similarly for y, so worst-case per K: 6435 * 6435 ~ 41e6, and for K=0..15, total ~ 15 * 41e6 = 615e6, too big in Python.
+    
+    # We need a better approach.
+    
+    # Alternative: use DP with bitmasks over the points? But the railroads are on grid lines, not on points.
+    
+    # Insight: the cost for a point i is min( d_v(i), d_h(i) ), where d_v(i) is distance to nearest vertical railroad, d_h(i) to nearest horizontal.
+    # We can precompute for each possible vertical railroad set (subset of distinct_x) the vector of d_v(i) for all i.
+    # Similarly for horizontal.
+    # Then for each pair (V, H), compute sum_i P_i * min(d_v(i), d_h(i)).
+    # But again, too many subsets.
+    
+    # Another idea: since N is only 15, we can use state = bitmask of which points have d_v(i) <= d_h(i) or something, but not clear.
+    
+    # Known trick for this problem: 
+    # The optimal solution for K railroads (mix of horizontal and vertical) can be found by considering that 
+    # we choose some vertical lines and some horizontal lines. The cost for a point is min(dist to vertical, dist to horizontal).
+    # We can use DP where state is (number of railroads used, set of points covered by vertical, set covered by horizontal) but that's 3^N.
+    
+    # Actually, 3^15 is about 14 million, which is acceptable in C++ but in Python might be borderline, but let's see.
+    
+    # Alternatively, we can use the following approach (common in AtCoder problems):
+    # Let dp[k][mask] = minimum total cost for first k points and some state... not obvious.
+    
+    # Better: iterate over all possible subsets of vertical railroads (2^|distinct_x|) and for each, compute the residual cost if we use horizontal railroads optimally.
+    # For a fixed vertical set V, the cost for point i is min( d_v(i), d_h(i) ), and we want to minimize sum_i P_i * min(d_v(i), d_h(i)) by choosing horizontal set H of size h.
+    # Note: min(d_v(i), d_h(i)) = d_v(i) if d_v(i) <= d_h(i), else d_h(i).
+    # So for point i, if we choose H, then cost_i = min(d_v(i), min_{d in H} |y_i - d|).
+    # To minimize the sum, for each point i, we want min_{d in H} |y_i - d| to be as small as possible, but only if it's less than d_v(i).
+    # So for points where d_v(i) is large, we want to cover them with horizontal

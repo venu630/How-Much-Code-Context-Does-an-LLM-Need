@@ -1,0 +1,70 @@
+Looking at the code, I need to understand what the `[MASK]` placeholder is replacing in the `matrix()` function.
+
+The matrix parsing function needs to parse a matrix literal like `[1 2 3;4 5 6]`. After the opening `[` is consumed (cur += 1), it needs to:
+1. Parse rows separated by `;`
+2. Within each row, parse expressions separated by spaces
+3. Build up the result matrix by concatenating sub-matrices
+
+Looking at the structure:
+- `R` collects tuples of `(r0, c0, p, q, v)` - position and size info for each sub-matrix
+- `r` tracks current row offset
+- `c` tracks current column offset (used later)
+- The final `res` is `[[0]*c for i in range(r)]`
+
+The code after `[MASK]` does `cur += 1` (consuming `]`) and then assembles the result.
+
+The matrix function needs to parse `row-seq` which is rows separated by `;`, where each row is expressions separated by spaces.
+
+```python
+c = 0
+cur_r = 0
+cur_c = 0
+while True:
+    # parse a row of expressions
+    cur_c = 0
+    row_r = 0
+    while True:
+        e = expr()
+        ep, eq, ev = e
+        R.append((cur_r, cur_c, ep, eq, ev))
+        if row_r == 0:
+            row_r = ep
+        cur_c += eq
+        if S[cur] != ' ':
+            break
+        cur += 1  # consume space
+    if c == 0:
+        c = cur_c
+    cur_r += row_r
+    r = cur_r
+    if S[cur] != ';':
+        break
+    cur += 1  # consume ';'
+```
+
+Wait, I need to track `r` properly. Let me re-read: `r` is total rows, `c` is total columns. The `R` list stores `(r0, c0, p, q, v)`.
+
+```python
+c = 0
+cur_r = 0
+while True:
+    cur_c = 0
+    row_height = 0
+    while True:
+        e = expr()
+        ep, eq, ev = e
+        R.append((cur_r, cur_c, ep, eq, ev))
+        if row_height == 0:
+            row_height = ep
+        cur_c += eq
+        if S[cur] != ' ':
+            break
+        cur += 1  # consume space
+    if c == 0:
+        c = cur_c
+    cur_r += row_height
+    if S[cur] != ';':
+        break
+    cur += 1  # consume ';'
+r = cur_r
+```

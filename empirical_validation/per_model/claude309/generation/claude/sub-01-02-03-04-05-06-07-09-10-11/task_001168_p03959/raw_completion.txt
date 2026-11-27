@@ -1,0 +1,124 @@
+I need to analyze the problem and fill in the missing code that computes the number of possible height sequences.
+
+Let me think through the logic:
+
+1. T[i] is the running maximum from the west (left), A[i] is the running maximum from the east (right).
+2. h[i] must satisfy: h[i] <= T[i] and h[i] <= A[i]
+3. h[i] = T[i] if T[i] > T[i-1] (new maximum from left)
+4. h[i] = A[i] if A[i] > A[i+1] (new maximum from right)
+5. T[N] must equal A[1] (both record the overall maximum)
+
+For each mountain i:
+- If T[i] > T[i-1]: h[i] must equal T[i] (forced)
+- If A[i] > A[i+1]: h[i] must equal A[i] (forced)
+- If both forced: T[i] must equal A[i], otherwise impossible
+- If neither forced: h[i] can be any value from 1 to min(T[i], A[i]), but must be < T[i] (since T[i] was already achieved before) and < A[i] (since A[i] was already achieved before). So h[i] can range from 1 to min(T[i], A[i]) - 1... wait, need to be careful.
+
+Actually if T[i] == T[i-1], the max was already achieved, so h[i] <= T[i]. Similarly if A[i] == A[i+1], h[i] <= A[i]. The upper bound is min(T[i], A[i]).
+
+If neither is a new peak: h[i] can be 1 to min(T[i], A[i]), but must be strictly less than T[i] (otherwise T[i-1] would need updating... no wait, h[i] can equal T[i] even if T[i]==T[i-1]).
+
+Wait: if T[i] == T[i-1], h[i] can be anything from 1 to T[i]. But if h[i] == T[i], that's fine (max stays T[i]). So h[i] ranges 1..min(T[i], A[i]).
+
+But if T[i] > T[i-1], then h[i] MUST be T[i] (to achieve the new max).
+If A[i] > A[i+1], then h[i] MUST be A[i].
+
+The number of free choices when neither is forced: min(T[i], A[i]) choices... but we need to check consistency.
+
+Also need: T[N] == A[1] (overall max must match).
+
+Let me re-examine: for free mountains (no new peak from either side), h[i] can be 1..min(T[i], A[i]), giving min(T[i], A[i]) choices.
+
+But we also need T[i] == A[i] at the boundaries where both are forced.
+
+```python
+if anums[-1] != bnums[0]:
+    print(0)
+else:
+    ok = True
+    result = 1
+    for i in range(n):
+        t = anums[i]
+        a = bnums[i]
+        t_prev = anums[i-1] if i > 0 else 0
+        a_next = bnums[i+1] if i < n-1 else 0
+        
+        new_from_left = (t > t_prev)
+        new_from_right = (a > a_next)
+        
+        if new_from_left and new_from_right:
+            if t != a:
+                ok = False
+                break
+            # h[i] is fixed at t (==a)
+            fixed[i] = 1
+            ans[i] = t
+        elif new_from_left:
+            # h[i] must be t
+            if t > a:
+                ok = False
+                break
+            fixed[i] = 1
+            ans[i] = t
+        elif new_from_right:
+            # h[i] must be a
+            if a > t:
+                ok = False
+                break
+            fixed[i] = 1
+            ans[i] = a
+        else:
+            # h[i] can be 1..min(t,a)
+            fixed[i] = 0
+            ans[i] = min(t, a)
+    
+    if not ok:
+        print(0)
+    else:
+        a = 1
+        for i in range(n):
+            if not fixed[i]:
+                a *= ans[i]
+                a %= MOD
+        print(a)
+```
+
+The answer to replace `[MASK]`:
+
+```python
+    if anums[-1] != bnums[0]:
+        print(0)
+    else:
+        ok = True
+        for i in range(n):
+            t = anums[i]
+            a = bnums[i]
+            t_prev = anums[i-1] if i > 0 else 0
+            a_next = bnums[i+1] if i < n-1 else 0
+            new_from_left = (t > t_prev)
+            new_from_right = (a > a_next)
+            if new_from_left and new_from_right:
+                if t != a:
+                    ok = False
+                    break
+                fixed[i] = 1
+                ans[i] = t
+            elif new_from_left:
+                if t > a:
+                    ok = False
+                    break
+                fixed[i] = 1
+                ans[i] = t
+            elif new_from_right:
+                if a > t:
+                    ok = False
+                    break
+                fixed[i] = 1
+                ans[i] = a
+            else:
+                fixed[i] = 0
+                ans[i] = min(t, a)
+        if not ok:
+            print(0)
+            return
+```

@@ -1,0 +1,60 @@
+Looking at this problem, I need to implement a BFS that finds the minimum number of strokes from start to end, where each stroke can move 1 to K squares in one direction.
+
+The key insight is that this is a 0-1 BFS or deque-based BFS problem. However, with K up to 10^6 and H×W up to 10^6, a naive BFS where we try all K steps in each direction would be O(H×W×K) which is too slow.
+
+The efficient approach uses a modified BFS with a deque (0-1 BFS style) or a technique where we propagate distances along rows and columns. 
+
+The standard approach for this type of problem is to use a deque-based BFS where:
+- When moving to an adjacent cell in the same "run" (continuing in the same direction), the cost doesn't increase
+- When starting a new stroke, the cost increases by 1
+
+This can be modeled by adding intermediate states or using the "0-1 BFS" trick where we add cells reachable within the same stroke at cost 0 (relative to the stroke start).
+
+The trick: Use a deque. When we're at a cell with distance `d`, we can reach cells up to K steps away in each direction. We process this by noting that if cell A has distance d, and cell B is one step further in the same direction (and B hasn't been visited with distance d), we add B with distance d to the front... but we need to track direction.
+
+Actually, the cleaner approach: treat it as a graph where moving one square costs 0 if it's a continuation (same stroke) or 1 if it's a new stroke. But we need to track direction.
+
+A simpler deque BFS: for each cell, try all 4 directions, and for each direction try 1..K steps. But use the optimization that if `dist[next] <= dist[cur] + 1`, skip. And use a deque where same-cost moves go to front.
+
+Given the constraints, the efficient solution uses the fact that within a stroke, intermediate cells can be added to the deque with the same distance:
+
+```python
+while queue:
+    x, y = queue.popleft()
+    d = distance[x][y]
+    for dx, dy in [(-1,0),(1,0),(0,-1),(0,1)]:
+        for step in range(1, K+1):
+            nx, ny = x+dx*step, y+dy*step
+            if nx < 0 or nx >= h or ny < 0 or ny >= w:
+                break
+            if maze[nx][ny] == '@':
+                break
+            if distance[nx][ny] <= d + 1:
+                break  # already found equal or better path
+            if distance[nx][ny] == inf:
+                distance[nx][ny] = d + 1
+                queue.append((nx, ny))
+```
+
+Wait, but this is still O(H×W×K) worst case. The key optimization: if `distance[nx][ny] == d+1`, we break (no need to go further since further cells would also be d+1 at best from this direction, but they might already be set).
+
+Actually the correct optimization is: if `distance[nx][ny] <= d+1`, break the inner loop (since further cells in this direction can't be improved via this path either - they'd need to go through nx,ny).
+
+This gives amortized O(H×W) complexity.
+
+```python
+while queue:
+    x, y = queue.popleft()
+    d = distance[x][y]
+    for dx, dy in [(-1,0),(1,0),(0,-1),(0,1)]:
+        for step in range(1, K+1):
+            nx, ny = x+dx*step, y+dy*step
+            if nx < 0 or nx >= h or ny < 0 or ny >= w:
+                break
+            if maze[nx][ny] == '@':
+                break
+            if distance[nx][ny] <= d + 1:
+                break
+            distance[nx][ny] = d + 1
+            queue.append((nx, ny))
+```

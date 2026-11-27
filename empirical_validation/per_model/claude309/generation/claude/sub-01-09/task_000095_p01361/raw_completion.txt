@@ -1,0 +1,47 @@
+Looking at this problem, I need to understand what `ff(k)` is doing:
+
+- `k` is a bitmask of which potions have been used
+- It returns `(si, sh)` where `si` is the index into `dms` where the agent dies (or `dl` if they survive), and `sh` is the remaining HP at that point
+
+The function `ff(k)` with bitmask `k` represents using the potions indicated by bits in `k`. We want to find the best way to use potions to maximize survival.
+
+Looking at the base case: `ff(0)` returns `(si, sh)` - the result without using any potions (just starting from `hi`).
+
+For `ff(k)`, we try adding each potion `i` that's in the bitmask `k`. The idea seems to be: `ff(k)` considers using the set of potions `k`, and we build up from smaller sets.
+
+The recursion should be: for each potion `i` in the bitmask `k`, try using potion `i` at the optimal moment given the state from `ff(k ^ (1<<i))` (i.e., the state after using all other potions in `k` except `i`).
+
+So `ff(k)` = best result of taking `ff(k without potion i)` and then applying potion `i` at the right time.
+
+When we apply potion `i` to state `(idx, hp)`:
+- We can use the potion just before entering a cell, so we use it at the point where we're about to die
+- Starting from state `(idx, hp)`, we continue through `dms[idx:]` with `hp` restored by `p[i]` (capped at `hm`)
+
+Let me think about applying one potion to a state `(idx, hp)`:
+- From state `(idx, hp)`, we continue until we'd die again, but with `hp + p[i]` (capped at `hm`) at position `idx`
+
+Actually, the potion is used just before entering a cell. So at position `idx` (where we're about to die or have died), we use the potion to boost HP, then continue.
+
+For each potion `i` in bitmask `k`:
+- Get state from `ff(k ^ (1<<i))` → `(idx, hp)`  
+- Apply potion `i`: new hp = min(hp + p[i], hm)
+- Continue from `idx` with new hp until next death point
+
+```python
+            if (k >> i) & 1:
+                prev_idx, prev_hp = ff(k ^ (1 << i))
+                if prev_idx == dl:
+                    if r[0] < dl or prev_hp > r[1]:
+                        r = (dl, prev_hp)
+                    continue
+                new_hp = min(prev_hp + p[i], hm)
+                cur_hp = new_hp
+                cur_idx = dl
+                for j in range(prev_idx, dl):
+                    if dms[j] >= cur_hp:
+                        cur_idx = j
+                        break
+                    cur_hp -= dms[j]
+                if cur_idx > r[0] or (cur_idx == r[0] and cur_hp > r[1]):
+                    r = (cur_idx, cur_hp)
+```

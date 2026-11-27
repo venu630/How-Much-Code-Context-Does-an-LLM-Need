@@ -1,0 +1,90 @@
+Looking at this problem, I need to find polynomial coefficients using Lagrange interpolation over a finite field.
+
+The key insight is using the Lagrange interpolation formula. For a polynomial f(x) that passes through points (0, a_0), (1, a_1), ..., (p-1, a_{p-1}), we can write:
+
+f(x) = Σ_i a_i * L_i(x)
+
+where L_i(x) = Π_{j≠i} (x-j)/(i-j)
+
+But there's a clever approach using the fact that we're working mod p. We can use the Newton forward difference formula or directly compute using the fact that:
+
+f(x) = Σ_{i=0}^{p-1} a_i * L_i(x) mod p
+
+Looking at the existing code structure, it uses `ncr` (combinations C(p-1, i)) and builds coefficients B. 
+
+The Lagrange basis approach: We need to find coefficients of the polynomial. 
+
+A known approach: f(x) = Σ_{k=0}^{p-1} Δ^k[a_0] * C(x, k) where Δ is the forward difference operator.
+
+But looking at the code, `ncr[i] = C(p-1, i)` and B is built by iterating. Let me think about what the [MASK] should be.
+
+The standard approach for this type of problem uses the fact that we can express f(x) using finite differences. The polynomial can be written as:
+
+f(x) = Σ_{j=0}^{p-1} c_j * x^j
+
+One approach: Use the fact that for each point i, we add a_i * L_i(x) to f(x), where L_i(x) is the Lagrange basis polynomial.
+
+Looking at the structure with `ncr` and `B[::-1]`, the [MASK] likely iterates over all i and accumulates contributions to B.
+
+The Lagrange basis polynomial L_i(x) = Π_{j≠i}(x-j) / Π_{j≠i}(i-j).
+
+The denominator Π_{j≠i}(i-j) mod p can be computed. For i in 0..p-1:
+- Π_{j≠i}(i-j) = i! * (-(p-1-i)!) * (-1)^(p-1-i) ... 
+
+Actually, Π_{j≠i}(i-j) = (-1)^(p-1-i) * i! * (p-1-i)!
+
+So the [MASK] should loop over each i, compute the Lagrange basis contribution to B coefficients.
+
+Given the complexity, and that `ncr` is precomputed as C(p-1, i), the [MASK] is likely:
+
+```python
+for i in range(P):
+    if A[i] == 0:
+        continue
+    # Compute contribution of Lagrange basis L_i(x) to B
+    # denominator = (-1)^(P-1-i) * fact[i] * fact[P-1-i]
+    denom = comb._factorials[i] * comb._factorials[P - 1 - i] % P
+    if (P - 1 - i) % 2 == 1:
+        denom = P - denom
+    denom_inv = pow(denom, P - 2, P)
+    # numerator polynomial: product of (x - j) for j != i
+    # We'll accumulate into B
+    poly = [0] * P
+    poly[0] = 1
+    deg = 0
+    for j in range(P):
+        if j == i:
+            continue
+        new_poly = [0] * P
+        for k in range(deg + 1):
+            new_poly[k + 1] = (new_poly[k + 1] + poly[k]) % P
+            new_poly[k] = (new_poly[k] - j * poly[k]) % P
+        deg += 1
+        poly = new_poly
+    for k in range(P):
+        B[k] = (B[k] + A[i] * denom_inv % P * poly[k]) % P
+```
+
+This is O(p^3) which might be too slow for p=2999. But given the structure of the code, this seems to be the intended [MASK]:
+
+for i in range(P):
+    if A[i] == 0:
+        continue
+    denom = comb._factorials[i] * comb._factorials[P - 1 - i] % P
+    if (P - 1 - i) % 2 == 1:
+        denom = P - denom
+    denom_inv = pow(denom, P - 2, P)
+    poly = [0] * P
+    poly[0] = 1
+    deg = 0
+    for j in range(P):
+        if j == i:
+            continue
+        new_poly = [0] * P
+        for k in range(deg + 1):
+            new_poly[k + 1] = (new_poly[k + 1] + poly[k]) % P
+            new_poly[k] = (new_poly[k] - j * poly[k]) % P
+        deg += 1
+        poly = new_poly
+    for k in range(P):
+        B[k] = (B[k] + A[i] * denom_inv % P * poly[k]) % P

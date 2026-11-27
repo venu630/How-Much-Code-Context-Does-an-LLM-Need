@@ -1,0 +1,79 @@
+Looking at this problem, I need to understand what's happening:
+
+1. We have a grid with H+1 rows and W columns
+2. For each row i, columns A_i to B_i are blocked (can't move down from them)
+3. For each k, find minimum moves to reach row k+1 from any starting position in row 1
+
+The key insight: 
+- `destination` tracks which columns are reachable (can move down from)
+- `destination_to_cost` tracks the minimum cost to reach each reachable column
+- The cost to move down from column j in row k is: (cost to reach column j) + (moves needed)
+
+For each row k with blocked range [A, B]:
+- We need to find columns outside [A, B] that are reachable
+- For columns in [A, B] that were reachable, we need to "route around" them - move right to B+1 or left to A-1
+
+The missing code should:
+1. Process the blocked range [A, B]
+2. For each reachable column in [A, B], we need to move it to either A-1 or B+1 (the nearest unblocked column)
+3. Update costs accordingly
+4. Update the heap with new minimum costs
+
+Looking at the structure: `min_heapq` seems to store costs, and we need to find the minimum cost to reach any column that can move down (not in [A,B]).
+
+The missing block needs to:
+- Iterate through columns in [A, B] that are in `destination`
+- For each such column j with cost c, the cost to reach B+1 would be c + (B+1-j), and to reach A-1 would be c + (j-(A-1))
+- Remove these columns from destination and update costs for boundary columns
+- Add updated costs to the heap
+
+```python
+    while point <= B and point != W:
+        cost = destination_to_cost[point]
+        # Can go right to B+1
+        if B + 1 < W:
+            new_cost = cost + (B + 1 - point)
+            if B + 1 not in destination_to_cost or destination_to_cost[B + 1] > new_cost:
+                destination_to_cost[B + 1] = new_cost
+                heappush(min_heapq, new_cost)
+                to_delete_val = destination_to_cost.get(B + 1, float('inf'))
+                change_dest_flg = True
+        # Can go left to A-1
+        if A - 1 >= 0:
+            new_cost = cost + (point - (A - 1))
+            if A - 1 not in destination_to_cost or destination_to_cost[A - 1] > new_cost:
+                destination_to_cost[A - 1] = new_cost
+                heappush(min_heapq, new_cost)
+                change_dest_flg = True
+        destination.remove(point)
+        del destination_to_cost[point]
+        point = destination.lower_bound(point)
+    
+    for col, cost in destination_to_cost.items():
+        heappush(min_heapq, cost)
+```
+
+Wait, the heap is initialized with `[0]*W` and the logic pops matching elements. Let me reconsider - the heap tracks costs of reachable columns. The mask replaces the main processing loop.
+
+```python
+    while point <= B and point < W:
+        cost = destination_to_cost[point]
+        if B + 1 < W:
+            new_cost = cost + (B + 1 - point)
+            if B + 1 not in destination_to_cost or destination_to_cost[B + 1] > new_cost:
+                if B + 1 in destination_to_cost:
+                    heappush(to_delete, destination_to_cost[B + 1])
+                destination_to_cost[B + 1] = new_cost
+                heappush(min_heapq, new_cost)
+        if A - 1 >= 0:
+            new_cost = cost + (point - (A - 1))
+            if A - 1 not in destination_to_cost or destination_to_cost[A - 1] > new_cost:
+                if A - 1 in destination_to_cost:
+                    heappush(to_delete, destination_to_cost[A - 1])
+                destination_to_cost[A - 1] = new_cost
+                heappush(min_heapq, new_cost)
+        heappush(to_delete, cost)
+        destination.remove(point)
+        del destination_to_cost[point]
+        point = destination.lower_bound(point)
+```

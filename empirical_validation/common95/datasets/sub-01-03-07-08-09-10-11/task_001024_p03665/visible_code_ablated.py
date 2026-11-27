@@ -1,0 +1,36 @@
+ input()
+ input()
+ input()
+ input()
+    input()
+    input()
+    input()
+ 
+ sys.stdin.readline()
+    if show_flg:
+        print(*inp, end=end)
+    for i in range(len(mat)):
+        print(*mat[i])
+YNL = {False: 'No', True: 'Yes'}
+YNU = {False: 'NO', True: 'YES'}
+MOD = 10**9+7
+inf = float('inf')
+IINF = 10**10
+l_alp = string.ascii_lowercase
+u_alp = string.ascii_uppercase
+ts = time.time()
+nums = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10']
+show_flg = False
+    
+    
+    
+      
+    
+    [MASK]
+    
+    for i in range(total+1):
+        if i % 2 == P:
+            
+    print(ans)
+if __name__ == '__main__':
+    main()

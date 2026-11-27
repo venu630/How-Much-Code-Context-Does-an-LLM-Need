@@ -1,0 +1,130 @@
+```python
+import sys
+from atcoder.scc import SccGraph
+
+def main():
+    data = sys.stdin.read().split()
+    if not data:
+        return
+    
+    n = int(data[0])
+    d = int(data[1])
+    XY = []
+    index = 2
+    for i in range(n):
+        x = int(data[index])
+        y = int(data[index+1])
+        index += 2
+        XY.append((x, y))
+    
+    # 2-SAT formulation
+    # For each flag i, we have two variables: 
+    #   p_i = 0 (choose X_i) or 1 (choose Y_i)
+    # We need to ensure that for any two flags i and j, 
+    # |pos_i - pos_j| >= D.
+    # pos_i = X_i if p_i=0, Y_i if p_i=1.
+    # The constraint |pos_i - pos_j| >= D is equivalent to:
+    # (pos_i - pos_j >= D) OR (pos_j - pos_i >= D)
+    # We can rewrite this as a 2-SAT clause.
+    
+    scc = SccGraph(2 * n)
+    
+    for i in range(n):
+        x_i, y_i = XY[i]
+        # A flag cannot be placed at a coordinate if it's not one of its options.
+        # This is implicitly handled by our variable definition.
+        # We only need to add constraints between different flags.
+        
+        for j in range(i + 1, n):
+            x_j, y_j = XY[j]
+            
+            # Case 1: flag i at x_i, flag j at x_j
+            if abs(x_i - x_j) < d:
+                # At least one of them must not be at their x coordinate.
+                # Clause: (not p_i) OR (not p_j)
+                scc.add_edge(2*i, 2*j+1)
+                scc.add_edge(2*j, 2*i+1)
+            
+            # Case 2: flag i at x_i, flag j at y_j
+            if abs(x_i - y_j) < d:
+                # Clause: (not p_i) OR p_j
+                scc.add_edge(2*i, 2*j)
+                scc.add_edge(2*j+1, 2*i+1)
+            
+            # Case 3: flag i at y_i, flag j at x_j
+            if abs(y_i - x_j) < d:
+                # Clause: p_i OR (not p_j)
+                scc.add_edge(2*i+1, 2*j+1)
+                scc.add_edge(2*j, 2*i)
+            
+            # Case 4: flag i at y_i, flag j at y_j
+            if abs(y_i - y_j) < d:
+                # Clause: p_i OR p_j
+                scc.add_edge(2*i+1, 2*j)
+                scc.add_edge(2*j+1, 2*i)
+    
+    # Check for satisfiability
+    group_num, ids = scc.scc_ids()
+    
+    # If a variable and its negation are in the same SCC, it's unsatisfiable.
+    for i in range(n):
+        if ids[2*i] == ids[2*i+1]:
+            print('No')
+            return
+    
+    # A satisfying assignment exists. We need to find one.
+    # The standard way is to process nodes in reverse topological order
+    # of the SCC graph and assign False to a variable if it hasn't been assigned.
+    
+    res = [False] * n
+    visited = [False] * (2 * n)
+    
+    # We need to process SCCs in reverse topological order.
+    # The `ids` array gives the component ID for each node.
+    # The component with a higher ID is a sink component.
+    # So we sort nodes by their component ID in descending order.
+    
+    nodes = sorted([(ids[i], i) for i in range(2 * n)], key=lambda x: -x[0])
+    
+    for comp_id, node in nodes:
+        if visited[node]:
+            continue
+        
+        # If it's a negated variable (2*i+1), we assign False to p_i.
+        # If it's a positive variable (2*i), we assign True to p_i.
+        # We traverse the entire SCC and assign values consistently.
+        stack = [node]
+        visited[node] = True
+        while stack:
+            current = stack.pop()
+            var = current // 2
+            is_negated = (current % 2 == 1)
+            
+            # If we are processing the positive literal, set the variable.
+            if not is_negated:
+                res[var] = True
+            
+            # Add the negated literal to the stack to ensure consistency.
+            negated_literal = current ^ 1
+            if not visited[negated_literal]:
+                visited[negated_literal] = True
+                stack.append(negated_literal)
+    
+    # Verify the solution (optional, but good for debugging)
+    # positions = [XY[i][0] if not res[i] else XY[i][1] for i in range(n)]
+    # for i in range(n):
+    #     for j in range(i + 1, n):
+    #         if abs(positions[i] - positions[j]) < d:
+    #             print("Error: Solution is invalid")
+    #             return
+    
+    print('Yes')
+    for i in range(n):
+        if res[i]:
+            print(XY[i][1])
+        else:
+            print(XY[i][0])
+
+if __name__ == '__main__':
+    main()
+```

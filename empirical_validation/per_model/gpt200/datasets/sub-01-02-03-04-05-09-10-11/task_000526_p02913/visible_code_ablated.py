@@ -1,0 +1,62 @@
+return sys.stdin.readline().strip()
+return [[c]*b for i in range(a)]
+return [[[d]*c for j in range(b)]for i in range(a)]
+return [[[[e]*d for j in range(c)]for j in range(b)]for i in range(a)]
+return int(-(-x//y))
+return int(input())
+return map(int,input().split())
+return list(MAP())if N is None else [INT()for i in range(N)]
+print('Yes')
+print('No')
+print('YES')
+print('NO')
+sys.setrecursionlimit(10**9)
+        self.N=len(A)
+        self.func=func
+        h=0
+            h+=1
+        self.dat=list2d(h,1<<h,0)
+        self.height= [0]* (self.N+1)
+            self.height[i]=self.height[i>>1]+1
+            self.dat[0][i]=A[i]
+                self.dat[i][j]=self.func(self.dat[i-1][j],self.dat[i-1][min(j+(1<<(i-1)),self.N-1)])
+        """ 区間[l,r)でのmin,maxを取得 """
+        a=self.height[r-l]
+        return self.func(self.dat[a][l],self.dat[a][r-(1<<a)])
+        self.k=1
+        self.S=S
+        self.N=len(S)
+        self.rank= [0]* (N+1)
+        self.tmp= [0]* (N+1)
+        self.sa= [0]* (N+1)
+        self.build_sa()
+        res1=0
+        res1=-1
+        res1=1
+        ri=self.rank[i+self.k]if i+self.k<=self.N else-1
+        rj=self.rank[j+self.k]if j+self.k<=self.N else-1
+        res2=0
+        res2=-1
+        res2=1
+        return res1 or res2
+            self.sa[i]=i
+            self.rank[i]=ord(self.S[i])if i<self.N else-1
+        k=1
+        [MASK]
+        self.lcp= [0]* (N+1)
+        self.rsa= [0]* (N+1)
+            self.rsa[self.sa[i]]=i
+        h=0
+        self.lcp[0]=0
+            j=self.sa[self.rsa[i]-1]
+                h-=1
+                    break
+                h+=1
+            self.lcp[self.rsa[i]-1]=h
+        self.st=SparseTable(self.lcp,min)
+        return self.st.get(min(self.rsa[i],self.rsa[j]),max(self.rsa[i],self.rsa[j]))
+input()
+sa.build_lcp()
+        lcp=min(sa.getLCP(i,j),j-i)
+        ans=max(ans,lcp)
+print(ans)

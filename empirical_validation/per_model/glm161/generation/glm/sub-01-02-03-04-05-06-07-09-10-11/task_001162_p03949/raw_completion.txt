@@ -1,0 +1,151 @@
+```python
+import sys
+from sys import stdin
+from collections import deque
+from functools import reduce
+
+def imin(a, b):
+    if a[0] < b[0]:
+        return a
+    return b
+
+def inc(x):
+    return (x[0]+1, x[1]+1, x[2])
+
+def dec(x):
+    return (x[0]-1, x[1]-1, x[2])
+
+def main():
+    sys.setrecursionlimit(1000000)
+    data = sys.stdin.read().split()
+    it = iter(data)
+    n = int(next(it))
+    edges = [[] for _ in range(n)]
+    for _ in range(n-1):
+        a = int(next(it)) - 1
+        b = int(next(it)) - 1
+        edges[a].append(b)
+        edges[b].append(a)
+    
+    k = int(next(it))
+    d = [None] * n
+    for _ in range(k):
+        v = int(next(it)) - 1
+        p = int(next(it))
+        d[v] = (p, p, p % 2)
+    
+    # BFS to find the root and check for immediate conflicts
+    root = -1
+    q = deque()
+    for i in range(n):
+        if d[i] is not None:
+            root = i
+            q.append(i)
+            break
+    
+    if root == -1:
+        # All nodes are empty, trivially possible
+        print("Yes")
+        for i in range(n):
+            print(0)
+        return
+    
+    parent = [-1] * n
+    children = [[] for _ in range(n)]
+    visited = [False] * n
+    visited[root] = True
+    q = deque([root])
+    while q:
+        u = q.popleft()
+        for v in edges[u]:
+            if not visited[v]:
+                visited[v] = True
+                parent[v] = u
+                children[u].append(v)
+                q.append(v)
+    
+    # First pass: propagate constraints from leaves to root
+    # d[u] = (min_val, max_val, parity)
+    # min_val: minimum possible value for u
+    # max_val: maximum possible value for u
+    # parity: parity of the value (0 for even, 1 for odd)
+    # Initialize for leaves
+    order = []
+    q = deque([root])
+    while q:
+        u = q.popleft()
+        order.append(u)
+        for v in children[u]:
+            q.append(v)
+    # Process in reverse order (from leaves to root)
+    for u in reversed(order):
+        if d[u] is None:
+            # This node is empty, initialize with (inf, -inf, ?)
+            d[u] = (float('inf'), float('-inf'), -1)
+            for v in children[u]:
+                if d[v] is None:
+                    continue
+                # The value of u must be d[v][0] - 1 or d[v][1] + 1
+                new_min = min(d[u][0], d[v][0] - 1)
+                new_max = max(d[u][1], d[v][1] + 1)
+                # The parity of u must be opposite to v
+                if d[u][2] == -1:
+                    d[u] = (new_min, new_max, 1 - d[v][2])
+                else:
+                    if d[u][2] != (1 - d[v][2]):
+                        print("No")
+                        return
+                d[u] = (new_min, new_max, d[u][2])
+        else:
+            # This node is pre-filled, check children
+            for v in children[u]:
+                if d[v] is None:
+                    continue
+                # The value of v must be d[u][0] + 1 or d[u][1] - 1
+                if not (d[u][0] + 1 <= d[v][0] <= d[u][1] + 1 or d[u][0] - 1 <= d[v][1] <= d[u][1] - 1):
+                    print("No")
+                    return
+                # The parity of v must be opposite to u
+                if d[v][2] != (1 - d[u][2]):
+                    print("No")
+                    return
+    
+    # Second pass: assign values from root to leaves
+    res = [0] * n
+    q = deque([root])
+    res[root] = d[root][0]
+    possible = True
+    while q and possible:
+        u = q.popleft()
+        for v in children[u]:
+            if d[v] is None:
+                # Assign value to v based on u
+                res[v] = res[u] + 1
+                # Check if this value is within the constraints of v's children
+                # This will be handled in the next level
+            else:
+                # Check if the assigned value from u matches the constraints of v
+                if abs(res[u] - d[v][0]) != 1:
+                    possible = False
+                    break
+                res[v] = d[v][0]
+            q.append(v)
+    
+    if not possible:
+        print("No")
+        return
+    
+    # Verify all constraints
+    for u in range(n):
+        for v in edges[u]:
+            if abs(res[u] - res[v]) != 1:
+                print("No")
+                return
+    
+    print("Yes")
+    for num in res:
+        print(num)
+
+if __name__ == '__main__':
+    main()
+```

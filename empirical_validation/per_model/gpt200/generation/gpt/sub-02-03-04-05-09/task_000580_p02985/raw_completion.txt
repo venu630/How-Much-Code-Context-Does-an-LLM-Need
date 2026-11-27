@@ -1,0 +1,160 @@
+from collections import defaultdict
+
+class Tree:
+    def __init__(self, n):
+        self.n = n
+        self.adj = [[] for _ in range(n)]
+        self.parent = [-1] * self.n
+        self.children = [[] for _ in range(self.n)]
+        self.dist = [0] * self.n  
+        self.depth = [0] * self.n  
+        self.order = []
+        self.weight = defaultdict(lambda: 10**18)
+
+    def add_edge(self, u, v, weight=1):
+        self.adj[u].append(v)
+        self.adj[v].append(u)
+        self.weight[(u, v)] = weight
+        self.weight[(v, u)] = weight
+
+    def set_root(self, root):
+        self.order.append(root)
+        self.root = root
+        stack = [root]
+        self.parent[root] = -1
+        self.depth[root] = 0
+        self.dist[root] = 0
+        while stack:
+            v = stack.pop()
+            for child in self.adj[v]:
+                if child == self.parent[v]:
+                    continue
+                self.parent[child] = v
+                self.children[v].append(child)
+                self.depth[child] = self.depth[v] + 1
+                self.dist[child] = self.dist[v] + self.weight[(v, child)]
+                self.order.append(child)
+                stack.append(child)
+
+    def get_path(self, target):
+        path = [target]
+        v = target
+        while v != self.root:
+            path.append(self.parent[v])
+            v = self.parent[v]
+        path.reverse()
+        return path
+
+    def get_diameter(self, return_path=False):
+        u = self.dist.index(max(self.dist))  
+        dist_u = [-1] * self.n
+        dist_u[u] = 0
+        stack = [u]
+        parent_u = [None for _ in range(self.n)]
+        while stack:
+            v = stack.pop()
+            for child in self.adj[v]:
+                if dist_u[child] == -1:
+                    dist_u[child] = dist_u[v] + self.weight[(v, child)]
+                    parent_u[child] = v
+                    stack.append(child)
+        diameter = max(dist_u)
+        v = dist_u.index(diameter)
+        if return_path:
+            path = [v]
+            while v != u:
+                v = parent_u[v]
+                path.append(v)
+            path.reverse()  
+            return diameter, path
+        else:
+            return diameter, u, v
+
+    def set_hld(self):
+        self.subsize = [1] * self.n  
+        self.head = [self.root] * self.n  
+        self.tree_order = [0] * self.n
+
+        for v in reversed(self.order):
+            v_kids = self.children[v]  
+            for child in v_kids:
+                self.subsize[v] += self.subsize[child]
+            if v_kids:
+                for i in range(1, len(v_kids)):
+                    if self.subsize[v_kids[i]] > self.subsize[v_kids[0]]:
+                        v_kids[i], v_kids[0] = v_kids[0], v_kids[i]
+
+        stack = [self.root]
+        tree_label = 0
+        while stack:
+            v = stack.pop()
+            self.tree_order[v] = tree_label
+            tree_label += 1
+            
+            for child in reversed(self.children[v]):
+                if child == self.children[v][0]:
+                    self.head[child] = self.head[v]
+                else:
+                    self.head[child] = child  
+                stack.append(child)
+
+    def get_hld_path(self, u, v):
+        ret = []
+        while self.head[u] != self.head[v]:
+            if self.depth[self.head[u]] > self.depth[self.head[v]]:
+                u, v = v, u
+            ret.append((self.tree_order[self.head[v]], self.tree_order[v] + 1))
+            v = self.parent[self.head[v]]
+        if self.depth[u] > self.depth[v]:
+            u, v = v, u
+        ret.append((self.tree_order[u], self.tree_order[v] + 1))
+        return ret
+
+    def get_hld_lca(self, u, v):
+        while self.head[u] != self.head[v]:
+            if self.depth[self.head[u]] > self.depth[self.head[v]]:
+                u, v = v, u
+            v = self.parent[self.head[v]]
+        if self.depth[u] > self.depth[v]:
+            return u
+        return v
+
+    def get_hld_distance(self, u, v):
+        return self.dist[u] + self.dist[v] - (2 * self.dist[self.get_hld_lca(u, v)])
+
+    def on_path(self, u, x, v):
+        return self.get_hld_distance(u, x) + self.get_hld_distance(x, v) == self.get_hld_distance(u, v)
+
+
+MOD = 10**9 + 7
+n, k = map(int, input().split())
+tree = Tree(n)
+for _ in range(n - 1):
+    a, b = map(int, input().split())
+    tree.add_edge(a - 1, b - 1)
+
+if n == 1:
+    print(k % MOD)
+    exit()
+if n == 2:
+    print(k * (k - 1) % MOD)
+    exit()
+
+tree.set_root(0)
+ans = k
+stack = [(0, -1)]
+while stack:
+    u, p = stack.pop()
+    i = 0
+    for v in tree.children[u]:
+        if v == p:
+            continue
+        if u == 0:
+            ans *= k - 1 - i
+        else:
+            ans *= k - 2 - i
+        ans %= MOD
+        stack.append((v, u))
+        i += 1
+
+print(ans % MOD)

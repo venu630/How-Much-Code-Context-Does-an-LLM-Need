@@ -1,0 +1,79 @@
+Looking at this problem, I need to determine if the black squares pattern can be achieved by repeatedly painting pairs of adjacent squares.
+
+Key insight: Each painting operation colors exactly 2 adjacent squares. So:
+1. The total number of black squares must be even (since each operation adds to black squares, but can overlap... wait, actually overlapping is allowed).
+
+Wait, let me reconsider. Each operation paints 2 adjacent squares black. Squares already black stay black. So we need to cover all `#` squares using dominoes (pairs of adjacent squares), where dominoes can overlap.
+
+Actually, the key insight is: if we think of it as a graph/coverage problem - we need every `#` square to be covered by at least one domino, and dominoes can only be placed on adjacent squares. But dominoes placed on `.` squares would make them black, which is not allowed.
+
+So: every domino must be placed entirely on `#` squares. This means every `#` square must be adjacent to at least one other `#` square (so it can be part of a domino). Wait, but a single `#` square with no `#` neighbors cannot be covered.
+
+Actually more precisely: we need to cover all `#` squares with dominoes where each domino covers exactly 2 adjacent `#` squares. This is a perfect matching on the subgraph of `#` squares!
+
+So the question reduces to: does the subgraph induced by `#` squares have a perfect matching?
+
+For bipartite graphs (which grid graphs are, using checkerboard coloring), perfect matching exists iff by Hall's theorem... but we can just check using the fact that for bipartite graphs, perfect matching exists iff the number of black and white colored `#` squares are equal AND the graph is connected enough.
+
+Actually, for general bipartite matching we need |left| == |right| as a necessary condition, but it's not sufficient. However, given the constraints (50x50 grid), we can run a proper maximum bipartite matching and check if it equals half the number of `#` squares.
+
+Let me implement bipartite matching on the grid:
+
+for i in range(h):
+    for j in range(w):
+        if s[i][j] == '#' and (i+j) % 2 == 0:  # left side
+
+```python
+for i in range(h):
+    for j in range(w):
+        if s[i][j] == '#':
+            for di,dj in d:
+                ni,nj = i+di,j+dj
+                if 0<=ni<h and 0<=nj<w and s[ni][nj] == '#':
+                    pass  # has neighbor, good
+            else:
+                # check if isolated
+                has_neighbor = any(0<=i+di<h and 0<=j+dj<w and s[i+di][j+dj]=='#' for di,dj in d)
+                if not has_neighbor:
+                    print("No")
+                    return
+```
+
+Actually let me just do proper bipartite matching:
+
+```python
+match = {}
+def dfs(u, visited):
+    for v in graph[u]:
+        if v not in visited:
+            visited.add(v)
+            if v not in match or dfs(match[v], visited):
+                match[v] = u
+                return True
+    return False
+
+graph = defaultdict(list)
+left = []
+for i in range(h):
+    for j in range(w):
+        if s[i][j] == '#':
+            if (i+j) % 2 == 0:
+                left.append((i,j))
+            for di,dj in d:
+                ni,nj = i+di,j+dj
+                if 0<=ni<h and 0<=nj<w and s[ni][nj]=='#' and (i+j)%2==0:
+                    graph[(i,j)].append((ni,nj))
+
+count = 0
+for u in left:
+    visited = set()
+    if dfs(u, visited):
+        count += 1
+
+total = sum(s[i][j]=='#' for i in range(h) for j in range(w))
+if 2*count == total:
+    pass
+else:
+    print("No")
+    return
+```

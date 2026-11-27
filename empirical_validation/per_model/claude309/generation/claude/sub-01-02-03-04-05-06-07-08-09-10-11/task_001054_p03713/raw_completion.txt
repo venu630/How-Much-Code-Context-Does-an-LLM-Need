@@ -1,0 +1,96 @@
+I need to analyze the problem and figure out what code should replace the [MASK] placeholder.
+
+The problem asks to divide a chocolate bar (H×W) into exactly 3 rectangular pieces, minimizing S_max - S_min.
+
+The two ways to make 3 rectangles:
+1. Two horizontal cuts (parallel): rows split into a, b, c where a+b+c=H, pieces are a*W, b*W, c*W
+2. Two vertical cuts (parallel): cols split into a, b, c where a+b+c=W, pieces are H*a, H*b, H*c
+3. One horizontal cut + one vertical cut on one piece:
+   - Cut at row i, then cut the top piece vertically at col j: pieces are i*j, i*(W-j), (H-i)*W
+   - Cut at row i, then cut the bottom piece vertically at col j: pieces are i*W, (H-i)*j, (H-i)*(W-j)
+   - Cut at col j, then cut the left piece horizontally at row i: pieces are i*j, (H-i)*j, H*(W-j)
+   - Cut at col j, then cut the right piece horizontally at row i: pieces are i*(W-j), (H-i)*(W-j), H*j
+
+The solution needs to iterate over all possible cuts and find the minimum S_max - S_min.
+
+Given the constraints (up to 10^5), we need O(H+W) solution.
+
+For two parallel cuts along rows: for each split of H into 3 parts a,b,c, pieces are a*W, b*W, c*W. Best is H divisible by 3.
+
+For the mixed cuts, e.g., cut at row i, then vertical cut on top at col j:
+- Pieces: i*j, i*(W-j), (H-i)*W
+- To minimize, we want i*j ≈ i*(W-j) ≈ (H-i)*W, so j≈W/2 and i*(W) ≈ (H-i)*W → i≈H/2... but that gives 2 pieces not 3.
+
+Actually for the mixed case with cut at row i and vertical cut j on top:
+- S1=i*j, S2=i*(W-j), S3=(H-i)*W
+- Best j = W//2, so S1≈S2≈i*W/2, S3=(H-i)*W
+- We want i*W/2 ≈ (H-i)*W → i/2 ≈ H-i → 3i/2=H → i=2H/3
+
+The solution iterates over all i (row cuts) and for each, finds optimal j, and similarly for column cuts.
+
+```python
+H, W = map(int, input().split())
+
+ans = H * W  # large initial value
+
+# Two parallel horizontal cuts
+for i in range(1, H):
+    for j in range(i+1, H):
+        pieces = sorted([i*W, (j-i)*W, (H-j)*W])
+        ans = min(ans, pieces[2] - pieces[0])
+
+# Two parallel vertical cuts  
+for i in range(1, W):
+    for j in range(i+1, W):
+        pieces = sorted([H*i, H*(j-i), H*(W-j)])
+        ans = min(ans, pieces[2] - pieces[0])
+```
+
+But this is O(H^2) which is too slow. We need O(H+W).
+
+For two parallel cuts on H: best is when parts are as equal as possible. For fixed H, best split into 3: use H//3, H//3, H-2*(H//3).
+
+For mixed cuts: iterate over i (first horizontal cut), best j = W//2:
+
+```python
+H, W = map(int, input().split())
+ans = H * W
+
+# Two parallel cuts on rows
+for i in range(1, H):
+    # split remaining H-i into two: best is (H-i)//2
+    j = (H - i) // 2
+    pieces = sorted([i*W, j*W, (H-i-j)*W])
+    ans = min(ans, pieces[2]-pieces[0])
+
+# Two parallel cuts on cols
+for i in range(1, W):
+    j = (W - i) // 2
+    pieces = sorted([H*i, H*j, H*(W-i-j)])
+    ans = min(ans, pieces[2]-pieces[0])
+
+# Mixed: cut row i, vertical cut on top
+for i in range(1, H):
+    j = W // 2
+    for jj in [j, j+1]:
+        if 1 <= jj <= W-1:
+            pieces = sorted([i*jj, i*(W-jj), (H-i)*W])
+            ans = min(ans, pieces[2]-pieces[0])
+    j = W // 2
+    for jj in [j, j+1]:
+        if 1 <= jj <= W-1:
+            pieces = sorted([(H-i)*jj, (H-i)*(W-jj), i*W])
+            ans = min(ans, pieces[2]-pieces[0])
+
+for j in range(1, W):
+    i = H // 2
+    for ii in [i, i+1]:
+        if 1 <= ii <= H-1:
+            pieces = sorted([ii*j, (H-ii)*j, H*(W-j)])
+            ans = min(ans, pieces[2]-pieces[0])
+        if 1 <= ii <= H-1:
+            pieces = sorted([ii*(W-j), (H-ii)*(W-j), H*j])
+            ans = min(ans, pieces[2]-pieces[0])
+
+print(ans)
+```

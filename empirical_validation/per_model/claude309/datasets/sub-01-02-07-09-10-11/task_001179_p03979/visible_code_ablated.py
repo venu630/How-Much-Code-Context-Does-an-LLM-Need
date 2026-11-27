@@ -1,0 +1,88 @@
+def input():  sys.stdin.readline()
+def list2d(a, b, c):      
+def list3d(a, b, c, d):         
+def list4d(a, b, c, d, e):            
+def ceil(x, y=1):  
+def INT():  input()
+def MAP():  input()
+def LIST(N=None):          
+def Yes(): print('Yes')
+def No(): print('No')
+def YES(): print('YES')
+def NO(): print('NO')
+sys.setrecursionlimit(10**9)
+class Dinic:
+    """ 最大流(Dinic) """
+    def __init__(self, n):
+        self.n=n
+        self.links= [[]for _ in range(n)]
+        self.depth=None
+        self.progress=None
+    def add_link(self, _from, to, cap):
+        self.links[_from].append([cap,to,len(self.links[to])])
+        self.links[to].append([0,_from,len(self.links[_from])-1])
+    def bfs(self, s):
+        depth= [-1]*self.n
+        depth[s]=0
+        q=deque([s])
+        while q:
+            v=q.popleft()
+            for cap, to, _ in self.links[v]:
+                if cap > 0 and depth[to] < 0:
+                    depth[to]=depth[v]+1
+                    q.append(to)
+        self.depth=depth
+    def dfs(self, v, t, flow):
+        if v == t:
+             
+        links_v=self.links[v]
+        [MASK]
+         
+    def max_flow(self, s, t):
+        flow=0
+        while True:
+            self.bfs(s)
+            if self.depth[t] < 0:
+                 
+            self.progress= [0]*self.n
+            current_flow=self.dfs(s,t,INF)
+            while current_flow > 0:
+                flow+=current_flow
+                current_flow=self.dfs(s,t,INF)
+def build_grid(H, W, intv, _type, space=True, padding=False):
+    if space:
+        _input=lambda:input().split()
+    else:
+        _input=lambda:input()
+    _list=lambda:list(map(_type,_input()))
+    if padding:
+        offset=1
+    else:
+        offset=0
+    grid=list2d(H+offset*2,W+offset*2,intv)
+    for i in range(offset, H+offset):
+        row=_list()
+        for j in range(offset, W+offset):
+            grid[i][j]=row[j-offset]
+     
+for i in range(H):
+    for j in range(W):
+        if i != 0:
+            dn.add_link(HW+i*W+j,i*W+j-W,INF)
+        if i != H-1:
+            dn.add_link(HW+i*W+j,i*W+j+W,INF)
+        if j != 0:
+            dn.add_link(HW+i*W+j,i*W+j-1,INF)
+        if j != W-1:
+            dn.add_link(HW+i*W+j,i*W+j+1,INF)
+        if grid[i][j] == 'X':
+            dn.add_link(s,i*W+j,INF)
+            dn.add_link(i*W+j,HW+i*W+j,INF)
+        else:
+            dn.add_link(i*W+j,HW+i*W+j,1)
+        if i == 0 or i == H-1 or j == 0 or j == W-1:
+            dn.add_link(HW+i*W+j,t,INF)
+if ans >= INF:
+    print(-1)
+else:
+    print(ans)

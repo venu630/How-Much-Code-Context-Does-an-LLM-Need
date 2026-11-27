@@ -1,0 +1,196 @@
+```python
+import sys
+
+def main():
+    data = sys.stdin.read().split()
+    if not data:
+        return
+    
+    n = int(data[0])
+    d = int(data[1])
+    XY = []
+    index = 2
+    for i in range(n):
+        x = int(data[index])
+        y = int(data[index+1])
+        index += 2
+        XY.append((x, y))
+
+    # 2-SAT formulation
+    # We model the problem as a 2-SAT instance.
+    # For each flag i, we have two variables:
+    #   p_i = True  if flag i is placed at X_i
+    #   p_i = False if flag i is placed at Y_i
+    #
+    # The constraints are:
+    # 1. For each flag i, we must choose either X_i or Y_i.
+    #    This is naturally handled by the 2-SAT structure.
+    #
+    # 2. For any two flags i and j, if they are placed at positions a and b,
+    #    then |a - b| >= D.
+    #    This translates to:
+    #    If flag i is at X_i and flag j is at X_j, then |X_i - X_j| >= D.
+    #    If flag i is at X_i and flag j is at Y_j, then |X_i - Y_j| >= D.
+    #    If flag i is at Y_i and flag j is at X_j, then |Y_i - X_j| >= D.
+    #    If flag i is at Y_i and flag j is at Y_j, then |Y_i - Y_j| >= D.
+    #
+    # If a constraint |a - b| >= D is violated (i.e., |a - b| < D),
+    # then we cannot have both flag i at a AND flag j at b.
+    # This is a clause: (not p_i OR not q_j), where q_j is the variable for flag j's choice.
+
+    class SccGraph:
+        def __init__(self, n):
+            self.__n = n
+            self.__edges = []
+
+        def add_edge(self, from_index, to_index):
+            self.__edges.append([from_index, to_index])
+
+        def scc_ids(self):
+            g = CSR(self.__n, self.__edges)
+            now_ord = group_num = 0
+            visited = []
+            low = [0] * self.__n
+            order = [-1] * self.__n
+            ids = [0] * self.__n
+            parent = [-1] * self.__n
+            for root in range(self.__n):
+                if order[root] == -1:
+                    stack = [root, root]
+                    while stack:
+                        v = stack.pop()
+                        if order[v] == -1:
+                            visited.append(v)
+                            low[v] = order[v] = now_ord
+                            now_ord += 1
+                            for i in range(g.start[v], g.start[v + 1]):
+                                t = g.elist[i]
+                                if order[t] == -1:
+                                    stack += [t, t]
+                                    parent[t] = v
+                                else:
+                                    low[v] = min(low[v], order[t])
+
+                        else:
+                            if low[v] == order[v]:
+                                while True:
+                                    u = visited.pop()
+                                    order[u] = self.__n
+                                    ids[u] = group_num
+                                    if u == v:
+                                        break
+
+                                group_num += 1
+
+                            if parent[v] != -1:
+                                low[parent[v]] = min(low[parent[v]], low[v])
+
+            for i, x in enumerate(ids):
+                ids[i] = group_num - 1 - x
+
+            return group_num, ids
+
+        def scc(self):
+            group_num, ids = self.scc_ids()
+            counts = [0] * group_num
+            for x in ids:
+                counts[x] += 1
+
+            groups = [[] for _ in range(group_num)]
+            for i, x in enumerate(ids):
+                groups[x].append(i)
+
+            return groups
+
+    class CSR:
+        def __init__(self, n, edges):
+            self.start = [0] * (n + 1)
+            self.elist = [0] * len(edges)
+            for e in edges:
+                self.start[e[0] + 1] += 1
+
+            for i in range(1, n + 1):
+                self.start[i] += self.start[i - 1]
+
+            counter = self.start[::]
+            for e in edges:
+                self.elist[counter[e[0]]] = e[1]
+                counter[e[0]] += 1
+
+    class TwoSat:
+        def __init__(self, n):
+            self.n = n
+            self.scc_graph = SccGraph(2 * n)
+            self.answer = None
+
+        def add_clause(self, i, f, j, g):
+            # Adds clause (i or j)
+            # i: variable index, f: True/False
+            # j: variable index, g: True/False
+            # Clause is (i_f or j_g)
+            # Which is equivalent to (not i_f => j_g) and (not j_g => i_f)
+            # not i_f is represented by 2*i + (1-f)
+            # j_g is represented by 2*j + g
+            self.scc_graph.add_edge(2 * i + (1 - f), 2 * j + g)
+            self.scc_graph.add_edge(2 * j + (1 - g), 2 * i + f)
+
+        def satisfiable(self):
+            group_num, ids = self.scc_graph.scc_ids()
+            for i in range(self.n):
+                if ids[2 * i] == ids[2 * i + 1]:
+                    return False
+            self.answer = [ids[2 * i] < ids[2 * i + 1] for i in range(self.n)]
+            return True
+
+        def answer_list(self):
+            return self.answer
+
+    ts = TwoSat(n)
+    for i in range(n):
+        for j in range(i + 1, n):
+            x1, y1 = XY[i]
+            x2, y2 = XY[j]
+
+            # Check all 4 combinations of placements for flags i and j
+            # If |pos_i - pos_j| < D, add a clause to prevent this combination.
+
+            # Case 1: i at x1, j at x2
+            if abs(x1 - x2) < d:
+                # Cannot have (i at x1 AND j at x2)
+                # Clause: (not i_x1 OR not j_x2)
+                ts.add_clause(i, True, j, True)
+
+            # Case 2: i at x1, j at y2
+            if abs(x1 - y2) < d:
+                # Cannot have (i at x1 AND j at y2)
+                # Clause: (not i_x1 OR not j_y2)
+                ts.add_clause(i, True, j, False)
+
+            # Case 3: i at y1, j at x2
+            if abs(y1 - x2) < d:
+                # Cannot have (i at y1 AND j at x2)
+                # Clause: (not i_y1 OR not j_x2)
+                ts.add_clause(i, False, j, True)
+
+            # Case 4: i at y1, j at y2
+            if abs(y1 - y2) < d:
+                # Cannot have (i at y1 AND j at y2)
+                # Clause: (not i_y1 OR not j_y2)
+                ts.add_clause(i, False, j, False)
+
+    if ts.satisfiable():
+        print("Yes")
+        result = ts.answer_list()
+        output_coords = []
+        for i in range(n):
+            if result[i]:
+                output_coords.append(str(XY[i][0]))
+            else:
+                output_coords.append(str(XY[i][1]))
+        print("\n".join(output_coords))
+    else:
+        print("No")
+
+if __name__ == '__main__':
+    main()
+```

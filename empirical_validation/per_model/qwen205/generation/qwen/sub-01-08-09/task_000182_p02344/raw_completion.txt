@@ -1,0 +1,68 @@
+Looking at the problem, this is a weighted union-find (disjoint set union) problem where we need to maintain differences between elements.
+
+The key insight is:
+- We maintain a DSU where each node stores its value relative to its parent
+- When we unite two components, we need to adjust the weights so that the relationship `a_y = a_x + z` is maintained
+- When querying `diff(x, y)`, we compute `a_y - a_x` by finding the path from both to their common root and using the relative weights
+
+The missing code is in the `unite` function and the main loop. Let me analyze what needs to be implemented:
+
+1. `root(x)` function needs path compression with weight updates
+2. `unite(x, y, z)` needs to union the sets containing x and y, maintaining the relationship `a_y - a_x = z`
+3. The main loop needs to process queries
+
+Looking at the sample:
+- `0 0 2 5` means `a_2 - a_0 = 5`
+- `0 1 2 3` means `a_2 - a_1 = 3`
+- `1 0 1` should output `a_1 - a_0 = (a_1 - a_2) + (a_2 - a_0) = -3 + 5 = 2`
+
+The standard weighted union-find approach:
+- `par[i]` = parent of i
+- `w[i]` = value such that `a[i] = a[par[i]] + w[i]` (i.e., w[i] = a[i] - a[par[i]])
+- When finding root, we update weights along the path
+- When uniting, we adjust the weight of the root of one tree to maintain the constraint
+
+```python
+def root(x):
+    if par[x] == x:
+        return x
+    r = root(par[x])
+    w[x] += w[par[x]]
+    par[x] = r
+    return par[x]
+
+def same(x,y):
+    return root(x) == root(y)
+
+def unite(x,y,z):
+    rx = root(x)
+    ry = root(y)
+    if rx == ry:
+        return
+    if rank[rx] < rank[ry]:
+        par[rx] = ry
+        w[rx] = w[y] - w[x] + z
+    else:
+        par[ry] = rx
+        w[ry] = w[x] - w[y] - z
+        if rank[rx] == rank[ry]:
+            rank[rx] += 1
+
+n,Q = LI()
+par = [i for i in range(n)]
+rank = [0 for i in range(n)]
+w = [0 for i in range(n)]
+for _ in range(Q):
+    q = LI()
+    if q[0] == 0:
+        x,y,z = q[1],q[2],q[3]
+        unite(x,y,z)
+    else:
+        x,y = q[1],q[2]
+        if same(x,y):
+            root(x)
+            root(y)
+            print(w[y] - w[x])
+        else:
+            print("?")
+```

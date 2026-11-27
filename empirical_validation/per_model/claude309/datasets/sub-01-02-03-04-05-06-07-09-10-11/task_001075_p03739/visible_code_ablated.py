@@ -1,0 +1,55 @@
+sys.setrecursionlimit(100000)
+
+     
+
+     
+
+     
+
+    a= []
+         
+    aa=x[0]
+    su=1
+            a.append([aa,su])
+            aa=x[i+1]
+            su=1
+            su+=1
+    a.append([aa,su])
+     
+
+     
+
+     
+
+    k=bs.bisect_left(a,x)
+         
+         
+    ans=1
+            ans*=x
+        x*=x
+        n>>=1
+     
+"""
+def nibu(x,n,r):
+    ll = 0
+    rr = r
+    while True:
+        mid = (ll+rr)//2
+    if rr == mid:
+        return ll
+    if (ここに評価入れる):
+        rr = mid
+    else:
+        ll = mid+1
+"""
+    po[i]+=po[i-1]
+    po[i]+=co
+    [MASK]
+    po[i]+=po[i-1]
+    po[i]+=co
+            
+            co+=abs(po[i])+1
+            anss+=abs(po[i])+1
+            
+            co-=abs(po[i])+1
+            anss+=abs(po[i])+1

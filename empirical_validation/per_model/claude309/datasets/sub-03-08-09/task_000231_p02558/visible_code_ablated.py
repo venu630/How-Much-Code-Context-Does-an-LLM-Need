@@ -1,0 +1,92 @@
+    return int(input())
+    return map(int, input().split())
+    return list(map(int, input().split()))
+    return [int(input()) for i in range(intn)]
+    return sys.stdin.readline().rstrip()
+    return random.randint(ran1, ran2)
+    return [random.randint(ran1, ran2) for i in range(rantime)]
+    
+  while len(ns) < rantime:
+       
+    if not n in ns:
+      ns.append(n)
+  return sorted(ns)
+
+    
+  while len(r_query) < rantime:
+        
+    if not n_q in r_query:
+      r_query.append(n_q)
+  return sorted(r_query)
+
+from collections import defaultdict, deque, Counter
+from sys import exit
+from decimal import *
+from heapq import heapify, heappop, heappush
+import math
+import random
+import string
+from copy import deepcopy
+from itertools import combinations, permutations, product
+from operator import mul, itemgetter
+from functools import reduce
+from bisect import bisect_left, bisect_right
+
+import sys
+sys.setrecursionlimit(1000000000)
+mod = 10 ** 9 + 7
+
+
+        """
+        N:要素数
+        root:各要素の親要素の番号を格納するリスト.
+             ただし, root[x] < 0 ならその頂点が根で-root[x]が木の要素数.
+        rank:ランク
+        """
+          
+            
+            
+
+        return '\n'.join('{}: {}'.format(r, self.members(r)) for r in self.roots())
+
+        """頂点xの根を見つける"""
+        if self.root[x] < 0:
+            return x
+        else:
+            while self.root[x] >= 0:
+                  
+            return x
+
+        """x,yが属する木をunion"""
+          
+          
+        [MASK]
+
+        """xとyが同じグループに属するかどうか"""
+        return self.find(x) == self.find(y)
+
+        """頂点xが属する木のサイズを返す"""
+        return - self.root[self.find(x)]
+
+        """xが属する木の要素を列挙"""
+          
+        return [i for i in range(self.N) if self.find == _root]
+
+        """森の根を列挙"""
+        return [i for i, x in enumerate(self.root) if x < 0]
+
+        """連結成分の数"""
+        return len(self.roots())
+
+        """{ルート要素: [そのグループに含まれる要素のリスト], ...}の辞書を返す"""
+        return {r: self.members(r) for r in self.roots()}
+
+n, q = getNM()
+
+uf = UnionFind(n)
+for i in range(q):
+         input()
+    if t:
+        print(int(uf.same(u, v)))
+    else:
+        uf.union(u, v)

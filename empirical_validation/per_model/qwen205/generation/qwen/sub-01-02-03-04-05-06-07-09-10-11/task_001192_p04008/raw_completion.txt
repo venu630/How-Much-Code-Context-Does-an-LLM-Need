@@ -1,0 +1,121 @@
+```python
+import sys
+from collections import deque, defaultdict
+
+def main():
+    input = sys.stdin.read
+    data = input().split()
+    N = int(data[0])
+    K = int(data[1])
+    a = list(map(int, data[2:2+N]))
+    
+    # Build graph and find distances from capital (town 1)
+    graph = [[] for _ in range(N+1)]
+    for i in range(1, N+1):
+        graph[i].append(a[i-1])
+    
+    # BFS from capital to get distances
+    dist = [-1] * (N+1)
+    dist[1] = 0
+    Q = deque([1])
+    while Q:
+        p = Q.popleft()
+        for q in graph[p]:
+            if dist[q] == -1:
+                dist[q] = dist[p] + 1
+                Q.append(q)
+    
+    # Count how many nodes are at each distance
+    cnt = defaultdict(int)
+    for i in range(1, N+1):
+        cnt[dist[i]] += 1
+    
+    # If K is 0, then only capital should be at distance 0, others need to be changed
+    if K == 0:
+        print(N-1)
+        return
+    
+    # For K >= 1:
+    # We want all nodes to reach capital in exactly K steps
+    # So for a node at distance d:
+    #   - If d <= K: we can make it reach in K steps by adding (K-d) extra steps (looping)
+    #   - But the problem requires exactly K steps to reach capital, so we need to adjust
+    # Actually, the requirement is: starting from any town, after exactly K teleportations, be at capital.
+    # This means the path length from any node to capital must be exactly K.
+    # So we need to restructure the graph so that:
+    #   - All nodes are at distance exactly K from capital
+    #   - The graph is a DAG with edges pointing toward capital, and all paths have length K
+    
+    # Strategy:
+    # 1. Keep the capital (town 1) with teleporter to itself (or any, but we'll set to 1)
+    # 2. For each node, we want its distance to be exactly K
+    # 3. We can change teleporter destinations to create a tree where all leaves are at depth K
+    
+    # Observation:
+    # - Nodes at distance > K must be changed (since we can't make a longer path shorter by changing destinations)
+    # - Nodes at distance <= K might be kept if we can extend their path to length K
+    
+    # However, the problem is more subtle. We need a functional graph (each node has one outgoing edge)
+    # such that from any node, following K edges leads to capital.
+    
+    # This means:
+    # - Capital must have a self-loop (a[0] = 1) or be reachable in K steps from itself (so a[0] must be 1 if K=1, but for K>1, capital's teleporter can point to a node that leads back to capital in K-1 steps)
+    # Actually, for capital: after K teleportations, must be at capital. So the path starting at 1 must have period dividing K, but since it must end at 1 after exactly K steps, the simplest is to make capital point to itself.
+    
+    # Let's consider the structure:
+    # We need a tree (actually a DAG) where all paths from any node to capital have length exactly K.
+    # This is only possible if:
+    #   - All nodes are at distance exactly K from capital in the new graph.
+    #   - The graph is a "K-ary tree" of depth K with capital at root, but functional graphs can have cycles, but here we need acyclic except possibly at capital.
+    
+    # Important: Since from any node we must reach capital in exactly K steps, there can be no cycles except possibly at capital (but even capital must reach itself in K steps, so if capital points to itself, then K must be 1; otherwise, capital must be part of a cycle of length dividing K).
+    
+    # Actually, the simplest solution is to make all nodes point directly or indirectly to capital in exactly K steps.
+    # We can do this by:
+    #   - Making capital point to itself (so distance 0 for capital, but we need distance K for capital too? No: starting from capital, after K teleportations, must be at capital. If capital points to itself, then after any number of steps, it's at capital. So this works for any K.)
+    #   - For other nodes, we need paths of length exactly K to capital.
+    
+    # How to minimize changes:
+    # We can keep some existing teleporters if they fit the K-step requirement.
+    
+    # Let's define:
+    #   - For a node at current distance d from capital:
+    #       * If d > K: we must change its teleporter (since we can't make a longer path shorter)
+    #       * If d == K: we can keep it (if its path to capital is exactly K steps)
+    #       * If d < K: we can potentially keep it if we can extend its path to K steps by changing some ancestors, but actually, we need the entire path to be exactly K steps. So if d < K, we need to add (K-d) extra steps. But we can do this by making the node point to a node that is at distance (K-1) from capital, etc.
+    
+    # However, note: we can change multiple teleporters. The key insight is:
+    #   - We want as many nodes as possible to remain unchanged, such that in the final graph, all paths have length exactly K.
+    
+    # Alternate approach (known solution for this problem):
+    #   - The answer is N - (number of nodes that can be kept)
+    #   - A node can be kept if its current distance d satisfies d <= K and (K - d) is "compatible" with the structure.
+    # But actually, the known solution is:
+    #   - If K == 1: then all nodes must point directly to capital. So changes = N - (number of nodes that already point to capital)
+    #   - If K >= 2: we can have a chain of length K. We want to maximize the number of nodes that are already at distance <= K and can be part of a path of length K.
+    
+    # However, looking at the sample inputs:
+    #   Sample 1: N=3, K=1, a=[2,3,1] -> changes=2. Indeed, only town 3 points to capital (a[2]=1), so we need to change 2 teleporters (towns 1 and 2).
+    #   Sample 2: N=4, K=2, a=[1,1,2,2] -> changes=0. Let's check:
+    #       Town 1: a1=1 -> 1 step to capital? But K=2, so after 2 steps: 1->1->1 -> at capital. OK.
+    #       Town 2: a2=1 -> 1 step to capital, then 1->1: so 2 steps: 2->1->1 -> at capital. OK.
+    #       Town 3: a3=2, a2=1 -> 2->1: 2 steps. OK.
+    #       Town 4: a4=2, a2=1 -> 4->2->1: 2 steps. OK.
+    #   So indeed, no changes needed.
+    
+    # How to compute for general K?
+    # We need to count the maximum number of nodes that can remain unchanged such that:
+    #   - The unchanged nodes form a subgraph where from each node, following the teleporter K times leads to capital.
+    #   - This implies that for an unchanged node i, the path length from i to capital must be exactly K (if we follow the unchanged path) OR we can have the path be shorter but then we rely on other changed teleporters to extend it? But if we keep a teleporter, then the path is fixed.
+    
+    # Actually, if we keep a teleporter for node i, then the path from i is fixed: i -> a_i -> a_{a_i} -> ... until capital.
+    # Let d_i be the current distance from i to capital (number of steps to reach capital).
+    # For the unchanged path to work for K steps, we need d_i <= K and the path must be extendable to exactly K steps. But if we keep the teleporter, the path is fixed, so we need d_i = K? Not necessarily: if d_i < K, then after d_i steps we are at capital, and then we stay at capital (if capital points to itself). So if capital points to itself, then for any node with d_i <= K, after K steps we are at capital (because after d_i steps we reach capital, and then we stay there for the remaining K - d_i steps).
+    
+    # Therefore, the condition for an unchanged node i is:
+    #   - d_i <= K
+    #   - And capital must point to itself (so that once we reach capital, we stay there).
+    
+    # But note: we are allowed to change teleporters arbitrarily. So we can choose to make capital point to itself (cost 1 if it wasn't already).
+    
+    # However, the

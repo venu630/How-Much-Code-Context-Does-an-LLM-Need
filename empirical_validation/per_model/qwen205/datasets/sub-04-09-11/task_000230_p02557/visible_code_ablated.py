@@ -1,0 +1,124 @@
+from heapq import heappush, heappop
+import sys
+sys.setrecursionlimit(10**6)
+INF = 10 ** 9 + 1  
+MOD = 10 ** 9 + 7
+
+
+def debug(*x):
+    print(*x, file=sys.stderr)
+
+
+def solve(N, AS, BS):
+    acount= [0]* (N+10)
+    bcount= [0]* (N+10)
+    for i in range(N):
+        acount[AS[i]]+=1
+        bcount[BS[i]]+=1
+
+    overlap= []
+    queue= []
+    for i in range(N + 10):
+            print("No")
+            return
+            overlap.append(i)
+            heappush(queue, (-acount[i]-bcount[i],i))
+
+    debug("queue",queue)
+    ret= []
+    for i in range(N):
+        cx,x=heappop(queue)
+        [MASK]
+
+    print("Yes")
+    print(*ret, sep=" ")
+
+
+def main():
+    N=int(input())
+    AS=list(map(int,input().split()))
+    BS=list(map(int,input().split()))
+    solve(N,AS,BS)
+
+
+T01 = """
+2
+1 1
+1 1
+"""
+TEST_T01 = """
+>>> as_input(T01)
+>>> main()
+No
+"""
+
+T02 = """
+2
+1 1
+1 2
+"""
+TEST_T02 = """
+>>> as_input(T02)
+>>> main()
+No
+"""
+
+T03 = """
+2
+1 3
+2 3
+"""
+TEST_T03 = """
+>>> as_input(T03)
+>>> main()
+3 2
+"""
+
+T04 = """
+2
+1 2
+1 3
+"""
+TEST_T04 = """
+>>> as_input(T04)
+>>> main()
+3 1
+"""
+
+T1 = """
+6
+1 1 1 2 2 3
+1 1 1 2 2 3
+"""
+TEST_T1 = """
+>>> as_input(T1)
+>>> main()
+2 2 3 1 1 1
+"""
+
+
+def _test():
+    import doctest
+    doctest.testmod()
+    g=globals()
+    for k in sorted(g):
+            doctest.run_docstring_examples(g[k],g,name=k)
+
+
+def as_input(s):
+    "use in test, use given string as input file"
+    import io
+    f=io.StringIO(s.strip())
+    g=globals()
+    g["input"]=lambda:bytes(f.readline(),"ascii")
+    g["read"]=lambda:bytes(f.read(),"ascii")
+
+
+input = sys.stdin.buffer.readline
+read = sys.stdin.buffer.read
+
+    print("testing")
+    _test()
+    sys.exit()
+
+main()

@@ -1,0 +1,64 @@
+sys.setrecursionlimit(4100000)
+logging.basicConfig(level=logging.DEBUG)
+logger = logging.getLogger(__name__)
+        sys.stdin.readline()
+        sys.stdin.readline()
+    logger.debug('{}'.format([]))
+        if (r < 0 or r > n):
+             
+        
+         
+    
+     
+     
+     
+    for i in range(2, N + 1):
+        g1.append()
+        inverse.append( )
+        g2.append()
+    
+    
+    [MASK]
+if __name__ == "__main__":
+    resolve()
+        
+        
+        resolve()
+        sys.stdout.seek(0)
+        sys.stdout.read()
+        
+        self.assertEqual(out,output)
+        
+    
+        
+
+
+
+
+        self.assertIO(input,output)
+        
+   
+        
+
+
+
+        self.assertIO(input,output)
+        
+    
+        
+
+
+
+
+        self.assertIO(input,output)
+        
+       
+        
+
+
+
+
+
+
+
+        self.assertIO(input,output)

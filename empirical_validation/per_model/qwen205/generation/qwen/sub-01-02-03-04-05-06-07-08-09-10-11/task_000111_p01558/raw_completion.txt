@@ -1,0 +1,126 @@
+```python
+sys.setrecursionlimit(10**6)
+
+from collections import defaultdict
+import sys
+
+class RMQ:
+    def __init__(self, arr):
+        self.n = len(arr)
+        self.log = [0] * (self.n + 1)
+        for i in range(2, self.n + 1):
+            self.log[i] = self.log[i // 2] + 1
+        self.k = self.log[self.n] + 1
+        self.st = [[0] * self.n for _ in range(self.k)]
+        self.st[0] = arr[:]
+        for j in range(1, self.k):
+            for i in range(self.n - (1 << j) + 1):
+                self.st[j][i] = min(self.st[j-1][i], self.st[j-1][i + (1 << (j-1))])
+    
+    def query(self, l, r):
+        length = r - l + 1
+        k = self.log[length]
+        return min(self.st[k][l], self.st[k][r - (1 << k) + 1])
+
+class Solution:
+    @classmethod
+    def solve(cls):
+        input = sys.stdin.readline
+        n, m = map(int, input().split())
+        s = input().strip()
+        queries = [input().strip() for _ in range(m)]
+        
+        # Build suffix array and related arrays
+        sa = list(range(n))
+        sa.sort(key=lambda i: s[i:])
+        
+        # Build rank array
+        rank = [0] * n
+        for i, pos in enumerate(sa):
+            rank[pos] = i
+        
+        # Build LCP array using Kasai's algorithm
+        lcp = [0] * n
+        k = 0
+        for i in range(n):
+            if rank[i] == n - 1:
+                k = 0
+                continue
+            j = sa[rank[i] + 1]
+            while i + k < n and j + k < n and s[i + k] == s[j + k]:
+                k += 1
+            lcp[rank[i]] = k
+            if k > 0:
+                k -= 1
+        
+        # Build RMQ for LCP array
+        rmq = RMQ(lcp)
+        
+        # Function to get LCP of two substrings starting at i and j
+        def lcp_of(i, j):
+            if i == j:
+                return n - i
+            ri, rj = rank[i], rank[j]
+            if ri > rj:
+                ri, rj = rj, ri
+            if ri + 1 >= rj:
+                return lcp[ri]
+            return rmq.query(ri, rj - 1)
+        
+        # Function to compare two substrings s[l1:r1+1] and s[l2:r2+1]
+        def compare_substrings(l1, r1, l2, r2):
+            len1, len2 = r1 - l1 + 1, r2 - l2 + 1
+            min_len = min(len1, len2)
+            common = lcp_of(l1, l2)
+            if common >= min_len:
+                return len1 - len2
+            if s[l1 + common] < s[l2 + common]:
+                return -1
+            elif s[l1 + common] > s[l2 + common]:
+                return 1
+            return 0
+        
+        # Use hashing for substring comparison
+        base1, base2 = 131, 131
+        mod1, mod2 = 10**9 + 7, 10**9 + 9
+        
+        # Precompute powers and hashes
+        pow1 = [1] * (n + 1)
+        pow2 = [1] * (n + 1)
+        h1 = [0] * (n + 1)
+        h2 = [0] * (n + 1)
+        
+        for i in range(n):
+            pow1[i + 1] = (pow1[i] * base1) % mod1
+            pow2[i + 1] = (pow2[i] * base2) % mod2
+            h1[i + 1] = (h1[i] * base1 + ord(s[i]) - ord('a') + 1) % mod1
+            h2[i + 1] = (h2[i] * base2 + ord(s[i]) - ord('a') + 1) % mod2
+        
+        def get_hash(l, r):
+            # 0-indexed [l, r]
+            h_1 = (h1[r + 1] - h1[l] * pow1[r - l + 1]) % mod1
+            h_2 = (h2[r + 1] - h2[l] * pow2[r - l + 1]) % mod2
+            return (h_1, h_2)
+        
+        # Process queries
+        l, r = 0, 0  # 0-indexed
+        seen = set()
+        
+        for q in queries:
+            if q == "R++":
+                r += 1
+            elif q == "R--":
+                r -= 1
+            elif q == "L++":
+                l += 1
+            elif q == "L--":
+                l -= 1
+            
+            # Get hash of substring s[l:r+1]
+            h_val = get_hash(l, r)
+            seen.add(h_val)
+        
+        print(len(seen))
+
+Solution.solve()
+```
