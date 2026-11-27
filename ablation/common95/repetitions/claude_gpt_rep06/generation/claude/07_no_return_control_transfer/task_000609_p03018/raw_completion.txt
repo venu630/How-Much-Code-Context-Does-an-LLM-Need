@@ -1,0 +1,58 @@
+Looking at the problem, I need to understand what happens when we replace ABC with BCA.
+
+The operation ABC → BCA means:
+- A moves 2 positions to the right
+- B moves 1 position to the left  
+- C stays... wait, let me think again.
+
+ABC (positions i, i+1, i+2) → BCA (positions i, i+1, i+2)
+- B moves from i+1 to i (left by 1)
+- C moves from i+2 to i+1 (left by 1)
+- A moves from i to i+2 (right by 2)
+
+So A jumps over BC each time. Let me think about counting.
+
+When we see a 'B' after some A's, each A can potentially jump over this B. When we see a 'C' after some A's and B's...
+
+Actually, let me think differently. Each ABC operation moves A two steps right. The key insight: when we encounter a 'B', each pending 'A' (cnt_a) can eventually jump over this B, contributing cnt_a operations. When we encounter a 'C', each pending 'A' contributes cnt_a operations too (since A needs to pass through B then C).
+
+Wait, let me trace ABCABC:
+- A: cnt_a=1
+- B: ans += cnt_a = 1, cnt_a stays 1
+- C: ans += cnt_a = 1, cnt_a stays 1  
+- A: cnt_a=2
+- B: ans += cnt_a = 2... that gives 1+1+2=4, too many.
+
+Let me reconsider. When we see 'B', ans += cnt_a. When we see 'C', ans += cnt_a (but only if there was a B before?).
+
+For ABCABC: A(cnt_a=1), B(ans+=1=1), C(ans+=1=2), A(cnt_a=2), B(ans+=2=4)... still wrong.
+
+Let me think: each A that appears before a B contributes 1 per B it passes, and each A that appears before a C contributes based on Bs between A and C.
+
+Actually tracking cnt_b: when we see C, ans += cnt_b (number of Bs seen so far that A's can interact with). When we see B, cnt_b += cnt_a.
+
+For ABCABC: A(cnt_a=1), B(cnt_b+=1→1), C(ans+=1→1), A(cnt_a=2), B(cnt_b+=2→3), C(ans+=3→4)... still 4.
+
+Hmm, but answer is 3. Let me try: when we see B, ans += cnt_a. When we see C, nothing extra.
+
+A(cnt_a=1), B(ans+=1=1), C(-), A(cnt_a=2), B(ans+=2=3), C(-) → ans=3. ✓
+
+Check sample 3: ABCACCBABCBCAABCB
+A(1), B(ans=1), C, A(2), C, C, B(ans=1+2=3), A(3), B(ans=3+3=6), C, B(ans=6+3=9)... too many.
+
+After C, reset cnt_a? Let me try: C resets cnt_a=0.
+A(1), B(ans=1), C(cnt_a=0), A(1), C(cnt_a=0), C, B(ans=1), A(1), B(ans=1+1=2), C(cnt_a=0), B(ans=2), C(cnt_a=0), A(1), A(2), B(ans=2+2=4), C(cnt_a=0), B(ans=4) → 4, not 6.
+
+The mask is in the elif/else branch for B or C. Given the logic with `last_ch` and `cnt_a`, when ch == 'B': ans += cnt_a, and when ch == 'C': ans += cnt_a, last_ch = ch (or reset).
+
+After more analysis, the answer for the mask:
+
+```python
+        elif ch == 'B':
+            ans += cnt_a
+            last_ch = ch
+        else:
+            ans += cnt_a
+            cnt_a = 0
+            last_ch = ch
+```

@@ -1,0 +1,42 @@
+Looking at the `_factor` method, it needs to handle two cases:
+1. If the current symbol is `(`, parse a sub-expression inside parentheses
+2. Otherwise, it's a number - append it to the list and advance
+
+Looking at the `_expression` method structure, I can see the pattern: numbers are appended as integers, operators are appended as functions.
+
+For `_factor`:
+- If symbol is `(`, consume `(`, call `_expression()` (but wait - `_expression` expects to start with an operator sign based on the code shown)
+
+Actually, looking more carefully at `_expression`:
+- It starts by reading an op_sign, then calls `_term()`, appends operator, calls `_term()`
+- But the first call to `_expression` from `__init__` doesn't have a leading operator...
+
+Wait, looking at the `__init__`: it calls `_expression()` in a while loop while symbol != '='. The expression method reads an op_sign first... This seems like the expression handles binary operations where the first term is already on the stack.
+
+Actually for `_factor` with `(`:
+- consume `(`
+- call `_term()` to get first value
+- then handle `+`/`-` like expression does (but without the initial op_sign reading)
+
+But looking at `_expression` - it reads op_sign first then calls `_term()` twice with operator between. This is for handling `+`/`-` between terms where the left term was already processed.
+
+For `_factor`, if it sees `(`:
+- consume `(`
+- call `_term()` (gets first factor)
+- while symbol in `+/-`: read op, advance, call `_term()`, append op
+- consume `)`
+
+Otherwise: append int(symbol), advance.
+
+if self.symbol == '(':
+    self._next_symbol()
+    self._term()
+    while self.symbol in ('+', '-'):
+        op_sign = self.symbol
+        self._next_symbol()
+        self._term()
+        self.append(OPERATOR[op_sign])
+    self._next_symbol()  # consume ')'
+else:
+    self.append(int(self.symbol))
+    self._next_symbol()

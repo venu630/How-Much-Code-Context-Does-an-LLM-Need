@@ -1,0 +1,57 @@
+Looking at this problem, I need to understand what the operation does:
+- `ABC` → `BCA`
+
+Let me trace through what happens:
+- `ABCABC` → `BCAABC` → `BCABCA` → `BCBCAA`
+
+The key insight: When we see `BC` followed by some `A`s followed by `ABC`, the `ABC` can "pass through" the `A`s. Each `A` that the `ABC` passes through costs one operation.
+
+Let me think more carefully. The operation `ABC → BCA` moves `A` one position to the right (past `BC`). 
+
+Actually, let's think of it differently. Each time we apply `ABC → BCA`, the `A` moves right by 2 positions (from position i to i+2), while `BC` moves left by 1.
+
+Let me think about the structure: when we encounter a `BC` in the string, it can "absorb" `A`s that come before it. Specifically, if there are `cnt_a` A's accumulated before we see a `BC`, then `BC` contributes `cnt_a` operations (each A passes through this BC once).
+
+Wait, but after `ABC → BCA`, the A is now after BC, so it could interact with future BCs.
+
+Let me verify with `ABCABC`:
+- First `BC` at position 1-2: there's 1 A before it → 1 operation, A moves past this BC
+- Second `BC` at position 4-5: there's 1 A before it (the original one that moved) + 1 new A = 2 A's → 2 operations
+- Total: 3 ✓
+
+So the algorithm is:
+- Track `cnt_a` = number of A's seen so far
+- When we see `B`, remember it (wait for C)
+- When we see `C` after `B`, we have a `BC` pair, add `cnt_a` to answer
+- When we see `C` not after `B`, reset
+
+Let me re-examine the loop structure. The code tracks `cnt_a` and `last_ch`. When `ch == 'A'`, it resets `cnt_a` if last wasn't A, increments cnt_a.
+
+Wait, why reset cnt_a when last_ch != 'A'? Because if we had `...C...A`, the C "breaks" the chain? No, A's should accumulate across the whole string since they can all pass through future BCs.
+
+Hmm, but actually looking at sample 3: `ABCACCBABCBCAABCB` → answer 6.
+
+Let me reconsider: maybe cnt_a should NOT reset. Let me re-read the code - it resets cnt_a when last_ch != 'A'. That seems wrong for accumulation...
+
+Actually wait - maybe the reset happens because a `C` that's not part of `BC` somehow blocks? Let me think... `C` alone doesn't block A's from moving right past BC pairs.
+
+I think cnt_a should just keep accumulating. The mask must handle the `elif ch == 'B'` and `elif ch == 'C'` cases.
+
+When `ch == 'C'` and `last_ch == 'B'`: we found a BC, add cnt_a to ans.
+When `ch == 'C'` and `last_ch != 'B'`: just update last_ch.
+When `ch == 'B'`: update last_ch.
+
+But the cnt_a reset on non-A... Let me check: if we see `BCABC`, cnt_a starts 0, B→last=B, C→last=B so ans+=0, A→last!=A so cnt_a=0, cnt_a=1, B→last=B, C→last=B so ans+=1. Total=1. Let's verify: `BCABC` - no ABC substring initially... wait `BCABC` has no ABC. So 0 operations. Hmm that's wrong.
+
+Maybe cnt_a should NOT reset. Let me try without reset for `ABCABC`: A(cnt=1), B, C(ans+=1=1), A(cnt=2), B, C(ans+=2=3). Total=3 ✓
+
+So the mask should be:
+
+```python
+        elif ch == 'B':
+            last_ch = ch
+        elif ch == 'C':
+            if last_ch == 'B':
+                ans += cnt_a
+            last_ch = ch
+```

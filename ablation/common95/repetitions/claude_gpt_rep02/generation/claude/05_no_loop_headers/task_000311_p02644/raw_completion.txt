@@ -1,0 +1,59 @@
+Looking at the problem, I need to implement a BFS for a grid where Snuke can move 1 to K squares in one stroke (like a BFS with "0-1 BFS" or deque-based BFS optimization).
+
+The key insight is that moving K steps in one direction costs 1 stroke. This is similar to the "minimum number of jumps" problem on a grid. A naive BFS would be O(H*W*K) which is too slow.
+
+The efficient approach uses a deque-based BFS where we process each cell and use the "sliding window" technique. Specifically, we can use a modified BFS where:
+- For each direction, we can reach up to K cells in one stroke
+- We need to avoid lotus leaves (@)
+
+The standard approach for this type of problem is to use BFS with a deque and process rows/columns with a "0-1 BFS" style or use the observation that if we can reach cell A in d strokes, we can reach cell B (adjacent to A in same direction, no obstacle between) in d+1 strokes OR d strokes (if B is reachable from A's predecessor in same direction).
+
+The efficient solution uses BFS where for each direction, we maintain that if `dist[next] > dist[cur] + 1`, we update and add to queue. But to avoid re-processing, we use a deque and process level by level, using auxiliary "already processed in this direction" markers.
+
+The standard O(H*W) solution for this uses a deque BFS where for each row/column, we sweep and propagate: if a neighbor in the same direction has distance = current distance + 1, we add it to the front-ish part of the deque.
+
+Actually, the key trick: use BFS where distance increases by 1 per stroke. For each cell dequeued with distance d, try moving in 4 directions up to K steps. But to avoid O(K) per cell, note that if cell `(r, c+1)` was already visited with distance `d`, then from `(r, c+1)` we can reach `(r, c+2)` ... `(r, c+K+1)` — so we only need to extend by 1 more. This means: when processing `(r,c)` with dist `d`, for direction right, check `(r, c+1)`: if dist > d+1, update to d+1 and enqueue. If dist[r][c+1] == d+1 already (processed or in queue), we still need to propagate further — but that's handled when `(r,c+1)` is processed.
+
+Wait, but we need to handle the "up to K" constraint. The trick is: when we move from `(r,c)` to `(r,c+1)` costing 1 stroke, but also `(r,c)` to `(r,c+2)` costs 1 stroke. So from `(r,c+1)` with dist `d+1`, moving right costs another stroke — but `(r,c)` can reach `(r,c+2)` in 1 stroke directly.
+
+The solution: for each cell, propagate in each direction. If `dist[neighbor] > dist[cur] + 1`, update. If `dist[neighbor] == dist[cur]` (same stroke, extending), that's not applicable here since each move costs 1.
+
+The correct efficient BFS: use standard BFS but when processing cell with distance d, for each of 4 directions, iterate up to K steps but stop early if we hit a wall or already found a shorter/equal path.
+
+```python
+while queue:
+    r, c = queue.popleft()
+    d = distance[r][c]
+    for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+        for step in range(1, K+1):
+            nr, nc = r + dr*step, c + dc*step
+            if nr < 0 or nr >= h or nc < 0 or nc >= w:
+                break
+            if maze[nr][nc] == '@':
+                break
+            if distance[nr][nc] > d + 1:
+                distance[nr][nc] = d + 1
+                queue.append((nr, nc))
+            elif distance[nr][nc] <= d + 1:
+                break
+```
+
+The `break` when `distance[nr][nc] <= d+1` is the optimization — no need to go further since those cells are already optimally handled.
+
+```python
+while queue:
+    r, c = queue.popleft()
+    d = distance[r][c]
+    for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+        for step in range(1, K+1):
+            nr, nc = r + dr*step, c + dc*step
+            if nr < 0 or nr >= h or nc < 0 or nc >= w:
+                break
+            if maze[nr][nc] == '@':
+                break
+            if distance[nr][nc] > d + 1:
+                distance[nr][nc] = d + 1
+                queue.append((nr, nc))
+            elif distance[nr][nc] <= d + 1:
+                break
+```

@@ -1,0 +1,80 @@
+Looking at the problem, I need to implement a BFS for a grid where Snuke can move 1 to K squares in one stroke.
+
+The key insight is that naive BFS would be O(H*W*K) which is too slow. We need to use a deque-based BFS (0-1 BFS or similar) or a technique to avoid re-processing nodes.
+
+The standard approach for this type of problem (move 1 to K steps) is to use BFS with a deque and track "already relaxed" nodes to avoid O(K) work per node. Specifically, we process each row and column with a sliding window approach, or we use the "visited from direction" optimization.
+
+The efficient approach: Use BFS where for each direction, we maintain which cells have already been "propagated" so we don't re-examine them. This is done by keeping track of the furthest position already processed in each direction.
+
+Looking at the code structure, `bfs_grid` takes `h, w, s, maze` and returns distances. The `bfsg` function inside uses a queue.
+
+The efficient BFS for this problem uses a deque and for each direction keeps a pointer to avoid redundant work:
+
+```python
+distance = [-1] * (h * w)
+distance[s] = 0
+queue = deque()
+queue.append(s)
+# For each row/col direction, track next unprocessed index
+# Use standard BFS but with optimization to not re-add processed nodes
+# We'll use the "next to process" pointer per row/column per direction
+next_check = [0] * (h * w * 4)  # not quite right
+
+# Standard approach: use deque BFS with row/col sweep markers
+while queue:
+    v = queue.popleft()
+    r, c = divmod(v, w)
+    d = distance[v]
+    for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+        for step in range(1, K+1):
+            nr, nc = r+dr*step, c+dc*step
+            if 0<=nr<h and 0<=nc<w and maze[nr*w+nc]!='@':
+                if distance[nr*w+nc]==-1:
+                    distance[nr*w+nc]=d+1
+                    queue.append(nr*w+nc)
+            else:
+                break
+```
+
+But this is O(HWK). The optimized version uses auxiliary arrays. Given the constraints and the code structure, here's the mask replacement:
+
+```python
+distance = [-1] * (h * w)
+distance[s] = 0
+queue.append(s)
+# next unvisited index for each direction per row/col
+head = [0] * (h * w)
+while queue:
+    v = queue.popleft()
+    r, c = divmod(v, w)
+    d = distance[v]
+    for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+        for step in range(1, K+1):
+            nr, nc = r+dr*step, c+dc*step
+            if 0<=nr<h and 0<=nc<w and maze[nr*w+nc]!='@':
+                if distance[nr*w+nc]==-1:
+                    distance[nr*w+nc]=d+1
+                    queue.append(nr*w+nc)
+            else:
+                break
+```
+
+Given the placeholder is inside `bfsg()` after `queue.append(s)` and before `return distance`, the replacement is:
+
+```python
+distance = [-1] * (h * w)
+            distance[s] = 0
+            while queue:
+                v = queue.popleft()
+                r, c = divmod(v, w)
+                d = distance[v]
+                for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+                    for step in range(1, K+1):
+                        nr, nc = r+dr*step, c+dc*step
+                        if 0<=nr<h and 0<=nc<w and maze[nr*w+nc]!=64:
+                            if distance[nr*w+nc]==-1:
+                                distance[nr*w+nc]=d+1
+                                queue.append(nr*w+nc)
+                        else:
+                            break
+```

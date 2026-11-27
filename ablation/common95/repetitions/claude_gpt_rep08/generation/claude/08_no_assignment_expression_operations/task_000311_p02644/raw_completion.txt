@@ -1,0 +1,61 @@
+Looking at the problem, I need to implement a BFS for a grid where Snuke can move 1 to K squares in one stroke.
+
+The key insight is that naive BFS would be O(H*W*K) which is too slow. We need to use a deque-based BFS (0-1 BFS or modified BFS) with the "already processed" optimization.
+
+The approach: Use BFS where each cell has distance (number of strokes). When we visit a cell, we can reach cells 1..K steps away in each direction. To avoid re-processing, we use a technique where we track which cells have been "relaxed" in each direction.
+
+Actually, the standard approach for this type of problem is to use BFS with a deque and for each direction, maintain a pointer to avoid re-scanning already-settled nodes. This is the "0-1 BFS with sliding window" or simply BFS with the optimization that once a node at distance d is settled, we don't need to re-examine it.
+
+The efficient approach: Regular BFS but when expanding from a node, we move in each direction up to K steps, stopping at walls or already-visited cells with equal or lesser distance. Since all edges have weight 1, BFS naturally handles this. The trick is: when we reach a cell that's already been visited with the same distance, we can still use it as a "relay" to continue further without adding a stroke.
+
+This is the classic "BFS with deque" where we propagate through same-distance nodes. Actually, we use a modified BFS: from each cell at distance d, we try to reach cells at distance d+1 up to K steps away. We stop early if we hit a cell already at distance ≤ d (it can serve as a stepping stone without cost).
+
+The standard solution uses BFS where for each direction, we keep track of the frontier and use already-visited nodes as free extensions.
+
+```python
+distance = defaultdict(lambda: inf)
+distance[s] = 0
+queue = deque()
+queue.append(s)
+while queue:
+    r, c = queue.popleft()
+    d = distance[(r, c)]
+    for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+        for step in range(1, w+1):  # w is K here
+            nr, nc = r + dr*step, c + dc*step
+            if nr < 0 or nr >= h or nc < 0 or nc >= len(maze[0]):
+                break
+            if maze[nr][nc] == '@':
+                break
+            nd = d + 1
+            if distance[(nr, nc)] <= nd:
+                break  # already visited with same or better distance, stop extending
+            if distance[(nr, nc)] == inf:
+                distance[(nr, nc)] = nd
+                queue.append((nr, nc))
+```
+
+The key optimization: if we hit a cell with `distance == d` (same level), we break because it will handle further extensions. If `distance == d+1`, we also break since it's already queued.
+
+```python
+distance = defaultdict(lambda: inf)
+distance[s] = 0
+queue = deque()
+queue.append(s)
+while queue:
+    r, c = queue.popleft()
+    d = distance[(r, c)]
+    for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+        for step in range(1, w+1):
+            nr, nc = r + dr*step, c + dc*step
+            if nr < 0 or nr >= h or nc < 0 or nc >= len(maze[0]):
+                break
+            if maze[nr][nc] == '@':
+                break
+            nd = d + 1
+            if distance[(nr, nc)] <= nd:
+                break
+            if distance[(nr, nc)] == inf:
+                distance[(nr, nc)] = nd
+                queue.append((nr, nc))
+```

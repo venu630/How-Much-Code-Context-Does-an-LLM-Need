@@ -1,0 +1,71 @@
+Looking at this problem, I need to find the minimum spanning tree cost for connecting all houses on a grid.
+
+Key insight: 
+- There are W+1 vertical lines (x=0 to x=W) and H+1 horizontal lines (y=0 to y=H)
+- A vertical road at x=i costs p_i and connects column i to column i+1. If we use this road, it serves all H+1 rows, so total cost = p_i * (H+1)
+- A horizontal road at y=j costs q_j and connects row j to row j+1. If we use this road, it serves all W+1 columns, so total cost = q_j * (W+1)
+
+But we need to think in terms of MST on a reduced graph:
+- We have W+1 column groups and H+1 row groups
+- We need to connect them all using Kruskal's algorithm
+- When we add a vertical edge (column connector), it multiplies by current number of horizontal groups (b = H+1 initially)
+- When we add a horizontal edge (row connector), it multiplies by current number of vertical groups (a = W+1 initially)
+
+Now looking at the `Find_Root` function - it has a bug where it returns `x` immediately if `root[x] >= 0` check is missing. Let me look at the structure:
+
+```python
+def Find_Root(self, x):
+    if self.root[x] < 0:
+        return x
+    self.root[x] = self.Find_Root(self.root[x])
+    return self.root[x]
+```
+
+The `[MASK]` is in the `Unite` method, after finding roots x and y. The missing code should handle the case when they're already in the same group AND perform the union otherwise. Looking at the main loop structure:
+
+```python
+if not uf.isSameGroup(s,t):
+    uf.Unite(s,t)
+    #P
+        ans+=w*b
+        a-=1
+    #Q
+        ans+=w*a
+        b-=1
+```
+
+The `Unite` method needs to return early if same group, and otherwise merge. The missing code in `Unite` after `if x == y` should be:
+
+```python
+if x == y:
+    return False
+if self.rnk[x] > self.rnk[y]:
+    self.root[x] += self.root[y]
+    self.root[y] = x
+elif self.rnk[x] < self.rnk[y]:
+    self.root[y] += self.root[x]
+    self.root[x] = y
+else:
+    self.root[x] += self.root[y]
+    self.root[y] = x
+    self.rnk[x] += 1
+return True
+```
+
+The mask replaces the content after checking if x==y in Unite. Given the indentation and context, the missing part is:
+
+```python
+        if x == y:
+            return False
+        if self.rnk[x] > self.rnk[y]:
+            self.root[x] += self.root[y]
+            self.root[y] = x
+        elif self.rnk[x] < self.rnk[y]:
+            self.root[y] += self.root[x]
+            self.root[x] = y
+        else:
+            self.root[x] += self.root[y]
+            self.root[y] = x
+            self.rnk[x] += 1
+        return True
+```

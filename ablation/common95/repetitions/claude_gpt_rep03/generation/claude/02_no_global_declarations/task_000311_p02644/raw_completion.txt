@@ -1,0 +1,73 @@
+Looking at this problem, I need to implement a BFS that finds the minimum number of strokes from start to end, where each stroke can move 1 to K squares in one direction.
+
+The key insight is that this is a 0-1 BFS or deque-based BFS problem. However, with K up to 10^6 and H×W up to 10^6, a naive BFS that tries all K steps would be too slow.
+
+The efficient approach uses a technique where we use a deque/BFS with a "visited in this direction" optimization. Specifically, we can use the "0-1 BFS" or more precisely a modified BFS where we track whether a cell has been "relaxed" from a given direction.
+
+The standard approach for this type of problem (move 1 to K steps) is to use BFS with an auxiliary "already processed" marker per direction. When we process a cell, for each direction, we propagate to neighbors. If a neighbor is at distance `d+1` and we came from a cell at distance `d`, we can continue propagating in the same direction (at cost 0 additional strokes) up to K steps, but each new cell in the same direction costs 0 extra if we're continuing, or 1 if we start fresh.
+
+Actually, the correct approach: use BFS where moving in the same direction costs 0 (continuing a stroke) and starting a new direction costs 1. But we need to limit to K steps per stroke.
+
+A cleaner way: Use a deque where we track (row, col, direction, steps_remaining). But this might be too large.
+
+The efficient solution uses BFS with a "seen from direction" array to avoid re-processing. For each cell and each of 4 directions, we mark if we've already extended through it in that direction.
+
+The mask should implement BFS with the optimization: when visiting a cell at distance `d`, we try all 4 directions, moving 1 to K steps. To avoid O(K) per cell, we use the trick: when we add a neighbor at distance `d+1`, we also propagate further in the same direction at the same distance `d+1` (if within K steps), using a "direction visited" set.
+
+```python
+while queue:
+    r, c = queue.popleft()
+    d = distance[r][c]
+    for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+        for step in range(1, K+1):
+            nr, nc = r + dr*step, c + dc*step
+            if nr < 0 or nr >= h or nc < 0 or nc >= w:
+                break
+            if maze[nr][nc] == '@':
+                break
+            if distance[nr][nc] > d + 1:
+                distance[nr][nc] = d + 1
+                queue.append((nr, nc))
+```
+
+But this is O(H*W*K) which is too slow. The fix uses a "processed in direction" marker:
+
+```python
+while queue:
+    r, c = queue.popleft()
+    d = distance[r][c]
+    for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+        for step in range(1, K+1):
+            nr, nc = r + dr*step, c + dc*step
+            if nr < 0 or nr >= h or nc < 0 or nc >= w:
+                break
+            if maze[nr][nc] == '@':
+                break
+            if distance[nr][nc] <= d + 1:
+                if distance[nr][nc] < d + 1:
+                    break
+                continue
+            distance[nr][nc] = d + 1
+            queue.append((nr, nc))
+```
+
+The `break` when `distance[nr][nc] < d+1` is the key optimization - if we hit a cell with smaller distance, no need to go further in this direction.
+
+```python
+while queue:
+    r, c = queue.popleft()
+    d = distance[r][c]
+    for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+        for step in range(1, K+1):
+            nr, nc = r + dr*step, c + dc*step
+            if nr < 0 or nr >= h or nc < 0 or nc >= w:
+                break
+            if maze[nr][nc] == '@':
+                break
+            if distance[nr][nc] <= d + 1:
+                if distance[nr][nc] < d + 1:
+                    break
+                continue
+            distance[nr][nc] = d + 1
+            queue.append((nr, nc))
+```

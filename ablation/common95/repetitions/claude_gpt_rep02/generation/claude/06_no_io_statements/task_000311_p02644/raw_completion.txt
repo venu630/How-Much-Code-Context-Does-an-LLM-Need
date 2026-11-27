@@ -1,0 +1,86 @@
+Looking at the problem, I need to implement a BFS for a grid where Snuke can move 1 to K squares in one stroke (like a BFS with "0-1 BFS" or deque-based BFS optimization).
+
+The key challenge is that from each cell, you can move up to K squares in each direction, but you can't pass through lotus leaves (`@`). A naive BFS would be O(H*W*K) which is too slow.
+
+The efficient approach uses a deque-based BFS (similar to 0-1 BFS or the "sliding window" BFS technique). The idea: when moving in a direction, if you can reach a cell in `d` strokes, then the next cell in the same direction costs `d+1` strokes (new stroke) but if you're already moving in that direction, you can extend for free... 
+
+Actually, the standard approach for this type of problem is to use a modified BFS where:
+- Moving to an adjacent cell in the same direction costs 0 (continuing the stroke)
+- Starting a new stroke costs 1
+
+This is the "0-1 BFS" approach where we treat "continue moving" as cost 0 and "start new stroke" as cost 1.
+
+For each cell, we track the minimum strokes. When we move from cell A to adjacent cell B:
+- If it's a new stroke starting: cost = dist[A] + 1
+- If we're extending a current stroke: cost = dist[A] (same number of strokes)
+
+But we need to track direction and steps remaining. Instead, we use the trick:
+- From (r,c) with distance d, we can go to adjacent cell (r',c') with distance d+1 (new stroke)
+- From (r',c') reached via a stroke, we can continue in the same direction to (r'',c'') with distance d+1 (same stroke, cost 0)
+
+This gives a 0-1 BFS where "new direction" = cost 1, "same direction continuation" = cost 0.
+
+```python
+while queue:
+    dist_cur, r, c = heappop(queue)
+    if dist_cur > distance[r][c]:
+        continue
+    # Try starting a new stroke in each of 4 directions
+    for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+        nr, nc = r + dr, c + dc
+        if 0 <= nr < h and 0 <= nc < w and maze[nr][nc] == '.' and distance[nr][nc] > dist_cur + 1:
+            distance[nr][nc] = dist_cur + 1
+            heappush(queue, (dist_cur + 1, nr, nc))
+    # Continue in same direction (0-1 BFS via deque)
+```
+
+Actually, let me use the deque 0-1 BFS properly. We encode direction into the state or use the approach where continuing same direction is free.
+
+The clean solution: use deque where we push `(dist, r, c, dr, dc, steps_left)` but that's complex. The simpler 0-1 BFS: new stroke costs 1, continuing costs 0.
+
+```python
+while queue:
+    dist_cur, r, c, dr, dc = heappop(queue)
+    if dist_cur > distance[r][c]:
+        continue
+    # Continue in same direction (cost 0, if steps < K)
+    # Start new direction (cost 1)
+```
+
+We need per-direction distance. Let me implement it:
+
+```python
+while queue:
+    d, r, c = queue.popleft()
+    if d > distance[r][c]:
+        continue
+    for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+        nr, nc = r+dr, c+dc
+        steps = 1
+        while steps <= K and 0 <= nr < h and 0 <= nc < w and maze[nr][nc] == '.':
+            nd = d + 1
+            if nd < distance[nr][nc]:
+                distance[nr][nc] = nd
+                queue.append((nd, nr, nc))
+            nr += dr; nc += dc; steps += 1
+```
+
+But this is O(H*W*K). The 0-1 BFS trick handles this in O(H*W).
+
+The answer for the mask:
+
+```python
+while queue:
+    d, r, c = queue.popleft()
+    if d > distance[r][c]:
+        continue
+    for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+        nr, nc = r+dr, c+dc
+        steps = 1
+        while steps <= K and 0 <= nr < h and 0 <= nc < w and maze[nr][nc] == '.':
+            nd = d + 1
+            if nd < distance[nr][nc]:
+                distance[nr][nc] = nd
+                queue.append((nd, nr, nc))
+            nr += dr; nc += dc; steps += 1
+```

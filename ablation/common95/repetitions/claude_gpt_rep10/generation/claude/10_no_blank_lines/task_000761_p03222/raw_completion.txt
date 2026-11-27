@@ -1,0 +1,64 @@
+Looking at this problem, I need to:
+
+1. Track all valid horizontal line configurations at each height
+2. Use DP where `dp[h][pos]` = number of ways to reach position `pos` after `h` rows
+
+For each row, I need to enumerate all valid sets of horizontal lines (no two share an endpoint, horizontal lines connect adjacent vertical lines). I can represent each row's configuration as a bitmask where bit `i` means there's a horizontal line between column `i` and column `i+1`.
+
+A valid row configuration is a bitmask where no two consecutive bits are set (since that would mean a vertical line has two horizontal lines attached at the same height).
+
+For each valid row configuration, I need to compute how positions get permuted, then update the DP.
+
+Let me enumerate all valid masks for W vertical lines (W-1 possible horizontal line positions):
+
+```python
+valid_masks = []
+for mask in range(1 << (W-1)):
+    # Check no two consecutive bits set
+    if mask & (mask >> 1) == 0:
+        valid_masks.append(mask)
+```
+
+For each valid mask, compute the permutation of positions:
+- If bit `i` is set, positions `i` and `i+1` are swapped.
+
+Then for each height, for each valid mask, update dp.
+
+The DP transition: for each valid mask, compute where each position maps to, then accumulate.
+
+```python
+for h in range(H):
+    new_dp = [ModInt(0)] * W
+    for mask in valid_masks:
+        # compute permutation
+        perm = list(range(W))
+        for i in range(W-1):
+            if mask & (1 << i):
+                perm[i], perm[i+1] = perm[i+1], perm[i]
+        # For each starting position, if currently at pos p, after this row go to perm[p]
+        for p in range(W):
+            new_dp[perm[p]] += dp[h][p]
+    dp[h+1] = new_dp
+```
+
+Wait, but `dp[h][p]` means "number of ways to be at position p after h rows". After applying a row with mask, position p moves to perm[p]. So new_dp[perm[p]] += dp[h][p].
+
+But we're summing over all valid masks - each mask is an independent choice for that row.
+
+Let me write the complete replacement for the `[MASK]`:
+
+```python
+        valid_masks = []
+        for mask in range(1 << (W-1)):
+            if mask & (mask >> 1) == 0:
+                valid_masks.append(mask)
+        new_dp = [ModInt(0)] * W
+        for mask in valid_masks:
+            perm = list(range(W))
+            for i in range(W-1):
+                if mask & (1 << i):
+                    perm[i], perm[i+1] = perm[i+1], perm[i]
+            for p in range(W):
+                new_dp[perm[p]] += dp[h][p]
+        dp[h+1] = new_dp
+```

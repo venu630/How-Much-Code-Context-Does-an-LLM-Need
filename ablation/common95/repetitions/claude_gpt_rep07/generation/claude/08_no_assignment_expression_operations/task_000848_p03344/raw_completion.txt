@@ -1,0 +1,46 @@
+Looking at this problem, I need to understand the algorithm:
+
+1. We process vertices in order of increasing `reqs[v]` (where `reqs[v] = max(0, A[v] - B[v])`)
+2. We use Union-Find to track connected components
+3. For each component, we track the minimum W needed to complete that component
+
+The `[MASK]` is in the `unite` method of UnionFind. Looking at the standard union by rank:
+
+```python
+if self._ranks[x] < self._ranks[y]:
+    x, y = y, x
+self._parents[y] = x
+self._sizes[x] += self._sizes[y]
+if self._ranks[x] == self._ranks[y]:
+    self._ranks[x] += 1
+```
+
+But wait, I need to look at the broader context. The `ans` array stores the answer for each component root. When we unite components, we need to merge the `ans` values properly.
+
+Looking at the algorithm:
+- `reqs[v] = max(0, A[v] - B[v])` - minimum W needed to visit v and donate (net requirement)
+- `uses[v] = B[v]` - money spent at v
+
+When merging components, the answer for a component is the minimum W to complete all vertices in it. The key insight: when we add vertex v (with the largest `reqs` so far) to neighboring components, since v has the largest req, after visiting v we can go anywhere. So the answer for the merged component starting from v is `A[v] + sum(B) of all others`. Starting from another component r, we need enough to traverse to v and back, which requires `ans[r] + reqs[v]` (since after finishing r's subtree we still need reqs[v] more, but we've spent uses[r]).
+
+Actually the answer for merged component:
+- Starting at v: need `A[v]` initially, then spend `B[v]`, then need to cover all other components. Since v has max req, we can reach any neighbor. Answer = `A[v] + sum of all B in other components` = `reqs[v] + uses[v] + sum(uses[r] for r in roots)`... 
+
+Let me think more carefully. `ans[root]` = minimum W to win starting optimally within that component.
+
+When merging: the new component's answer starting from v = `A[v] + sum(B for all others)` = `reqs[v] + uses[v] + sum(uses[r])`.
+
+Starting from component r: `ans[r] + reqs[v]` (need extra reqs[v] on top since v is the hardest).
+
+The unite needs to preserve `ans` for the new root. The standard rank-based union determines the new root, but `ans` needs to be updated separately in the main loop (not in unite).
+
+So the `[MASK]` in unite is just the standard rank-based union:
+
+```python
+if self._ranks[x] < self._ranks[y]:
+    x, y = y, x
+self._parents[y] = x
+self._sizes[x] += self._sizes[y]
+if self._ranks[x] == self._ranks[y]:
+    self._ranks[x] += 1
+```

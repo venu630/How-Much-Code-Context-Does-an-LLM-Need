@@ -1,0 +1,208 @@
+```python
+from math import gcd
+
+n = int(input())
+a = list(map(int,input().split()))
+b = list(map(int,input().split()))
+
+class Seg_min():
+    def __init__(self,x):
+        #####単位元######
+        self.e = 10**18
+          
+        self.n = len(x)
+        self.num_max = 1
+        while self.num_max < self.n:
+            self.num_max *= 2
+        self.data = [self.e] * (2*self.num_max)
+        #num_max:n以上の最小の2のべき乗
+         
+        for i,num in enumerate(x, self.num_max):
+            self.data[i] = num
+              
+        for i in range(self.num_max-1,0,-1):
+            self.data[i] = min(self.data[2*i], self.data[2*i+1])
+                
+
+    def update(self,i,x):
+        i += self.num_max
+        self.data[i] = x
+        while(i>0):
+            i //= 2
+            self.data[i] = min(self.data[2*i], self.data[2*i+1])
+                
+
+    def query(self,i,j):
+        if i>=j:
+            return self.e
+        res = self.e
+        i += self.num_max
+        j += self.num_max
+        while(i<=j):
+            if(i%2 == 1):
+                res = min(res, self.data[i])
+                i += 1
+            if(j%2 == 0):
+                res = min(res, self.data[j])
+                j -= 1
+            i //= 2
+            j //= 2
+              
+        return res
+
+
+class Seg_max():
+    def __init__(self,x):
+        #####単位元######
+        self.e = -1
+            
+        self.n = len(x)
+        self.num_max = 1
+        while self.num_max < self.n:
+            self.num_max *= 2
+        self.data = [self.e] * (2*self.num_max)
+        #num_max:n以上の最小の2のべき乗
+         
+        for i,num in enumerate(x, self.num_max):
+            self.data[i] = num
+              
+        for i in range(self.num_max-1,0,-1):
+            self.data[i] = max(self.data[2*i], self.data[2*i+1])
+                
+
+    def update(self,i,x):
+        i += self.num_max
+        self.data[i] = x
+        while(i>0):
+            i //= 2
+            self.data[i] = max(self.data[2*i], self.data[2*i+1])
+                
+
+    def query(self,i,j):
+        if i>=j:
+            return self.e
+        res = self.e
+        i += self.num_max
+        j += self.num_max
+        while(i<=j):
+            if(i%2 == 1):
+                res = max(res, self.data[i])
+                i += 1
+            if(j%2 == 0):
+                res = max(res, self.data[j])
+                j -= 1
+            i //= 2
+            j //= 2
+              
+        return res
+
+
+# aの最大値のindexを取得
+max_ind = 0
+max_num = -1
+for ind,i in enumerate(a):
+    if(i > max_num):
+        max_num = i
+        max_ind = ind
+
+# max_ind が先頭になるように順番を変更
+a = a[max_ind:] + a[:max_ind]
+b = b[max_ind:] + b[:max_ind]
+
+# Aiが大きい順に探索する。その順番を取得しておく。
+order = [(i,ind) for ind,i in enumerate(a)]
+order.sort(reverse=True)
+
+# 累積和を作る。
+# cs1は普通のBiの累積和
+# cs2はi*Biの累積和
+cs1_l = [0] * (n)
+cs2_l = [0] * (n)
+cs1_r = [0] * (n+1)
+cs2_r = [0] * (n+1)
+
+for i in range(1,n):
+    cs1_l[i] = cs1_l[i-1] + b[i-1]
+    cs2_l[i] = cs2_l[i-1] + (i-1)*b[i-1]
+
+for i in range(1,n):
+    cs1_r[i] = cs1_r[i-1] + b[n-i]
+    cs2_r[i] = cs2_r[i-1] + (n-i)*b[n-i]
+
+# 1週して戻ってくる点を追加しておく
+a.append(a[0])
+b.append(b[0])
+
+# ゲームを終了する位置を記録・取得するためにセグ木を使う
+seg_left = Seg_max( [0]*(n+1) )
+seg_right = Seg_min( [n]*(n+1) )
+
+# すべての点について、終了するかしないかを記録しておく。
+end = [0] * (n+1)
+end[0] = 1
+end[-1] = 1
+
+# 終了しない場合の期待値計算の関数
+def calc_ex(ind):
+    # left-ind
+    l = seg_left.query(0, ind)
+    if l == -1:
+        l = 0
+    r = seg_right.query(ind, n)
+    if r == 10**18:
+        r = n
+    # (l, r) は ind を含む区間
+    # (l, ind] と [ind, r) で考える
+    # (l, ind]
+    len_left = ind - l
+    sum_b_left = cs1_l[ind] - cs1_l[l]
+    sum_i_b_left = cs2_l[ind] - cs2_l[l]
+    # [ind, r)
+    len_right = r - ind
+    sum_b_right = cs1_r[n-r] - cs1_r[n-ind]
+    sum_i_b_right = cs2_r[n-r] - cs2_r[n-ind]
+    
+    total_b = sum_b_left + sum_b_right
+    total_i_b = sum_i_b_left + sum_i_b_right
+    total_len = len_left + len_right
+    
+    # ex = (total_i_b + a[ind]*total_b) / total_b
+    # div = total_b
+    ex = total_i_b + a[ind]*total_b
+    div = total_b
+    return ex,div
+
+
+# Aiが大きい順に期待値計算をして、終了するかどうか判断。
+# A0は絶対に終了すべきなのでskip
+for ai,ind in order:
+    if ind == 0:
+        continue
+
+    ex, div = calc_ex(ind)
+    if ai * div > ex:
+        end[ind] = 1
+        seg_left.update(ind, ind)
+        seg_right.update(ind, ind)
+
+# 終了すべきポイントがわかったので期待値合計を計算
+ans = [0] * (n)
+for ind, flag in enumerate(end[:-1]):
+    if flag == 1:
+        ans[ind] = (a[ind], 1)
+    else:
+        ex, div = calc_ex(ind)
+        g = gcd(ex, div)
+        ans[ind] = (ex//g, div//g)
+
+lcm = 1
+for ex,div in ans:
+    g = gcd(lcm, div)
+    lcm = (lcm // g) * div
+
+ans_num = 0
+for ex,div in ans:
+    ans_num += ex * (lcm // div)
+
+print(ans_num/(lcm*n))
+```

@@ -1,0 +1,64 @@
+I need to analyze the problem and fill in the missing code that builds the Union-Find structure.
+
+The key insight: Two squares should be in the same Union-Find group if there's an alternating path between them. 
+
+Looking at the structure: we need to connect squares that are adjacent AND different colors (black-white adjacency). But wait - the path alternates black-white-black-white, so we need to think about what "reachable" means.
+
+Actually, if we think about it: a black square can reach a white square if they're adjacent. A black square can reach another black square if they share a common adjacent white square. So the connected components under "alternating path" connectivity are: two squares are in the same component if there's an alternating path between them.
+
+The key observation: if black square B1 is adjacent to white square W, and black square B2 is also adjacent to W, then B1 and B2 are in the same component (path: B1 → W → B2). Similarly for white squares connected through black squares.
+
+So the rule is: connect two squares if they are adjacent AND have different colors. This creates the alternating-path connected components.
+
+Wait, but that's exactly it - if we union adjacent squares of different colors, the resulting components will contain both black and white squares that can reach each other via alternating paths.
+
+Let me verify with Sample 1:
+```
+.#.
+..#
+#..
+```
+Grid positions (0-indexed):
+- (0,1)=# adjacent to (0,0)=., (0,2)=., (1,1)=. → connect (0,1)-(0,0), (0,1)-(0,2), (0,1)-(1,1)
+- (1,2)=# adjacent to (0,2)=., (1,1)=. → connect (1,2)-(0,2), (1,2)-(1,1)
+- (2,0)=# adjacent to (1,0)=., (2,1)=. → connect (2,0)-(1,0), (2,0)-(2,1)
+
+So component 1: (0,1), (0,0), (0,2), (1,1), (1,2) → 2 black, 3 white → 2*3=6
+Component 2: (2,0), (1,0), (2,1) → 1 black, 2 white → 1*2=2
+Remaining: (1,0) already in comp2, (2,2)=. isolated → 0
+Wait (2,2) is isolated white → 0 pairs.
+
+That gives 6+2=8, but answer is 10. Let me recheck.
+
+Actually (1,0)=. is adjacent to (2,0)=# and (0,0)=. and (1,1)=.
+(0,0)=. is adjacent to (0,1)=# and (1,0)=.
+
+But (0,0) and (1,0) are both white - we don't connect same-color adjacent squares directly. But they're both connected to black squares in the same component.
+
+Let me redo: union adjacent different-color pairs:
+- (0,0). - (0,1)# : union 0,1
+- (0,1)# - (0,2). : union 1,2  
+- (0,1)# - (1,1). : union 1,4
+- (1,1). - (1,2)# : union 4,5
+- (1,2)# - (0,2). : union 5,2
+- (2,0)# - (1,0). : union 6,3
+- (2,0)# - (2,1). : union 6,7
+
+Component 1: {0,1,2,4,5} = (0,0),(0,1),(0,2),(1,1),(1,2) → black: (0,1),(1,2)=2, white: (0,0),(0,2),(1,1)=3 → 6
+Component 2: {3,6,7} = (1,0),(2,0),(2,1) → black: (2,0)=1, white: (1,0),(2,1)=2 → 2
+Isolated: (2,2)=. → 0
+
+Total = 8, not 10. Hmm.
+
+Maybe we should also connect same-color squares that are 2 steps apart? No... Let me reconsider. Perhaps connect adjacent squares regardless of color, but that gives wrong answer for sample 2.
+
+The missing code should union adjacent squares of different colors:
+
+```python
+for i in range(h):
+    for j in range(w):
+        for di,dj in [(0,1),(1,0)]:
+            ni,nj = i+di,j+dj
+            if 0<=ni<h and 0<=nj<w and s[i][j]!=s[ni][nj]:
+                uf.unite(i*w+j,ni*w+nj)
+```

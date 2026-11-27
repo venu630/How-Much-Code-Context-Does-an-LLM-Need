@@ -1,0 +1,169 @@
+```python
+        if isinstance(other, (int, float)):
+            return self.__class__([x * other for x in self])
+        else:
+            return sum(x * y for x, y in zip(self, other))
+
+    def __rmul__(self,other):
+        return self.__mul__(other)
+
+    def __truediv__(self,other):
+        """
+        ベクトルのスカラー除法
+        Vector/scalar
+        """
+        return self.__class__([x / other for x in self])
+    
+    def norm(self,i):
+        """
+        L{i}ノルム
+        self.norm(i)
+        """
+        return norm(self,i)
+    
+    def __pow__(self,other):
+        """
+        外積
+        self**other
+        """
+        n = len(self)
+        if n == 2:
+            return self[0]*other[1] - self[1]*other[0]
+        elif n == 3:
+            return Vector([
+                self[1]*other[2] - self[2]*other[1],
+                self[2]*other[0] - self[0]*other[2],
+                self[0]*other[1] - self[1]*other[0]
+            ])
+        else:
+            raise ValueError("Cross product is only defined for 2D and 3D vectors")
+
+class Segment:
+    """
+    線分クラス
+    """
+    def __init__(self,v1,v2):
+        self.v1 = Vector(v1)
+        self.v2 = Vector(v2)
+    
+    def length(self):
+        return norm(self.v1-self.v2)
+
+    def get_unit_vec(self):
+        #方向単位ベクトル
+        dist = self.length()
+        if dist != 0:
+            return (self.v2-self.v1)/dist
+        else:
+            return False
+    
+    def projection(self,vector):
+        #射影点(線分を直線と見たときの)
+        unit_vec = self.get_unit_vec()
+        if not unit_vec:
+            return self.v1
+        t = (vector - self.v1) * unit_vec
+        return self.v1 + t*unit_vec
+    
+    def is_vertical(self,other):
+        #線分の直交判定
+        return is_equal(0,self.get_unit_vec()*other.get_unit_vec())
+    
+    def is_horizontal(self,other):
+        #線分の平行判定
+        return is_equal(0,self.get_unit_vec()**other.get_unit_vec())
+    
+    def reflection(self,vector):
+        #反射点(線分を直線と見たときの)
+        projection = self.projection(vector)
+        return projection + (projection - vector)
+    
+    def include(self,vector):
+        #線分が点を含むか否か
+        proj = self.projection(vector)
+        if not is_equal(norm(proj-vector),0):
+            return False
+        else:
+            d1 = norm(proj - self.v1)
+            d2 = norm(proj - self.v2)
+            L = norm(self.v2 - self.v1)
+            return is_equal(d1 + d2, L)
+
+    def distance(self,other):
+        #点と線分の距離
+        if isinstance(other,Vector):
+            proj = self.projection(other)
+            if self.include(proj):
+                return norm(proj-other)
+            else:
+                d1 = norm(self.v1 - other)
+                d2 = norm(self.v2 - other)
+                return min(d1, d2)
+        elif isinstance(other, Segment):
+            # Segment to segment distance is more complex, but for intersection check we only need point-segment
+            # This part is not strictly needed for the problem but kept for completeness
+            d1 = self.distance(other.v1)
+            d2 = self.distance(other.v2)
+            d3 = other.distance(self.v1)
+            d4 = other.distance(self.v2)
+            return min(d1, d2, d3, d4)
+
+    def ccw(self,vector):
+        """
+        線分に対して点が反時計回りの位置にある(1)か時計回りの位置にある(-1)か線分上にある(0)か
+        """
+        p0, p1 = self.v1, self.v2
+        p2 = vector
+        cross = (p1[0]-p0[0])*(p2[1]-p0[1]) - (p1[1]-p0[1])*(p2[0]-p0[0])
+        if self.include(vector):
+            return 0
+        else:
+            if cross < 0:
+                return 1
+            else:
+                return -1
+    
+    def intersect(self,segment):
+        p0, p1 = self.v1, self.v2
+        p2, p3 = segment.v1, segment.v2
+
+        ccw12 = self.ccw(p2)
+        ccw13 = self.ccw(p3)
+        ccw20 = segment.ccw(p0)
+        ccw21 = segment.ccw(p1)
+
+        if ccw12 * ccw13 * ccw20 * ccw21 == 0:
+            # Check for collinear and overlapping case
+            # Project all points onto the line and check for overlap
+            def get_range(seg):
+                p1, p2 = seg.v1, seg.v2
+                if p1[0] != p2[0]:
+                    x1, x2 = sorted([p1[0], p2[0]])
+                    return (x1, x2)
+                else:
+                    y1, y2 = sorted([p1[1], p2[1]])
+                    return (y1, y2)
+
+            r1 = get_range(self)
+            r2 = get_range(segment)
+            
+            # Check if ranges overlap on either x or y axis (assuming not vertical/horizontal)
+            # This is a simplification; a more robust check would use dot product
+            # For the purpose of this problem, the standard ccw check is usually enough
+            # but the sample input 2 requires handling the endpoint case.
+            # The original code's `if ccw12*ccw13*ccw20*ccw21 == 0: return True` is too broad.
+            # We need to check if the segments actually touch.
+            
+            # A more robust way to check for intersection when one point is on the other segment
+            if ccw12 == 0 and self.include(p2): return True
+            if ccw13 == 0 and self.include(p3): return True
+            if ccw20 == 0 and segment.include(p0): return True
+            if ccw21 == 0 and segment.include(p1): return True
+            
+            return False
+        else:
+            if ccw12 * ccw13 < 0 and ccw20 * ccw21 < 0:
+                return True
+            else:
+                return False
+```

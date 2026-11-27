@@ -1,0 +1,36 @@
+Looking at the code, I need to understand what the `_f` function is doing:
+
+1. It recursively splits a rectangular area and finds the optimal grouping
+2. `r` starts as `(1, t)` - one group with total demand `t`
+3. It tries all vertical splits (varying `x`) and horizontal splits (varying `y`)
+4. For each split, it combines results from two sub-areas
+5. The result tuple is `(num_groups, min_demand_of_group)` - wait, let me re-read
+
+Looking more carefully:
+- `ss = rui.R[-1][-1] - s` is the threshold (total - supply = max allowed suppressed demand)
+- `t > ss` means this area's demand exceeds capacity, so it returns `(-1,-1)` (invalid)
+- `r = (1, t)` - one group with demand `t`
+- `tr = (r1[0]+r2[0], min(r1[1], r2[1]))` - combined groups, minimum demand
+
+Wait, the reserve power is `supply - max_suppressed_demand`. The max suppressed demand is the max total demand of all-but-one group. We want to maximize groups, then maximize reserve (minimize max suppressed demand).
+
+Actually `min(r1[1], r2[1])` gives the minimum demand among groups. The "maximum suppressed demand" would be total - minimum group demand. So minimizing max suppressed demand = maximizing minimum group demand.
+
+So `r[1]` represents the minimum group demand (we want to maximize this for reserve power).
+
+The comparison `tr > r` uses tuple comparison: first maximize `r1[0]+r2[0]` (num groups), then maximize `min(r1[1], r2[1])` (min group demand = reserve indicator).
+
+The missing code should handle the horizontal splits (varying `y`):
+
+```python
+            for y in range(y1+1,y2):
+                r1 = _f(x1,y1,x2,y)
+                if r1[0] < 0:
+                    continue
+                r2 = _f(x1,y,x2,y2)
+                if r2[0] < 0:
+                    continue
+                tr = (r1[0]+r2[0], min(r1[1], r2[1]))
+                if tr > r:
+                    r = tr
+```

@@ -1,0 +1,85 @@
+Looking at this problem, I need to understand what the operation does:
+- Replace `ABC` with `BCA`
+
+Let me trace through what happens:
+- `ABC` → `BCA`: The `A` moves 2 positions to the right, `B` moves 1 position to the left, `C` stays... wait let me re-examine.
+- `ABC` → `BCA`: position of A goes from 0 to 2, B goes from 1 to 0, C goes from 2 to 1.
+
+So `A` jumps over `BC` to the right. Each time we apply the operation to an `ABC`, the `A` moves right by 2.
+
+Let me think about the algorithm. Looking at the existing code:
+- It tracks `cnt_a` (count of consecutive A's seen)
+- When we see a `B` followed by `C`, we can count operations
+
+When we encounter a `B` after some `A`s, those `A`s can potentially form `ABC` patterns. When we then see a `C`, each `A` that was before this `B` contributes `cnt_a` operations (since each A can pass through the BC).
+
+Wait, let me think more carefully. The key insight: each `A` can pass through each `BC` pair that comes after it. So for each `A` and each `BC` pair where the `BC` is to the right of `A` in the original... but operations change positions.
+
+Actually, looking at the code structure: when we see a `C`, if the last character was `B` (or part of a BC sequence), we add `cnt_a` to `ans`. The `cnt_a` represents how many `A`s are "waiting" to pass through.
+
+Let me reconsider: when we see `B`, we note it. When we see `C` after `B`, each pending `A` contributes one operation (the A passes through this BC). But also, after passing through, the A is still available to pass through future BCs.
+
+So the mask should handle the `B` and `C` cases:
+
+```python
+        elif ch == 'B':
+            last_ch = ch
+        elif ch == 'C':
+            if last_ch == 'B' or last_ch == 'C':
+                ans += cnt_a
+            last_ch = ch
+```
+
+Wait, but `last_ch` tracking with consecutive A's reset... Let me re-examine. The `cnt_a` resets when `last_ch != 'A'` and we see a new `A`. So `cnt_a` counts A's in the current consecutive run.
+
+When we see `C` after `B`, we add `cnt_a`. But what about `C` after `C`? If we have `ABCC`, the second C doesn't add more. But if we have `ABCBC`, after first BC we add cnt_a, after second BC we add cnt_a again (same A's pass through again).
+
+The condition should be: when we see `C` and `last_ch == 'B'`, add `cnt_a`.
+
+```python
+        elif ch == 'B':
+            last_ch = ch
+        elif ch == 'C':
+            if last_ch == 'B':
+                ans += cnt_a
+            last_ch = ch
+```
+
+Let me verify with `ABCABC`:
+- A: cnt_a=1, last='A'
+- B: last='B'
+- C: last=='B', ans+=1=1, last='C'
+- A: last!='A', cnt_a=0, cnt_a=1, last='A'
+- B: last='B'
+- C: last=='B', ans+=1=2, last='C'
+
+That gives 2, but expected 3. So my logic is wrong.
+
+The A's accumulate across resets. After passing through a BC, the A is still there. So cnt_a shouldn't reset on non-A characters, only when... hmm.
+
+Let me try: cnt_a accumulates all A's seen so far (don't reset), and each BC pair adds cnt_a:
+- A: cnt_a=1
+- B: -
+- C: ans+=1=1
+- A: cnt_a=2
+- B: -
+- C: ans+=2=3 ✓
+
+So the mask is:
+
+```python
+        elif ch == 'B':
+            last_ch = ch
+        elif ch == 'C':
+            if last_ch == 'B':
+                ans += cnt_a
+            last_ch = ch
+```
+
+And `cnt_a` should NOT reset. The reset logic in the original code (`if last_ch != 'A': cnt_a = 0`) should be removed, but since it's outside the mask... the mask must handle B and C:
+
+        elif ch == 'B':
+            last_ch = ch
+        elif ch == 'C':
+            ans += cnt_a
+            last_ch = ch

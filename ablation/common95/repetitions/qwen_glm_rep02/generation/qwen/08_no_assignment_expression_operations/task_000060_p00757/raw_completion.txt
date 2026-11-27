@@ -1,0 +1,144 @@
+Looking at this problem, I need to implement a solution for rolling blackouts with recursive rectangular splitting. The key requirements are:
+
+1. Split the grid recursively with horizontal/vertical cuts
+2. Maximize the number of groups while ensuring max suppressed demand ≤ supply capacity
+3. Among optimal groupings, maximize reserve power (capacity - max suppressed demand)
+
+The code structure shows:
+- A `Ruiwa` class for 2D prefix sums
+- A recursive function `_f` that tries to split regions
+- Memoization with `fm` dictionary
+- Tracking best (groups, reserve) for each region
+
+Let me fill in the missing parts:
+
+```python
+import math,string,itertools,fractions,heapq,collections,re,array,bisect,sys,random,time,copy,functools
+
+sys.setrecursionlimit(10000)
+inf = 10**20
+eps = 1.0 / 10**13
+mod = 10**9+7
+dd = [(-1,0),(0,1),(1,0),(0,-1)]
+ddn = [(-1,0),(-1,1),(0,1),(1,1),(1,0),(1,-1),(0,-1),(-1,-1)]
+
+def LI(): return [int(x) for x in sys.stdin.readline().split()]
+def LI_(): return [int(x)-1 for x in sys.stdin.readline().split()]
+def LF(): return [float(x) for x in sys.stdin.readline().split()]
+def LS(): return sys.stdin.readline().split()
+def I(): return int(sys.stdin.readline())
+def F(): return float(sys.stdin.readline())
+def S(): return input()
+def pf(s): return print(s, flush=True)
+
+
+class Ruiwa():
+    def __init__(self, a, h, w):
+        self.h = h
+        self.w = w
+        self.r = [[0]*w for _ in range(h)]
+        self.r[0][0] = a[0][0]
+        for i in range(h):
+            for j in range(w):
+                if i == 0 and j == 0:
+                    continue
+                elif i == 0:
+                    self.r[i][j] = self.r[i][j-1] + a[i][j]
+                elif j == 0:
+                    self.r[i][j] = self.r[i-1][j] + a[i][j]
+                else:
+                    self.r[i][j] = self.r[i-1][j] + self.r[i][j-1] - self.r[i-1][j-1] + a[i][j]
+
+    def search(self, x1, y1, x2, y2):
+        if x1 > x2 or y1 > y2:
+            return 0
+        res = self.r[y2][x2]
+        if x1 > 0:
+            res -= self.r[y2][x1-1]
+        if y1 > 0:
+            res -= self.r[y1-1][x2]
+        if x1 > 0 and y1 > 0:
+            res += self.r[y1-1][x1-1]
+        return res
+
+def main():
+    rr = []
+    
+    def f(h,w,s):
+        a = []
+        for _ in range(h):
+            a.append(LI())
+        
+        ru = Ruiwa(a, h, w)
+        total = ru.search(0, 0, w-1, h-1)
+        
+        fm = {}
+        
+        def _f(x1,y1,x2,y2):
+            key = (x1,y1,x2,y2)
+            if key in fm:
+                return fm[key]
+            
+            t = ru.search(x1,y1,x2,y2)
+            ss = s
+            
+            if t < ss:
+                fm[key] = (-1, -1)
+                return (-1, -1)
+            
+            best_groups = 1
+            best_reserve = ss - (total - t)  # reserve when this is a single group
+            
+            # Try vertical splits
+            for x in range(x1+1, x2+1):
+                left = ru.search(x1, y1, x-1, y2)
+                right = t - left
+                
+                if left <= ss and right <= ss:
+                    l_res = _f(x1, y1, x-1, y2)
+                    r_res = _f(x, y1, x2, y2)
+                    
+                    if l_res[0] >= 0 and r_res[0] >= 0:
+                        groups = l_res[0] + r_res[0]
+                        max_suppressed = max(total - left, total - right)
+                        reserve = ss - max_suppressed
+                        
+                        if groups > best_groups or (groups == best_groups and reserve > best_reserve):
+                            best_groups = groups
+                            best_reserve = reserve
+            
+            # Try horizontal splits
+            for y in range(y1+1, y2+1):
+                top = ru.search(x1, y1, x2, y-1)
+                bottom = t - top
+                
+                if top <= ss and bottom <= ss:
+                    t_res = _f(x1, y1, x2, y-1)
+                    b_res = _f(x1, y, x2, y2)
+                    
+                    if t_res[0] >= 0 and b_res[0] >= 0:
+                        groups = t_res[0] + b_res[0]
+                        max_suppressed = max(total - top, total - bottom)
+                        reserve = ss - max_suppressed
+                        
+                        if groups > best_groups or (groups == best_groups and reserve > best_reserve):
+                            best_groups = groups
+                            best_reserve = reserve
+            
+            fm[key] = (best_groups, best_reserve)
+            return (best_groups, best_reserve)
+        
+        r = _f(0, 0, w-1, h-1)
+        return '{} {}'.format(r[0], r[1])
+
+    while 1:
+        n, m, s = LI()
+        if n == 0 and m == 0 and s == 0:
+            break
+        rr.append(f(n,m,s))
+
+    return '\n'.join(map(str,rr))
+
+
+print(main())
+```

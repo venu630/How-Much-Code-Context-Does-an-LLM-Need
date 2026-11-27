@@ -1,0 +1,94 @@
+Looking at this problem, I need to implement a BFS that handles movement of 1 to K squares in 4 directions, stopping if a lotus leaf or boundary is hit.
+
+The key insight is that naive BFS would be O(H*W*K) which is too slow. We need to use a deque-based BFS (0-1 BFS or similar) or the "sliding window" BFS optimization.
+
+The standard approach for this type of problem (move 1 to K steps) uses a modified BFS where we process each direction separately. For each cell, we can reach cells 1..K steps away in each direction. The trick to avoid O(HWK) is to use a deque optimization:
+
+For each row/column, we sweep and use the fact that if we're at distance d at position p, then positions p+1, p+2, ..., p+K can be reached at distance d+1. We can use a BFS with a queue and for each direction, mark cells as "reachable from current cell at cost+1" but skip already-visited cells efficiently.
+
+The standard efficient solution uses BFS with a deque and processes each direction with a "lazy" approach - once a cell in a row/column direction is visited, we don't need to re-expand from intermediate cells in that direction.
+
+The implementation inside `bfsg`:
+
+```python
+while queue:
+    r, c = queue.popleft()
+    d = distance[r][c]
+    for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+        for step in range(1, K+1):
+            nr, nc = r + dr*step, c + dc*step
+            if nr < 0 or nr >= h or nc < 0 or nc >= w:
+                break
+            if maze[nr][nc] == '@':
+                break
+            if distance[nr][nc] > d + 1:
+                distance[nr][nc] = d + 1
+                queue.append((nr, nc))
+```
+
+But this is O(HWK). For the constraints (H*W ≤ 10^6, K up to 10^6), we need the optimization where once a cell is settled, we don't re-add it. Actually with proper visited checking it might work since each cell is added at most once... but the inner loop still runs K times per cell.
+
+The proper fix: break early if the neighbor already has distance ≤ d+1 (since BFS processes in order, if it's already set, all further cells in that direction are also set).
+
+```python
+while queue:
+    r, c = queue.popleft()
+    d = distance[r][c]
+    for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+        for step in range(1, K+1):
+            nr, nc = r + dr*step, c + dc*step
+            if nr < 0 or nr >= h or nc < 0 or nc >= w:
+                break
+            if maze[nr][nc] == '@':
+                break
+            if distance[nr][nc] <= d + 1:
+                break
+            distance[nr][nc] = d + 1
+            queue.append((nr, nc))
+```
+
+The `break` when `distance[nr][nc] <= d+1` is the key optimization - if a cell already has a good distance, all cells beyond it in this direction were already handled.
+
+This makes the total work O(H*W) amortized.
+
+The return statement is also needed:
+
+```python
+            while queue:
+                r, c = queue.popleft()
+                d = distance[r][c]
+                for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+                    for step in range(1, K+1):
+                        nr, nc = r + dr*step, c + dc*step
+                        if nr < 0 or nr >= h or nc < 0 or nc >= w:
+                            break
+                        if maze[nr][nc] == '@':
+                            break
+                        if distance[nr][nc] <= d + 1:
+                            break
+                        distance[nr][nc] = d + 1
+                        queue.append((nr, nc))
+        bfsg()
+        return distance
+```
+
+The mask replacement:
+
+```python
+            while queue:
+                r, c = queue.popleft()
+                d = distance[r][c]
+                for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+                    for step in range(1, K+1):
+                        nr, nc = r + dr*step, c + dc*step
+                        if nr < 0 or nr >= h or nc < 0 or nc >= w:
+                            break
+                        if maze[nr][nc] == '@':
+                            break
+                        if distance[nr][nc] <= d + 1:
+                            break
+                        distance[nr][nc] = d + 1
+                        queue.append((nr, nc))
+        bfsg()
+        return distance
+```

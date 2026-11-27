@@ -1,0 +1,59 @@
+Looking at the problem, I need to implement a BFS that handles movement of 1 to K squares in 4 directions, but cannot pass through lotus leaves (@).
+
+The key challenge is efficiency. A naive BFS would be O(H*W*K) which could be too slow. I need to use the "0-1 BFS" or "deque BFS with level optimization" technique.
+
+The standard approach for this type of problem (moving 1 to K steps) is to use a modified BFS where:
+- When we move in a direction, we can continue moving (cost 0 for continuing same direction within K steps, cost 1 for starting a new stroke)
+
+Actually, the better approach is to use a deque-based BFS where we track "remaining moves in current stroke". But the most efficient approach for this grid problem is:
+
+For each row and column, we can use a sliding window / line sweep BFS. The idea is:
+- Use BFS with distance tracking
+- For each cell being processed, instead of trying all K neighbors (which is O(K) per cell), we use the fact that if a neighbor at distance d+1 can reach cells further along, we propagate efficiently.
+
+The standard trick: when processing cell (r,c) with distance `d`, for each of the 4 directions, we try moving 1..K steps. But to avoid O(K) per cell, we note that if cell (r,c+1) has distance ≤ d+1, it can propagate further right with the same stroke count. So we add (r,c+1) to the queue with distance d+1 only if it improves, and it will handle further propagation.
+
+This is essentially: from (r,c) with dist d, we can reach (r,c+1) with dist d+1 (new stroke starting here, or continuing). Wait, actually the trick is:
+
+When moving from (r,c) to (r,c+1) costs 1 stroke, but from (r,c+1) to (r,c+2) in the same stroke costs 0 additional strokes. So we use 0-1 BFS where "continuing in same direction" costs 0 and "starting new direction" costs 1.
+
+But we need to track direction and remaining steps. Let me implement the efficient BFS:
+
+State: (row, col, direction, steps_remaining) - but this might be too large.
+
+The simpler O(H*W) approach: for each direction, when we process a cell, we push the next cell in that direction with the same distance (if within K steps of current stroke). We track this by also storing steps_remaining in the queue.
+
+```python
+while queue:
+    r, c = queue.popleft()
+    d = distance[r][c]
+    for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+        for step in range(1, K+1):
+            nr, nc = r + dr*step, c + dc*step
+            if 0 <= nr < h and 0 <= nc < w and maze[nr][nc] != '@':
+                if distance[nr][nc] > d + 1:
+                    distance[nr][nc] = d + 1
+                    queue.append((nr, nc))
+            else:
+                break
+```
+
+This is O(H*W*K) worst case. For the given constraints, H*W ≤ 10^6 and K ≤ 10^6, this could TLE. But given it's Python and the problem structure, let me implement the efficient version using the "extend BFS" trick where continuing costs 0:
+
+```python
+while queue:
+    r, c = queue.popleft()
+    d = distance[r][c]
+    for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+        nr, nc = r+dr, c+dc
+        steps = 1
+        while steps <= K and 0 <= nr < h and 0 <= nc < w and maze[nr][nc] != '@':
+            if distance[nr][nc] > d+1:
+                distance[nr][nc] = d+1
+                queue.append((nr,nc))
+            elif distance[nr][nc] <= d:
+                break
+            nr += dr; nc += dc; steps += 1
+```
+
+The `elif distance[nr][nc] <= d: break` optimization prunes already-better paths.

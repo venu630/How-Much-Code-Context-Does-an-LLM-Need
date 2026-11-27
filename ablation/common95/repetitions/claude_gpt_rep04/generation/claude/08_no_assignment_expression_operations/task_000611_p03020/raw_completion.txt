@@ -1,0 +1,37 @@
+Looking at this problem, I need to find the maximum sum of |rx-bx| + |ry-by| for paired red and blue balls.
+
+The key insight is that |rx-bx| + |ry-by| can be decomposed using the identity:
+|rx-bx| + |ry-by| = max over signs s1,s2 in {-1,+1} of (s1*rx + s2*ry) - (s1*bx + s2*ry)
+
+So for each of the 4 sign combinations (++, +-, -+, --), we create intermediate nodes. Red balls connect to these nodes with cost = s1*rx + s2*ry, and blue balls connect from these nodes with cost = -(s1*bx + s2*by). We want to maximize, so we use negative costs and find min cost flow.
+
+The structure: source (0) -> red nodes (1..n) -> 4 intermediate nodes (n+1..n+4) -> blue nodes (n+1+4..2n+4) -> sink.
+
+Wait, looking at the code structure: n2 = 2*n+6, t = 2*n+1. The 4 intermediate nodes are at indices n+1 to n+4 (ki values). Red nodes are 1..n, blue nodes are n+1+4=n+5? No, let me re-read.
+
+Actually blue nodes start at n+1 in the loop `enumerate(lines[n:], start=n+1)` - but that conflicts with intermediate nodes. Looking more carefully: the intermediate nodes (ki) must be at 2*n+2 to 2*n+5 (after t=2*n+1).
+
+The [MASK] is inside the Dijkstra/SPFA part of min_cost_flow. Given the context (heapq imports, potentials, predecessors, distances variables), this is the Dijkstra initialization and main loop.
+
+The placeholder replaces the core Dijkstra loop that computes shortest paths with potentials (Johnson's algorithm for negative edges).
+
+```python
+distances = [INF] * n2
+        distances[s] = 0
+        predecessors = [None] * n2
+        heap = [(0, s, None)]
+        while heap:
+            d, v, prev = heappop(heap)
+            if d > distances[v]:
+                continue
+            for i, (u, cap, cost, rev_idx) in enumerate(links[v]):
+                if cap <= 0:
+                    continue
+                # adjusted cost using potentials
+                new_cost = cost - potentials[v] + potentials[u]
+                new_d = distances[v] + new_cost
+                if new_d < distances[u]:
+                    distances[u] = new_d
+                    predecessors[u] = (v, i)
+                    heappush(heap, (new_d, u, (v, i)))
+```

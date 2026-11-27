@@ -1,0 +1,148 @@
+```python
+import heapq
+# v:頂点数, s:始点, path[i]:[[cost,to]...] i=fromの隣接リスト
+def dijkstra(v,s,path):
+    inf = float('inf')
+
+    # 距離をinfで初期化
+    d = [inf for i in range(v)]
+    d[s] = 0
+
+    # sへの距離は0
+    q = [[0,s]]
+    heapq.heapify(q)
+
+    # 距離が最小の頂点から更新していけば
+    # p[1]から行ける
+    while q:
+        u = heapq.heappop(q)
+        cost = u[0]
+        vertex = u[1]
+        if d[vertex] < cost:
+            continue
+        for i in range(len(path[vertex])):
+            if d[path[vertex][i][1]] > cost + path[vertex][i][0]:
+                d[path[vertex][i][1]] = cost + path[vertex][i][0]
+                heapq.heappush(q, (d[path[vertex][i][1]], path[vertex][i][1]))
+    return d
+
+def path_recovery(e,d,path):
+    # 経路
+    route = [e]
+    # 残りの距離
+    a = d[e]
+    while a!=0:
+        for i in range(len(path[e])):
+                if d[e] - path[e][i][0] == d[path[e][i][1]]:
+                    route.append(path[e][i][1])
+                    a -= path[e][i][0]
+                    e = path[e][i][1]
+                    break
+    route.reverse()
+    return route
+
+class UnionFind:
+    # 初期化
+    def __init__(self, n):
+        # 根なら-size, 子なら親の頂点
+        self.par = [-1] * n
+        # 木の高さ
+        self.rank = [0] * n
+
+    # 検索
+    def find(self, x):
+        if self.par[x] < 0:
+            return x
+        else:
+            self.par[x] = self.find(self.par[x])
+            return self.par[x]
+
+    # 併合
+    def unite(self, x, y):
+        x = self.find(x)
+        y = self.find(y)
+        # 異なる集合に属する場合のみ併合
+        if x != y:
+            # 高い方をxとする。
+            if self.rank[x] < self.rank[y]:
+                x,y = y,x
+            # 同じ高さの時は高さ+1
+            if self.rank[x] == self.rank[y]:
+                self.rank[x] += 1
+            # yの親をxとし、xのサイズにyのサイズを加える
+            self.par[x] += self.par[y]
+            self.par[y] = x
+
+    # 同集合判定
+    def same(self, x, y):
+        return self.find(x) == self.find(y)
+
+    # 集合の大きさ
+    def size(self, x):
+        return -self.par[self.find(x)]
+
+n = int(input())
+
+l = [[] for i in range(n)]
+for i in range(n-1):
+    a,b = map(int, input().split())
+    # dijkstraのlibraryに合わせるため、距離1を追加
+    l[a-1].append([1,b-1])
+    l[b-1].append([1,a-1])
+
+# Find the shortest path from 0 (Cell 1) to n-1 (Cell N)
+d = dijkstra(n,0,l)
+
+# Recover the path from 0 to n-1
+p = path_recovery(n-1,d,l)
+
+# Find the middle edge of the path
+# The path is from 0 to n-1. The middle edge is between p[k-1] and p[k]
+# where k is the length of the path / 2.
+# The path length is d[n-1]. The number of edges is d[n-1].
+# The middle edge is at index d[n-1]//2.
+# The vertices are p[d[n-1]//2 - 1] and p[d[n-1]//2].
+# If the path length is even, the middle edge is between p[k-1] and p[k].
+# If the path length is odd, the middle edge is between p[k] and p[k+1].
+# Let's find the index of the middle vertex.
+# The path has d[n-1] edges and d[n-1]+1 vertices.
+# The middle vertex is at index (d[n-1]+1)//2.
+# The edge to cut is between p[(d[n-1]+1)//2 - 1] and p[(d[n-1]+1)//2].
+# Let's call these vertices x and y.
+x = p[(len(p)-1)//2 - 1]
+y = p[(len(p)-1)//2]
+
+# Remove the edge between x and y from the adjacency list
+# This is a bit tricky. We need to find the edge (x,y) and remove it.
+# We can do this by iterating through the neighbors of x and removing y.
+# And vice versa.
+for i in range(len(l[x])):
+    if l[x][i][1] == y:
+        l[x].pop(i)
+        break
+for i in range(len(l[y])):
+    if l[y][i][1] == x:
+        l[y].pop(i)
+        break
+
+# Now, we have two separate components. We need to find the size of the component
+# containing 0 (Fennec's territory) and the component containing n-1 (Snuke's territory).
+# We can use Union-Find to find the sizes of the components.
+u = UnionFind(n)
+
+# Rebuild the Union-Find structure with the remaining edges
+for i in range(len(l)):
+    for j in range(len(l[i])):
+        u.unite(i,l[i][j][1])
+
+# Get the size of Fennec's component (containing 0)
+fennec_size = u.size(0)
+# Get the size of Snuke's component (containing n-1)
+snuke_size = u.size(n-1)
+
+# The player with the larger territory wins
+if fennec_size > snuke_size:
+    print('Fennec')
+else:
+    print('Snuke')
+```

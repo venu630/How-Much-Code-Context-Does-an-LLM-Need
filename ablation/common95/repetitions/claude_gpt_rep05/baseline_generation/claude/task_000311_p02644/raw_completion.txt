@@ -1,0 +1,39 @@
+Looking at this problem, I need to implement a BFS that handles movement of 1 to K squares in 4 directions, with obstacles.
+
+The key insight is that naive BFS would be O(H*W*K) which is too slow. Instead, I should use a deque-based BFS with a "visited" optimization: when processing a direction, I can use a technique where I mark cells as "processed in this direction" to avoid re-adding them.
+
+The standard approach for this type of problem (BFS with range moves) is to use a modified BFS where for each direction, we sweep and use an auxiliary "seen" array to avoid processing the same cell multiple times in the same direction sweep.
+
+The algorithm:
+1. Standard BFS from source
+2. For each cell dequeued, try moving in 4 directions up to K steps
+3. To avoid O(K) per cell leading to O(H*W*K) total, use the optimization: when we visit a cell from direction d, we mark it so that if a later cell tries to extend through it in the same direction, we skip (since it's already been processed with a potentially better or equal distance)
+
+This is the "0-1 BFS" or "deque BFS with direction marking" trick. Specifically, we maintain a `seen_dir` array: for each cell and direction, whether it's been added to the queue as a "continue in this direction" node.
+
+Let me implement this with a deque where each entry is `(row, col)` and we use the standard BFS distance array. For the range-K movement, I'll use the trick of propagating: when we move from cell A to cell B (1 step in direction d), if B hasn't been reached yet, we set dist[B] = dist[A] + 1 and add to queue. But also, if we can continue from B in direction d (i.e., B was reached by a "new stroke" or we track steps remaining), this gets complex.
+
+Actually the cleaner approach: treat it as a graph where edges exist between cells that can reach each other in one stroke. Use BFS but with the sweep optimization using a `checked` array per direction.
+
+The standard solution uses a deque and for each direction maintains whether a cell has been "expanded" in that direction:
+
+```python
+while queue:
+    r, c = queue.popleft()
+    for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+        for step in range(1, K+1):
+            nr, nc = r+dr, c+dc*... 
+```
+
+But with the optimization that once a neighbor is already at `dist[r][c]` distance, we can continue from it without re-adding.
+
+The key optimization: when expanding (r,c) in direction d, if neighbor (nr,nc) already has `distance == distance[r][c] + 1`, we don't need to re-expand it in direction d because it will do so itself — but we DO need to continue past it. So we use a "relay" approach.
+
+```python
+while queue:
+    r, c, d, steps_left = queue.popleft()
+    # try new directions from (r,c)
+    # continue in direction d if steps_left > 0
+```
+
+Let me implement with state `(r, c)` and use direction-continuation via a separate visited-per-direction array:

@@ -1,0 +1,55 @@
+Looking at the code, I need to find what goes in the `[MASK]` placeholder inside the `ctc` function, after the check for identical circles.
+
+The `ctc` function determines the number of common tangents between two circles. The structure shows:
+1. It ensures r1 <= r2
+2. Checks if circles are identical (returns INF)
+3. The `[MASK]` should complete the rest of the function
+
+Looking at the context, `d` is used but not defined before the mask - so the mask needs to compute `d` (distance between centers) and then return the number of common tangents based on the relationship between the circles.
+
+The relationships are:
+- Separated (d > r1+r2): 4 tangents
+- Externally tangent (d == r1+r2): 3 tangents  
+- Intersecting (|r1-r2| < d < r1+r2): 2 tangents
+- Internally tangent (d == r2-r1): 1 tangent
+- One inside other (d < r2-r1): 0 tangents
+
+Also, `d` is used in the `intersection` function which calls `ctc` via `status`, so `d` needs to be computed here and accessible there. But since `intersection` also uses `d`, it must compute it locally too.
+
+Looking at `intersection` function - it uses `status` and `d` without defining them, meaning they come from `ctc`... but that doesn't make sense for separate functions. Actually, looking more carefully, `intersection` calls `ctc` implicitly through `status = ctc(...)` - but `d` is used in `intersection` too, so `d` must be computed in `intersection` as well.
+
+The `[MASK]` in `ctc` needs to:
+1. Compute `d = abs(p2 - p1)`
+2. Return the appropriate number of tangents
+
+```python
+d = abs(p2-p1)
+    if abs(d) < EPS and abs(r1-r2) < EPS:
+        return INF
+    if d > r1+r2+EPS:
+        return 4
+    elif abs(d-r1-r2) < EPS:
+        return 3
+    elif d > abs(r2-r1)+EPS:
+        return 2
+    elif abs(d-abs(r2-r1)) < EPS:
+        return 1
+    else:
+        return 0
+```
+
+Wait, but the identical circle check already handles the case where p1==p2 and d<EPS. Let me provide the clean version:
+
+```python
+d = abs(p2-p1)
+    if d > r1+r2+EPS:       # 離れている
+        return 4
+    elif abs(d-r1-r2) < EPS:  # 外接
+        return 3
+    elif d > abs(r2-r1)+EPS:  # 交わる
+        return 2
+    elif abs(d-abs(r2-r1)) < EPS:  # 内接
+        return 1
+    else:                     # 内包
+        return 0
+```

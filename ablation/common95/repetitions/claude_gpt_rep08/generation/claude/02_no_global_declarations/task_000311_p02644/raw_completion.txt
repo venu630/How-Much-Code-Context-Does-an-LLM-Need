@@ -1,0 +1,68 @@
+Looking at this problem, I need to implement a BFS that finds the minimum number of strokes from start to end, where each stroke can move 1 to K squares in one direction.
+
+The key insight is that this is a 0-1 BFS or deque-based BFS problem. However, with K up to 10^6 and H×W up to 10^6, a naive BFS that tries all K steps would be O(H×W×K) which is too slow.
+
+The efficient approach uses a technique where we process each row and column with a deque-based BFS (similar to "0-1 BFS" or "deque BFS with range updates"). 
+
+The idea: Use a modified BFS where from each cell, we can reach up to K cells in each direction. To avoid O(K) per cell, we use the observation that if we're at distance `d` from a cell, neighbors within K steps can be reached at distance `d+1`. We can use a deque and process cells in order, propagating distances along rows and columns.
+
+Actually, the standard approach for this type of problem is to use BFS with a deque where we add intermediate "relay" nodes, or use the "two-ended" BFS with distance propagation along lines.
+
+The efficient solution uses BFS where for each direction, we maintain a pointer/queue to avoid re-processing. Specifically, we use a deque BFS and for each row/column, we track which cells have been "offered" a distance update, using auxiliary arrays to avoid redundant work.
+
+The approach: Standard BFS but use the fact that from cell `(r,c)` at distance `d`, all reachable cells in the same row/column within K steps get distance `d+1`. We use a visited/distance array and process with a queue, but for each row and column maintain a sorted structure of unvisited cells to efficiently find reachable ones.
+
+The implementation uses sets of unvisited cells per row and column:
+
+```python
+while queue:
+    r, c = queue.popleft()
+    d = distance[r][c]
+    # Try all 4 directions, up to K steps
+    for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+        nr, nc = r+dr, c+dc
+        steps = 0
+        while 0<=nr<h and 0<=nc<w and steps<K and maze[nr][nc]!='@':
+            if distance[nr][nc] == inf:
+                distance[nr][nc] = d+1
+                queue.append((nr,nc))
+            elif distance[nr][nc] <= d:
+                break
+            nr += dr
+            nc += dc
+            steps += 1
+```
+
+But this is still O(H×W×K) worst case. The proper solution uses unvisited sets per row/column. Let me implement that:
+
+```python
+while queue:
+    r, c = queue.popleft()
+    d = distance[r][c]
+    for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+        nr, nc = r+dr, c+dc
+        cnt = 0
+        while 0<=nr<h and 0<=nc<w and cnt<K and maze[nr][nc]!='@':
+            if distance[nr][nc] == inf:
+                distance[nr][nc] = d+1
+                queue.append((nr,nc))
+            nr += dr; nc += dc; cnt += 1
+```
+
+This still can be slow but with the early termination on already-visited cells (if distance[nr][nc] <= d, we can break since further cells would have been processed), it becomes efficient:
+
+```python
+while queue:
+    r, c = queue.popleft()
+    d = distance[r][c]
+    for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+        nr, nc = r+dr, c+dc
+        cnt = 0
+        while 0<=nr<h and 0<=nc<w and cnt<K and maze[nr][nc]!='@':
+            if distance[nr][nc] == inf:
+                distance[nr][nc] = d+1
+                queue.append((nr,nc))
+            elif distance[nr][nc] <= d:
+                break
+            nr += dr; nc += dc; cnt += 1
+```

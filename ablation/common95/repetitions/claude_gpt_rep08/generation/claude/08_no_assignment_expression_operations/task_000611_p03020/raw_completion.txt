@@ -1,0 +1,41 @@
+Looking at this problem, I need to find the maximum sum of |rx-bx| + |ry-by| scores when pairing red and blue balls.
+
+The key insight is that |rx-bx| + |ry-by| can be decomposed using the identity:
+|rx-bx| + |ry-by| = max over signs s1,s2 in {-1,+1} of (s1*(rx-bx) + s2*(ry-by))
+
+So for each pair of signs (s1, s2) ∈ {(+,+), (+,-), (-,+), (-,-)}, we compute s1*rx + s2*ry for red balls and -s1*bx - s2*by for blue balls.
+
+This becomes a min-cost max-flow problem where we want to maximize. We can model it as: there are 4 "channels" (one per sign combination), and each red ball connects to each channel node with cost s1*rx+s2*ry, each blue ball connects from channel node with cost -s1*bx-s2*by, and we want to maximize total cost = minimize negative total cost.
+
+Looking at the code structure: there are 4 intermediate nodes (ki for k in range 4 sign combinations), located at indices n+1 to n+4 (or similar). The `n2 = 2*n+6` suggests nodes: 0 (source), 1..n (red), n+1..2n (blue), 2n+1 (sink), plus 4 intermediate nodes at 2n+2..2n+5.
+
+The 4 sign combinations give costs:
+- k=0: (+,+): cost for red = rx+ry, for blue = -(bx+by)  
+- k=1: (+,-): cost for red = rx-ry, for blue = -(bx-by)
+- k=2: (-,+): cost for red = -rx+ry, for blue = -(-bx+by)
+- k=3: (-,-): cost for red = -rx-ry, for blue = -(-bx-by)
+
+Since we want to maximize, we negate costs and minimize. The REV=10^9 is used to shift costs to be non-negative (adding REV to each edge cost).
+
+The masked line should be the Dijkstra initialization and execution for the min-cost flow. Looking at the context - it's inside the while loop for remaining flow, and it sets up distances/predecessors using a priority queue.
+
+```python
+potentials = [0] * n2
+        distances = [INF] * n2
+        distances[s] = 0
+        predecessors = [(-1, -1)] * n2
+        visited = [False] * n2
+        heap = [(0, s, (-1, -1))]
+        while heap:
+            d, v, prev = heappop(heap)
+            if visited[v]:
+                continue
+            visited[v] = True
+            predecessors[v] = prev
+            for i, (u, cap, cost, _) in enumerate(links[v]):
+                if cap > 0:
+                    new_cost = cost - potentials[u] + potentials[v]
+                    if distances[v] + new_cost < distances[u]:
+                        distances[u] = distances[v] + new_cost
+                        heappush(heap, (distances[u], u, (v, i)))
+```

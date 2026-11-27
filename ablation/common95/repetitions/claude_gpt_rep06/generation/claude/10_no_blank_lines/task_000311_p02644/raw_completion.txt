@@ -1,0 +1,47 @@
+Looking at this problem, I need to implement a BFS that handles movement of 1 to K squares in 4 directions, stopping when hitting a lotus leaf (@) or grid boundary.
+
+The key insight for efficiency is that naive BFS would be O(H*W*K) which is too slow. Instead, I should use a deque-based BFS with a technique to avoid re-processing squares: when moving in a direction, I can use the fact that if a square at distance d has already been visited with a shorter or equal distance, I don't need to continue in that direction.
+
+Actually, the standard approach for this type of problem (move 1 to K steps) is to use BFS with a "0-1 BFS" or more precisely, use a modified BFS where we track for each cell whether it's been processed as a "relay" node. The trick is:
+
+For each direction, when we process a cell, we add neighbors at distance+1. But to avoid O(K) per cell, we use the observation: if cell B is reachable from A in one stroke (A→B), and C is reachable from A in one stroke (A→C, one more step same direction), then C is also reachable from B in one stroke. So if dist[B] <= dist[A]+1, we don't need to extend from A to C (B will handle it).
+
+This gives us an efficient BFS where each cell is processed at most once per direction... but implementing that cleanly:
+
+The approach: use a deque. For each cell popped, try all 4 directions, moving 1 to K steps. For each step, if the cell is unvisited, set distance and enqueue. If we hit a visited cell with distance <= current+1, we can stop extending (it will cover the rest). If we hit a lotus or boundary, stop.
+
+Wait, more precisely: if we encounter a cell already visited with dist <= dist[current]+1, stop that direction (it already covers further cells with equal or better cost).
+
+```python
+while queue:
+    r, c = queue.popleft()
+    d = distance[r][c]
+    for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+        for step in range(1, K+1):
+            nr, nc = r + dr*step, c + dc*step
+            if nr < 0 or nr >= h or nc < 0 or nc >= w:
+                break
+            if maze[nr][nc] == '@':
+                break
+            if distance[nr][nc] <= d + 1:
+                break
+            distance[nr][nc] = d + 1
+            queue.append((nr, nc))
+```
+
+This works because if we find a cell already at distance d+1 or less, all further cells in that direction would be reachable from that cell too (with the same or fewer strokes), so we can stop.
+
+            while queue:
+                r, c = queue.popleft()
+                d = distance[r][c]
+                for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+                    for step in range(1, K+1):
+                        nr, nc = r + dr*step, c + dc*step
+                        if nr < 0 or nr >= h or nc < 0 or nc >= w:
+                            break
+                        if maze[nr][nc] == '@':
+                            break
+                        if distance[nr][nc] <= d + 1:
+                            break
+                        distance[nr][nc] = d + 1
+                        queue.append((nr, nc))

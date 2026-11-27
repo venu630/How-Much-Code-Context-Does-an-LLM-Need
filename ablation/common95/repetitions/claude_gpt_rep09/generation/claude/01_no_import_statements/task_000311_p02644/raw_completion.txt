@@ -1,0 +1,51 @@
+Looking at this problem, I need to implement a BFS that handles movement of 1 to K squares in 4 directions, stopping when hitting a lotus leaf or pond boundary.
+
+The key insight is that naive BFS would be O(H*W*K) which is too slow. Instead, I should use a deque-based BFS with a technique to avoid re-processing squares: when moving in a direction, I can use a "0-1 BFS" or more specifically, a modified BFS where I track which cells have been "relaxed" in each direction to avoid redundant work.
+
+The efficient approach is to use BFS with distance tracking, and for each direction, use a sliding window / already-visited optimization: when expanding from a cell in a direction, if the next cell already has the same distance, we can propagate from it without re-adding it (since it will handle further cells). This is the "deque BFS with direction continuation" trick.
+
+The standard approach for this type of problem (move 1..K steps) uses BFS where:
+- When we visit a cell, for each direction, we try to extend up to K steps
+- But we use a visited/distance array to skip cells already processed at the same or better distance
+
+The efficient trick: when moving in direction d from cell u with distance `dist`, if the adjacent cell v (1 step away) has `distance[v] == dist + 1`, we don't need to re-expand from v in direction d because v will already handle cells further in that direction. But if `distance[v] > dist + 1`, we update it and add to queue.
+
+This gives O(H*W) complexity because each cell is processed at most once per direction effectively.
+
+```python
+while queue:
+    r, c = queue.popleft()
+    d = distance[r][c]
+    for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+        for step in range(1, K+1):
+            nr, nc = r + dr*step, c + dc*step
+            if nr < 0 or nr >= h or nc < 0 or nc >= w:
+                break
+            if maze[nr][nc] == '@':
+                break
+            if distance[nr][nc] > d + 1:
+                distance[nr][nc] = d + 1
+                queue.append((nr, nc))
+            elif distance[nr][nc] == d + 1:
+                break  # This cell will handle further expansion
+```
+
+The `elif distance[nr][nc] == d + 1: break` is the key optimization - if a cell at the same BFS level is already found, it will expand further in this direction, so we can stop.
+
+```python
+while queue:
+    r, c = queue.popleft()
+    d = distance[r][c]
+    for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+        for step in range(1, K+1):
+            nr, nc = r + dr*step, c + dc*step
+            if nr < 0 or nr >= h or nc < 0 or nc >= w:
+                break
+            if maze[nr][nc] == '@':
+                break
+            if distance[nr][nc] > d + 1:
+                distance[nr][nc] = d + 1
+                queue.append((nr, nc))
+            elif distance[nr][nc] == d + 1:
+                break
+```

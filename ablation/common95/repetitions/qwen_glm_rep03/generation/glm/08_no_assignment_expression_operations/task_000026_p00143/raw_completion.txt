@@ -1,0 +1,236 @@
+```python
+# -*- coding: utf-8 -*-
+"""
+http://judge.u-aizu.ac.jp/onlinejudge/description.jsp?id=0143
+
+"""
+import sys
+from sys import stdin
+input = stdin.readline
+from math import sqrt, atan2, acos, sin, cos
+
+
+class Point(object):
+    epsilon = 1e-8
+
+    def __init__(self, x=0.0, y=0.0):
+        if isinstance(x, tuple):
+            self.x, self.y = x
+        else:
+            self.x = x
+            self.y = y
+
+    # ????????????
+    def __add__(self, other):
+        return Point(self.x + other.x, self.y + other.y)
+
+    def __sub__(self, other):
+        return Point(self.x - other.x, self.y - other.y)
+
+    def __mul__(self, other):
+        return Point(other * self.x, other * other.y)
+
+    def __truediv__(self, other):
+        return Point(self.x / other, self.y / other)
+
+    def __lt__(self, other):
+        if self.x == other.x:
+            return self.y < other.y
+        else:
+            return self.x < other.x
+
+    def __eq__(self, other):
+        from math import fabs
+        if fabs(self.x - other.x) < Point.epsilon and fabs(self.y - other.y) < Point.epsilon:
+            return True
+        else:
+            return False
+
+    def norm(self):
+        return self.x * self.x + self.y * self.y
+
+    def __abs__(self):
+        return sqrt(self.norm())
+
+    def ccw(self, p0, p1):
+        # ??????2???(p0, p1)?????????????????????????????????????????¢????????????
+        a = p0 - self
+        b = p1 - self
+        cross = Vector.cross(a, b)
+        if cross > Point.epsilon:
+            return 1  # Counter-Clockwise
+        elif cross < -Point.epsilon:
+            return -1  # Clockwise
+        else:
+            if Vector.dot(a, b) < -Point.epsilon:
+                return 2  # COUNTER_CLOCKWISE_BACK
+            elif a.norm() < b.norm():
+                return -2  # CLOCKWISE_FRONT
+            else:
+                return 0  # CLOCKWISE_BACK
+
+    def project(self, s):
+        # ??????(Point)????????????s??????????????????????????????????????§?¨?(?°???±)????±???????
+        base = s.p2 - s.p1
+        r = Vector.dot(self - s.p1, base) / base.norm()
+        return s.p1 + base * r
+
+    def reflect(self, s):
+        # ??????s???????§°?????¨?????????????????¨???????§°??????????????§?¨?(????°?)????±???????
+        proj = self.project(s)
+        return self + (proj - self)*2
+
+    def distance(self, s):
+        # ????????¨??????s????????¢????¨??????????
+        if Vector.dot(s.p2-s.p1, self-s.p1) < 0.0:
+            return abs(self - s.p1)
+        if Vector.dot(s.p1-s.p2, self-s.p2) < 0.0:
+            return abs(self - s.p2)
+        return abs(Vector.cross(s.p2-s.p1, self-s.p1) / abs(s.p2-s.p1))
+
+
+class Vector(Point):
+    def __init__(self, x=0.0, y=0.0):
+        if isinstance(x, tuple):
+            self.x, self.y = x
+        elif isinstance(x, Point):
+            self.x = x.x
+            self.y = x.y
+        else:
+            self.x = x
+            self.y = y
+
+    # ????????????
+    def __add__(self, other):
+        return Vector(self.x + other.x, self.y + other.y)
+
+    def __sub__(self, other):
+        return Vector(self.x - other.x, self.y - other.y)
+
+    def __mul__(self, other):
+        return Vector(other * self.x, other * self.y)
+
+    def __truediv__(self, other):
+        return Vector(self.x / other, self.y / other)
+
+    @classmethod
+    def dot(cls, a, b):
+        return a.x * b.x + a.y * b.y
+
+    @classmethod
+    def cross(cls, a, b):
+        return a.x * b.y - a.y * b.x
+
+    @classmethod
+    def is_orthogonal(cls, a, b):
+        return abs(Vector.dot(a, b)) < Vector.epsilon
+
+    @classmethod
+    def is_parallel(cls, a, b):
+        return abs(Vector.cross(a, b)) < Vector.epsilon
+
+
+class Segment(object):
+    def __init__(self, p1=Point(), p2=Point()):
+        if isinstance(p1, Point):
+            self.p1 = p1
+            self.p2 = p2
+        elif isinstance(p1, tuple):
+            self.p1 = Point(p1)
+            self.p2 = Point(p2)
+
+    def intersect(self, s):
+        # ????????¨??????????????????????????????????????????????????????
+        v1 = Vector.cross(s.p2 - s.p1, self.p1 - s.p1)
+        v2 = Vector.cross(s.p2 - s.p1, self.p2 - s.p1)
+        v3 = Vector.cross(self.p2 - self.p1, s.p1 - self.p1)
+        v4 = Vector.cross(self.p2 - self.p1, s.p2 - self.p1)
+        ans1 = v1 * v2
+        ans2 = v3 * v4
+        return ans1 <= 0 and ans2 <= 0
+
+    def cross_point(self, s):
+        # ????????¨??????????????????????????????????????§?¨?????±???????
+        base = s.p2 - s.p1
+        d1 = abs(Vector.cross(base, self.p1 - s.p1))
+        d2 = abs(Vector.cross(base, self.p2 - s.p1))
+        t = d1 / (d1 + d2)
+        return self.p1 + (self.p2 - self.p1) * t
+
+    def distance(self, s):
+        # ????????¨?????????????????????????????¢????±???????
+        if self.intersect(s):
+            return 0.0
+        d1 = self.p1.distance(s)
+        d2 = self.p2.distance(s)
+        d3 = s.p1.distance(self)
+        d4 = s.p2.distance(self)
+        return min(d1, d2, d3, d4)
+
+
+    @classmethod
+    def is_orthogonal(cls, s1, s2):
+        a = s1.p2 - s1.p1
+        b = s2.p2 - s2.p1
+        return Vector.is_orthogonal(a, b)
+
+    @classmethod
+    def is_parallel(cls, s1, s2):
+        a = s1.p2 - s1.p1
+        b = s2.p2 - s2.p1
+        return Vector.is_parallel(a, b)
+
+
+class Line(Segment):
+    pass
+
+
+class Cirle(object):
+    def __init__(self, x, y=Point(), r=1.0):
+        if isinstance(x, Point):
+            self.c = x
+            self.r = y
+        elif isinstance(x, tuple):
+            self.c = Point(x)
+            self.r = y
+
+    def cross_points(self, s):
+        if isinstance(s, Segment):
+            pr = self.c.project(s)
+            e = (self.r * self.r - (pr - self.c).norm()).norm()
+            if e < 0:
+                return None, None
+            base = s.p2 - s.p1
+            base = base / abs(base)
+            return pr + base * e, pr - base * e
+        elif isinstance(s, Cirle):
+            d = abs(s.c - self.c)
+            if d > self.r + s.r or d < abs(self.r - s.r) or d == 0:
+                return None, None
+            a = (self.r * self.r - s.r * s.r + d * d) / (2 * d)
+            h = sqrt(self.r * self.r - a * a)
+            temp1 = (s.c - self.c) / d
+            mid = self.c + temp1 * a
+            return mid + temp1.rot90() * h, mid - temp1.rot90() * h
+
+class Triangle(object):
+    def __init__(self, p1, p2, p3):
+        self.p1 = p1
+        self.p2 = p2
+        self.p3 = p3
+
+    def length(self):
+        # 3????????????
+        l1 = abs(self.p1 - self.p2)
+        l2 = abs(self.p2 - self.p3)
+        l3 = abs(self.p3 - self.p1)
+        return l1, l2, l3
+
+    def area(self):
+        # ????§???¢?????¢???
+        a, b, c = self.length()
+        z = (a + b + c) / 2
+        return sqrt(z * (z-a)*(z-b)*(z-c))
+
+    def is_inside(self, p):
+        # ???p?????????????§???¢

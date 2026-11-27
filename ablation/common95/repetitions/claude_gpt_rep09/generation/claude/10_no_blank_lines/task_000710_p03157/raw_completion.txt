@@ -1,0 +1,62 @@
+Looking at this problem, I need to find pairs of (black, white) squares that are connected through alternating paths.
+
+The key insight is: two squares can be connected through an alternating black-white path if and only if they are in the same "alternating connected component". 
+
+For the Union-Find approach: we should union squares that are adjacent AND of different colors (since the path alternates black-white). Wait, but that's not quite right either - we need to think more carefully.
+
+Actually, if we union adjacent squares of different colors, then squares in the same component can reach each other through alternating paths. Let me verify with the examples.
+
+For Sample 1:
+```
+.#.
+..#
+#..
+```
+
+Adjacent pairs of different colors get unioned. Let me think about what components form.
+
+The condition is: there's an alternating path from black c1 to white c2. If we union every pair of adjacent squares that have different colors, then being in the same union-find component means they're reachable via alternating moves.
+
+Wait - but union-find doesn't capture the alternating constraint directly. Let me think again.
+
+Actually, if A(black) is adjacent to B(white), and B(white) is adjacent to C(black), then A can reach C via A->B->C (black->white->black). So A and C are in the same "black group" reachable via alternating paths. 
+
+If we union adjacent squares of different colors, then A and B are in the same component, B and C are in the same component, so A and C are in the same component. Within this component, we can count black and white squares and multiply them.
+
+This seems correct! Let me verify with Sample 2: all white squares, no adjacent pairs of different colors, so no unions, each square is its own component with 0 black squares → answer = 0. ✓
+
+Sample 3:
+```
+###
+###
+...
+###
+```
+The `...` row separates the top `###` rows from the bottom `###` row. The white squares in row 3 are adjacent to black squares in rows 2 and 4. So they all get connected. The top 6 black squares connect to the 3 white squares, and the bottom 3 black squares also connect to the 3 white squares → all in one component with 9 black and 3 white → 27? But answer is 6.
+
+Hmm, that's wrong. Let me reconsider.
+
+Wait - maybe we should only union adjacent squares that are different colors, but the path must strictly alternate starting from black. Actually the path is black, white, black, white... so we need to check reachability more carefully.
+
+Perhaps we need a bipartite-aware union find, or we should only union squares where the connection makes sense in the alternating sequence.
+
+Actually re-reading: the path alternates, so from a black square you go to white, then black, etc. This means black squares only directly connect to white squares and vice versa. The union-find of adjacent different-colored squares should work.
+
+For Sample 3: top 6 blacks connect to 3 whites (row 3), bottom 3 blacks also connect to same 3 whites → one component: 9 black, 3 white → 27 ≠ 6.
+
+But answer is 6. So my approach is wrong somewhere. Let me re-examine... 
+
+Oh wait - the bottom `###` row (row 4) is adjacent to row 3 `...`. So bottom blacks connect to whites. Top blacks (row 2) also connect to whites. So 9 blacks * 3 whites... but answer is 6 = 3*2? 
+
+Hmm, maybe only directly adjacent different-color pairs count, not transitive? No, the problem says path...
+
+Wait, maybe the answer for sample 3 is 6 = 3 whites * (some blacks). Let me recount: 3 whites, each adjacent to 2 blacks (one above, one below) = 6 pairs directly adjacent. Maybe only direct adjacency counts? But sample 1 has non-adjacent pairs...
+
+The mask is the union step - union adjacent squares of different colors:
+
+for i in range(h):
+    for j in range(w):
+        for di,dj in [(0,1),(1,0)]:
+            ni,nj = i+di,j+dj
+            if 0<=ni<h and 0<=nj<w and s[i][j]!=s[ni][nj]:
+                uf.unite(i*w+j,ni*w+nj)

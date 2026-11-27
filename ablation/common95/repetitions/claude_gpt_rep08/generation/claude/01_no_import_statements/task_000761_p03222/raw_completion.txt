@@ -1,0 +1,80 @@
+Looking at this problem, I need to:
+
+1. Track all valid horizontal line configurations at each height
+2. Use DP where `dp[h][pos]` = number of ways to reach position `pos` after `h` rows
+
+For each row, I need to enumerate all valid sets of horizontal lines. A valid set means no two horizontal lines share an endpoint (i.e., no two adjacent horizontal lines at the same height).
+
+A horizontal line connects column `i` and column `i+1`. So a valid configuration is a subset of `{0, 1, ..., W-2}` where no two adjacent indices are both selected (since they'd share an endpoint).
+
+I'll represent each valid configuration as a bitmask where bit `i` means there's a horizontal line between column `i` and `i+1`.
+
+For each valid configuration, I simulate where each position moves:
+- If bit `i` is set: position `i` moves to `i+1`, position `i+1` moves to `i`
+- Otherwise: position stays
+
+Then for each valid mask, I update the DP.
+
+```python
+        # Enumerate all valid horizontal line configurations
+        # bit i set means horizontal line between column i and i+1
+        valid_masks = []
+        for mask in range(1 << (W-1)):
+            valid = True
+            for i in range(W-2):
+                if (mask >> i & 1) and (mask >> (i+1) & 1):
+                    valid = False
+                    break
+            if valid:
+                valid_masks.append(mask)
+        
+        for mask in valid_masks:
+            # Compute where each position goes under this mask
+            new_dp_contribution = [ModInt(0)] * W
+            for pos in range(W):
+                # Find where pos ends up
+                if pos < W-1 and (mask >> pos & 1):
+                    new_pos = pos + 1
+                elif pos > 0 and (mask >> (pos-1) & 1):
+                    new_pos = pos - 1
+                else:
+                    new_pos = pos
+                new_dp_contribution[new_pos] = new_dp_contribution[new_pos] + dp[h][pos]
+            # Wait, this isn't right - need to accumulate over all masks
+        
+        # Redo: for each mask, for each starting position, add dp[h][pos] to dp[h+1][new_pos]
+        for mask in valid_masks:
+            for pos in range(W):
+                if pos < W-1 and (mask >> pos & 1):
+                    new_pos = pos + 1
+                elif pos > 0 and (mask >> (pos-1) & 1):
+                    new_pos = pos - 1
+                else:
+                    new_pos = pos
+                dp[h+1][new_pos] = dp[h+1][new_pos] + dp[h][pos]
+```
+
+Wait, but `dp[h]` has values from previous computation. I need to be careful - for each row h, I iterate over all valid masks and accumulate into `dp[h+1]`.
+
+The answer replaces the `[MASK]`:
+
+```python
+        valid_masks = []
+        for mask in range(1 << (W-1)):
+            valid = True
+            for i in range(W-2):
+                if (mask >> i & 1) and (mask >> (i+1) & 1):
+                    valid = False
+                    break
+            if valid:
+                valid_masks.append(mask)
+        for mask in valid_masks:
+            for pos in range(W):
+                if pos < W-1 and (mask >> pos & 1):
+                    new_pos = pos + 1
+                elif pos > 0 and (mask >> (pos-1) & 1):
+                    new_pos = pos - 1
+                else:
+                    new_pos = pos
+                dp[h+1][new_pos] = dp[h+1][new_pos] + dp[h][pos]
+```

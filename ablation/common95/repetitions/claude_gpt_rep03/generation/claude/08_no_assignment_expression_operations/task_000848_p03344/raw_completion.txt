@@ -1,0 +1,54 @@
+Looking at this problem, I need to understand the algorithm:
+
+1. We're building a graph incrementally, adding vertices in order of increasing `reqs[v]` (where `reqs[v] = max(0, A[v] - B[v])`)
+2. For each connected component, we track the minimum initial W needed to complete all donations in that component
+3. When merging components, we update the answer
+
+The key insight: `reqs[v] = max(0, A[v] - B[v])` represents the "net requirement" at vertex v. When we process vertices in order of increasing `reqs`, the current vertex v has the largest `reqs` among all seen vertices.
+
+For a component rooted at r, `ans[r]` stores the minimum W needed to win within that component, assuming we can freely traverse (since v has the largest A, once we reach v we can go anywhere).
+
+When merging component r into v's component:
+- If we start at v: we need `A[v]` initially, then after donating B[v] we have `W - B[v]`, and we need `ans[r]` to handle component r. So we need `W >= A[v]` and `W - B[v] >= ans[r]`, meaning `W >= ans[r] + B[v]` and `W >= A[v]`.
+- If we start in component r: we need `ans[r]` to handle r, then come to v needing `A[v]`, but after spending `uses[r]` (total donations in r), we have `W - uses[r] >= A[v]`.
+
+The `ans[v]` after merging should be the minimum W to handle all vertices in the merged component.
+
+Let me trace through: when processing vertex v with roots of neighboring seen components:
+- `ans[v] = A[v]` initially (just need to enter v, then donate)
+- Actually `ans[v] = max(A[v], B[v])` ... no, `ans[v] = A[v]` since after entering we donate B[v]
+
+For merging component r into v:
+- Start at v first: need `max(A[v], ans[r] + uses[v])` ... 
+
+Let me think more carefully. `ans[r]` = min W to complete component r. `uses[r]` = total B in component r.
+
+When merging r into v (v has largest req):
+- Start at v: `W >= A[v]`, after donating: `W - B[v] >= ans[r]` → `W >= ans[r] + B[v]`
+- Start in r: `W >= ans[r]`, after completing r: `W - uses[r] >= A[v]` → `W >= uses[r] + A[v]`
+
+So merged `ans = min(max(A[v], ans[r] + uses[v]), max(ans[r], uses[r] + A[v]))`
+
+And `uses` accumulates: `uses[v] += uses[r]`
+
+The mask is in the `unite` part of UnionFind and the merging logic. The `[MASK]` is specifically:
+
+```python
+if self._ranks[x] < self._ranks[y]:
+    x, y = y, x
+self._parents[y] = x
+self._sizes[x] += self._sizes[y]
+if self._ranks[x] == self._ranks[y]:
+    self._ranks[x] += 1
+```
+
+But looking at the context more carefully, the `[MASK]` is inside `unite` method replacing the rank-based union logic:
+
+```python
+if self._ranks[x] < self._ranks[y]:
+    x, y = y, x
+self._parents[y] = x
+self._sizes[x] += self._sizes[y]
+if self._ranks[x] == self._ranks[y]:
+    self._ranks[x] += 1
+```

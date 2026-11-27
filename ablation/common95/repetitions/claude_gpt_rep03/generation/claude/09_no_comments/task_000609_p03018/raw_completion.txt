@@ -1,0 +1,63 @@
+Looking at this problem, I need to understand what the operation does:
+- Replace `ABC` with `BCA`
+
+Let me trace through what happens:
+- `ABC` → `BCA`: The `A` moves 2 positions to the right, `B` moves 1 position to the left, `C` stays... wait let me re-examine.
+- `ABC` → `BCA`: positions shift so that B comes first, then C, then A.
+
+So `A` jumps over `BC` to the right. Each time we apply the operation to an `ABC`, the `A` moves past `BC`.
+
+Let me think about this differently. When we see a `B` followed by some `A`s and then a `C`, each `A` can contribute operations. Specifically, if there are `cnt_a` A's before a `BC` pair, each A contributes `cnt_a` operations... wait, let me think more carefully.
+
+Looking at the sample: `ABCABC` → 3 operations.
+
+The key insight: When we encounter `BC` (i.e., we see `B` then `C`), each `A` that appeared before this `BC` (since the last reset) contributes `cnt_a` operations (where `cnt_a` is the count of consecutive A's... no, cumulative A's).
+
+Actually, let me think: each `A` that is to the left of a `BC` pair can "pass through" it. If there are `cnt_a` A's before a `C` (with a `B` just before `C`), then `ans += cnt_a`.
+
+Wait, looking at the code structure: we track `cnt_a` (number of A's seen), and when we see `B` then `C`, we add `cnt_a` to `ans`.
+
+For `ABCABC`: 
+- See `A`: cnt_a=1
+- See `B`: last_ch='B'
+- See `C`: ans += cnt_a = 1, now ans=1
+- See `A`: cnt_a=1 (reset because last_ch was 'C'... wait last_ch after C would be 'C')
+- Actually after processing C, last_ch='C', so next A resets cnt_a=0, then cnt_a=1
+- See `B`: last_ch='B'  
+- See `C`: ans += 1, ans=2
+
+That gives 2, not 3. Hmm.
+
+Let me reconsider. Maybe cnt_a accumulates across multiple BC pairs. When we see B then C, ans += cnt_a, and cnt_a stays (doesn't reset). When we see A after non-A, reset cnt_a.
+
+For `ABCABC`:
+- A: cnt_a=1, last='A'
+- B: last='B'
+- C: ans+=1=1, last='C'
+- A: last was 'C' (not 'A'), so cnt_a=0, cnt_a=1, last='A'
+- B: last='B'
+- C: ans+=1=2, last='C'
+
+Still 2. Need ans=3.
+
+Maybe when we see B, we add cnt_a, and when we see C after B, we add cnt_a again? Or cnt_a accumulates without reset?
+
+Let me try: cnt_a never resets (just keeps accumulating A's), and on each C (after B), ans += cnt_a.
+
+- A: cnt_a=1
+- B: last='B'
+- C: ans+=1=1
+- A: cnt_a=2
+- B: last='B'  
+- C: ans+=2=3 ✓
+
+For sample 3, let me verify this logic works. So the mask should handle B and C cases:
+
+```python
+        elif ch == 'B':
+            last_ch = ch
+        elif ch == 'C':
+            if last_ch == 'B':
+                ans += cnt_a
+            last_ch = ch
+```

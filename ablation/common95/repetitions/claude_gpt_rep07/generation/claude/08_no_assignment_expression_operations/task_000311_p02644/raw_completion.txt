@@ -1,0 +1,69 @@
+Looking at the problem, I need to implement a BFS for a grid where Snuke can move 1 to K squares in one stroke.
+
+The key insight is that naive BFS would be O(H*W*K) which is too slow. We need to use a deque-based BFS with a technique to avoid revisiting nodes that have already been processed at a given distance.
+
+The approach is to use a modified BFS where for each direction, we scan up to K squares but skip already-visited squares efficiently. We can use a "0-1 BFS" or more precisely, we track which cells have been "settled" to avoid redundant processing.
+
+Actually, the standard approach for this type of problem is BFS with a deque, where we process each row and column with a sliding window approach. For each cell being processed, we add neighbors at distance 1 to K, but we need to avoid re-adding cells that are already in the queue with the same distance.
+
+The trick: use a visited/distance array. When we pop a cell with distance d, for each direction, we scan squares 1..K away. If we hit a cell already visited with distance ≤ d+1, we can stop scanning in that direction (since further cells would have been reachable from that cell too, if no lotus leaf blocks).
+
+Wait, that's not quite right because lotus leaves can block. The correct optimization: when scanning in a direction, if we encounter a cell already at distance d+1, we stop (it will handle the rest). If we encounter a lotus leaf, we stop.
+
+This gives amortized O(H*W) complexity.
+
+```python
+distance = {}
+queue = deque()
+queue.append(s)
+distance[s] = 0
+
+while queue:
+    cur = queue.popleft()
+    d = distance[cur]
+    r, c = cur
+    # Four directions: up, down, left, right
+    for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+        for step in range(1, w+1 if dc != 0 else h+1):
+            nr, nc = r + dr*step, c + dc*step
+            if nr < 0 or nr >= h or nc < 0 or nc >= w:
+                break
+            if maze[nr][nc] == '@':
+                break
+            if (nr, nc) in distance:
+                if distance[(nr,nc)] <= d + 1:
+                    break
+                # else continue scanning
+            else:
+                distance[(nr,nc)] = d + 1
+                queue.append((nr,nc))
+            if step >= w:
+                break
+```
+
+But the loop bound needs to be K, not w or h. Let me write the actual replacement:
+
+```python
+distance = {}
+queue = deque()
+queue.append(s)
+distance[s] = 0
+
+while queue:
+    cur = queue.popleft()
+    d = distance[cur]
+    r, c = cur
+    for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+        for step in range(1, k+1):
+            nr, nc = r + dr*step, c + dc*step
+            if nr < 0 or nr >= h or nc < 0 or nc >= w:
+                break
+            if maze[nr][nc] == '@':
+                break
+            if (nr, nc) in distance:
+                if distance[(nr, nc)] <= d + 1:
+                    break
+            else:
+                distance[(nr, nc)] = d + 1
+                queue.append((nr, nc))
+```

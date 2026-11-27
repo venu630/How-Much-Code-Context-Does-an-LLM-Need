@@ -1,0 +1,60 @@
+Looking at the problem, I need to implement a BFS that handles movement of 1 to K squares in 4 directions, stopping when hitting a lotus leaf (@) or boundary.
+
+The key insight is that this is a 0-1 BFS or standard BFS problem, but with K potentially up to 10^6, we can't just enumerate all K steps naively for each cell (that would be O(H*W*K) which is too slow).
+
+The efficient approach uses a deque-based BFS with a "sweep" technique: when processing a cell, we propagate to neighbors. But to avoid re-processing, we use the fact that if a cell at distance d can reach cell X in 1 step, and X can reach Y in 1 step (same direction, no obstacle), then Y is also reachable at distance d+1 from the original source... wait, that's not right.
+
+Actually, the standard approach for this type of problem is BFS where each cell is visited once, and we use a modified BFS: when we visit a cell, we try to extend in all 4 directions up to K steps, but we skip cells already visited with equal or lesser distance. We use a deque and process level by level.
+
+The trick to make it efficient: use BFS where for each direction, we keep extending until we hit a wall or already-visited cell with same distance. This is the "0-1 BFS with range" pattern where we avoid re-scanning by stopping early when we see a cell with the same distance already set.
+
+For each cell popped from queue with distance `d`, for each of 4 directions, walk up to K steps. If we find a cell with distance <= d+1, we can stop (since further cells in that direction would have been handled already). Otherwise set distance d+1 and add to queue.
+
+```python
+while queue:
+    r, c = queue.popleft()
+    d = distance[r][c]
+    for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+        nr, nc = r+dr, c+dc
+        steps = 0
+        while steps < K:
+            if nr < 0 or nr >= h or nc < 0 or nc >= w:
+                break
+            if maze[nr][nc] == ord('@') or maze[nr][nc] == 64:
+                break
+            cell_val = maze[nr][nc]
+            if isinstance(maze[nr], (bytes, bytearray)):
+                is_lotus = maze[nr][nc] == 64  # ord('@')
+            else:
+                is_lotus = maze[nr][nc] == '@'
+            if is_lotus:
+                break
+            if distance[nr][nc] <= d + 1:
+                break
+            distance[nr][nc] = d + 1
+            queue.append((nr, nc))
+            nr += dr
+            nc += dc
+            steps += 1
+```
+
+Let me write the clean version:
+
+```python
+while queue:
+    r, c = queue.popleft()
+    d = distance[r][c]
+    for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+        nr, nc = r + dr, c + dc
+        for _ in range(K):
+            if nr < 0 or nr >= h or nc < 0 or nc >= w:
+                break
+            if maze[nr][nc] == '@':
+                break
+            if distance[nr][nc] <= d + 1:
+                break
+            distance[nr][nc] = d + 1
+            queue.append((nr, nc))
+            nr += dr
+            nc += dc
+```

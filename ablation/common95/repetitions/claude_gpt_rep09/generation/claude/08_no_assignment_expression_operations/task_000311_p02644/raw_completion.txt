@@ -1,0 +1,86 @@
+Looking at the problem, I need to implement a BFS for a grid where Snuke can move 1 to K squares in one stroke.
+
+The key insight is that naive BFS would be O(H*W*K) which is too slow. We need to use a deque-based BFS (0-1 BFS or similar) or a technique where we avoid re-processing nodes.
+
+The standard approach for this type of problem (move 1 to K steps) is to use BFS with a deque and track "already relaxed" nodes to avoid O(K) work per node. Specifically, we process each row and column separately, using a sliding window / deque approach.
+
+Actually, the efficient approach is: use BFS where each cell has distance d, and when we process a cell, we try to extend in each direction up to K steps, but skip cells already visited with a better or equal distance. We use a deque and mark cells as "done" once processed.
+
+The trick: when doing BFS, for each direction, we propagate. If a neighbor already has distance = current+1, we add it to the queue but don't re-expand from it in that direction (since it was already handled). This gives O(H*W) total.
+
+Let me implement the `bfsg` function body:
+
+```python
+distance = [-1] * (h * w)
+distance[s] = 0
+queue = deque()
+queue.append(s)
+while queue:
+    v = queue.popleft()
+    r, c = divmod(v, w)
+    for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+        for step in range(1, K+1):
+            nr, nc = r + dr*step, c + dc*step
+            if nr < 0 or nr >= h or nc < 0 or nc >= w:
+                break
+            nv = nr * w + nc
+            if maze[nv] == '@':
+                break
+            if distance[nv] == -1:
+                distance[nv] = distance[v] + 1
+                queue.append(nv)
+            elif distance[nv] == distance[v] + 1:
+                pass
+            else:
+                pass
+```
+
+But this is O(H*W*K). The efficient trick is to stop extending in a direction once we hit a cell already at distance ≤ current+1 (already queued/processed at same level).
+
+The correct optimization: if `distance[nv] == distance[v] + 1`, we can break (it will handle further propagation). If `distance[nv] != -1` and `distance[nv] <= distance[v] + 1`, break.
+
+```python
+distance = [-1] * (h * w)
+distance[s] = 0
+queue = deque()
+queue.append(s)
+while queue:
+    v = queue.popleft()
+    r, c = divmod(v, w)
+    for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+        for step in range(1, K+1):
+            nr, nc = r + dr*step, c + dc*step
+            if nr < 0 or nr >= h or nc < 0 or nc >= w:
+                break
+            nv = nr * w + nc
+            if maze[nv] == '@':
+                break
+            if distance[nv] == -1:
+                distance[nv] = distance[v] + 1
+                queue.append(nv)
+            elif distance[nv] <= distance[v] + 1:
+                break
+```
+
+This is the answer to replace `[MASK]`:
+
+```python
+distance = [-1] * (h * w)
+            distance[s] = 0
+            while queue:
+                v = queue.popleft()
+                r, c = divmod(v, w)
+                for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+                    for step in range(1, K+1):
+                        nr, nc = r + dr*step, c + dc*step
+                        if nr < 0 or nr >= h or nc < 0 or nc >= w:
+                            break
+                        nv = nr * w + nc
+                        if maze[nv] == '@':
+                            break
+                        if distance[nv] == -1:
+                            distance[nv] = distance[v] + 1
+                            queue.append(nv)
+                        elif distance[nv] <= distance[v] + 1:
+                            break
+```

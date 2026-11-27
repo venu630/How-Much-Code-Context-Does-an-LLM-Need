@@ -1,0 +1,84 @@
+Looking at this problem, I need to implement a BFS that handles movement of 1 to K squares in 4 directions, stopping if a lotus leaf (@) is encountered.
+
+The key insight is that naive BFS would be O(H*W*K) which is too slow. Instead, I should use a deque-based BFS with a "visited in this direction" optimization - once we've processed a cell in a given direction, we don't need to process it again from that direction.
+
+The standard approach for this type of problem (0-1 BFS or modified BFS) uses the following trick:
+- When moving in a direction, we can propagate: if cell A can reach cell B in 1 stroke, and B can reach C by extending the same stroke (same direction, within K steps), then we add C to the queue with the same distance as A+1, but we need to track "already relaxed" nodes in each direction.
+
+Actually, the standard approach here is BFS with a "direction queue" optimization:
+- For each cell and direction, track if we've already used it as a relay point
+- Use a deque where we process cells, and for each direction, we extend up to K steps, but once a cell in that direction has been "processed as a relay", we stop
+
+Let me implement the BFS with the optimization where we use auxiliary "already processed in direction d" arrays to avoid re-processing:
+
+The algorithm:
+1. Standard BFS from source
+2. For each cell dequeued, try all 4 directions
+3. Move 1 step at a time; if the next cell hasn't been visited, set its distance and enqueue it
+4. If the next cell has been visited with the same distance (meaning it's at the same BFS level), we can use it as a relay to continue further - but we need to avoid reprocessing
+
+The key optimization: maintain `visited_dir[d][i][j]` - if we've already extended through cell (i,j) in direction d, skip it.
+
+```python
+while queue:
+    r, c = queue.popleft()
+    d = distance[r][c]
+    for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+        nr, nc = r + dr, c + dc
+        for _ in range(K):
+            if not (0 <= nr < h and 0 <= nc < w):
+                break
+            if maze[nr][nc] == '@':
+                break
+            if distance[nr][nc] == inf:
+                distance[nr][nc] = d + 1
+                queue.append((nr, nc))
+            nr += dr
+            nc += dc
+```
+
+But this is O(H*W*K) worst case. For the given constraints with H*W ≤ 10^6, and K up to 10^6, this could TLE.
+
+The proper fix uses a "seen in direction" set. Once a cell is used as intermediate in direction d, mark it so we don't traverse through it again:
+
+```python
+while queue:
+    r, c = queue.popleft()
+    d = distance[r][c]
+    for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+        nr, nc = r + dr, c + dc
+        for _ in range(K):
+            if not (0 <= nr < h and 0 <= nc < w):
+                break
+            if maze[nr][nc] == '@':
+                break
+            if distance[nr][nc] == inf:
+                distance[nr][nc] = d + 1
+                queue.append((nr, nc))
+            elif distance[nr][nc] < d:
+                break
+            nr += dr
+            nc += dc
+```
+
+The `elif distance[nr][nc] < d: break` stops us from going through already-processed cells unnecessarily.
+
+```python
+while queue:
+    r, c = queue.popleft()
+    d = distance[r][c]
+    for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+        nr, nc = r + dr, c + dc
+        for _ in range(K):
+            if not (0 <= nr < h and 0 <= nc < w):
+                break
+            if maze[nr][nc] == '@':
+                break
+            if distance[nr][nc] == inf:
+                distance[nr][nc] = d + 1
+                queue.append((nr, nc))
+            elif distance[nr][nc] < d + 1:
+                break
+            nr += dr
+            nc += dc
+```

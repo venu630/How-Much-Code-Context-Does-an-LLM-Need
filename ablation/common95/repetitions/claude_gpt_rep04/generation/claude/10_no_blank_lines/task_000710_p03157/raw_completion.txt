@@ -1,0 +1,73 @@
+I need to analyze the problem and fill in the missing code that builds the Union-Find structure.
+
+The key insight: Two squares should be in the same group if there's an alternating black-white path between them. 
+
+Looking at the structure: we need to connect squares that are adjacent AND of different colors (since the path alternates black-white). But wait - if we just connect adjacent squares of different colors, then two black squares connected through a white square would be in the same group, which is correct since you can go black→white→black.
+
+Actually, let me think again. The condition is: there's a path from black c1 to white c2 through alternating colors. So adjacent squares of different colors can be directly connected. And transitively, if black-white-black are all connected, they form one group.
+
+So the union-find should unite adjacent squares that have different colors (one is '#' and one is '.').
+
+Let me verify with Sample 1:
+```
+.#.
+..#
+#..
+```
+Squares and their colors:
+(0,0)=. (0,1)=# (0,2)=.
+(1,0)=. (1,1)=. (1,2)=#
+(2,0)=# (2,1)=. (2,2)=.
+
+Adjacent pairs with different colors:
+(0,0)-(0,1): .-# → connect
+(0,1)-(0,2): #-. → connect
+(0,1)-(1,1): #-. → connect
+(0,2)-(1,2): .-# → connect
+(1,0)-(1,1): .-. → same, skip
+(1,1)-(1,2): .-# → connect
+(1,0)-(2,0): .-# → connect
+(1,1)-(2,1): .-. → same, skip
+(1,2)-(2,2): #-. → connect
+(2,0)-(2,1): #-. → connect
+(2,1)-(2,2): .-. → same, skip
+
+So all squares get connected into one group.
+Black squares: (0,1), (1,2), (2,0) → 3
+White squares: (0,0), (0,2), (1,0), (1,1), (2,1), (2,2) → 6
+Answer: 3*6 = 18... but expected is 10.
+
+Hmm, that's wrong. Let me reconsider.
+
+Maybe we should only connect squares if they are adjacent AND of different colors, but the path must start with black and end with white. The issue might be that not all connections are valid - we need to check reachability more carefully.
+
+Wait - maybe the issue is that two black squares shouldn't be directly united; they can only be in the same component if there's a white square between them. But with union-find connecting different-colored adjacent squares, that's exactly what happens transitively.
+
+Let me recheck sample 1. (2,0)=# connects to (1,0)=. connects to (0,0)=. - but (1,0) and (0,0) are same color, so they don't connect directly. (1,0) connects to (2,0) only. (0,0) connects to (0,1). So maybe not all are in one group.
+
+Let me redo: only connect adjacent squares with DIFFERENT colors.
+- (0,0). connects to (0,1)#
+- (0,1)# connects to (0,0)., (0,2)., (1,1).
+- (0,2). connects to (0,1)#, (1,2)#
+- (1,0). connects to (2,0)#
+- (1,1). connects to (0,1)#, (1,2)#
+- (1,2)# connects to (0,2)., (1,1).
+- (2,0)# connects to (1,0)., (2,1).
+- (2,1). connects to (2,0)#
+- (2,2). connects to (1,2)#
+
+Groups: {(0,0),(0,1),(0,2),(1,1),(1,2),(2,2)} and {(1,0),(2,0),(2,1)}
+Group1: black=(0,1),(1,2) → 2; white=(0,0),(0,2),(1,1),(2,2) → 4; pairs=8
+Group2: black=(2,0) → 1; white=(1,0),(2,1) → 2; pairs=2
+Total = 10 ✓
+
+So the missing code connects adjacent squares with different colors:
+
+```python
+for i in range(h):
+    for j in range(w):
+        if i+1 < h and s[i][j] != s[i+1][j]:
+            uf.unite(i*w+j, (i+1)*w+j)
+        if j+1 < w and s[i][j] != s[i][j+1]:
+            uf.unite(i*w+j, i*w+j+1)
+```

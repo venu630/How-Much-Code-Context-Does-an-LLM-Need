@@ -1,0 +1,60 @@
+Looking at this problem, I need to implement a BFS that handles movement of 1 to K squares in 4 directions, stopping if a lotus leaf (@) or boundary is hit.
+
+The key insight is that naive BFS would be O(H*W*K) which is too slow. I need to use the "0-1 BFS" or "deque BFS with level optimization" technique. 
+
+The standard approach for this type of problem (moving 1 to K steps) is to use a modified BFS where we avoid re-processing nodes. The trick is: when moving in a direction, if a neighbor at distance d+1 is already visited with cost = current_cost + 1, we can still propagate through it without adding cost. This is done with a deque-based BFS where we track "can we continue moving in this direction for free."
+
+Actually, the efficient approach uses the observation that when doing BFS layer by layer, for each row and column, we can use a sliding window / deque to propagate distances efficiently.
+
+The standard solution for this problem type uses BFS with a deque optimization: for each cell being processed, instead of trying all K steps, we propagate one step at a time in each direction, but use a trick where if the next cell already has the same distance, we add it to the front of the deque (like 0-1 BFS), allowing chain propagation without re-adding cost.
+
+The approach: when moving from cell `u` with distance `d`, to adjacent cell `v`:
+- If `v` is a lotus or out of bounds: stop this direction
+- If `dist[v] > d + 1`: set `dist[v] = d + 1`, add to queue
+- We also need to continue the "slide" - if we're at step `k < K` in a direction, we can continue. 
+
+The efficient BFS: use a deque. For each position, try extending in all 4 directions one step. If the neighbor hasn't been visited, set its distance and enqueue. But to handle K steps, we add a "momentum" state or use the sliding approach.
+
+Actually the cleanest correct approach here: BFS where state is (row, col), and from each state we try all 4 directions for 1..K steps, but stop at walls. To make this efficient, we use the "already-visited propagation" trick with a deque.
+
+The key optimization: process each direction as a chain. When we visit cell `v` from `u` (same direction, same stroke), we push to front of deque with same cost... but that's 0-1 BFS thinking.
+
+Let me implement the straightforward BFS with the sliding window optimization per row/column:
+
+            while queue:
+                r, c = queue.popleft()
+                d = distance[r][c]
+                for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+                    for step in range(1, K+1):
+                        nr, nc = r + dr*step, c + dc*step
+                        if nr < 0 or nr >= h or nc < 0 or nc >= w:
+                            break
+                        if maze[nr][nc] == '@':
+                            break
+                        if distance[nr][nc] > d + 1:
+                            distance[nr][nc] = d + 1
+                            queue.append((nr, nc))
+                        elif distance[nr][nc] == d + 1:
+                            pass  # already optimal, but don't break
+                        else:
+                            break  # d+1 > distance[nr][nc], no need to go further
+
+This last `break` is the key optimization - if we hit a cell with smaller distance, further cells in this direction already have optimal distances propagated.
+
+```python
+            while queue:
+                r, c = queue.popleft()
+                d = distance[r][c]
+                for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+                    for step in range(1, K+1):
+                        nr, nc = r + dr*step, c + dc*step
+                        if nr < 0 or nr >= h or nc < 0 or nc >= w:
+                            break
+                        if maze[nr][nc] == '@':
+                            break
+                        if distance[nr][nc] > d + 1:
+                            distance[nr][nc] = d + 1
+                            queue.append((nr, nc))
+                        elif distance[nr][nc] <= d:
+                            break
+```

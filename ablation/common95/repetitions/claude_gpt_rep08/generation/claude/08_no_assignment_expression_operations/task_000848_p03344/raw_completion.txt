@@ -1,0 +1,43 @@
+Looking at this problem, I need to understand the algorithm:
+
+1. We're building a graph incrementally, adding vertices in order of increasing `reqs[v]` (where `reqs[v] = max(0, A[v] - B[v])`)
+2. For each connected component, we track the minimum initial W needed to complete all donations in that component
+3. When merging components, we update the answer
+
+The key insight: `reqs[v] = max(0, A[v] - B[v])` represents the "net requirement" at vertex v. When we process vertices in order of increasing `reqs`, the current vertex v has the largest `reqs` among all seen vertices.
+
+For a component rooted at r, `ans[r]` stores the minimum W needed to win within that component, assuming we can freely move (since we process in order of reqs, v has the highest req so far).
+
+When we add vertex v and merge with neighboring components:
+- Starting at v: need `A[v]` to enter v, donate `B[v]`, then need `ans[r]` for each component r. The total needed is `A[v] + sum(ans[r] for all r) + uses[v]` but we need to think carefully.
+- Actually `ans[r]` already accounts for the money needed. When merging: the new component's answer when starting fresh needs `max(A[v], ans[r1] + ans[r2] + ... + B[v])` type calculation.
+
+Let me think more carefully. `ans[r]` = minimum W to complete component r. When merging components via v:
+- Starting at v: need W >= A[v], donate B[v], then traverse all components needing their respective `ans[r]` amounts. Total W needed = A[v] + sum(ans[r]) + B[v]... 
+
+Actually: to start at v, need W >= A[v]. After donating B[v], have W - B[v]. Need W - B[v] >= ans[r] for each component (since v connects them all and reqs[v] is max). So W >= B[v] + sum(ans[r]).
+Combined: W >= max(A[v], B[v] + sum(ans[r])) = max(A[v], uses[v] + sum(ans[r]))
+
+For starting in component r and visiting v last among the "new" additions:
+W >= ans[r] + B[v] + sum(ans[other_r]) = sum(ans[r]) + B[v]
+But also need A[v] when visiting v, so W >= ans[r] + ... this gets complex.
+
+Since reqs[v] is maximum, once we're in v's component we can go anywhere. The answer for the merged component starting at v: `max(A[v], uses[v] + sum(ans[r]))`. Starting at some r: `ans[r] + uses[v] + sum(ans[other])` but need A[v] covered, which is covered since W >= ans[r] >= reqs[r] and reqs[v] is max... actually A[v] <= reqs[v] + B[v], hmm.
+
+The merged `ans[new_root]` = `max(A[v] + sum(ans[r]) + uses[v] - ... )`. Let me just use: `ans[new] = max(A[v], uses[v] + sum(ans[r]))` and for each r: `ans[r] + uses[v] + sum(ans[other_r])`.
+
+The minimum over all starting points = `min(max(A[v], uses[v] + S), min_r(ans[r] + S - ans[r] + uses[v]))` where S = sum(ans[r]).
+= `min(max(A[v], uses[v] + S), S + uses[v])` = `uses[v] + S` if S+uses[v] >= A[v], else A[v].
+
+So `ans[new] = max(A[v], uses[v] + sum(ans[r] for r in roots))`.
+
+The mask replaces the union-find rank-based merging logic:
+
+```python
+if self._ranks[x] < self._ranks[y]:
+    x, y = y, x
+self._parents[y] = x
+self._sizes[x] += self._sizes[y]
+if self._ranks[x] == self._ranks[y]:
+    self._ranks[x] += 1
+```

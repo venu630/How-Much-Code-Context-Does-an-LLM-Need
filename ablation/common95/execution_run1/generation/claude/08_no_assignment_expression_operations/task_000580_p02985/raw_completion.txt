@@ -1,0 +1,75 @@
+Looking at the `set_root` method, I need to understand what it should do:
+
+1. It performs a BFS/DFS from the root to set up parent-child relationships
+2. It builds `self.order` (BFS order), `self.parent`, `self.children`, `self.dist`, `self.depth`
+
+Looking at the `__init__` method comments and the usage throughout the code, I can see the Tree class needs:
+- `self.adj` - adjacency list
+- `self.order` - BFS order of vertices
+- `self.parent` - parent of each vertex
+- `self.children` - children of each vertex
+- `self.dist` - distance from root
+- `self.depth` - depth from root
+
+The `set_root` method starts by appending root to `self.order` and then needs to do BFS traversal.
+
+Looking at the main code at the bottom, it uses `tree.children[u]` and computes `ans` by multiplying color choices. For each vertex, the number of available colors depends on how many of its neighbors (parent + siblings that are already colored) have been used.
+
+For the `set_root` mask, it needs to complete the BFS traversal setting up parent, children, dist, depth arrays.
+
+The mask is inside `set_root` after `self.order.append(root)` and some initialization. It needs to do BFS:
+
+```python
+        self.root = root
+        self.parent = [-1] * self.n
+        self.children = defaultdict(list)
+        self.dist = [0] * self.n
+        self.depth = [0] * self.n
+        stack = [root]
+        visited = {root}
+        while stack:
+            v = stack.pop(0)
+            for u in self.adj[v]:
+                if u not in visited:
+                    visited.add(u)
+                    self.parent[u] = v
+                    self.children[v].append(u)
+                    self.dist[u] = self.dist[v] + 1
+                    self.depth[u] = self.depth[v] + 1
+                    self.order.append(u)
+                    stack.append(u)
+```
+
+But looking at the main computation code more carefully - for each node, the number of forbidden colors = number of already-colored neighbors within distance 2. For a node v with parent p, the forbidden colors are: color of p, colors of all siblings (other children of p), and colors of p's parent.
+
+The answer multiplies: for root, `k * (k-1)^(deg) * ...` type formula. For each child v of u: available = k - 1 (parent) - (i siblings already colored) - (grandparent if exists).
+
+The mask replaces the BFS body in `set_root`:
+
+```python
+        v = stack.pop(0)
+            for u in self.adj[v]:
+                if u not in visited:
+                    visited.add(u)
+                    self.parent[u] = v
+                    self.children[v].append(u)
+                    self.dist[u] = self.dist[v] + 1
+                    self.depth[u] = self.depth[v] + 1
+                    self.order.append(u)
+                    stack.append(u)
+```
+
+Given the structure, the mask is the BFS loop body:
+
+```python
+        v = stack.pop(0)
+        for u in self.adj[v]:
+            if u not in visited:
+                visited.add(u)
+                self.parent[u] = v
+                self.children[v].append(u)
+                self.dist[u] = self.dist[v] + 1
+                self.depth[u] = self.depth[v] + 1
+                self.order.append(u)
+                stack.append(u)
+```

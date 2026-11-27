@@ -1,0 +1,98 @@
+Looking at the problem, I need to understand what happens when we replace ABC with BCA.
+
+The key insight: ABC → BCA means:
+- A moves 2 positions right
+- B moves 1 position left  
+- C stays... wait, let me think again.
+
+ABC (positions i, i+1, i+2) → BCA (positions i, i+1, i+2)
+- B moves from i+1 to i (left by 1)
+- C moves from i+2 to i+1 (left by 1)
+- A moves from i to i+2 (right by 2)
+
+So A jumps over BC each time. 
+
+Let me think about the algorithm. When we see a 'B' followed eventually by 'C', and there are A's before the B (that came from previous ABC patterns), each A can jump over BC pairs.
+
+Actually, let me think differently. When we encounter 'B', we need to count how many A's are waiting (cnt_a), and add cnt_a to ans. When we encounter 'C', we need to add cnt_a again (since each A can jump over B and then over C separately? No...)
+
+Wait, let me trace: ABCABC
+- A: cnt_a=1
+- B: ans += cnt_a = 1, ans=1
+- C: ans += cnt_a = 1, ans=2... but answer is 3.
+
+Let me reconsider. When we see 'C', the A's that jumped over B can now also jump over C. So each A contributes once for B and once for C? That gives 2 per A per BC pair.
+
+For ABCABC: one A before first BC → 1+1=2, then another A before second BC → 1+1=2, total=4. No.
+
+Let me think again. The answer for ABCABC is 3. There are 2 A's and 2 BC pairs. 
+
+Actually when we see B: ans += cnt_a (each waiting A will pass this B)
+When we see C: ans += cnt_a (each waiting A will also pass this C)
+
+For ABCABC:
+- A: cnt_a=1
+- B: ans+=1=1
+- C: ans+=1=2
+- A: cnt_a=2 (reset? no, cnt_a was 1, now +1=2)
+- B: ans+=2=4... too much.
+
+Hmm. Let me reconsider cnt_a reset logic. The code resets cnt_a when last_ch != 'A'. So after C, cnt_a resets.
+
+- A: cnt_a=1, last='A'
+- B: ans+=cnt_a=1, last='B'  
+- C: ans+=cnt_a=1, last='C', total=2
+- A: last!='A' so cnt_a=0, cnt_a=1, last='A'
+- B: ans+=1=3, last='B'
+- C: ans+=1=4... still 4.
+
+But answer is 3. So C shouldn't add cnt_a. Let me try: only B adds cnt_a.
+
+- A: cnt_a=1
+- B: ans+=1=1
+- C: (nothing), cnt_a resets? 
+- A: cnt_a=1
+- B: ans+=1=2... only 2, not 3.
+
+What if C adds cnt_a but doesn't reset, and B also adds:
+The [MASK] is the elif/else branch for B and C characters.
+
+Given the structure, the mask handles 'B' and 'C'. For 'C', ans += cnt_a. For 'B', ans += cnt_a too, and last_ch = ch.
+
+Let me try: B adds cnt_a, C adds cnt_a, but cnt_a persists through B (not reset at B):
+- A: cnt_a=1, last=A
+- B: ans+=1=1, last=B
+- C: ans+=1=2, last=C  
+- A: last!=A, cnt_a=0, cnt_a=1, last=A
+- B: ans+=1=3, last=B
+- C: ans+=1=4... no.
+
+The answer must be that C does NOT add. Only B adds, but cnt_a accumulates across C boundaries.
+
+The mask should be:
+
+```python
+        elif ch == 'B':
+            ans += cnt_a
+            last_ch = ch
+        else:  # ch == 'C'
+            ans += cnt_a
+            last_ch = ch
+```
+
+Wait, let me try not resetting cnt_a at C, keeping it through C:
+- A: cnt_a=1, last=A
+- B: ans+=1=1, last=B (cnt_a stays 1)
+- C: ans+=1=2, last=C (cnt_a stays 1)
+- A: last!=A → cnt_a=0, cnt_a=1... 
+
+The reset happens at A when last_ch != 'A'. After C, last='C'!='A', so reset. That's the issue.
+
+```python
+        elif ch == 'B':
+            ans += cnt_a
+            last_ch = ch
+        else:
+            ans += cnt_a
+            last_ch = ch
+```

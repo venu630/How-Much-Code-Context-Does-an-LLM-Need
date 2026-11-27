@@ -1,0 +1,38 @@
+Looking at this problem, I need to implement a BFS that handles movement of 1 to K squares in 4 directions, where movement cannot pass through lotus leaves (@).
+
+The key challenge is efficiency. A naive BFS would be O(H*W*K) which could be too slow. The standard optimization for this type of problem (0-1 BFS or deque BFS with range moves) uses the "deque with visited tracking" approach where we avoid re-processing nodes in the same direction.
+
+The trick is: when doing BFS, for each cell we process, we try to extend in each of 4 directions up to K steps. But to avoid O(K) per cell, we use a technique where we mark cells as "reachable in current BFS layer" and propagate - but actually for this problem size (H*W ≤ 10^6), we need an efficient approach.
+
+The standard approach for this "jump up to K steps" BFS is to use a modified BFS where for each direction, once we've "used" a cell as an intermediate, we don't re-expand it in that direction. This is done by maintaining separate visited sets per direction, or by using the observation that if a cell is already visited with distance d, we don't need to re-expand it.
+
+The efficient solution uses BFS with a deque and for each direction, tracks which cells have been "scanned" already. We use auxiliary arrays to track the furthest position already expanded in each direction.
+
+Actually, the clean approach: standard BFS but when expanding from a node, for each direction we walk up to K steps and add unvisited cells. To avoid O(K) redundancy, once a cell is added to the queue, we don't add it again. The total work is O(H*W) since each cell is enqueued at most once.
+
+Wait - each cell can be reached from up to K predecessors in each direction, but since we check `distance[nr][nc] == inf` before adding, each cell is added to queue at most once. The issue is we might still do O(K) work per cell in the worst case giving O(H*W*K).
+
+For the constraints (H*W ≤ 10^6, K ≤ 10^6), we need the smarter approach. The trick: when scanning in a direction from a cell, if we hit a cell already visited, we can stop early (it will have already expanded further).
+
+This "stop when hitting visited cell" optimization makes total work O(H*W) amortized.
+
+```python
+while queue:
+    r, c = queue.popleft()
+    d = distance[r][c]
+    for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+        for step in range(1, K+1):
+            nr = r + dr * step
+            nc = c + dc * step
+            if nr < 0 or nr >= h or nc < 0 or nc >= w:
+                break
+            if maze[nr][nc] == '@':
+                break
+            if distance[nr][nc] <= d + 1:
+                break
+            if distance[nr][nc] == inf:
+                distance[nr][nc] = d + 1
+                queue.append((nr, nc))
+```
+
+The key insight: `if distance[nr][nc] <= d + 1: break` — if we hit a cell already visited with distance ≤ d+1, we stop because that cell has already (or will) expand further in this direction with equal or better distance. This makes the algorithm O(H*W) amortized.

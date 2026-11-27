@@ -1,0 +1,83 @@
+Looking at this problem, I need to implement a BFS that handles movement of 1 to K squares in 4 directions, stopping if a lotus leaf or boundary is hit.
+
+The key insight is that naive BFS would be O(H*W*K) which is too slow. I need to use a deque-based BFS with a "visited" optimization - specifically, for each row and column, I track which cells have already been "processed" to avoid re-scanning.
+
+The standard approach for this type of problem (BFS with range moves) uses a technique where for each direction, we maintain a set of "frontier" cells that haven't been expanded yet, so each cell is only processed a constant number of times.
+
+The efficient approach: Use BFS with distance tracking. For each cell we dequeue, we try to extend in all 4 directions up to K steps, but stop at walls or already-visited cells with equal/lesser distance. We use a "visited" array to skip cells we've already finalized.
+
+Actually, the standard O(H*W) solution uses the following: maintain for each row a sorted structure of unvisited columns, and for each column a sorted structure of unvisited rows. When processing a cell, we scan in each direction and add neighbors, removing them from the "unvisited" sets so they won't be re-added.
+
+Let me implement this using sorted containers (via `SortedList` from `sortedcontainers`) or using a simpler approach with sets per row/column.
+
+```python
+while queue:
+    r, c = queue.popleft()
+    d = distance[r][c]
+    # Move in 4 directions, up to K steps
+    for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+        for step in range(1, K+1):
+            nr, nc = r + dr*step, c + dc*step
+            if nr < 0 or nr >= h or nc < 0 or nc >= w:
+                break
+            if maze[nr][nc] == '@':
+                break
+            if distance[nr][nc] == inf:
+                distance[nr][nc] = d + 1
+                queue.append((nr, nc))
+```
+
+But this is O(H*W*K) which is too slow for K up to 10^6.
+
+The efficient solution uses unvisited sets per row and column:
+
+```python
+            from sortedcontainers import SortedList
+            row_unvisited = [SortedList(j for j in range(w) if maze[i][j] != '@') for i in range(h)]
+            col_unvisited = [SortedList(i for i in range(h) if maze[i][j] != '@') for j in range(w)]
+            queue.append(s)
+            distance[s[0]][s[1]] = 0
+            row_unvisited[s[0]].discard(s[1])
+            col_unvisited[s[1]].discard(s[0])
+            while queue:
+                r, c = queue.popleft()
+                d = distance[r][c]
+                for unvisited, coord, lo, hi in [
+                    (row_unvisited[r], 1, max(0, c-K), c-1),
+                    (row_unvisited[r], 1, c+1, min(w-1, c+K)),
+                    (col_unvisited[c], 0, max(0, r-K), r-1),
+                    (col_unvisited[c], 0, r+1, min(h-1, r+K)),
+                ]:
+                    idx = unvisited.bisect_left(lo)
+                    to_remove = []
+                    while idx < len(unvisited) and unvisited[idx] <= hi:
+                        v = unvisited[idx]
+                        nr, nc = (v, c) if coord == 0 else (r, v)
+                        # check no lotus between
+                        distance[nr][nc] = d + 1
+                        queue.append((nr, nc))
+                        to_remove.append(v)
+                        idx += 1
+                    for v in to_remove:
+                        unvisited.remove(v)
+                        if coord == 0:
+                            col_unvisited[c].discard(v) if False else row_unvisited[v].discard(c)
+                        else:
+                            col_unvisited[v].discard(r)
+```
+
+This is complex. Let me write the clean replacement:
+
+            from sortedcontainers import SortedList
+            row_unvis = [SortedList(j for j in range(w) if maze[i][j]=='.') for i in range(h)]
+            col_unvis = [SortedList(i for i in range(h) if maze[i][j]=='.') for j in range(w)]
+            distance[s[0]][s[1]] = 0
+            row_unvis[s[0]].discard(s[1]); col_unvis[s[1]].discard(s[0])
+            while queue:
+                r,c = queue.popleft(); d = distance[r][c]
+                for sl,get_rc,lo,hi in [(row_unvis[r],lambda v:(r,v),c-K,c+K),(col_unvis[c],lambda v:(v,c),r-K,r+K)]:
+                    removes=[]
+                    for v in sl.irange(lo,hi):
+                        nr,nc=get_rc(v); removes.append(v); distance[nr][nc]=d+1; queue.append((nr,nc))
+                    for v in removes: sl.discard(v); (row_unvis[v].discard(c) if sl is col_unvis[c] else col_unvis[v].discard(r))
+            return distance

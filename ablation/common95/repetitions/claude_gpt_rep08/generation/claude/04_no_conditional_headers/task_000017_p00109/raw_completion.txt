@@ -1,0 +1,38 @@
+Looking at the `_factor` method, it needs to handle two cases:
+1. If the current symbol is `(`, parse a sub-expression inside parentheses
+2. Otherwise, it's a number - append it to the list and advance
+
+Looking at the `_expression` method structure, I can see the pattern: numbers are appended as integers, operators are appended as functions, and the RPN-style evaluation happens in `run()`.
+
+For `_factor`:
+- If symbol is `(`, consume `(`, call `_expression()` (but `_expression` expects to start with an operator sign... wait, let me re-read)
+
+Looking more carefully at `_expression`:
+- It seems like the first call handles the initial term (no leading operator), but the code shown has an indented block that handles a leading operator sign. This looks like the expression starts by checking if there's a leading `+` or `-`.
+
+Actually, looking at the structure: `_expression` first checks if symbol is `+` or `-` (as a leading sign or binary op), then calls `_term`. The initial call from the while loop in `__init__` goes to `_expression`.
+
+For `_factor`:
+- If symbol is `(`: advance, call `_expression` recursively... but `_expression` handles operators. 
+
+Wait - looking at `_expression` again, it seems the first part (indented block) handles when there's a sign before a term. The `_factor` for `(` case would need to call something that parses an expression without a leading operator.
+
+For `_factor`, the number case: append `int(self.symbol)` and call `_next_symbol()`.
+For `(` case: call `_next_symbol()`, then call `_term()` and handle `+/-` like in `_expression`, then consume `)`.
+
+Actually the simplest interpretation: `_factor` handles numbers and parenthesized expressions:
+
+```python
+if self.symbol == '(':
+    self._next_symbol()
+    self._term()
+    while self.symbol in ('+', '-'):
+        op_sign = self.symbol
+        self._next_symbol()
+        self._term()
+        self.append(OPERATOR[op_sign])
+    self._next_symbol()  # consume ')'
+else:
+    self.append(int(self.symbol))
+    self._next_symbol()
+```

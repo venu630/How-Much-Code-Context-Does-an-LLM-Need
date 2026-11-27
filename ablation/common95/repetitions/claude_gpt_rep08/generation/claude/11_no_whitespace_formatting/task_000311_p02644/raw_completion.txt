@@ -1,0 +1,63 @@
+Looking at this problem, I need to implement a BFS that handles movement of 1 to K squares in 4 directions, stopping if a lotus leaf (@) or boundary is hit.
+
+The key insight is that naive BFS would be O(H*W*K) which is too slow. I need to use the "0-1 BFS" or "deque BFS with level optimization" technique. 
+
+The standard approach for this type of problem (moving 1 to K steps) is to use a modified BFS where we avoid re-processing nodes. The trick is: when moving in a direction, if a neighbor at distance d+1 is already visited with cost = current_cost + 1, we can still propagate through it without adding cost. This is done with a deque-based BFS where we track "can we continue moving in this direction for free."
+
+Actually, the efficient approach uses the observation: when doing BFS, for each cell we process, we try to extend in each of 4 directions up to K steps. But to avoid O(K) per cell, we use the fact that if cell (r,c) has distance `d`, then (r,c+1) has distance at most `d+1`. So when processing (r,c+1) with distance `d+1`, we can propagate further right with the same stroke count.
+
+The standard solution uses a deque where we add "continue in same direction" moves with the same cost, implemented by tracking that if a cell was reached with cost `d` and we're extending from a neighbor with cost `d`, we add to front (cost 0 extra), otherwise add to back (cost 1 extra). But here all moves cost 1 stroke regardless of distance.
+
+The efficient BFS: use a deque. For each direction, when we move from cell A to cell B (1 step), cost increases by 1. But from B, continuing in the same direction costs 0 additional strokes (same stroke). So this is a 0-1 BFS where "continuing same direction" = 0 cost edge, "starting new direction or first step" = 1 cost edge... 
+
+Actually: each stroke costs 1. Moving 1-K squares in one direction = 1 stroke. So from cell X moving right, cells at distance 1,2,...,K all cost current+1. The trick: cell at distance 2 right = cell at distance 1 right, then 1 more right (0 extra cost since same stroke).
+
+So: 0-1 BFS where continuing in same direction costs 0, starting a new stroke costs 1.
+
+We need state (row, col, direction_or_none) but that's complex. Simpler: add intermediate nodes or use the deque trick where extending in same direction is a 0-cost edge.
+
+```python
+while queue:
+    d, r, c = heappop(queue)  # but this is Dijkstra
+```
+
+Let me implement the 0-1 BFS with deque, treating "extend in direction" as 0-cost:
+
+            while queue:
+                r, c = queue.popleft()
+                d = distance[r][c]
+                for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+                    # try moving 1..K steps in this direction
+                    nr, nc = r + dr, c + dc
+                    step = 1
+                    while step <= K and 0 <= nr < h and 0 <= nc < w and maze[nr][nc] != '@':
+                        if distance[nr][nc] > d + 1:
+                            distance[nr][nc] = d + 1
+                            queue.append((nr, nc))
+                        elif distance[nr][nc] == d + 1:
+                            pass  # already will be processed, but we can still continue
+                        else:
+                            break  # d+1 > distance[nr][nc], no point continuing
+                        nr += dr
+                        nc += dc
+                        step += 1
+
+The `break` when `distance[nr][nc] < d+1` is the key optimization to avoid O(H*W*K).
+
+```python
+while queue:
+    r, c = queue.popleft()
+    d = distance[r][c]
+    for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+        nr, nc = r + dr, c + dc
+        step = 1
+        while step <= K and 0 <= nr < h and 0 <= nc < w and maze[nr][nc] != '@':
+            if distance[nr][nc] > d + 1:
+                distance[nr][nc] = d + 1
+                queue.append((nr, nc))
+            elif distance[nr][nc] <= d:
+                break
+            nr += dr
+            nc += dc
+            step += 1
+```

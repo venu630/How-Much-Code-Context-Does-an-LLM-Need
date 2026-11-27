@@ -1,0 +1,77 @@
+Looking at this problem, I need to understand what the operation does:
+- `ABC` → `BCA`
+
+Let me trace through what happens:
+- `ABC` becomes `BCA`
+- The `A` moves two positions to the right
+- The `BC` moves one position to the left
+
+Let me think about the logic. When we see a `BC` after some `A`s, each `A` can "pass through" the `BC`. 
+
+Let me think more carefully. When we encounter `BC` in the string, each `A` that appeared before it (tracked by `cnt_a`) contributes `cnt_a` operations (since each A passes through this BC). But after passing, the A is now after BC, so it can interact with future BCs too.
+
+Wait, let me think again. The operation `ABC → BCA` moves A past BC. So each A can pass through each BC that comes after it. The total number of operations is the sum over each BC of the number of A's that appeared before it.
+
+But we need to track `cnt_a` - the number of A's seen so far when we encounter a BC pair.
+
+Looking at the code structure:
+- When `ch == 'A'`: increment `cnt_a` (reset if last_ch != 'A'... wait that seems wrong)
+
+Actually wait - let me re-read. The reset `if last_ch != 'A': cnt_a = 0` seems odd. Let me reconsider.
+
+Actually looking more carefully - `cnt_a` should accumulate all A's seen. The reset condition seems wrong for a simple count. Let me look at what the [MASK] should handle for `B` and `C`.
+
+When we see `BC` (i.e., current char is `C` and last was `B`... but we need to track B too). 
+
+Actually, let me reconsider the approach. When we see `C` and the previous character was `B`, we have a `BC` pair, and each A before it contributes `cnt_a` to the answer.
+
+But the `cnt_a` reset: `if last_ch != 'A': cnt_a = 0` - this resets cnt_a when we see consecutive A's... no wait, it resets when last_ch is NOT 'A', meaning it only keeps counting A's in a consecutive run? That doesn't seem right either.
+
+Let me just test with ABCABC → answer 3.
+- A: cnt_a=1, last='A'
+- B: last='B'  
+- C: if last=='B', ans += cnt_a (ans=1), last='C'
+- A: last!='A' so cnt_a=0, cnt_a=1, last='A'
+- B: last='B'
+- C: ans += cnt_a → ans=2
+
+That gives 2, not 3. So the reset is wrong, or my BC detection is wrong.
+
+Without the reset:
+- A: cnt_a=1
+- B: ...
+- C: ans+=1 → ans=1
+- A: cnt_a=2
+- B: ...
+- C: ans+=2 → ans=3 ✓
+
+So cnt_a should NOT reset. The reset code seems like a bug in the template, or maybe it's intentional for some edge case I'm missing.
+
+For the [MASK] part (handling B and C):
+
+```python
+        elif ch == 'B':
+            last_ch = ch
+        elif ch == 'C':
+            if last_ch == 'B':
+                ans += cnt_a
+            last_ch = ch
+```
+
+But wait, what about the cnt_a reset? Let me check sample 3: ABCACCBABCBCAABCB → 6.
+
+Without reset, tracking cnt_a and adding when we see C after B:
+A(1)B C→+1=1, A(2)C C(no B before), B A(3)B C→+3=4, B C→+3=7... that's too many.
+
+Hmm, the B tracking needs to be more careful. When we see `BC`, only one B is consumed.
+
+Let me reconsider - maybe track cnt_b too.
+
+```python
+        elif ch == 'B':
+            last_ch = ch
+        elif ch == 'C':
+            if last_ch == 'B':
+                ans += cnt_a
+            last_ch = ch
+```

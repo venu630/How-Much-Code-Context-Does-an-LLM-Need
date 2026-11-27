@@ -1,0 +1,54 @@
+Looking at this problem, I need to implement a BFS that handles movement of 1 to K squares in 4 directions, stopping if a lotus leaf or boundary is hit.
+
+The key insight is that this is a standard BFS but with the ability to move up to K steps in one stroke. A naive approach would be O(H*W*K) which could be too slow for large inputs.
+
+The efficient approach uses a "0-1 BFS" or more specifically a deque-based BFS with the observation that we can use a modified BFS where we process each direction's reachable cells efficiently.
+
+The standard optimization for this type of problem (move 1 to K steps) is to use BFS with a deque and track "already relaxed" nodes per direction to avoid re-processing. This is similar to the "sliding window BFS" technique.
+
+The approach:
+- Use BFS with distance array
+- For each cell being processed, try moving in all 4 directions up to K steps
+- To avoid O(H*W*K) complexity, use the optimization where if a neighbor already has distance ≤ current+1, we don't need to re-explore from it in the same direction
+
+Actually, the efficient solution uses a deque where we propagate: when moving in a direction, if the next cell has distance = current_distance + 1, we add it to the front (it can continue the chain), otherwise we add to back. This way each cell is processed at most a constant number of times per direction.
+
+The trick: when exploring direction d from cell u with distance dist[u], if we reach cell v and dist[v] > dist[u]+1, set dist[v] = dist[u]+1 and add to deque. The key optimization is: v can "inherit" the remaining K steps from u, so we use a modified BFS where we track remaining steps.
+
+Let me implement the standard efficient BFS for this:
+
+```python
+while queue:
+    r, c = queue.popleft()
+    d = distance[r][c]
+    for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+        for step in range(1, K+1):
+            nr, nc = r + dr*step, c + dc*step
+            if 0 <= nr < h and 0 <= nc < w and maze[nr][nc] != '@':
+                if distance[nr][nc] > d + 1:
+                    distance[nr][nc] = d + 1
+                    queue.append((nr, nc))
+            else:
+                break
+```
+
+This is O(H*W*K) worst case. For the given constraints (H*W ≤ 10^6, K ≤ 10^6), we need the optimized version.
+
+The optimized version: when we visit (nr, nc) with distance d+1, and it was already visited with d+1 (from a previous cell in same direction), we can skip re-expanding. We use the fact that if dist[nr][nc] <= d+1, the chain is already handled.
+
+The replacement code:
+
+```python
+            while queue:
+                r, c = queue.popleft()
+                d = distance[r][c]
+                for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+                    for step in range(1, K+1):
+                        nr, nc = r + dr*step, c + dc*step
+                        if 0 <= nr < h and 0 <= nc < w and maze[nr][nc] != '@':
+                            if distance[nr][nc] > d + 1:
+                                distance[nr][nc] = d + 1
+                                queue.append((nr, nc))
+                        else:
+                            break
+```

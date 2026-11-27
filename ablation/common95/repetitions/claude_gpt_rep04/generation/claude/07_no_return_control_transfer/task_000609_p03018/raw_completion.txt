@@ -1,0 +1,81 @@
+Looking at the problem, I need to understand what happens when we replace ABC with BCA.
+
+The key insight: ABC → BCA means:
+- A moves 2 positions right
+- B moves 1 position left  
+- C stays... wait, let me think again.
+
+ABC (positions i, i+1, i+2) → BCA (positions i, i+1, i+2)
+- B moves from i+1 to i (left by 1)
+- C moves from i+2 to i+1 (left by 1)
+- A moves from i to i+2 (right by 2)
+
+So each operation moves an A past a BC pair (A jumps over BC).
+
+Let me think about counting: each A can jump over BC pairs. When we have multiple A's, they can chain.
+
+Looking at the loop structure:
+- `cnt_a` counts consecutive A's
+- When we see 'B', something happens
+- When we see 'C', we add to ans
+
+Let me trace ABCABC:
+- A: cnt_a=1, last_ch='A'
+- B: ?
+- C: ans += cnt_a (=1), ans=1
+- A: cnt_a=1 (last_ch was 'C', not 'A'), last_ch='A'  
+- B: ?
+- C: ans += cnt_a+previous? 
+
+Wait, let me think differently. Each 'C' that appears after some A's and B's contributes. When we see 'C', the number of operations it can participate in is cnt_a (the number of A's that can jump over this BC).
+
+But also, when we see 'B' after 'A', we need to track something. Let me think about cnt_b.
+
+Actually looking more carefully: when we see 'B' after seeing A's, those A's can potentially jump. When we see 'C', each B that was preceded by A's contributes.
+
+Let me reconsider: track cnt_b = number of B's that have A's before them.
+
+- See 'A': cnt_a += 1
+- See 'B': cnt_b += cnt_a (each A can pair with this B)... but that's not right either.
+
+Simpler: each 'C' encountered, the number of operations = number of A's seen so far that haven't been "used up". But A's reset...
+
+Actually: when we see 'B', it can form BC with a future C. The number of ABC patterns that B participates in = cnt_a at time of seeing B. When we see 'C', ans += cnt_b where cnt_b is accumulated A-counts from previous B's.
+
+Let me trace ABCABC:
+- A: cnt_a=1
+- B: cnt_b=1 (cnt_a=1)
+- C: ans+=cnt_b=1, ans=1
+- A: cnt_a=1 (reset since last wasn't A... wait last was C)
+- B: cnt_b=1
+- C: ans+=1, ans=2... but answer should be 3.
+
+Hmm. After first ABC→BCA, we get BCABCA, then the A's can jump again. So cnt_a should accumulate across resets somehow.
+
+When we see 'B' after A's, those A's will be to the right of B eventually. When next 'C' comes, ans += cnt_a, and cnt_a persists (those A's can still jump future BC's).
+
+- A: cnt_a=1
+- B: (nothing to cnt_a)
+- C: ans += cnt_a = 1, ans=1 (cnt_a stays 1)
+- A: cnt_a = 1+1 = 2 (last_ch was C, so... reset to 0 then +1? No, should be 2)
+
+If last_ch != 'A', cnt_a should NOT reset to 0 but keep accumulating? Let me try: don't reset cnt_a on non-A.
+
+- A: cnt_a=1
+- B: skip
+- C: ans+=cnt_a=1, ans=1
+- A: cnt_a=2
+- B: skip  
+- C: ans+=cnt_a=2, ans=3 ✓
+
+So the mask should handle 'B' (do nothing special) and 'C' (add cnt_a to ans), and for 'A', don't reset cnt_a.
+
+The current code resets cnt_a when last_ch != 'A'. That reset should be removed. The [MASK] handles elif for B and C:
+
+```python
+        elif ch == 'B':
+            last_ch = ch
+        elif ch == 'C':
+            ans += cnt_a
+            last_ch = ch
+```

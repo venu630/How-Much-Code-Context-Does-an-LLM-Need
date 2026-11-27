@@ -1,0 +1,58 @@
+Looking at this problem, I need to:
+
+1. Track all valid horizontal line configurations at each height
+2. Use DP where `dp[h][pos]` = number of ways to reach position `pos` after `h` rows
+
+For each row, I need to enumerate all valid sets of horizontal lines. A valid set means no two horizontal lines share an endpoint (i.e., no two adjacent horizontal lines at the same height).
+
+A horizontal line connects column `i` and column `i+1`. So a valid configuration is a subset of `{0, 1, ..., W-2}` where no two adjacent indices are both selected (since they'd share an endpoint).
+
+I can represent each valid configuration as a bitmask where bit `i` means there's a horizontal line between column `i` and `i+1`.
+
+For each valid configuration (bitmask), I need to compute how positions get permuted, then update the DP.
+
+Let me enumerate all valid bitmasks (no two adjacent bits set) for W-1 possible horizontal lines.
+
+For each valid bitmask, compute the permutation of positions:
+- If bit `i` is set, positions `i` and `i+1` swap.
+
+Then for each row h, for each valid bitmask, apply the permutation to update dp.
+
+```python
+        # Enumerate all valid horizontal line configurations
+        valid_configs = []
+        for mask in range(1 << (W-1)):
+            # Check no two adjacent bits are set
+            if mask & (mask >> 1) == 0:
+                valid_configs.append(mask)
+        
+        new_dp = [ModInt(0)] * W
+        for mask in valid_configs:
+            # Compute permutation for this mask
+            perm = list(range(W))
+            for i in range(W-1):
+                if mask & (1 << i):
+                    perm[i], perm[i+1] = perm[i+1], perm[i]
+            # Apply: if we're at position perm[j] after, we came from j before
+            # dp[h+1][perm[j]] += dp[h][j]
+            for j in range(W):
+                new_dp[perm[j]] = new_dp[perm[j]] + dp[h][j]
+        dp[h+1] = new_dp
+```
+
+Wait, but I'm reusing `valid_configs` computation inside the loop which is inefficient but correct. Let me restructure to precompute outside, but since the mask is inside the loop body for `h`, let me write the complete replacement:
+
+        valid_configs = []
+        for mask in range(1 << (W-1)):
+            if mask & (mask >> 1) == 0:
+                valid_configs.append(mask)
+        
+        new_dp = [ModInt(0)] * W
+        for mask in valid_configs:
+            perm = list(range(W))
+            for i in range(W-1):
+                if mask & (1 << i):
+                    perm[i], perm[i+1] = perm[i+1], perm[i]
+            for j in range(W):
+                new_dp[perm[j]] = new_dp[perm[j]] + dp[h][j]
+        dp[h+1] = new_dp

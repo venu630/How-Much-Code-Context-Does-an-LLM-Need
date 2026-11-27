@@ -1,0 +1,158 @@
+```python
+import os
+import sys
+
+if os.getenv("LOCAL"):
+      open("_in.txt", "r")
+
+sys.setrecursionlimit(10**6)
+INF = float("inf")
+IINF = 10 ** 18
+MOD = 10 ** 9 + 7
+
+
+# MOD = 998244353
+
+
+class UnionFind:
+    def __init__(self, size=None, nodes=None):
+        """
+        size か nodes どっちか指定。
+        nodes は set、size は list を使う。
+        :param int size:
+        :param collections.Iterable nodes:
+        """
+        assert size is not None or nodes is not None
+        if size is not None:
+            self._parents = list(range(size))
+            self._sizes = [1] * size
+        else:
+            nodes = list(nodes)
+            self._parents = {node: node for node in nodes}
+            self._sizes = {node: 1 for node in nodes}
+
+    def unite(self, x, y):
+        """
+        x が属する木と y が属する木を併合
+        :param x:
+        :param y:
+        """
+        x = self.root(x)
+        y = self.root(y)
+          
+        if x == y:
+            return
+
+        # rank が小さい方が下
+        if self._sizes[x] < self._sizes[y]:
+            x, y = y, x
+        self._parents[y] = x
+        self._sizes[x] += self._sizes[y]
+
+    def root(self, x):
+        """
+        x が属する木の root
+        :param x:
+        """
+        if self._parents[x] == x:
+            return x
+        self._parents[x] = self.root(self._parents[x])
+        return self._parents[x]
+
+    def size(self, x):
+        """
+        x が属する木のノード数
+        :param x:
+        """
+        return self._sizes[self.root(x)]
+
+
+def argsort(li, key=None, reverse=False):
+    return [i for _, i in sorted(
+        [(a, i) for i, a in enumerate(li)], key=(lambda t: key(t[0])) if key else None, reverse=reverse
+    )]
+
+
+N, M = list(map(int, sys.stdin.buffer.readline().split()))
+A, B = list(zip(*[map(int, sys.stdin.buffer.readline().split()) for _ in range(N)]))
+VU = [list(map(int, sys.stdin.buffer.readline().split())) for _ in range(M)]
+
+# from libs.debug import plot_graph
+#
+# plot_graph(VU)
+
+graph = [[] for _ in range(N)]
+for v, u in VU:
+    v -= 1
+    u -= 1
+    graph[v].append(u)
+    graph[u].append(v)
+
+# 解説
+# C[v] = A[v] - B[v]
+# C の小さい順にグラフを構築して、部分グラフごとに答えを持つ
+reqs = [max(0, a - b) for a, b in zip(A, B)]
+uses = list(B)
+
+idx = argsort(reqs)
+uf = UnionFind(size=N)
+seen = [False] * N
+ans = [INF] * N
+for v in idx:
+    # v: 今までに見た中で C が最大の頂点
+    roots = set()
+    seen[v] = True
+    for u in graph[v]:
+        if not seen[u]:
+            continue
+        roots.add(uf.root(u))
+
+    # v を最初にする場合
+    candidate = reqs[v]
+    for r in roots:
+        # r のどれかを root とする部分グラフを最初にする場合
+        # C[v] が今まで見たうち最大なので v に来たあとは好きな頂点まで行ける
+        # r の部分グラフの最小初期金額 + max(0, reqs[v] - (uses[r] の合計)) ではなく、
+        # r の部分グラフの最小初期金額 + reqs[v] - (r の部分グラフの合計の B の和) だが、
+        # 実際には r の部分グラフの最小初期金額 は既に計算済みで、
+        # v を追加する際には、r の部分グラフの頂点をすべて通ってから v に来る場合、
+        # v に到達する際の所持金は (r の部分グラフの最小初期金額 - sum(B in r)) であり、
+        # それが reqs[v] 以上でなければならないため、
+        # 必要な初期金額は max(ans[r], reqs[v] + sum(B in r))
+        # ただし、ans[r] は r の部分グラフの最小初期金額で、
+        # r の部分グラフの頂点すべてに寄付するのに必要な最小初期金額であり、
+        # r の部分グラフの頂点すべてに寄付した後の所持金は ans[r] - sum(B in r)
+        # それが reqs[v] 以上でなければ v に行けないため、
+        # v を追加した後の最小初期金額は max(ans[r], reqs[v] + sum(B in r))
+        # ここで、sum(B in r) = uf.size(r) の B の和ではなく、
+        # 事前に各根に対して sum_B[r] を管理する必要がある
+        pass
+
+    # 各根に対して sum_B を管理する
+    sum_B = {}
+    for r in roots:
+        sum_B[r] = 0
+    sum_B[v] = B[v]
+    for r in roots:
+        sum_B[v] += sum_B[r]
+    
+    candidate = max(reqs[v], reqs[v] + sum_B[v] - B[v])  # reqs[v] + sum_B[v] - B[v] = reqs[v] + sum_{u in subtree} B[u] - B[v]
+    # 実際には、v を最初にする場合の必要な初期金額は reqs[v] + sum_{u in subtree} B[u]
+    # ただし subtree は v を含む連結成分
+    candidate = reqs[v] + sum_B[v]
+    
+    for r in roots:
+        # r の部分グラフを最初にする場合
+        # r の部分グラフの最小初期金額 ans[r] と、r の部分グラフの頂点すべてに寄付した後の所持金 ans[r] - sum_B[r]
+        # それが reqs[v] 以上でなければ v に行けないため、
+        # v を追加した後の最小初期金額は max(ans[r], reqs[v] + sum_B[r])
+        candidate = min(candidate, max(ans[r], reqs[v] + sum_B[r]))
+    
+    ans[v] = candidate
+    
+    for r in roots:
+        uf.unite(v, r)
+      
+ans = ans[uf.root(0)]
+print(ans)
+```

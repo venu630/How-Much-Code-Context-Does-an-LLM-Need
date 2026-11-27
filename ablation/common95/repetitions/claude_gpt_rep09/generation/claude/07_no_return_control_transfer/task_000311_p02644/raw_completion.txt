@@ -1,0 +1,42 @@
+Looking at this problem, I need to implement a BFS that finds the minimum number of strokes from start to end, where each stroke moves 1 to K squares in one direction.
+
+The key insight for efficiency is to use a deque-based BFS (0-1 BFS or modified BFS) with the "already visited in this direction" optimization. Since K can be up to 10^6 and H×W ≤ 10^6, a naive BFS checking all K neighbors would be O(H×W×K) which is too slow.
+
+The efficient approach uses a modified BFS where we track whether a cell has been "relaxed" from a particular direction. We use a deque and for each cell we visit, we try to extend in all 4 directions up to K steps, but we stop early if we hit a cell already visited with the same or better distance.
+
+Actually, the standard approach for this type of problem is to use BFS with a "sliding window" technique: when moving in a direction, if the next cell in that direction has already been visited with distance = current_distance + 1, we can propagate through it without adding cost. This is essentially a 0-1 BFS variant where moving to an adjacent cell costs 1 stroke, but continuing in the same direction costs 0 additional strokes... wait, no - each stroke covers 1 to K squares.
+
+The correct approach: treat it as a graph where each stroke is one edge. Use BFS where from each cell, we explore up to K cells in each direction. To avoid O(K) per cell, we use the optimization: when processing cell (r,c) with distance d, for each direction, check the next cell. If it's reachable and its current distance > d+1, update it to d+1 and add to queue. If its distance == d+1, we can still propagate further (it was already added). This way each cell is processed at most once per direction effectively.
+
+The trick: use a deque. When we visit (r,c) with distance d, for each of 4 directions, look at the immediate neighbor. If unvisited, set distance d+1 and add to queue. But we also need to continue the "ray" - if the neighbor already has distance d+1 (set by someone else in same direction), we can use it as a relay to reach further cells at cost d+1.
+
+This is implemented by: when we pop a cell, for each direction, check if the cell one step further in that direction can be reached via the current cell's neighbor (if neighbor has dist = current_dist + 1 and is within K steps).
+
+The standard solution uses BFS where each cell also tracks "how many more steps can be taken in the current direction." We push (row, col, dir, remaining_steps) but that's too much state.
+
+The clean O(HW) solution: regular BFS, but when processing a node, for each direction, propagate the "wave" - if neighbor is free and dist[neighbor] > dist[current]+1, update and enqueue. Then when we process the neighbor, it will continue the wave. We limit by checking if we've gone K steps - tracked implicitly by the distance difference.
+
+Actually the key insight: from cell A at distance d, moving right hits B at d+1. From B at d+1, moving right hits C. C can be reached in 1 stroke from A (if ≤K steps), so dist[C] ≤ d+1. When processing B, if dist[B]=d+1, we check C: dist[C] ≤ d+1 (not d+2). So we need to know we're "continuing a stroke."
+
+The proper solution adds state for direction and remaining moves, using a deque with 0-cost continuation.
+
+```python
+while queue:
+    r, c = queue.popleft()
+    d = distance[r][c]
+    for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+        for step in range(1, K+1):
+            nr, nc = r + dr*step, c + dc*step
+            if nr < 0 or nr >= h or nc < 0 or nc >= w:
+                break
+            if maze[nr][nc] == '@':
+                break
+            if distance[nr][nc] > d + 1:
+                distance[nr][nc] = d + 1
+                queue.append((nr, nc))
+            elif distance[nr][nc] == d + 1:
+                continue
+            else:
+                break
+return distance
+```

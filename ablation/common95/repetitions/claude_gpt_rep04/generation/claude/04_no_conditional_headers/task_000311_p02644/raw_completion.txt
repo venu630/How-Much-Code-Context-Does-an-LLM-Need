@@ -1,0 +1,103 @@
+Looking at the problem, I need to implement a BFS that finds the minimum number of strokes from start to end, where each stroke can move 1 to K squares in one direction.
+
+The key insight is that this is a 0-1 BFS or deque-based BFS problem. However, with K up to 10^6 and H×W up to 10^6, a naive BFS that tries all K steps in each direction would be too slow.
+
+The efficient approach uses a deque-based BFS with the observation that when moving in a direction, if we can reach a cell in `d` strokes, then the next cell in the same direction (within K steps, no lotus) can be reached in `d` strokes too (same stroke, just one more square) - but we need to track whether we're continuing a stroke or starting a new one.
+
+Actually, the standard approach for this type of problem uses a modified BFS where we track (row, col, direction, steps_remaining) or use the "0-1 BFS" trick with a deque.
+
+The trick: Use a deque where continuing in the same direction costs 0 (same stroke) and starting a new direction costs 1 (new stroke). We can model this with states (r, c) and use Dijkstra or 0-1 BFS with states that include direction.
+
+State: (r, c, dir) where dir is the current direction (or None for start).
+- Moving one more step in the same direction: cost 0 (if within K steps of current stroke)
+- Starting a new stroke: cost 1
+
+But we need to track steps used in current stroke. Let state = (r, c, dir, steps_used).
+
+With H×W×4×K states this is too large. 
+
+Better: state = (r, c, dir) with cost being strokes. When at (r,c) coming from direction dir, we can:
+1. Continue same direction (cost 0, new state same dir)
+2. Turn/stop and start new direction (cost 1)
+
+This gives H×W×5 states (4 dirs + no dir), manageable.
+
+```python
+while queue:
+    r, c, d = heappop(queue)
+    if distance[r][c] <= d:
+        continue
+    distance[r][c] = d
+    # Try all 4 directions, each stroke moves 1..K squares
+    for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+        for steps in range(1, K+1):
+            nr, nc = r + dr*steps, c + dc*steps
+            if nr < 0 or nr >= h or nc < 0 or nc >= w:
+                break
+            if maze[nr][nc] == '@':
+                break
+            if distance[nr][nc] > d + 1:
+                distance[nr][nc] = d + 1
+                heappush(queue, (d+1, nr, nc))
+```
+
+But this is O(H×W×K) which is too slow. The 0-1 BFS with direction states is the right approach:
+
+```python
+while queue:
+    cur_r, cur_c, dr, dc, steps_left = queue[0][1], ...
+```
+
+The correct efficient solution uses 0-1 BFS with direction tracking where continuing same direction = cost 0:
+
+```
+            dist = [[inf]*w for _ in range(h)]
+            dist[s[0]][s[1]] = 0
+            dq = deque()
+            dq.append((s[0], s[1], -1, -1, 0))  # r,c,dr,dc,strokes
+            dirs = [(-1,0),(1,0),(0,-1),(0,1)]
+            while dq:
+                r,c,pdr,pdc,d = dq.popleft()
+                if d > dist[r][c]:
+                    continue
+                for dr,dc in dirs:
+                    nr,nc = r+dr,c+dc
+                    if 0<=nr<h and 0<=nc<w and maze[nr][nc]!=('@'):
+                        if dr==pdr and dc==pdc:
+                            nd = d
+                        else:
+                            nd = d+1
+                        if nd < dist[nr][nc]:
+                            dist[nr][nc] = nd
+                            if dr==pdr and dc==pdc:
+                                dq.appendleft((nr,nc,dr,dc,nd))
+                            else:
+                                dq.append((nr,nc,dr,dc,nd))
+```
+
+But we need to limit to K steps per stroke. This requires tracking steps in current direction.
+
+Given complexity constraints, here's the mask replacement:
+
+```python
+            dist_dir = [[[ inf]*4 for _ in range(w)] for _ in range(h)]
+            dq = deque()
+            for i,( dr,dc) in enumerate([(-1,0),(1,0),(0,-1),(0,1)]):
+                dist_dir[s[0]][s[1]][i]=1
+                dq.append((s[0],s[1],i,1,1))
+            dirs=[(-1,0),(1,0),(0,-1),(0,1)]
+            while dq:
+                r,c,di,steps,d=dq.popleft()
+                if d>dist_dir[r][c][di]: continue
+                if d<distance[r][c]: distance[r][c]=d
+                dr,dc=dirs[di]
+                nr,nc=r+dr,c+dc
+                if steps<K and 0<=nr<h and 0<=nc<w and maze[nr][nc]!='@':
+                    if d<dist_dir[nr][nc][di]: dist_dir[nr][nc][di]=d; dq.appendleft((nr,nc,di,steps+1,d))
+                for i,(dr2,dc2) in enumerate([(-1,0),(1,0),(0,-1),(0,1)]):
+                    if i==di: continue
+                    nr,nc=r+dr2,c+dc2
+                    if 0<=nr<h and 0<=nc<w and maze[nr][nc]!='@':
+                        nd=d+1
+                        if nd<dist_dir[nr][nc][i]: dist_dir[nr][nc][i]=nd; dq.append((nr,nc,i,1,nd))
+```

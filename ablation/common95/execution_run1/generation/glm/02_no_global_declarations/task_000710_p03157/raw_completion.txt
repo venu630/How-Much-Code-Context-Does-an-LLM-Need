@@ -1,0 +1,164 @@
+```python
+import sys
+from collections import deque
+
+def main():
+    H, W = map(int, sys.stdin.readline().split())
+    grid = [sys.stdin.readline().strip() for _ in range(H)]
+    
+    # We'll use a Union-Find (Disjoint Set Union) data structure.
+    # We'll create two separate DSUs: one for black nodes and one for white nodes.
+    # The key idea is to connect nodes that are part of the same alternating path.
+    # A black node (i, j) is represented by the index i*W+j.
+    # A white node (i, j) is represented by the index i*W+j + H*W.
+    size = H * W * 2
+    uf = UnionFind(size)
+    
+    # Directions: up, down, left, right
+    directions = [(-1, 0), (1, 0), (0, -1), (0, 1)]
+    
+    for i in range(H):
+        for j in range(W):
+            current_pos = i * W + j
+            if grid[i][j] == '#':  # It's a black square
+                # We only need to connect from black to its white neighbors
+                for di, dj in directions:
+                    ni, nj = i + di, j + dj
+                    if 0 <= ni < H and 0 <= nj < W:
+                        if grid[ni][nj] == '.':  # Neighbor is white
+                            neighbor_pos = ni * W + nj
+                            # Connect black node `current_pos` to white node `neighbor_pos`
+                            uf.unite(current_pos, neighbor_pos + H * W)
+            else:  # It's a white square
+                # We only need to connect from white to its black neighbors
+                for di, dj in directions:
+                    ni, nj = i + di, j + dj
+                    if 0 <= ni < H and 0 <= nj < W:
+                        if grid[ni][nj] == '#':  # Neighbor is black
+                            neighbor_pos = ni * W + nj
+                            # Connect white node `current_pos + H*W` to black node `neighbor_pos`
+                            uf.unite(current_pos + H * W, neighbor_pos)
+    
+    # Now, we count the number of connected components.
+    # We'll use a set to store the root of each component.
+    black_components = set()
+    white_components = set()
+    
+    # Iterate through all black nodes
+    for i in range(H):
+        for j in range(W):
+            if grid[i][j] == '#':
+                node = i * W + j
+                root = uf.find(node)
+                black_components.add(root)
+    
+    # Iterate through all white nodes
+    for i in range(H):
+        for j in range(W):
+            if grid[i][j] == '.':
+                node = i * W + j + H * W
+                root = uf.find(node)
+                white_components.add(root)
+    
+    # The total number of components is the sum of unique black and white components.
+    # This is because each alternating path connects one black component to one white component.
+    total_components = len(black_components) + len(white_components)
+    
+    # The total number of nodes (black and white)
+    total_black = sum(1 for i in range(H) for j in range(W) if grid[i][j] == '#')
+    total_white = sum(1 for i in range(H) for j in range(W) if grid[i][j] == '.')
+    
+    # The number of pairs is (total_black^2 + total_white^2 - total_components) / 2
+    # This formula comes from:
+    # total_pairs = C(total_black, 2) + C(total_white, 2) + total_black * total_white
+    #             = (total_black^2 - total_black)/2 + (total_white^2 - total_white)/2 + total_black * total_white
+    #             = (total_black^2 + total_white^2)/2 - (total_black+total_white)/2 + total_black * total_white
+    # The number of valid pairs is total_black * total_white - (number of invalid pairs)
+    # An invalid pair is a black and white node that are NOT connected by an alternating path.
+    # The number of such pairs is (total_black * total_white - (number of valid pairs)).
+    # Let's re-derive:
+    # Let B be the set of black nodes, W be the set of white nodes.
+    # Let C be the set of connected components (each component has one black and one white root).
+    # The number of valid pairs is the sum over all components c of (size_black(c) * size_white(c)).
+    # Let S_b = sum(size_black(c)^2) for all components c.
+    # Let S_w = sum(size_white(c)^2) for all components c.
+    # The number of valid pairs is (S_b + S_w - total_components) / 2.
+    # The total possible pairs is total_black * total_white.
+    # The answer is total_black * total_white - (total_black * total_white - (S_b + S_w - total_components) / 2)
+    # No, that's not right.
+    # The number of valid pairs is sum_c (size_black(c) * size_white(c)).
+    # The number of invalid pairs is total_black * total_white - sum_c (size_black(c) * size_white(c)).
+    # The problem asks for the number of valid pairs.
+    # So we need to compute sum_c (size_black(c) * size_white(c)).
+    
+    # Let's compute S_b = sum(size_black(c)^2) and S_w = sum(size_white(c)^2)
+    S_b = 0
+    S_w = 0
+    # We need to map black roots to their component size and white roots to their component size.
+    # A component is uniquely identified by its black root or its white root.
+    # Let's create a map from black root to (black_size, white_size)
+    component_info = {}
+    
+    # First, get all unique black roots and their sizes
+    for i in range(H):
+        for j in range(W):
+            if grid[i][j] == '#':
+                node = i * W + j
+                root = uf.find(node)
+                if root not in component_info:
+                    component_info[root] = {'black': 0, 'white': 0}
+                component_info[root]['black'] += 1
+    
+    # Then, get all unique white roots and their sizes
+    for i in range(H):
+        for j in range(W):
+            if grid[i][j] == '.':
+                node = i * W + j + H * W
+                root = uf.find(node)
+                # The white root might not be in the dict if the component has no black nodes.
+                # But according to the problem, a path must start with black.
+                # So every white node in a valid component must be connected to a black node.
+                # So the white root's corresponding black root should exist.
+                # Let's find the black root in the same component.
+                # The black root is uf.find(root - H*W) if root >= H*W.
+                # This is not necessarily true. The DSU structure is more complex.
+                # A better way: iterate through all nodes and find their roots.
+                pass # This approach is flawed.
+
+    # Let's try a different approach for counting.
+    # We'll iterate through all black nodes, find their root, and sum the squares of black component sizes.
+    # Then do the same for white nodes.
+    # This will give us S_b and S_w.
+    # The number of valid pairs is (S_b + S_w - total_components) / 2.
+    
+    # Count black nodes per component
+    black_counts = collections.defaultdict(int)
+    for i in range(H):
+        for j in range(W):
+            if grid[i][j] == '#':
+                node = i * W + j
+                root = uf.find(node)
+                black_counts[root] += 1
+    
+    # Count white nodes per component
+    white_counts = collections.defaultdict(int)
+    for i in range(H):
+        for j in range(W):
+            if grid[i][j] == '.':
+                node = i * W + j + H * W
+                root = uf.find(node)
+                white_counts[root] += 1
+    
+    S_b = sum(count * count for count in black_counts.values())
+    S_w = sum(count * count for count in white_counts.values())
+    
+    # The number of valid pairs is (S_b + S_w - total_components) / 2
+    # This is because sum_c (size_b(c)^2 + size_w(c)^2) = S_b + S_w.
+    # And sum_c (size_b(c) + size_w(c)) = total_components.
+    # We want sum_c (size_b(c) * size_w(c)).
+    # (size_b(c) + size_w(c))^2 = size_b(c)^2 + size_w(c)^2 + 2 * size_b(c) * size_w(c)
+    # sum_c (size_b(c) + size_w(c))^2 = S_b + S_w + 2 * sum_c (size_b(c) * size_w(c))
+    # sum_c (size_b(c) + size_w(c))^2 = sum_c (size_b(c)^2 + size_w(c)^2 + 2 * size_b(c) * size_w(c))
+    # This doesn't seem to lead to the formula.
+    
+    # Let's

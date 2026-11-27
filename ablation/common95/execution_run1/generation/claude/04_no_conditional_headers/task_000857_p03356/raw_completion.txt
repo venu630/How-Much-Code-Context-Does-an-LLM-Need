@@ -1,0 +1,52 @@
+Looking at the code, I need to find what goes in the `[MASK]` placeholder inside the `unite` method, after the early return check.
+
+The context shows:
+```python
+        x = self.find(x)
+        y = self.find(y)
+            return
+
+        # rank が小さい方が下
+        [MASK]
+```
+
+This is a weighted union-find. The `unite` method needs to merge two trees by rank, updating weights and sizes properly.
+
+In a weighted union-find, when uniting x and y (both roots at this point):
+- If ranks are equal or x's rank is higher, y goes under x: `_parents[y] = x`, `_weights[y] = -w` (since w = weight(y) - weight(x), so weight(y) relative to x is -w... wait)
+
+Let me think: w = weight(y) - weight(x) at root level. If y becomes child of x, then `_weights[y]` should represent `weight(y) - weight(x) = w`... but actually `_weights` stores the weight relative to parent. If y's parent is x, then `_weights[y] = weight(y) - weight(x) = w`.
+
+Wait, but w was computed as: `w += self.weight(x); w -= self.weight(y)` which gives `original_w + weight(x) - weight(y)`. So `w = weight(x) - weight(y)` (approximately). Let me re-read: original w is `weight(y) - weight(x)`, then `w += weight(x)` → `w = weight(y)`, then `w -= weight(y_root_adjusted)`... 
+
+Actually after `w += self.weight(x); w -= self.weight(y)` before find, then x and y become roots. So w = original_diff + weight(x) - weight(y) where weights are path-compressed. The weight of y relative to x should be stored as w in `_weights[y]` if y is child of x.
+
+The standard weighted union-find unite body:
+
+```python
+        if x == y:
+            return
+        if self._ranks[x] < self._ranks[y]:
+            self._parents[x] = y
+            self._weights[x] = -w
+            self._sizes[y] += self._sizes[x]
+        else:
+            self._parents[y] = x
+            self._weights[y] = w
+            self._sizes[x] += self._sizes[y]
+            if self._ranks[x] == self._ranks[y]:
+                self._ranks[x] += 1
+```
+
+The `return` with indentation suggests there's an `if x == y:` check before it. The mask replaces the rank-based merging logic.
+
+if self._ranks[x] < self._ranks[y]:
+            self._parents[x] = y
+            self._weights[x] = -w
+            self._sizes[y] += self._sizes[x]
+        else:
+            self._parents[y] = x
+            self._weights[y] = w
+            self._sizes[x] += self._sizes[y]
+            if self._ranks[x] == self._ranks[y]:
+                self._ranks[x] += 1

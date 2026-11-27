@@ -1,0 +1,61 @@
+Looking at this problem, I need to understand the structure:
+
+1. Run Dijkstra from S and T to get shortest distances and count of shortest paths
+2. Count pairs of shortest paths where Takahashi and Aoki never meet
+
+The key insight: They meet at a vertex v if both are at v at the same time, or they traverse the same edge in opposite directions simultaneously.
+
+For vertex meeting: Takahashi reaches v at time `spath[v]`, Aoki reaches v at time `tpath[v]`. They meet if `spath[v] + tpath[v] == spath[T-1]` (total shortest path time).
+
+For edge meeting: On edge (u,v) with cost d, they meet on the edge if they traverse it in opposite directions at the same time. This happens when `spath[u] + d == tpath[v]` and `tpath[u] + d == spath[v]` ... actually when `spath[u] + tpath[v] + d == total` and `spath[v] + tpath[u] + d == total`, which means `spath[u] + tpath[v] == spath[v] + tpath[u]`.
+
+The answer starts as `Sways[T-1] * Tways[S-1]`, then we subtract cases where they meet.
+
+The [MASK] is inside the Dijkstra's `shortest_path` while loop, after popping from the queue and checking if we should skip. It should process neighbors and update distances/counts.
+
+Looking at the Dijkstra structure, `cnt` tracks number of shortest paths. The loop body should:
+- Pop `(cost, v)` from heap
+- For each neighbor, relax edges and update counts
+
+The masked part is the neighbor relaxation loop:
+
+```python
+for e in self.G[v]:
+    if d[v] + e.cost < d[e.to]:
+        d[e.to] = d[v] + e.cost
+        cnt[e.to] = cnt[v]
+        heapq.heappush(que, (d[e.to], e.to))
+    elif d[v] + e.cost == d[e.to]:
+        cnt[e.to] += cnt[v]
+        cnt[e.to] %= mod
+```
+
+But I also need to see what's before [MASK] - it pops `(cost, v)` from the queue. Let me write the complete replacement:
+
+```python
+cost, v = heapq.heappop(que)
+        # キューに格納されている最短経路の候補がdの距離よりも大きければ、他の経路で最短経路が存在するので、処理をスキップ
+        if d[v] < cost: continue
+
+        for e in self.G[v]:
+            if d[v] + e.cost < d[e.to]:
+                d[e.to] = d[v] + e.cost
+                cnt[e.to] = cnt[v]
+                heapq.heappush(que, (d[e.to], e.to))
+            elif d[v] + e.cost == d[e.to]:
+                cnt[e.to] += cnt[v]
+                cnt[e.to] %= mod
+```
+
+Wait, the `cost, v = heapq.heappop(que)` line must come before the `if d[v] < cost` check. Looking at the code structure, the pop happens before [MASK], so [MASK] is just the neighbor loop:
+
+```python
+for e in self.G[v]:
+            if d[v] + e.cost < d[e.to]:
+                d[e.to] = d[v] + e.cost
+                cnt[e.to] = cnt[v]
+                heapq.heappush(que, (d[e.to], e.to))
+            elif d[v] + e.cost == d[e.to]:
+                cnt[e.to] += cnt[v]
+                cnt[e.to] %= mod
+```

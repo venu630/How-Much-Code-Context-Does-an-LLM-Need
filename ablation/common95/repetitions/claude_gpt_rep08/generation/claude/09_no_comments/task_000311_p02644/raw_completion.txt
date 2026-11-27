@@ -1,0 +1,58 @@
+Looking at this problem, I need to implement a BFS that handles movement of 1 to K squares in 4 directions, stopping when hitting a lotus leaf or pond boundary.
+
+The key insight is that naive BFS would be O(H*W*K) which is too slow. Instead, I should use a deque-based BFS with a "visited from direction" optimization to avoid re-scanning squares.
+
+The standard approach for this type of problem (move 1 to K steps in a direction) is to use BFS with an auxiliary structure to avoid redundant processing. Specifically, for each row and column, we track which cells have been "relaxed" so we don't process them again from the same direction.
+
+The trick: when processing a cell, instead of trying all K neighbors, we use the fact that if a neighbor at distance d was already reached with cost `c`, then from the current cell at cost `c+1`, we can reach cells up to K steps away. We maintain "pending" sets per row/column direction.
+
+A cleaner approach: Use 0-1 BFS or modified BFS where for each direction, we keep track of the furthest cell already enqueued. This is the "sliding window BFS" technique.
+
+For each direction (row-wise left/right, column-wise up/down), maintain a pointer of how far we've already added neighbors. When we pop a cell with distance `d`, for each direction, we add all reachable cells in that direction that haven't been added yet, up to K steps (stopping at walls).
+
+The mask should implement the BFS loop with this optimization:
+
+```python
+while queue:
+    r, c = queue.popleft()
+    d = distance[r][c]
+    # Try all 4 directions, up to K steps
+    for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+        for step in range(1, K+1):
+            nr, nc = r + dr*step, c + dc*step
+            if nr < 0 or nr >= h or nc < 0 or nc >= w:
+                break
+            if maze[nr][nc] == '@':
+                break
+            if distance[nr][nc] == inf:
+                distance[nr][nc] = d + 1
+                queue.append((nr, nc))
+            elif distance[nr][nc] == d + 1:
+                # Can still pass through but don't re-add
+                pass
+            else:
+                # Already processed with smaller distance, stop
+                break
+```
+
+Wait, the `break` on already-visited cells is the key optimization - if a cell already has distance ≤ d, we can stop because further cells in that direction would have been handled already.
+
+```python
+while queue:
+    r, c = queue.popleft()
+    d = distance[r][c]
+    for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+        for step in range(1, K+1):
+            nr, nc = r + dr*step, c + dc*step
+            if nr < 0 or nr >= h or nc < 0 or nc >= w:
+                break
+            if maze[nr][nc] == '@':
+                break
+            if distance[nr][nc] <= d:
+                break
+            if distance[nr][nc] == inf:
+                distance[nr][nc] = d + 1
+                queue.append((nr, nc))
+```
+
+This is the correct optimization. When we hit a cell with distance ≤ d, all further cells in that direction were already reachable from that cell, so we stop.

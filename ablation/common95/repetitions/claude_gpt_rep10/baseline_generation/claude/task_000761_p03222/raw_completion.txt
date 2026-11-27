@@ -1,0 +1,56 @@
+Looking at this problem, I need to:
+
+1. Track all valid horizontal line configurations at each height
+2. Use DP where `dp[h][pos]` = number of ways to reach position `pos` after `h` rows
+
+For each row, I need to enumerate all valid sets of horizontal lines. A valid set means no two horizontal lines share an endpoint (i.e., no two adjacent horizontal lines at the same height).
+
+A horizontal line connects column `i` and column `i+1`. So a valid configuration is a subset of `{0, 1, ..., W-2}` where no two adjacent indices are both selected (since they'd share an endpoint).
+
+I'll represent each configuration as a bitmask where bit `i` means there's a horizontal line between column `i` and `i+1`.
+
+For each valid bitmask, I simulate where each position moves:
+- If bit `i` is set, position `i` moves to `i+1` and position `i+1` moves to `i`
+- Otherwise, position stays
+
+Then for each valid configuration, I update the DP.
+
+Let me enumerate all valid bitmasks (no two adjacent bits set) for W-1 possible horizontal lines.
+
+```python
+        # Enumerate all valid horizontal line configurations
+        valid_configs = []
+        for mask in range(1 << (W-1)):
+            # Check no two adjacent bits are set
+            if mask & (mask >> 1) == 0:
+                valid_configs.append(mask)
+        
+        new_dp = [ModInt(0)] * W
+        for mask in valid_configs:
+            # Compute permutation induced by this mask
+            perm = list(range(W))
+            for i in range(W-1):
+                if mask & (1 << i):
+                    perm[i], perm[i+1] = perm[i+1], perm[i]
+            # perm[i] = where position i goes
+            # We need: if currently at position j, where do we end up?
+            # perm gives: position i swaps with i+1 if bit i set
+            # So new position of someone at j:
+            # if bit j is set -> goes to j+1
+            # if bit j-1 is set -> goes to j-1
+            # else stays at j
+            for j in range(W):
+                if dp[h][j].x == 0:
+                    continue
+                # where does j go?
+                if j < W-1 and (mask & (1 << j)):
+                    new_j = j + 1
+                elif j > 0 and (mask & (1 << (j-1))):
+                    new_j = j - 1
+                else:
+                    new_j = j
+                new_dp[new_j] = new_dp[new_j] + dp[h][j]
+        
+        for j in range(W):
+            dp[h+1][j] = new_dp[j]
+```

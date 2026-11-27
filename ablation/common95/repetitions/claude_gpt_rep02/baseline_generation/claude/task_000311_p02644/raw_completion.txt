@@ -1,0 +1,56 @@
+Looking at this problem, I need to implement a BFS that handles movement of 1 to K squares in 4 directions, with obstacles.
+
+The key challenge is efficiency. A naive BFS would be O(H*W*K) which could be too slow. The standard approach for this type of problem (0-1 BFS or deque-based BFS with range moves) uses a technique where we track "last visited" positions in each row/column to avoid re-processing.
+
+The trick: Use a modified BFS where for each direction, we maintain auxiliary structures to avoid checking all K squares repeatedly. Specifically, we can use a deque-based approach where we process nodes and for each direction, we add neighbors at distance+1, but we need to avoid re-adding already-processed nodes.
+
+The efficient approach uses BFS with a "visited from direction" optimization: maintain separate queues/sets for each row and column, so that when expanding in a direction, we only process unvisited cells up to K steps away until hitting a wall or already-visited cell.
+
+The standard solution uses BFS where for each cell dequeued, we expand in all 4 directions up to K steps, but skip cells already visited. The key insight: once a cell is visited, we don't need to pass through it again for the same direction expansion. We use a set of "available" cells per row and column.
+
+Let me implement the BFS with the optimization using sorted sets or similar structures. Given constraints (H*W ≤ 10^6), we need O(H*W*log) at most.
+
+The approach: maintain for each row a sorted structure of unvisited columns, and for each column a sorted structure of unvisited rows. When expanding from a cell, we greedily visit all reachable unvisited cells in each direction up to K steps.
+
+```python
+while queue:
+    r, c = queue.popleft()
+    d = distance[r][c]
+    # Expand in all 4 directions
+    for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+        for step in range(1, K+1):
+            nr, nc = r + dr*step, c + dc*step
+            if nr < 0 or nr >= h or nc < 0 or nc >= w:
+                break
+            if maze[nr][nc] == '@':
+                break
+            if distance[nr][nc] == inf:
+                distance[nr][nc] = d + 1
+                queue.append((nr, nc))
+```
+
+But this is O(H*W*K) which is too slow. The efficient version skips already-visited cells but continues past them... wait, no - we can't pass through visited cells, we CAN pass through them (they're not obstacles). We just don't need to re-add them to queue.
+
+Actually we CAN pass through visited cells (only `@` blocks). So we should continue past visited cells but not re-enqueue them. The optimization: once we hit a cell with `distance <= d+1`, we can stop because further cells would have been/will be handled.
+
+The correct optimization: stop expanding in a direction when we hit a cell already at distance ≤ current+1, since it already propagated further.
+
+```python
+while queue:
+    r, c = queue.popleft()
+    d = distance[r][c]
+    for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+        for step in range(1, K+1):
+            nr, nc = r + dr*step, c + dc*step
+            if nr < 0 or nr >= h or nc < 0 or nc >= w:
+                break
+            if maze[nr][nc] == '@':
+                break
+            if distance[nr][nc] <= d + 1:
+                break
+            if distance[nr][nc] == inf:
+                distance[nr][nc] = d + 1
+                queue.append((nr, nc))
+```
+
+This is the standard optimization that makes it O(H*W) amortized.

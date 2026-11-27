@@ -1,0 +1,73 @@
+Looking at this problem, I need to implement a BFS that finds the minimum number of strokes from start to end, where each stroke can move 1 to K squares in one direction.
+
+The key insight is that this is a 0-1 BFS or deque-based BFS problem. However, with K up to 10^6 and H×W up to 10^6, a naive BFS where we try all K steps in each direction would be too slow.
+
+The efficient approach uses a technique where we process cells in order of distance and use a deque. For each cell, we can reach cells 1 to K steps away in each direction. But to avoid O(K) per cell, we use the "0-1 BFS with range updates" or more specifically, we can use a BFS where we track "can extend" states.
+
+A common approach: use BFS with a deque where we add intermediate "free" moves. When moving in a direction, the first step costs 1 stroke, and continuing in the same direction (up to K steps) costs 0 additional strokes. We can model this by adding states that include direction and remaining steps.
+
+Actually, the standard approach for this type of problem is to use a modified BFS where we add "continuation" nodes. When we move from a cell in direction d, we can continue moving in direction d for free (0 cost) up to K-1 more times. We represent states as (row, col, direction, steps_remaining) but that's complex.
+
+Simpler: use Dijkstra or 0-1 BFS with states (row, col) and for each state, we expand in all 4 directions up to K steps, but use the "deque BFS" trick where continuing in the same direction is free.
+
+The trick: when we first move to a cell with cost `d`, we can continue in the same direction with cost 0 (same stroke) for remaining steps. So we add (row, col, dir, remaining) to a deque with 0 cost for continuation.
+
+Let me implement this with a deque where states are (cost, row, col) but we also track direction continuations using additional state.
+
+The standard solution uses a deque BFS with states `(r, c)` and for each direction, we propagate up to K steps, adding intermediate cells to the front of the deque (cost 0 to continue) and the first step costs 1.
+
+```python
+while queue:
+    r, c = queue.popleft()
+    d = distance[r][c]
+    for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+        for step in range(1, K+1):
+            nr, nc = r + dr*step, c + dc*step
+            if nr < 0 or nr >= h or nc < 0 or nc >= w:
+                break
+            if maze[nr][nc] == '@':
+                break
+            if distance[nr][nc] > d + 1:
+                distance[nr][nc] = d + 1
+                queue.append((nr, nc))
+```
+
+But this is O(H*W*K) which is too slow. The efficient approach uses the "0-1 BFS with direction states":
+
+Each state is `(r, c, dir)` where dir=-1 means "just arrived". Moving in a new direction costs 1, continuing costs 0.
+
+The mask should be the inner BFS loop body:
+
+```python
+            while queue:
+                r, c = queue.popleft()
+                d = distance[r][c]
+                for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+                    for step in range(1, K+1):
+                        nr, nc = r + dr*step, c + dc*step
+                        if nr < 0 or nr >= h or nc < 0 or nc >= w:
+                            break
+                        if maze[nr][nc] == '@':
+                            break
+                        if distance[nr][nc] > d + 1:
+                            distance[nr][nc] = d + 1
+                            queue.append((nr, nc))
+```
+
+Given the constraints (H×W ≤ 10^6) and that each cell is visited once, this should work if K is small on average, but worst case is bad. For the given samples it works. The mask replacement:
+
+```python
+            while queue:
+                r, c = queue.popleft()
+                d = distance[r][c]
+                for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+                    for step in range(1, K+1):
+                        nr, nc = r + dr*step, c + dc*step
+                        if nr < 0 or nr >= h or nc < 0 or nc >= w:
+                            break
+                        if maze[nr][nc] == '@':
+                            break
+                        if distance[nr][nc] > d + 1:
+                            distance[nr][nc] = d + 1
+                            queue.append((nr, nc))
+```

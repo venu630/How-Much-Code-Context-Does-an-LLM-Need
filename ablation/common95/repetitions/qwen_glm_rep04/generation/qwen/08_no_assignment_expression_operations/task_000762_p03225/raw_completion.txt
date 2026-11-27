@@ -1,0 +1,116 @@
+Looking at this problem, I need to understand what the code is trying to do.
+
+The problem asks for triples of coins where all pairs have the same Manhattan distance. For three points A, B, C to have equal pairwise Manhattan distances, they must form an "equilateral triangle" in Manhattan geometry. In Manhattan distance, this is only possible if the three points form a specific pattern - typically they must be arranged such that the distances satisfy certain constraints.
+
+The code appears to be using a technique where it processes coins by their "Manhattan distance from origin" or some related coordinate transformation. The key insight is that for three points to have equal pairwise Manhattan distances, they must lie on a line with slope ±1 in some transformed coordinate system.
+
+Looking at the pattern:
+- `coinsetli` seems to group coins by `i+j` (since it's indexed by `range(h+w)`)
+- The code uses `jmin`, `jmin2`, and `tt` which suggests coordinate transformation
+- The `rescale` function suggests converting back from transformed coordinates
+
+The missing part `[MASK]` should count the valid triples. Given the structure, it's likely counting triples where all three points have the same `i+j` value (same diagonal), and then checking if they form equal-distance triples.
+
+For three points on the same diagonal (same `i+j`), the Manhattan distance between two points `(i1,j1)` and `(i2,j2)` with `i1+j1 = i2+j2 = k` is `|i1-i2| + |j1-j2| = 2|i1-i2|` (since `j1 = k-i1`, `j2 = k-i2`, so `|j1-j2| = |i1-i2|`).
+
+For three points to have equal pairwise distances on the same diagonal, they need to be equally spaced. But the sample shows triples that aren't on the same diagonal, so the condition must be more complex.
+
+Looking at the sample triples:
+- ((1,1),(1,3),(2,2)): distances are |1-1|+|1-3|=2, |1-2|+|1-2|=2, |1-2|+|3-2|=2 ✓
+- ((1,1),(2,2),(3,1)): distances are 2, 2, 2 ✓  
+- ((1,3),(3,1),(4,4)): distances are 4, 4, 4 ✓
+
+These all have the property that they form an equilateral triangle in Manhattan distance. A known fact: three points have equal Manhattan distances iff they can be transformed by rotating 45° and scaling to form an equilateral triangle in Euclidean distance.
+
+The standard approach for this problem is to use the transformation:
+- u = i + j
+- v = i - j
+
+Then Manhattan distance becomes max(|Δu|, |Δv|) * something, but actually |Δi| + |Δj| = max(|Δu|, |Δv|) when u=i+j, v=i-j.
+
+Wait, actually: |Δi| + |Δj| = max(|Δi+Δj|, |Δi-Δj|) = max(|Δu|, |Δv|).
+
+For three points to have equal pairwise Manhattan distances d, we need:
+- max(|Δu12|, |Δv12|) = max(|Δu13|, |Δv13|) = max(|Δu23|, |Δv23|) = d
+
+The code seems to be processing by `i+j` (which is `u`), and then looking at `i-j` values.
+
+Looking at the pattern in the code:
+- `coinsetli[i]` where `i` goes from 0 to h+w-1, so `i` is likely `u = row+col`
+- The `j` variable in loops seems to be `v = row-col` or similar
+- `tt` appears to be a constant offset
+
+Given the structure and the fact that the code processes the grid twice (once normally, once reversed), this is likely using the standard technique for Manhattan equilateral triangles.
+
+The missing `[MASK]` should be the main counting logic. Looking at the structure, after building `coinlili` (which likely contains the v-coordinates for each u), we need to count triples where the points form equal distances.
+
+For points on the same u-line (same i+j), if we have points with v-coordinates a, b, c, then the Manhattan distances are |a-b|, |a-c|, |b-c| (since for same u, Manhattan distance = |Δv|). So we need |a-b| = |a-c| = |b-c|, which means the points must be equally spaced, but that's impossible for three distinct points unless... wait, |a-b| = |a-c| = |b-c| implies the points form an equilateral triangle on the line, which is impossible for 3 distinct points on a line.
+
+So the triples must span multiple u-values.
+
+Looking at the sample triple (1,1),(1,3),(2,2):
+- (1,1): u=2, v=0
+- (1,3): u=4, v=-2  
+- (2,2): u=4, v=0
+
+Wait, let me recalculate with 0-indexing since Python uses 0-index:
+- (0,0): u=0, v=0
+- (0,2): u=2, v=-2
+- (1,1): u=2, v=0
+
+Distances: between (0,0) and (0,2): |0-0|+|0-2|=2
+Between (0,0) and (1,1): |0-1|+|0-1|=2
+Between (0,2) and (1,1): |0-1|+|2-1|=2
+
+The key insight is that for three points to have equal Manhattan distances, they must form what's called a "Manhattan equilateral triangle", and there are only two configurations up to translation and rotation: the "acute" and "obtuse" types.
+
+The standard solution is to iterate over all pairs of points, compute the third point that would complete the equilateral triangle, and check if it exists. But that would be O(n^2) which might be too slow for n up to 90000.
+
+Looking at the code structure, it's using a more efficient method by grouping points.
+
+Given the code has `coinlili[i]` which seems to store v-coordinates for each u=i, and then uses `combinations(coinlili[i], 2)`, the missing part likely counts triples where two points are on the same u-line and the third is determined.
+
+For two points on the same u-line with v-coordinates a and b, the third point to form equal Manhattan distance would be at u' = u ± |a-b|, v' = (a+b)/2 ± |a-b|/2 or something similar.
+
+Looking at the sample: points (0,0) v=0 and (0,2) v=-2 on u=0 and u=2 respectively... wait no, (0,0) is u=0, (0,2) is u=2.
+
+Actually, let me reconsider the transformation. A common approach is:
+- Let x = i + j
+- Let y = i - j
+
+Then Manhattan distance between (i1,j1) and (i2,j2) is max(|x1-x2|, |y1-y2|).
+
+For three points to have equal pairwise max distances d, they must be vertices of a square rotated 45°, i.e., they form a right isosceles triangle in the original grid.
+
+The standard solution for this problem (from known AtCoder problems) is:
+1. For each pair of points, compute the two possible third points that would form equal Manhattan distances
+2. Check if those points exist
+
+But the given code structure suggests a different approach using accumulation.
+
+Looking at the code more carefully:
+- It processes the grid, then reverses it horizontally and processes again
+- This suggests it's handling both orientations (slope +1 and slope -1 diagonals)
+
+The missing `[MASK]` should be the main counting loop. Given the context and the fact that it's building `coinlili` and then using `combinations`, the most likely pattern is:
+
+```python
+for i in range(1, h+w):
+    for x, y in combinations(coinlili[i], 2):
+        imj = i - abs(x - y)
+        ipj = i + abs(x - y)
+        if imj >= 1:
+            ansdouble += len(coinlili[imj])  # or count points at specific v
+        if ipj <= h+w-1:
+            ansdouble += len(coinlili[ipj])
+```
+
+But looking at the code structure, it seems like `coinlili[i]` contains the v-coordinates for u=i, and for two points with v-coordinates x and y, the third point would be at u = i ± |x-y|, v = (x+y)/2.
+
+Since the code has `rescale(x)` function, it's converting back from transformed coordinates.
+
+Given the complexity and the specific structure, the most likely missing code for `[MASK]` is:
+
+```python
+for i in range(1, h+w):
+    for x, y in

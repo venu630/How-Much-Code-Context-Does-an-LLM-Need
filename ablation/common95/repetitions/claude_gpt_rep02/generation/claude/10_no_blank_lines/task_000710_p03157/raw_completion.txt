@@ -1,0 +1,58 @@
+I need to analyze the problem and fill in the missing code that builds the Union-Find structure.
+
+The key insight: Two squares should be in the same Union-Find group if there's an alternating path between them. 
+
+Looking at the condition: we need paths that alternate black-white-black-white. This means we can move from a black square to an adjacent white square, and from a white square to an adjacent black square. So essentially, any two adjacent squares (one black, one white) can be connected.
+
+But wait - we also need to connect squares of the same color that are 2 steps apart (through an alternating path). Actually, if we think about it: if black square A is adjacent to white square B, and white square B is adjacent to black square C, then A and C are connected through B. So we should union all adjacent pairs (black-white neighbors).
+
+Let me verify with Sample 1:
+```
+.#.
+..#
+#..
+```
+Black squares: (0,1), (1,2), (2,0)
+White squares: (0,0), (0,2), (1,0), (1,1), (2,1), (2,2)
+
+Adjacent black-white pairs:
+- (0,1)# adjacent to (0,0)., (0,2)., (1,1).
+- (1,2)# adjacent to (0,2)., (1,1)., (2,2).
+- (2,0)# adjacent to (1,0)., (2,1).
+
+Union (0,1) with (0,0), (0,2), (1,1)
+Union (1,2) with (0,2), (1,1), (2,2)
+Union (2,0) with (1,0), (2,1)
+
+Group 1: (0,1), (0,0), (0,2), (1,1), (1,2), (2,2) → 3 black, 3 white → 9 pairs
+Group 2: (2,0), (1,0), (2,1) → 1 black, 2 white → 2 pairs
+Total = 11... but expected is 10.
+
+Hmm, let me reconsider. Maybe we should only union squares that are adjacent AND of different colors (black-white), but NOT union same-color squares directly. The union-find groups squares that can reach each other via alternating paths.
+
+Actually wait - if A(black) connects to B(white) and B(white) connects to C(black), then A and C are in the same group. The union-find should union adjacent black-white pairs. Let me recount.
+
+(0,1)# at index 1, (0,0). at index 0: union(1,0)
+(0,1)# at index 1, (0,2). at index 2: union(1,2)  
+(0,1)# at index 1, (1,1). at index 4: union(1,4)
+(1,2)# at index 5, (0,2). at index 2: union(5,2)
+(1,2)# at index 5, (1,1). at index 4: union(5,4)
+(1,2)# at index 5, (2,2). at index 8: union(5,8)
+(2,0)# at index 6, (1,0). at index 3: union(6,3)
+(2,0)# at index 6, (2,1). at index 7: union(6,7)
+
+Group 1: {0,1,2,4,5,8} = (0,0),(0,1),(0,2),(1,1),(1,2),(2,2) → 2 black (#: (0,1),(1,2)), 4 white → 2*4=8
+Group 2: {3,6,7} = (1,0),(2,0),(2,1) → 1 black, 2 white → 1*2=2
+Total = 10 ✓
+
+So the missing code unions adjacent squares of different colors:
+
+```python
+for i in range(h):
+    for j in range(w):
+        for di, dj in [(0,1),(1,0)]:
+            ni, nj = i+di, j+dj
+            if 0 <= ni < h and 0 <= nj < w:
+                if s[i][j] != s[ni][nj]:
+                    uf.unite(i*w+j, ni*w+nj)
+```

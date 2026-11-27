@@ -1,0 +1,138 @@
+```python
+        if isinstance(other, (int, float)):
+            return self.__class__([x * other for x in self])
+        else:
+            return sum(x * y for x, y in zip(self, other))
+
+    def __rmul__(self,other):
+        if isinstance(other, (int, float)):
+            return self.__class__([x * other for x in self])
+        else:
+            return sum(x * y for x, y in zip(self, other))
+    
+    def __truediv__(self,other):
+        """
+        ベクトルのスカラー除法
+        Vector/scalar
+        """
+        return self.__class__([x / other for x in self])
+    
+    def norm(self,i):
+        """
+        L{i}ノルム
+        self.norm(i)
+        """
+        return norm(self,i)
+    
+    def __pow__(self,other):
+        """
+        外積
+        self**other
+        """
+        if isinstance(other, Vector):
+            if len(self) == 2:
+                return self[0]*other[1] - self[1]*other[0]
+            elif len(self) == 3:
+                return Vector([
+                    self[1]*other[2] - self[2]*other[1],
+                    self[2]*other[0] - self[0]*other[2],
+                    self[0]*other[1] - self[1]*other[0]
+                ])
+        else:
+            raise TypeError("Unsupported operand type(s) for **: 'Vector' and '{}'".format(type(other).__name__))
+
+class Segment:
+    """
+    線分クラス
+    """
+    def __init__(self,v1,v2):
+        self.v1 = v1
+        self.v2 = v2
+    
+    def length(self):
+        return norm(self.v1-self.v2)
+
+    def get_unit_vec(self):
+        #方向単位ベクトル
+        dist = self.length()
+        if dist != 0:
+            return (self.v2-self.v1)/dist
+        else:
+            return False
+    
+    def projection(self,vector):
+        #射影点(線分を直線と見たときの)
+        unit_vec = self.get_unit_vec()
+        if not unit_vec:
+            return self.v1
+        t = (vector - self.v1) * unit_vec
+        return self.v1 + t*unit_vec
+    
+    def is_vertical(self,other):
+        #線分の直交判定
+        return is_equal(0,self.get_unit_vec()*other.get_unit_vec())
+    
+    def is_horizontal(self,other):
+        #線分の平行判定
+        return is_equal(0,self.get_unit_vec()**other.get_unit_vec())
+    
+    def reflection(self,vector):
+        #反射点(線分を直線と見たときの)
+        projection = self.projection(vector)
+        return projection + (projection - vector)
+    
+    def include(self,vector):
+        #線分が点を含むか否か
+        proj = self.projection(vector)
+        if not is_equal(norm(proj-vector),0):
+            return False
+        else:
+            dot1 = (proj - self.v1) * (self.v2 - self.v1)
+            dot2 = (proj - self.v2) * (self.v1 - self.v2)
+            return dot1 >= 0 and dot2 >= 0
+    
+    def distance(self,other):
+        #点と線分の距離
+        if isinstance(other,Vector):
+            proj = self.projection(other)
+            if self.include(proj):
+                return norm(proj-other)
+            else:
+                d1 = norm(other-self.v1)
+                d2 = norm(other-self.v2)
+                return min(d1, d2)
+        elif isinstance(other, Segment):
+            # 線分と線分の距離
+            # ここでは実装しないが、必要なら追加
+            pass
+
+    def ccw(self,vector):
+        """
+        線分に対して点が反時計回りの位置にある(1)か時計回りの位置にある(-1)か線分上にある(0)か
+        """
+        if self.include(vector):
+            return 0
+        else:
+            cross = (self.v2 - self.v1) ** (vector - self.v1)
+            if cross < -EPS:
+                return 1
+            else:
+                return -1
+    
+    def intersect(self,segment):
+        p0, p1 = self.v1, self.v2
+        p2, p3 = segment.v1, segment.v2
+
+        ccw12 = Segment(p0, p1).ccw(p2)
+        ccw13 = Segment(p0, p1).ccw(p3)
+        ccw20 = Segment(p2, p3).ccw(p0)
+        ccw21 = Segment(p2, p3).ccw(p1)
+
+        if ccw12 * ccw13 * ccw20 * ccw21 == 0:
+            return True
+        else:
+            if ccw12 * ccw13 < 0 and ccw20 * ccw21 < 0:
+                return True
+            else:
+                return False
+```

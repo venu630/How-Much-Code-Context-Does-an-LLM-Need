@@ -1,0 +1,32 @@
+Looking at the problem, I need to find the minimum cost to unlock all N boxes using some subset of M keys.
+
+The DP is defined as `dp[i][j]` = minimum cost using first `i` keys to unlock the set of boxes represented by bitmask `j`.
+
+The transition is:
+- Don't buy key `i`: `dp[i][j] = dp[i-1][j]`
+- Buy key `i`: `dp[i][j] = dp[i-1][j ^ (j & v[i-1][1])] + v[i-1][0]` if key `i` contributes to `j`
+
+Wait, let me think more carefully. Since each key can be used any number of times, but we're choosing which keys to buy (and each bought key can be used any number of times), we just need to find the minimum cost subset of keys whose union of boxes covers all N boxes.
+
+So `dp[i][j]` = min cost using first `i` keys to cover exactly the boxes in bitmask `j`.
+
+Transition for key `i` (0-indexed as `v[i-1]`):
+- Don't buy key `i`: `dp[i][j] = dp[i-1][j]`
+- Buy key `i` (with cost `a` and box mask `s`): `dp[i][j] = dp[i-1][j & ~s] + a` if `(j & s) != 0` (key contributes something), but actually we can buy it even if it doesn't contribute new boxes... but that would never be optimal.
+
+Actually, more simply: if we buy key `i`, it unlocks boxes `s`. So `dp[i][j] = dp[i-1][j & ~s] + a` for any `j` where `j` includes some boxes from `s` (or we can just allow it for all `j` and the min will handle it).
+
+The transition:
+- `dp[i][j] = min(dp[i-1][j], dp[i-1][j & ~s] + a)` where `(a, s) = v[i-1]`
+
+This means: either we don't use key `i`, or we use key `i` (paying `a`) and the previous state only needed to cover `j` minus the boxes key `i` covers.
+
+```python
+for i in range(1, m+1):
+    a, s = v[i-1]
+    for j in range(l):
+        dp[i][j] = dp[i-1][j]
+        prev = j & ~s
+        if dp[i-1][prev] + a < dp[i][j]:
+            dp[i][j] = dp[i-1][prev] + a
+```

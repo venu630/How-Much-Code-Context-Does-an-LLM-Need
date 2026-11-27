@@ -1,0 +1,91 @@
+Looking at the problem, I need to understand what happens when we replace ABC with BCA.
+
+The key insight: ABC → BCA means:
+- A moves right by 2 positions
+- B moves left by 1 position  
+- C stays... wait, let me think differently.
+
+Actually, let me think about what the operation does. ABC → BCA:
+- The B moves left past A (B and A swap, essentially)
+- The C moves... 
+
+Let me think again. ABC → BCA. So A goes to position 3 (end), B goes to position 1, C goes to position 2. So A jumps over BC to the right.
+
+When we see a 'B' after some A's, each A can "pass through" the B. When we see a 'C' after some A's (that came after a B), the A's can contribute to operations.
+
+Let me trace: ABCABC
+- A, B, C: ABC found, cnt operations
+- When we hit 'B' after A's: the A's are waiting
+- When we hit 'C' after B (with A's before B): each A contributes operations
+
+Actually the pattern: each time we encounter 'C', if there was a 'B' before it, and 'A's before that B, those A's each get to do one operation with this BC pair. But also A's accumulate.
+
+Let me think about it as: when we see 'B', we note cnt_a A's before it. When we see 'C', those A's each contribute 1 operation, and the A's "pass through" to after C (they can interact with future BC pairs too).
+
+So:
+- On 'A': increment cnt_a
+- On 'B': remember cnt_a (store in cnt_b or similar) - but we need to track A's that are before B
+- On 'C': ans += cnt_a (the A's that have passed through at least one B), and cnt_a stays (they can interact with future B's and C's)
+
+Wait, but we need a cnt_b to track A's that have seen a B:
+
+- On 'A': cnt_a += 1
+- On 'B': cnt_b += cnt_a (A's now "behind" a B)  
+- On 'C': ans += cnt_b (each A behind a B does one operation with this C)
+
+Let me verify with ABCABC:
+- A: cnt_a=1, cnt_b=0
+- B: cnt_b=1, cnt_a=1
+- C: ans+=1 → ans=1
+- A: cnt_a=2, cnt_b=1
+- B: cnt_b=1+2=3, cnt_a=2
+- C: ans+=3 → ans=4
+
+But expected is 3. Hmm.
+
+Let me re-examine. After ABC→BCA, the A is now after C. So that A can form new ABC with subsequent BC. 
+
+For ABCABC: 3 operations total.
+- First ABC: 1 op, A moves to after first C → BCAABC
+- Now BCAABC: second ABC at positions 3-5: 1 op → BCABCA  
+- Now BCABCA: ABC at 2-4: 1 op → BCBCAA
+
+So the first A does 2 ops (interacts with 2 BC pairs), second A does 1 op. Total=3.
+
+So each A interacts with each BC pair that comes after it. cnt_b approach overcounts.
+
+The correct approach: on 'C', ans += cnt_b where cnt_b = number of A's that have passed at least one B. And cnt_b persists (those A's can interact with future B's too, but they've already "used" this C).
+
+Actually: on 'B', cnt_b += cnt_a. On 'C', ans += cnt_b. cnt_b doesn't reset.
+
+ABCABC: A→cnt_a=1, B→cnt_b=1, C→ans=1, A→cnt_a=2, B→cnt_b=1+2=3, C→ans=1+3=4. Still 4.
+
+The issue: the second A shouldn't interact with the first BC. Let me reconsider: cnt_b should only count A's that appeared BEFORE the B, not after.
+
+On 'B': cnt_b = cnt_a (not +=). On 'C': ans += cnt_b, cnt_a = cnt_a (A's after B don't count for this C but cnt_b carries over).
+
+Hmm, need cnt_b to accumulate across multiple B's but only count A's before each respective B.
+
+The mask replaces the elif/else for B and C handling:
+
+```python
+        elif ch == 'B':
+            last_ch = ch
+        elif ch == 'C':
+            ans += cnt_a
+            last_ch = ch
+```
+
+Wait, let me try: on C, ans += cnt_a where cnt_a = number of A's seen so far (that are "active"). On B, nothing special. A resets if last wasn't A.
+
+ABCABC: A(cnt_a=1), B, C(ans+=1=1), A(cnt_a=1, resets since last=C... wait last_ch='C' != 'A' so cnt_a=0 then +1=1), B, C(ans+=1=2). Total=2. Wrong.
+
+The answer is:
+
+```python
+        elif ch == 'B':
+            last_ch = ch
+        elif ch == 'C':
+            ans += cnt_a
+            last_ch = ch
+```

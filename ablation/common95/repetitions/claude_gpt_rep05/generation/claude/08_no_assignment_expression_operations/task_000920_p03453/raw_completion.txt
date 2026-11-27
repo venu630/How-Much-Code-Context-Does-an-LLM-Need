@@ -1,0 +1,45 @@
+Looking at this problem, I need to understand the structure:
+
+1. Run Dijkstra from S and T to get shortest distances and count of shortest paths
+2. Count pairs of paths where Takahashi and Aoki never meet
+
+The key insight: They meet at a vertex v if both are at v at the same time, or they traverse the same edge in opposite directions simultaneously.
+
+For vertex meeting: Takahashi reaches v at time `spath[v]`, Aoki reaches v at time `tpath[v]`. They meet if `spath[v] + tpath[v] == spath[T-1]` (the total shortest path time).
+
+For edge meeting: On edge (u,v) with cost d, they meet on the edge if they traverse it in opposite directions at the same time. This happens when `spath[u] + d == tpath[v]` and `tpath[u] + d == spath[v]` ... actually when `spath[u] + tpath[v] + d == total` and `spath[v] + tpath[u] + d == total`, which means `spath[u] + tpath[v] == spath[v] + tpath[u]`, i.e., they cross the edge simultaneously.
+
+The answer starts as `Sways[T-1] * Tways[S-1]`, then we subtract cases where they meet.
+
+For the `[MASK]` part - this is inside the Dijkstra `shortest_path` method, in the main loop after popping from the heap. The Dijkstra needs to also count paths (`cnt`).
+
+Looking at the structure, the masked part should:
+1. Pop cost and v from queue
+2. Iterate over edges from v
+3. Relax edges and update cnt
+
+The full inner loop of Dijkstra with path counting:
+
+```python
+        for e in self.G[v]:
+            if d[v] + e.cost < d[e.to]:
+                d[e.to] = d[v] + e.cost
+                cnt[e.to] = cnt[v]
+                heapq.heappush(que, (d[e.to], e.to))
+            elif d[v] + e.cost == d[e.to]:
+                cnt[e.to] += cnt[v]
+                cnt[e.to] %= mod
+```
+
+But wait, I also need to see what comes before `[MASK]` - the code pops `(cost, v)` from the queue. Let me check: the code says `if d[v] < cost: continue` which means `cost, v = heapq.heappop(que)` must happen before. So the masked section handles the edge relaxation.
+
+```python
+        for e in self.G[v]:
+            if d[v] + e.cost < d[e.to]:
+                d[e.to] = d[v] + e.cost
+                cnt[e.to] = cnt[v]
+                heapq.heappush(que, (d[e.to], e.to))
+            elif d[v] + e.cost == d[e.to]:
+                cnt[e.to] += cnt[v]
+                cnt[e.to] %= mod
+```

@@ -1,0 +1,97 @@
+```python
+import sys
+from collections import deque
+
+def main():
+    H, W = map(int, sys.stdin.readline().split())
+    grid = [sys.stdin.readline().strip() for _ in range(H)]
+    
+    # We'll use a Union-Find (Disjoint Set Union) data structure.
+    # We'll create two separate DSUs: one for black nodes and one for white nodes.
+    # The key idea is to connect nodes that are part of the same alternating path.
+    # A black node (i, j) is represented by the index i*W+j.
+    # A white node (i, j) is represented by the index i*W+j + H*W.
+    size = H * W * 2
+    uf = UnionFind(size)
+    
+    # Directions: up, down, left, right
+    directions = [(-1, 0), (1, 0), (0, -1), (0, 1)]
+    
+    for i in range(H):
+        for j in range(W):
+            current_pos = i * W + j
+            if grid[i][j] == '#':  # It's a black square
+                # We only need to connect black to white neighbors
+                for di, dj in directions:
+                    ni, nj = i + di, j + dj
+                    if 0 <= ni < H and 0 <= nj < W:
+                        if grid[ni][nj] == '.':  # Neighbor is white
+                            neighbor_pos = ni * W + nj
+                            # Connect black node `current_pos` to white node `neighbor_pos + H*W`
+                            uf.unite(current_pos, neighbor_pos + H*W)
+            else:  # It's a white square
+                # We only need to connect white to black neighbors
+                for di, dj in directions:
+                    ni, nj = i + di, j + dj
+                    if 0 <= ni < H and 0 <= nj < W:
+                        if grid[ni][nj] == '#':  # Neighbor is black
+                            neighbor_pos = ni * W + nj
+                            # Connect white node `current_pos + H*W` to black node `neighbor_pos`
+                            uf.unite(current_pos + H*W, neighbor_pos)
+    
+    # Now, we count the number of black and white nodes in each connected component.
+    # A component is valid if it contains at least one black and one white node.
+    # The answer is the sum of (black_count * white_count) for all valid components.
+    
+    black_counts = {}
+    white_counts = {}
+    
+    # Iterate through all black nodes (0 to H*W-1)
+    for i in range(H * W):
+        if grid[i // W][i % W] == '#':
+            root = uf.find(i)
+            black_counts[root] = black_counts.get(root, 0) + 1
+    
+    # Iterate through all white nodes (H*W to H*W*2-1)
+    for i in range(H * W, H * W * 2):
+        if grid[(i - H*W) // W][(i - H*W) % W] == '.':
+            root = uf.find(i)
+            white_counts[root] = white_counts.get(root, 0) + 1
+            
+    ans = 0
+    # Iterate through all unique roots found in black_counts
+    for root in black_counts:
+        if root in white_counts:
+            ans += black_counts[root] * white_counts[root]
+            
+    print(ans)
+
+class UnionFind:
+    def __init__(self, size):
+        self.parent = list(range(size))
+        self.rank = [0] * size
+        self.size = [1] * size
+
+    def find(self, x):
+        if self.parent[x] != x:
+            self.parent[x] = self.find(self.parent[x])
+        return self.parent[x]
+
+    def unite(self, x, y):
+        x_root = self.find(x)
+        y_root = self.find(y)
+        if x_root == y_root:
+            return
+        
+        if self.rank[x_root] < self.rank[y_root]:
+            self.parent[x_root] = y_root
+            self.size[y_root] += self.size[x_root]
+        else:
+            self.parent[y_root] = x_root
+            self.size[x_root] += self.size[y_root]
+            if self.rank[x_root] == self.rank[y_root]:
+                self.rank[x_root] += 1
+
+if __name__ == '__main__':
+    main()
+```

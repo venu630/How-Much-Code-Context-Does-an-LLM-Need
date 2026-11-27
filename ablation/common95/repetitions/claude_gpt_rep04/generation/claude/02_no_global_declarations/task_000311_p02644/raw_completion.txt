@@ -1,0 +1,78 @@
+Looking at this problem, I need to implement a BFS that finds the minimum number of strokes from start to end, where each stroke can move 1 to K squares in one direction.
+
+The key insight is that this is a 0-1 BFS or deque-based BFS problem. However, with K up to 10^6 and H×W up to 10^6, a naive BFS that tries all K steps in each direction would be O(H×W×K) which is too slow.
+
+The efficient approach uses a technique where we process cells in order of distance and use a deque. When moving in a direction, if we can extend from a cell that's already at distance `d`, the next cell in that direction (if not blocked) can be reached at distance `d` (if we're continuing the same stroke) or `d+1` (if starting a new stroke).
+
+Actually, the standard approach for this type of problem is to use BFS with a deque where:
+- Moving to an adjacent cell in the same direction costs 0 (continuing the stroke)
+- Starting a new stroke costs 1
+
+We can model this by adding intermediate "direction states" or by using a modified BFS where we track whether we're mid-stroke.
+
+The trick: Use a deque BFS where each state is (row, col). When we start a new stroke from (r,c) with distance d, we explore all cells reachable in each direction up to K steps. But to avoid O(K) per cell, we use the observation that if cell (r,c) has distance d, then (r,c+1) can be reached with distance d (same stroke, 0 cost) if (r,c+1) is not blocked. We process this with a 0-cost edge within a stroke.
+
+The approach: For each direction, propagate "free" moves (cost 0) within a stroke, and "new stroke" moves (cost 1) to start. This is essentially a 0-1 BFS where:
+- From (r,c), we can go to adjacent cell in any direction at cost 1 (new stroke)
+- From (r,c) reached mid-stroke in direction d, we can continue at cost 0
+
+But we need to track stroke length. Instead, use auxiliary nodes or the standard sliding window BFS.
+
+The clean solution: BFS where distance array is maintained, and for each direction we use a deque to propagate within K steps at cost 0, resetting cost to +1 for new strokes.
+
+```python
+while queue:
+    r, c = queue.popleft()
+    d = distance[r][c]
+    for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+        # Try moving 1..K steps in this direction
+        for step in range(1, K+1):
+            nr, nc = r + dr*step, c + dc*step
+            if nr < 0 or nr >= h or nc < 0 or nc >= w:
+                break
+            if maze[nr][nc] == '@':
+                break
+            if distance[nr][nc] > d + 1:
+                distance[nr][nc] = d + 1
+                queue.append((nr, nc))
+```
+
+But this is O(H×W×K). To optimize, we note that if `distance[nr][nc] <= d+1` already, we can stop extending further in that direction (since further cells would also already be covered). This optimization makes it O(H×W) amortized.
+
+The key optimization: break early if the next cell already has distance ≤ d+1.
+
+```python
+while queue:
+    r, c = queue.popleft()
+    d = distance[r][c]
+    for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+        for step in range(1, K+1):
+            nr, nc = r + dr*step, c + dc*step
+            if nr < 0 or nr >= h or nc < 0 or nc >= w:
+                break
+            if maze[nr][nc] == '@':
+                break
+            if distance[nr][nc] <= d + 1:
+                break
+            distance[nr][nc] = d + 1
+            queue.append((nr, nc))
+```
+
+This is the correct and efficient solution:
+
+```python
+while queue:
+    r, c = queue.popleft()
+    d = distance[r][c]
+    for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+        for step in range(1, K+1):
+            nr, nc = r + dr*step, c + dc*step
+            if nr < 0 or nr >= h or nc < 0 or nc >= w:
+                break
+            if maze[nr][nc] == '@':
+                break
+            if distance[nr][nc] <= d + 1:
+                break
+            distance[nr][nc] = d + 1
+            queue.append((nr, nc))
+```

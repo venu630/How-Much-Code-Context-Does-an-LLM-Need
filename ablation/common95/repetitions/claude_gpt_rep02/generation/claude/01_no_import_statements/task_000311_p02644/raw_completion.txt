@@ -1,0 +1,57 @@
+Looking at this problem, I need to implement a BFS that handles movement of 1 to K squares in 4 directions, stopping when hitting a lotus leaf or pond boundary.
+
+The key insight is that naive BFS would be O(H*W*K) which is too slow. Instead, I should use a deque-based BFS with a "visited from direction" optimization - once we've processed a cell in a given direction, we don't need to process it again from that direction.
+
+The standard approach for this type of problem (move 1 to K steps in a direction) is to use BFS with an auxiliary "already relaxed" marker per direction. When expanding in a direction, if the next cell in that direction has already been added to the queue with distance = current_distance + 1, we can propagate further without re-adding.
+
+This is the "0-1 BFS" or "deque BFS" trick where we track for each cell whether it's been "scanned" in each direction.
+
+The approach: For each cell popped from queue, try all 4 directions. For each direction, walk up to K steps. But to avoid O(K) per cell, we use the trick: if a neighbor in the same direction was already visited with distance = current_distance + 1, we can stop (it will handle further propagation).
+
+Actually the standard trick here: maintain a `checked` array per direction. When processing cell (r,c) with distance d, for each direction, move one step to (nr,nc). If (nr,nc) is valid, not a lotus, and distance[nr][nc] > d+1, set it to d+1 and add to queue. Then, if we haven't "checked" (nr,nc) in this direction yet, continue propagating (mark checked and move further only if distance matches d+1).
+
+Let me implement the cleaner version: use a visited-in-direction set. When we pop (r,c,dist), for each direction, step 1..K until blocked. If neighbor dist > dist+1, update and enqueue. If neighbor dist == dist+1 (already queued with same cost), we can still continue through it.
+
+The efficient approach: when scanning direction from (r,c), if the adjacent cell already has distance ≤ current+1, stop scanning further (it will cover the rest).
+
+```python
+while queue:
+    r, c = queue.popleft()
+    d = distance[r][c]
+    for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+        for step in range(1, K+1):
+            nr, nc = r + dr*step, c + dc*step
+            if nr < 0 or nr >= h or nc < 0 or nc >= w:
+                break
+            if maze[nr][nc] == '@':
+                break
+            if distance[nr][nc] <= d + 1:
+                # If already visited with d+1, it will propagate further
+                break
+            if distance[nr][nc] == inf:
+                distance[nr][nc] = d + 1
+                queue.append((nr, nc))
+            # if distance[nr][nc] == d+1, break to let it handle further
+            if distance[nr][nc] == d + 1:
+                break
+```
+
+The key: if `distance[nr][nc] <= d+1`, break — because either it's already optimal or it will handle propagation.
+
+```python
+while queue:
+    r, c = queue.popleft()
+    d = distance[r][c]
+    for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+        for step in range(1, K+1):
+            nr, nc = r + dr*step, c + dc*step
+            if nr < 0 or nr >= h or nc < 0 or nc >= w:
+                break
+            if maze[nr][nc] == '@':
+                break
+            if distance[nr][nc] <= d + 1:
+                break
+            if distance[nr][nc] == inf:
+                distance[nr][nc] = d + 1
+                queue.append((nr, nc))
+```

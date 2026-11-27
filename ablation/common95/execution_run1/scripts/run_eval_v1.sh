@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# PORTED 2026-11-14 from rq1_final91_ablation_execution_v1/scripts/run_eval_v1.sh onto the 95-task bench95 ablation
+# by port_exec_bench95.py; mechanical path/count substitutions plus the adaptations listed in PORT_LOG.json.
+# PORTED 2026-10-28 from rq1_final56_ablation_execution_v1/scripts/run_eval_v1.sh onto the
+# 95-task final_dataset ablation by port_exec_scripts_bench95.py; mechanical
+# path/count substitutions only, see PORT_LOG.json.
+# Stage 17 -- offline evaluation of all 4,180 units.
+#
+# Runs the four models SEQUENTIALLY, not in parallel. Test execution is
+# subject to an 8 second per-test timeout, so a loaded machine could turn a
+# slow-but-passing program into a spurious timeout. Serialising keeps the
+# timing environment comparable to the baseline run.
+#
+# Makes no model calls. Resume-safe per unit: a unit that already has
+# offline_screening_result.json is reused unless --force is passed.
+set -u
+
+ROOT=<SERVER_ROOT>/ablation_dataset_bench95/rq1_bench95_ablation_execution_v1
+cd "$ROOT/scripts"
+source ~/paper_a/bin/activate
+
+echo "=== FULL OFFLINE EVALUATION  $(date -u +%Y-%m-%dT%H:%M:%SZ) ==="
+echo "expected records: 4 models x 11 categories x 95 tasks = 4180"
+echo
+
+rc=0
+for family in qwen claude gpt glm; do
+    echo
+    echo "############################## $family  $(date -u +%H:%M:%SZ)"
+    python3 evaluate_bench95_ablation_v1.py --model "$family" --categories all || rc=1
+done
+
+echo
+echo "=== FULL EVALUATION DONE rc=$rc  $(date -u +%Y-%m-%dT%H:%M:%SZ) ==="
+exit $rc

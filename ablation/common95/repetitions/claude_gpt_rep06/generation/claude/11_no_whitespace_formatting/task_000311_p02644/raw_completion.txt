@@ -1,0 +1,78 @@
+Looking at this problem, I need to implement a BFS that handles movement of 1 to K squares in 4 directions, stopping if a lotus leaf (@) is encountered.
+
+The key insight is that this is a 0-1 BFS or standard BFS problem, but with the constraint that from each cell, you can move up to K steps in each direction. A naive BFS would be O(H*W*K) which could be too slow.
+
+The efficient approach uses a deque-based BFS with a "0-1 BFS" trick or more specifically, we can use the fact that moving 1 step costs 1 stroke, and we want minimum strokes. Each stroke can cover 1 to K squares.
+
+The standard approach for this type of problem is to use BFS where each node expansion tries all reachable cells in 4 directions up to K steps, but stops at walls. This is O(H*W*K) in worst case which could be 10^12 - too slow.
+
+The efficient solution uses a modified BFS with a deque where we track "remaining moves in current stroke" - essentially treating intermediate positions within a stroke as 0-cost moves. This is the 0-1 BFS approach:
+
+- Moving to an adjacent cell in the same stroke direction costs 0 (if we haven't used a new stroke)
+- Starting a new stroke costs 1
+
+We can model this by adding intermediate states or by using the "0-cost continuation" trick:
+
+When we visit a cell, we can continue in the same direction for free (cost 0) up to K steps, or start a new stroke (cost 1) in any direction.
+
+Implementation: Use a deque. When moving in a direction (continuing), add to front with same cost. When starting new stroke, add to back with cost+1.
+
+Actually the cleaner model: distance[i][j] = min strokes. For each cell popped from queue, try all 4 directions, moving 1..K steps. But to avoid O(K) per cell, we use the trick of propagating "free" continuations.
+
+For each direction, moving one more step in the same direction from a newly reached cell costs 0 additional strokes. So we push continued moves to the front of the deque (cost 0), and new-direction moves to the back (cost 1).
+
+```python
+while queue:
+    r, c = queue.popleft()
+    d = distance[r][c]
+    for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+        # Try moving in this direction, 1..K steps
+        # Use 0-cost continuation: first step costs 1, subsequent steps cost 0
+        # We need to track direction too, or use a different approach
+        for step in range(1, K+1):
+            nr, nc = r + dr*step, c + dc*step
+            if nr < 0 or nr >= h or nc < 0 or nc >= w:
+                break
+            if maze[nr][nc] == '@':
+                break
+            if distance[nr][nc] > d + 1:
+                distance[nr][nc] = d + 1
+                queue.append((nr, nc))
+```
+
+But this is O(H*W*K). For the 0-cost trick, I need direction in state. Let me implement the proper 0-1 BFS with direction state to get O(H*W) complexity:
+
+```python
+while queue:
+    r, c = queue.popleft()
+    d = distance[r][c]
+    for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+        nr, nc = r+dr, c+dc
+        if 0<=nr<h and 0<=nc<w and maze[nr][nc]!='@':
+            if distance[nr][nc] > d+1:
+                distance[nr][nc] = d+1
+                queue.append((nr,nc))
+            # continue in same direction for free - but need separate dist array
+```
+
+Given constraints H*W <= 10^6 and K <= 10^6, the simple BFS with early termination per direction should work within limits for most cases. Let me implement it:
+
+```python
+while queue:
+    r, c = queue.popleft()
+    d = distance[r][c]
+    for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+        for step in range(1, K+1):
+            nr, nc = r + dr*step, c + dc*step
+            if nr < 0 or nr >= h or nc < 0 or nc >= w:
+                break
+            if maze[nr][nc] == '@':
+                break
+            if distance[nr][nc] > d + 1:
+                distance[nr][nc] = d + 1
+                queue.append((nr, nc))
+            else:
+                break
+```
+
+The `else: break` optimization stops if we've already found a better/equal path, making it efficient.

@@ -1,0 +1,64 @@
+Looking at the `unite` method of the UnionFind structure, I need to understand what it should do:
+
+1. Find roots of x and y (already done before the mask via `gx` and `gy`)
+2. Merge the smaller tree into the larger one (union by size)
+3. Handle the `bit` parity tracking
+4. Handle the `ans` multiplier (free variables)
+
+Looking at the class structure:
+- `_parent`: parent array
+- `_size`: size array  
+- `bit`: parity bit for each root (-1 means free)
+- `ans`: answer multiplier
+- `in_ans`: marks something in the answer
+
+The `unite` method needs to:
+1. Get roots gx, gy (these must be computed before the mask)
+2. Merge by size
+3. When merging, if both bits are free (-1), the merged root stays free but we lose one degree of freedom... actually looking at `freeze` and the logic, when two free groups merge, the new group is free (one variable instead of two, so we multiply ans by... wait)
+
+Actually looking at `find_root` - it does path compression but assigns `self._parent[x]` directly (not recursive), so it must be doing iterative path compression in `__init__` setup or the find is just one level.
+
+The `unite` method receives x, y, finds gx=find_root(x), gy=find_root(y), checks if same group. Then needs to merge:
+
+```python
+if self._size[gx] < self._size[gy]:
+    gx, gy = gy, gx
+self._parent[gy] = gx
+self._size[gx] += self._size[gy]
+if self.bit[gx] == -1 and self.bit[gy] == -1:
+    pass  # merged free group, still free but one less variable... 
+elif self.bit[gx] == -1:
+    self.bit[gx] = self.bit[gy]
+elif self.bit[gy] == -1:
+    pass  # bit[gx] stays
+else:
+    # both determined, they must match (handled elsewhere)
+    pass
+```
+
+But we need to handle the `ans` - when two free groups merge into one, we lose a free variable, so `ans` should be... but `ans` starts at 1 and gets multiplied. Actually when a free group gets frozen, nothing changes to ans. The free count is tracked via `diag`.
+
+Given the structure, the unite method should merge by size and handle bit propagation:
+
+if self._size[gx] < self._size[gy]:
+    gx, gy = gy, gx
+self._parent[gy] = gx
+self._size[gx] += self._size[gy]
+if self.bit[gx] == -1 and self.bit[gy] != -1:
+    self.bit[gx] = self.bit[gy]
+elif self.bit[gx] != -1 and self.bit[gy] != -1:
+    if self.bit[gx] != self.bit[gy]:
+        self.ans = 0
+
+```python
+if self._size[gx] < self._size[gy]:
+    gx, gy = gy, gx
+self._parent[gy] = gx
+self._size[gx] += self._size[gy]
+if self.bit[gx] == -1 and self.bit[gy] != -1:
+    self.bit[gx] = self.bit[gy]
+elif self.bit[gx] != -1 and self.bit[gy] != -1:
+    if self.bit[gx] != self.bit[gy]:
+        self.ans = 0
+```

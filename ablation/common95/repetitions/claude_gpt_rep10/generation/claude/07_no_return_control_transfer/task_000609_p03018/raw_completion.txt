@@ -1,0 +1,99 @@
+Looking at the problem, I need to understand what happens when we replace ABC with BCA.
+
+The key insight: ABC → BCA means:
+- A moves right by 2 positions
+- B moves left by 1 position  
+- C stays... wait, let me think differently.
+
+Actually, let me think about what the operation does. ABC → BCA:
+- The B moves one position left
+- The A moves two positions right
+- The C moves one position left
+
+Let me think about counting. When we see a 'B' after some A's, each A can "pass through" the B. When we see a 'C' after some A's and B's...
+
+Actually, let me think more carefully. The operation ABC → BCA:
+- B jumps over A (B moves left past A)
+- C jumps over AB (C moves left past AB... no)
+
+Wait: ABC → BCA. The A moves to position 3, B moves to position 1, C moves to position 2. So A jumps right over BC.
+
+When we encounter a 'B': each A seen so far (since last reset) can contribute. The B passes over those A's.
+
+When we encounter a 'C': the C passes over all A's that came before it (since last B? No...).
+
+Let me trace: ABCABC
+- cnt_a tracks consecutive A's
+- When we see B after A's: ans += cnt_a (each A will pass over this B)
+- When we see C: ans += cnt_a (each A passes over this C too? No...)
+
+Wait, looking at the code structure: `cnt_a` resets when `last_ch != 'A'` and we see an 'A'. So cnt_a counts the current run of A's.
+
+For 'B': when we see B, the A's before it... ans += cnt_a, then cnt_a stays (A's can still interact with future C's)
+For 'C': when we see C, ans += cnt_a, then reset cnt_a = 0
+
+Let me verify with ABCABC:
+- A: cnt_a=1, last_ch=A
+- B: ans += 1 = 1, last_ch=B, cnt_a stays 1
+- C: ans += 1 = 2, cnt_a=0, last_ch=C
+- A: last_ch=C != A, cnt_a=0, cnt_a=1, last_ch=A
+- B: ans += 1 = 3, last_ch=B
+- C: ans += 1 = 4... but answer should be 3.
+
+Hmm. Let me reconsider. Maybe for 'C', cnt_a resets but for 'B' it doesn't add.
+
+Actually maybe: B adds cnt_a to ans (B passes over A's), C doesn't add but resets cnt_a.
+
+- A: cnt_a=1
+- B: ans+=1=1, last_ch=B, cnt_a=1 (keep)
+- C: cnt_a=0, last_ch=C
+- A: cnt_a=1
+- B: ans+=1=2, last_ch=B
+- C: cnt_a=0
+Answer=2, not 3.
+
+Let me try: C adds cnt_a, B doesn't:
+- A: cnt_a=1
+- B: last_ch=B, cnt_a stays
+- C: ans+=1=1, cnt_a=0
+- A: cnt_a=1
+- B: last_ch=B
+- C: ans+=1=2. Still 2.
+
+Maybe both B and C add cnt_a:
+Already tried, got 4.
+
+Maybe B adds cnt_a and resets, C adds cnt_a without reset... no.
+
+Let me try: when B is seen, ans += cnt_a, cnt_a resets to 0. When C is seen, nothing.
+- A: cnt_a=1; B: ans=1, cnt_a=0; C: -; A: cnt_a=1; B: ans=2, cnt_a=0; C: -. Answer=2.
+
+What if B adds cnt_a but doesn't reset, and C adds cnt_a and resets:
+Got 4 before. 
+
+What about: B adds cnt_a (no reset), C adds cnt_a*something... 
+
+The answer for ABCABC=3. The mask is in the elif/else for B and C handling.
+
+```python
+elif ch == 'B':
+            ans += cnt_a
+            last_ch = ch
+        elif ch == 'C':
+            ans += cnt_a
+            cnt_a = 0
+            last_ch = ch
+```
+
+With ABCABC: A(1), B(ans=1), C(ans=2,cnt=0), A(1), B(ans=3), C(ans=4,cnt=0) → 4. Wrong.
+
+The mask must handle both B and C together. Let me try cnt_a not resetting on B but resetting on C, and only C adds:
+
+```python
+elif ch == 'B':
+            last_ch = ch
+        elif ch == 'C':
+            ans += cnt_a
+            cnt_a = 0
+            last_ch = ch
+```

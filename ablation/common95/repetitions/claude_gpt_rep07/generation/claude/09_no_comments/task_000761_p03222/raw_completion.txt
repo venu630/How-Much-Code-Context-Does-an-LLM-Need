@@ -1,0 +1,87 @@
+Looking at this problem, I need to:
+
+1. Track all valid horizontal line configurations at each height
+2. Use DP where `dp[h][pos]` = number of ways to reach position `pos` after `h` rows
+
+For each row, I need to enumerate all valid sets of horizontal lines (no two share an endpoint). A horizontal line connects column `i` to column `i+1`. Valid configurations are subsets of `{0, 1, ..., W-2}` where no two adjacent indices are both selected (since they'd share an endpoint).
+
+I'll represent each configuration as a bitmask where bit `i` means there's a horizontal line between column `i` and `i+1`.
+
+For each valid configuration (bitmask), I need to:
+1. Determine how it permutes positions
+2. Apply it to the DP
+
+Let me enumerate all valid masks (no two adjacent bits set), then for each mask, compute the resulting position permutation.
+
+For a given mask, position `pos` moves to:
+- `pos+1` if bit `pos` is set (line to the right)
+- `pos-1` if bit `pos-1` is set (line to the left)  
+- `pos` otherwise
+
+The code should replace the `[MASK]` inside the loop `for h in range(H)`:
+
+```python
+        valid_masks = []
+        for mask in range(max_bit):
+            # Check no two adjacent bits set
+            if mask & (mask >> 1) == 0:
+                valid_masks.append(mask)
+        
+        new_dp = [ModInt(0)] * W
+        for mask in valid_masks:
+            # Compute permutation for this mask
+            for pos in range(W):
+                if mask & (1 << pos):
+                    # move right
+                    dest = pos + 1
+                elif pos > 0 and mask & (1 << (pos - 1)):
+                    # move left
+                    dest = pos - 1
+                else:
+                    dest = pos
+                new_dp[dest] = new_dp[dest] + dp[h][pos] * ... 
+```
+
+Wait, I need to think differently. For each valid mask, I apply the permutation to get new positions. The DP transition: for each mask, for each starting position, find where it ends up.
+
+Actually: `new_dp[dest] += dp[h][src]` summed over all masks. Let me restructure:
+
+```python
+        valid_masks = []
+        for mask in range(max_bit):
+            if mask & (mask >> 1) == 0:
+                valid_masks.append(mask)
+        
+        new_dp = [ModInt(0)] * W
+        for mask in valid_masks:
+            for pos in range(W):
+                if mask & (1 << pos):
+                    dest = pos + 1
+                elif pos > 0 and mask & (1 << (pos - 1)):
+                    dest = pos - 1
+                else:
+                    dest = pos
+                new_dp[dest] = new_dp[dest] + dp[h][pos]
+        
+        dp[h+1] = new_dp
+```
+
+This is the answer:
+
+        valid_masks = []
+        for mask in range(max_bit):
+            if mask & (mask >> 1) == 0:
+                valid_masks.append(mask)
+        
+        new_dp = [ModInt(0)] * W
+        for mask in valid_masks:
+            for pos in range(W):
+                if mask & (1 << pos):
+                    dest = pos + 1
+                elif pos > 0 and mask & (1 << (pos - 1)):
+                    dest = pos - 1
+                else:
+                    dest = pos
+                new_dp[dest] = new_dp[dest] + dp[h][pos]
+        
+        dp[h+1] = new_dp

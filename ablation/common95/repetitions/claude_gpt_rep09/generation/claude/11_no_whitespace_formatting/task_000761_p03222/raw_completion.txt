@@ -1,0 +1,77 @@
+Looking at this problem, I need to:
+
+1. Track all valid horizontal line configurations at each height
+2. Use DP where `dp[h][pos]` = number of ways to reach position `pos` after `h` rows
+
+For each row, I need to enumerate all valid sets of horizontal lines (no two share an endpoint, horizontal lines connect adjacent vertical lines). I can represent each row's configuration as a bitmask where bit `i` means there's a horizontal line between column `i` and column `i+1`.
+
+A valid row configuration is a bitmask where no two adjacent bits are set (since if bit `i` and bit `i+1` are both set, column `i+1` would have two endpoints).
+
+For each valid row configuration, I need to compute how positions get permuted, then update the DP.
+
+The mask has W-1 bits (for W vertical lines, there are W-1 possible horizontal connections).
+
+For a given valid mask, position `pos` moves to:
+- `pos+1` if bit `pos` is set (there's a line between pos and pos+1)
+- `pos-1` if bit `pos-1` is set (there's a line between pos-1 and pos)
+- stays at `pos` otherwise
+
+Let me enumerate all valid masks (no two adjacent bits set) and for each, compute the transition.
+
+```python
+        # Enumerate all valid row configurations
+        valid_masks = []
+        for mask in range(1 << (W-1)):
+            # Check no two adjacent bits are set
+            if mask & (mask >> 1) == 0:
+                valid_masks.append(mask)
+        
+        new_dp = [ModInt(0)] * W
+        for mask in valid_masks:
+            # Compute where each position goes
+            for pos in range(W):
+                if mask & (1 << pos):  # line between pos and pos+1, pos moves right
+                    new_pos = pos + 1
+                elif pos > 0 and mask & (1 << (pos-1)):  # line between pos-1 and pos, pos moves left
+                    new_pos = pos - 1
+                else:
+                    new_pos = pos
+                new_dp[new_pos] = new_dp[new_pos] + dp[h][pos]
+        dp[h+1] = new_dp
+```
+
+Wait, but I'm mixing up the direction. The DP tracks where the person starting from column 0 ends up. Actually `dp[h][pos]` means: number of amidakuji configurations for the first h rows such that starting from column 0 at top, you're at column `pos` after row h.
+
+For each valid mask at row h, each person at position `pos` moves according to the mask. So I need to accumulate over all masks.
+
+The code above looks correct. Let me verify with sample 1: H=1, W=3, K=1 (0-indexed K=1).
+
+Valid masks for W=3: bits 0,1 (W-1=2 bits). Valid: 00(0), 01(1), 10(2). Not 11(3).
+- mask=0: pos 0 stays at 0
+- mask=1 (bit 0 set): pos 0 moves to 1
+- mask=2 (bit 1 set): pos 0 stays at 0
+
+new_dp[0] += dp[0][0] for mask=0 → 1
+new_dp[1] += dp[0][0] for mask=1 → 1  
+new_dp[0] += dp[0][0] for mask=2 → 1
+
+dp[1] = [2, 1, 0]. Answer for K=1 is dp[1][1] = 1. ✓
+
+```python
+        valid_masks = []
+        for mask in range(1 << (W-1)):
+            if mask & (mask >> 1) == 0:
+                valid_masks.append(mask)
+        
+        new_dp = [ModInt(0)] * W
+        for mask in valid_masks:
+            for pos in range(W):
+                if pos < W-1 and mask & (1 << pos):
+                    new_pos = pos + 1
+                elif pos > 0 and mask & (1 << (pos-1)):
+                    new_pos = pos - 1
+                else:
+                    new_pos = pos
+                new_dp[new_pos] = new_dp[new_pos] + dp[h][pos]
+        dp[h+1] = new_dp
+```

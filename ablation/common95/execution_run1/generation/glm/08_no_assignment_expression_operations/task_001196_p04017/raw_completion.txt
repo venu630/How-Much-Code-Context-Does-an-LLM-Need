@@ -1,0 +1,129 @@
+```python
+# verified: ABC014-D
+# calculate LCA O(logN) for each query
+
+# prev[i][k]: 2^k parent of node i 
+# Depth[i]: Depth of node i from 0
+
+class LCA():
+    def __init__(self, graph, rootNode=0):
+        self.N = len(graph)
+        self.Log_N = (self.N).bit_length()
+        self.kprev = [[-1] * self.N for _ in range(self.Log_N)]
+        self.Depth = [0] * self.N
+
+        # BFS
+        from collections import deque
+        q = deque([rootNode])
+        self.kprev[0][rootNode] = -1  # No parent for root
+
+        while q:
+            v = q.popleft()
+            for u in graph[v]:
+                if self.kprev[0][u] == -1 and u != self.kprev[0][v]:
+                    self.kprev[0][u] = v
+                    self.Depth[u] = self.Depth[v] + 1
+                    q.append(u)
+
+        # construct
+        for k in range(1, self.Log_N):
+            T = [-1] * self.N
+            for i in range(self.N):
+                if self.kprev[k-1][i] != -1:
+                    T[i] = self.kprev[k-1][self.kprev[k-1][i]]
+            self.kprev[k] = T
+
+    # LCA
+    def query(self, u, v):
+        # Ensure u is the deeper node
+        if self.Depth[u] < self.Depth[v]:
+            u, v = v, u
+
+        # Bring u up to the depth of v
+        dd = self.Depth[u] - self.Depth[v]
+        for k in range(self.Log_N+1):
+            if dd & 1:
+                u = self.kprev[k][u]
+            dd >>= 1
+
+        if u == v:
+            return u
+
+        for k in reversed(range(self.Log_N)):
+            pu = self.kprev[k][u]
+            pv = self.kprev[k][v]
+            if pu != pv:
+                u = pu
+                v = pv
+        return self.kprev[0][u]
+
+"""
+if __name__ == "__main__":
+    import sys
+    input = sys.stdin.readline
+
+    N = int(input())
+    graph = [[] for _ in range(N)]
+    for _ in range(N-1):
+        a, b = map(int, input().split())
+        graph[a-1].append(b-1)
+        graph[b-1].append(a-1)
+    
+    Q = int(input())
+    Query = [list(map(int, input().split())) for _ in range(Q)]
+
+    lca = LCA(graph)
+    for a, b in Query:
+        r = lca.query(a-1, b-1)
+        d = lca.Depth[a-1] + lca.Depth[b-1] - 2*lca.Depth[r]
+        print(d+1)
+"""
+
+import sys
+input = sys.stdin.readline
+from bisect import bisect_right
+
+N = int(input())
+A = list(map(int, input().split()))
+L = int(input())
+Q = int(input())
+Query = [list(map(int, input().split())) for _ in range(Q)]
+
+# Precompute next hotel for each hotel and each power of 2
+# next_node[i][k]: the farthest hotel reachable from i in 2^k days
+Log_N = (N).bit_length()
+next_node = [[0] * N for _ in range(Log_N)]
+
+# Base case: k=0, 1 day
+for i in range(N):
+    # Find the farthest hotel j such that A[j] - A[i] <= L
+    # Using bisect_right to find the first index where A[j] > A[i] + L
+    j = bisect_right(A, A[i] + L) - 1
+    next_node[0][i] = j
+
+# Build the table for k > 0
+for k in range(1, Log_N):
+    for i in range(N):
+        if next_node[k-1][i] != N-1: # If we can move at least one step
+            next_node[k][i] = next_node[k-1][next_node[k-1][i]]
+        else:
+            next_node[k][i] = N-1
+
+# Process queries
+for a, b in Query:
+    a_idx = a - 1
+    b_idx = b - 1
+    if a_idx > b_idx:
+        a_idx, b_idx = b_idx, a_idx
+    
+    d = 0
+    current = a_idx
+    # Traverse from the largest power of 2 down to 1
+    for k in reversed(range(Log_N)):
+        if next_node[k][current] < b_idx:
+            current = next_node[k][current]
+            d += (1 << k)
+    
+    # The final step to reach b_idx
+    print(d + 1)
+```

@@ -1,0 +1,58 @@
+Looking at this problem, I need to implement a BFS that handles movement of 1 to K squares in 4 directions, stopping when hitting a lotus leaf or pond boundary.
+
+The key insight is that naive BFS would be O(H*W*K) which is too slow. Instead, I should use a deque-based BFS with a "visited from direction" optimization - specifically, the 0-1 BFS or the technique where we track whether a cell has been "processed" as an intermediate node in each direction.
+
+The standard approach for this type of problem (move 1 to K steps) is to use BFS with an auxiliary structure: for each row and column, we track the frontier to avoid re-scanning already-processed cells.
+
+The efficient approach uses BFS where for each direction, we maintain a pointer to avoid re-processing. Specifically, we use the "deque BFS with direction queues" technique:
+
+- Regular BFS queue
+- For each row, maintain a sorted structure of unvisited cells to scan eastward/westward
+- For each column, maintain a sorted structure of unvisited cells to scan northward/southward
+
+Actually, the standard solution uses BFS with auxiliary queues per row/column. When we visit a cell at distance `d`, we add reachable cells (up to K steps, not blocked) to distance `d+1`. To avoid O(K) per cell, we use the trick of maintaining "pending" sets per row and column.
+
+The approach: use a deque and for each direction, use a set of unvisited cells per row/column. When processing cell (r,c) at distance d, we scan in each direction and add unvisited reachable cells at distance d+1, removing them from the unvisited sets to prevent re-adding.
+
+```python
+while queue:
+    r, c = queue.popleft()
+    d = distance[r][c]
+    # For each of 4 directions, scan up to K steps
+    for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+        nr, nc = r+dr, c+dc
+        steps = 0
+        while steps < K and 0 <= nr < h and 0 <= nc < w and maze[nr][nc] != '@':
+            if distance[nr][nc] == inf:
+                distance[nr][nc] = d + 1
+                queue.append((nr, nc))
+            elif distance[nr][nc] < d + 1:
+                break
+            nr += dr
+            nc += dc
+            steps += 1
+```
+
+Wait, but this is still O(H*W*K) worst case. For the given constraints (H*W ≤ 10^6, K ≤ 10^6), we need the efficient version. But let me check if the simple version passes given the constraints... H*W ≤ 10^6 and each cell processed once with early break when hitting visited cell of same distance - this should work because once we hit a cell with distance == d+1, we can stop (it will handle further cells).
+
+The break condition `distance[nr][nc] < d+1` means if we hit a cell already at distance d+1 or less, we stop scanning further (since those cells will propagate). This makes it O(H*W) amortized.
+
+```python
+while queue:
+    r, c = queue.popleft()
+    d = distance[r][c]
+    for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+        nr, nc = r+dr, c+dc
+        steps = 0
+        while steps < K and 0 <= nr < h and 0 <= nc < w and maze[nr][nc] != '@':
+            if distance[nr][nc] == inf:
+                distance[nr][nc] = d + 1
+                queue.append((nr, nc))
+            elif distance[nr][nc] <= d + 1:
+                break
+            nr += dr
+            nc += dc
+            steps += 1
+
+return distance
+```

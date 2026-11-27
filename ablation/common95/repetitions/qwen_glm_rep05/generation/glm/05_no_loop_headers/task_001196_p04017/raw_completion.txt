@@ -1,0 +1,133 @@
+```python
+        # BFS
+        self.prev = [-1] * self.N
+        self.Depth = [-1] * self.N
+        q = [self.rootNode]
+        self.Depth[self.rootNode] = 0
+        d = 0
+        while q:
+            u = q.pop()
+            for v in self.graph[u]:
+                if self.Depth[v] == -1:
+                    self.Depth[v] = self.Depth[u] + 1
+                    self.prev[v] = u
+                    q.append(v)
+
+        # construct
+        self.kprev = [self.prev]
+        S = self.prev
+        for _ in range(self.Log_N - 1):
+            T = [-1] * self.N
+            for i in range(self.N):
+                if S[i] != -1:
+                    T[i] = S[S[i]]
+            self.kprev.append(T)
+            S = T
+
+    # LCA
+    def query(self, u, v):
+        if self.Depth[u] < self.Depth[v]:
+            u, v = v, u
+        
+        # set same Depth
+        dd = self.Depth[u] - self.Depth[v]
+        k = 0
+        while dd:
+            if dd & 1:
+                u = self.kprev[k][u]
+            dd >>= 1
+            k += 1
+        
+        if u == v:
+            return u
+        
+        for k in range(self.Log_N-1, -1, -1):
+            pu = self.kprev[k][u]
+            pv = self.kprev[k][v]
+            if pu != pv:
+                u, v = pu, pv
+        
+        return self.kprev[0][u]
+
+"""
+if __name__ == "__main__":
+    import sys
+    input = sys.stdin.readline
+
+    N = int(input())
+    graph = [[] for _ in range(N)]
+    for _ in range(N-1):
+        a, b = map(int, input().split())
+        graph[a-1].append(b-1)
+        graph[b-1].append(a-1)
+    
+    Q = int(input())
+    Query = [list(map(int, input().split())) for _ in range(Q)]
+
+    lca = LCA(graph)
+    for a, b in Query:
+        r = lca.query(a-1, b-1)
+        d = lca.Depth[a-1] + lca.Depth[b-1] - 2*lca.Depth[r]
+        print(d+1)
+"""
+
+import sys
+input = sys.stdin.readline
+from bisect import bisect_right
+
+N = int(input())
+A = list(map(int, input().split()))
+L = int(input())
+Q = int(input())
+Query = [list(map(int, input().split())) for _ in range(Q)]
+
+# next_node[i] = the farthest hotel reachable from hotel i in one day
+next_node = [0] * N
+for i in range(N):
+    # Find the rightmost hotel j such that A[j] - A[i] <= L
+    j = bisect_right(A, A[i] + L) - 1
+    next_node[i] = j
+
+# We will use binary lifting to preprocess the jumps
+# LOG is the maximum power of 2 needed (up to 2^17 for N=1e5)
+LOG = (N).bit_length()
+# dp[k][i] = the node reached from i by moving 2^k days
+dp = [[0] * N for _ in range(LOG)]
+
+# Base case: dp[0][i] is the next_node for one day
+dp[0] = next_node
+
+# Fill the dp table for powers of 2
+for k in range(1, LOG):
+    for i in range(N):
+        # To jump 2^k days, we first jump 2^(k-1) days, then another 2^(k-1) days from the new node
+        if dp[k-1][i] != -1:
+            dp[k][i] = dp[k-1][dp[k-1][i]]
+        else:
+            dp[k][i] = -1 # Should not happen per problem constraints
+
+# Function to calculate the minimum days from a to b
+def get_min_days(a, b):
+    if a == b:
+        return 0
+    if a > b:
+        a, b = b, a # Ensure a < b
+
+    days = 0
+    current = a
+    # Start from the largest possible jump and go downwards
+    for k in range(LOG-1, -1, -1):
+        # If we can jump 2^k days and not overshoot b
+        if dp[k][current] < b:
+            days += (1 << k)
+            current = dp[k][current]
+    
+    # The final step to reach b will take one more day
+    return days + 1
+
+# Process each query
+for a, b in Query:
+    a_idx = a - 1
+    b_idx = b - 1
+    print(get_min_days(a_idx, b_idx))
+```

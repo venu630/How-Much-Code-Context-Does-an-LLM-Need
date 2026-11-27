@@ -1,0 +1,159 @@
+Looking at the problem, I need to find the optimal trading strategy to maximize money.
+
+The key insight is that we want to buy stocks when the price is low and sell when the price is high. Since we can make unlimited transactions each day, the optimal strategy is to:
+
+1. Buy as many stocks as possible when we see a price that will increase in the future
+2. Sell all stocks when we see a price that will decrease in the future
+
+However, looking at the sample solution approach and the code structure, this appears to be a dynamic programming problem where we track the maximum money we can have with 0 or 1 stocks.
+
+But looking more carefully at the provided code skeleton, it seems to be trying a greedy approach with a `bos` array (buy/sell/none signals).
+
+Let me analyze the sample:
+- Day 1: price=100, buy 10 stocks (spend 1000), 0 yen left
+- Day 2: price=130, sell 7 stocks (get 910), 910 yen
+- Day 3: price=130, sell 3 stocks (get 390), 1300 yen  
+- Day 5: price=115, buy 1 stock (spend 115), 1185 yen
+- Day 6: price=115, buy 10 stocks (spend 1150), 35 yen
+- Day 7: price=150, sell 11 stocks (get 1650), 1685 yen
+
+The pattern suggests we should buy at local minima and sell at local maxima.
+
+Looking at the code structure, it seems like the missing part should implement the trading logic. The code currently has:
+- `now` = current money
+- `kabu` = current number of stocks
+- `bos` array that seems to mark buy/sell days
+
+The missing code should be where we actually execute the trades based on the `bos` array.
+
+Given the code structure, the missing part should be inside the loop where we decide whether to buy or sell based on the `bos[i]` value.
+
+Looking at the pattern:
+- When `bos[i] == 0`, we should buy as many stocks as possible
+- When `bos[i] == 1`, we should sell all stocks
+- When `bos[i] == 2`, do nothing
+
+But the current code has `bos[i]=1` for all days except the last one, which is also 1. So this logic seems incomplete.
+
+Actually, looking at the problem more carefully, the optimal strategy is to find all increasing subsequences and trade on them. We should buy at local minima and sell at local maxima.
+
+But given the code structure, the missing part likely should be:
+
+```python
+        if bos[i] == 0:  # buy
+            buy_amount = now // a[i]
+            kabu += buy_amount
+            now -= buy_amount * a[i]
+        elif bos[i] == 1:  # sell
+            now += kabu * a[i]
+            kabu = 0
+```
+
+However, looking at the existing code, there's already `now=now+kabu*a[i]` and `kabu=0` at the beginning of the loop, which suggests selling all stocks first. Then the missing part should be for buying.
+
+Wait, let me re-read the code structure:
+
+```python
+for i in range(n):
+        now=now+kabu*a[i]  # sell all stocks at current price
+        kabu=0
+    [MASK]
+```
+
+So the code sells all stocks at the beginning of each day, then does something with the money.
+
+Given the sample solution, we need to buy at day 1 (price 100), but the code sells first. This suggests the `bos` array logic is meant to determine whether to buy after selling.
+
+Looking at the sample again:
+- Day 1: We should buy, so `bos[0]` should be 0 (buy signal)
+- Day 2: We should sell, so `bos[1]` should be 1 (sell signal)
+
+But the current code sets `bos[i]=1` for all i < n-1, which is wrong.
+
+Actually, the missing code should probably be where we decide to buy or sell based on future price predictions. The optimal strategy is to buy when the current price is lower than future prices, and sell when current price is higher than future prices.
+
+Given the constraints (N ≤ 80), we can use dynamic programming or greedy approach.
+
+But looking at the code structure, the missing part should be the trading logic after selling all stocks.
+
+Based on the sample solution pattern, the missing code should be:
+
+```python
+        if i < n-1 and a[i] < a[i+1]:  # buy if price will increase tomorrow
+            buy_amount = now // a[i]
+            kabu += buy_amount
+            now -= buy_amount * a[i]
+```
+
+But looking at the sample more carefully:
+- Day 1: price 100, next day 130, so buy
+- Day 2: price 130, next day 130, so do nothing? But the sample sells 7 stocks on day 2
+- Day 3: price 130, next day 130, so do nothing? But the sample sells 3 stocks on day 3
+
+Actually, the optimal strategy is to sell at local maxima. We should sell when the current price is higher than the future prices.
+
+Let me think differently. The standard solution for this problem is:
+1. Find all local minima (buy points) and local maxima (sell points)
+2. Buy at each local minimum, sell at each local maximum
+
+But given the code structure, I think the missing part should be:
+
+```python
+        if i < n-1 and a[i] < a[i+1]:
+            # buy as many as possible
+            buy_amount = now // a[i]
+            kabu += buy_amount
+            now -= buy_amount * a[i]
+```
+
+However, looking at the sample input 3: [157, 193], we buy 6 stocks on day 1 (1000//157 = 6) and sell on day 2 (6*193=1158, plus 1000%157=1000-6*157=1000-942=58, so 1158+58=1216).
+
+So the missing code should be the buying logic.
+
+Given the code structure where we first sell all stocks (`now=now+kabu*a[i]`, `kabu=0`), then we decide whether to buy.
+
+The most likely missing code is:
+
+```python
+        if i < n-1 and a[i] < a[i+1]:
+            buy_amount = now // a[i]
+            kabu += buy_amount
+            now -= buy_amount * a[i]
+```
+
+But wait, the sample input 1 has prices [100, 130, 130, 130, 115, 115, 150]. The local minima are at day 1 (100) and day 5-6 (115), and local maxima are at day 2-4 (130) and day 7 (150).
+
+The code sets `bos[i]=1` for all i < n-1, which means sell signal for days 1-5, but that's not right.
+
+Actually, looking at the commented code:
+```python
+#    for i in range(n-1):
+ #       if bos[i+1]==1 and bos[i]==1:
+ #           bos[i]=2
+```
+
+This suggests that consecutive sell signals should be changed to "none". So the logic is: if tomorrow is also a sell day, then today should be "none" instead of "sell".
+
+Given the incomplete code, I think the intended solution is to set `bos[i] = 0` (buy) when `a[i] < a[i+1]` and `bos[i] = 1` (sell) when `a[i] > a[i+1]`, and `bos[i] = 2` (none) when `a[i] == a[i+1]` or at the last day.
+
+But the current code sets `bos[i]=1` for all i < n-1, which is wrong.
+
+Given the constraints of the problem and the code structure, the missing part should implement the trading logic based on the `bos` array. Since the code already has `now=now+kabu*a[i]` and `kabu=0` (selling all), the missing part should be for buying.
+
+The most logical missing code is:
+
+```python
+        if bos[i] == 0:  # buy
+            buy_amount = now // a[i]
+            kabu += buy_amount
+            now -= buy_amount * a[i]
+```
+
+But looking at the code, `bos` is initialized with `bos[i]=1` for i < n-1, so this wouldn't buy anything.
+
+Wait, maybe the `bos` array is meant to be computed differently. Let me look at the commented code again:
+
+```python
+#    for i in range(n-1):
+ #       if bos[i+1]==1 and bos[i]==1:
+ #

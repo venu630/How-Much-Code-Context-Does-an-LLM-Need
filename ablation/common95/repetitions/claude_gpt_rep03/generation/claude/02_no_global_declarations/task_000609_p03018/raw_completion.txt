@@ -1,0 +1,68 @@
+Looking at this problem, I need to understand what the operation does:
+- Replace `ABC` with `BCA`
+
+Let me trace through what happens:
+- `ABC` → `BCA`: The `A` moves 2 positions to the right, `B` moves 1 position to the left, `C` stays... wait let me re-examine.
+- `ABC` → `BCA`: positions shift so that `B` comes first, then `C`, then `A`.
+
+So `A` jumps over `BC` to the right. Each time we apply the operation to an `ABC`, the `A` moves past `BC`.
+
+Let me think about this differently. When we see a `B` followed by some `A`s (that came from previous operations), and then a `C`, we can count operations.
+
+Looking at the code structure:
+- It tracks `cnt_a` (count of consecutive A's)
+- It tracks `last_ch`
+- The mask is in the `elif/else` branch for when `ch` is `B` or `C`
+
+When we encounter a `C`, if there were `A`s before it (with a `B` somewhere), each `A` can contribute operations. Specifically, when we see a `C` after some `A`s, the number of operations contributed is `cnt_a` (each A that's accumulated can jump over this C).
+
+When we see a `B`, it resets or continues the count.
+
+Let me think more carefully. The key insight: each `A` that appears before a `C` (with a `B` somewhere before the `A`s) contributes to the answer. When we see `C`, we add `cnt_a` to `ans`.
+
+When `ch == 'B'`: we keep `cnt_a` as is (B doesn't reset the A count since A's can accumulate between B's and C's).
+
+When `ch == 'C'`: we add `cnt_a` to `ans`, and reset `cnt_a` to 0.
+
+Let me verify with `ABCABC`:
+- `A`: cnt_a=1, last_ch='A'
+- `B`: last_ch='B', cnt_a stays 1
+- `C`: ans += 1 = 1, cnt_a=0, last_ch='C'
+- `A`: cnt_a=1, last_ch='A'
+- `B`: last_ch='B', cnt_a stays 1
+- `C`: ans += 1 = 2... but expected 3.
+
+Hmm. Let me reconsider. When we see `C`, the `A`s that accumulated can each jump over this `C`, but also over future `C`s. So `cnt_a` should persist across `C`s.
+
+Let me retry: don't reset `cnt_a` on `C`:
+- `A`: cnt_a=1
+- `B`: -
+- `C`: ans+=1=1, cnt_a stays 1
+- `A`: cnt_a=2
+- `B`: -
+- `C`: ans+=2=3 ✓
+
+For `ABCACCBABCBCAABCB` expected 6:
+- A: cnt_a=1
+- B: -
+- C: ans+=1=1, cnt_a=1
+- A: cnt_a=2
+- C: ans+=2=3, cnt_a=2
+- C: ans+=2=5... then B,A,B,C,B,C,A,A,B,C,B
+
+Hmm that gives too many. Let me reconsider - reset cnt_a when we see B after non-A:
+
+When `ch == 'B'`: keep cnt_a (B encountered, A's before it are still valid)
+When `ch == 'C'`: ans += cnt_a, keep cnt_a
+
+But reset cnt_a when last_ch != 'A' and ch == 'A' (already done in code).
+
+The mask should handle `B` and `C` cases:
+
+```python
+        elif ch == 'B':
+            last_ch = ch
+        else:  # ch == 'C'
+            ans += cnt_a
+            last_ch = ch
+```

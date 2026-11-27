@@ -1,0 +1,39 @@
+Looking at this problem, I need to implement a BFS that handles movement of 1 to K squares in 4 directions, stopping if a lotus leaf or boundary is hit.
+
+The key insight is that this is a standard BFS on a grid where from each cell, you can move up to K steps in each direction (but stop at walls/boundaries). However, naive BFS would be O(H*W*K) which is too slow for the given constraints.
+
+The efficient approach uses a "0-1 BFS" or more specifically a deque-based BFS with the observation that we can use a modified BFS where we track "can reach with same number of strokes" by propagating along a direction without incrementing cost, but that's tricky.
+
+Actually, the standard approach for this type of problem is to use BFS with a deque where moving in the same direction costs 0 additional strokes beyond the first step. We can model this as: the first step in a direction costs 1 stroke, and continuing in the same direction (up to K steps) costs 0 additional strokes. This is essentially a 0-1 BFS or Dijkstra-like approach.
+
+The trick: when we move to a neighbor, if it's the "continuation" of a current direction, cost is 0; if it's a new stroke, cost is 1. But we need to track direction and steps remaining.
+
+A cleaner approach: BFS where state is (row, col) and we use a deque. For each cell dequeued, we try all 4 directions, moving 1 to K steps. But to avoid O(K) per cell per direction, we note that if `dist[next] > dist[cur] + 1`, we update and if `dist[next] == dist[cur] + 1` we add to back, if `dist[next] == dist[cur]` we add to front (0-1 BFS style).
+
+Actually the efficient method: for each direction, when processing a cell, we can propagate: moving one more step in same direction from an already-reached cell costs 0 extra strokes (if within K steps of stroke start). We track `(row, col, steps_remaining_in_current_stroke)`.
+
+Let me implement the simpler but correct BFS with state `(r, c)` using the "lazy propagation" trick: when we first reach a cell at distance d, we also enqueue all cells reachable by continuing in the same direction at distance d (0 cost). This requires tracking direction.
+
+State: `(r, c)` with distance. For each state, expand in 4 directions up to K steps, each new stroke costs +1. To do efficiently, use BFS and for each direction, stop at walls.
+
+Given H*W ≤ 10^6 and K can be large, worst case is still O(H*W*K). Need the 0-1 BFS with direction state.
+
+State: `(r, c, dir, steps_left)` - too large. Better: use dist array and for each cell, when processing, iterate directions stopping at obstacles, adding cost+1 for each reachable cell (but mark visited to avoid re-processing).
+
+For the constraints, since H*W ≤ 10^6, and each cell is processed once per direction entry, this should work with proper visited tracking.
+
+```python
+while queue:
+    r, c = queue.popleft()
+    d = distance[r][c]
+    for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+        for step in range(1, K+1):
+            nr, nc = r + dr*step, c + dc*step
+            if nr < 0 or nr >= h or nc < 0 or nc >= w:
+                break
+            if maze[nr][nc] == '@':
+                break
+            if distance[nr][nc] > d + 1:
+                distance[nr][nc] = d + 1
+                queue.append((nr, nc))
+```

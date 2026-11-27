@@ -1,0 +1,91 @@
+Looking at the problem, I need to implement a BFS for a grid where Snuke can move 1 to K squares in one stroke (like a BFS with "0-1 BFS" or deque-based BFS optimization).
+
+The key insight is that moving 1 to K squares in one direction costs 1 stroke. This is similar to a BFS where from each cell, we can reach up to K cells in each direction, but we need to avoid lotus leaves and going out of bounds.
+
+A naive BFS would be O(H*W*K) which could be too slow. The efficient approach uses a deque-based BFS where we track "remaining moves in current direction" - essentially treating intermediate steps as cost-0 moves and the first step in a new direction as cost-1.
+
+The trick: when moving in a direction, the first step costs 1, subsequent steps (up to K) in the same direction cost 0. We can model this with a 0-1 BFS or modified Dijkstra, but a cleaner approach is to use a deque where:
+- Moving to an adjacent cell in the same direction (continuing stroke) costs 0
+- Starting a new stroke costs 1
+
+We need states (row, col, direction, steps_remaining) but that's complex. A simpler approach: use BFS with states (r, c) but add "relay" nodes or use the standard trick for this type of problem.
+
+The standard efficient solution: Use a deque BFS where each state is (r, c). From (r, c), we can go to adjacent cells with cost 0 if continuing same direction (within K steps), or cost 1 to start new direction. This requires tracking direction.
+
+Actually, the clean solution uses a modified BFS: treat each cell as having edges of weight 1 to cells reachable in 1 stroke. To avoid O(K) per cell, use the "0-1 BFS with direction continuation" approach where continuing in same direction costs 0 (up to K steps) and turning costs 1.
+
+States: (r, c, dir) where dir is the direction of last move (or None for start).
+
+```python
+while queue:
+    dist, r, c = heappop(queue)
+    if dist > distance[r][c]:
+        continue
+    # Try all 4 directions
+    for d, (dr, dc) in enumerate([(−1,0),(1,0),(0,−1),(0,1)]):
+        # Move 1 to K steps in direction d
+        nr, nc = r + dr, c + dc
+        steps = 0
+        while 0 <= nr < h and 0 <= nc < w and maze[nr][nc] == '.' and steps < k:
+            steps += 1
+            if distance[r][c] + 1 < distance[nr][nc]:
+                distance[nr][nc] = distance[r][c] + 1
+                heappush(queue, (distance[nr][nc], nr, nc))
+            nr += dr
+            nc += dc
+```
+
+But this is O(H*W*K) worst case. For the given constraints, we need the 0-1 BFS trick with direction states.
+
+```python
+while queue:
+    dist, r, c, steps_left, dr, dc = heappop(queue) ... 
+```
+
+Let me implement the 0-1 BFS approach with direction:
+
+```
+from collections import deque
+dq = deque()
+dq.append((0, s[0], s[1]))
+distance[s[0]][s[1]] = 0
+dirs = [(-1,0),(1,0),(0,-1),(0,1)]
+# Use Dijkstra with heap since we need min strokes
+import heapq
+heap = [(0, s[0], s[1])]
+while heap:
+    d, r, c = heappop(heap)
+    if d > distance[r][c]:
+        continue
+    for dr, dc in dirs:
+        for step in range(1, K+1):
+            nr, nc = r + dr*step, c + dc*step
+            if 0 <= nr < h and 0 <= nc < w and maze[nr][nc] == '.':
+                if d+1 < distance[nr][nc]:
+                    distance[nr][nc] = d+1
+                    heappush(heap, (d+1, nr, nc))
+            else:
+                break
+```
+
+This is O(H*W*K) worst case but with early break it's better. Given constraints H*W ≤ 10^6, this should work.
+
+```python
+import heapq
+heap = [(0, s[0], s[1])]
+distance[s[0]][s[1]] = 0
+dirs = [(-1,0),(1,0),(0,-1),(0,1)]
+while heap:
+    d, r, c = heappop(heap)
+    if d > distance[r][c]:
+        continue
+    for dr, dc in dirs:
+        for step in range(1, K+1):
+            nr, nc = r + dr*step, c + dc*step
+            if 0 <= nr < h and 0 <= nc < w and maze[nr][nc] == '.':
+                if d+1 < distance[nr][nc]:
+                    distance[nr][nc] = d+1
+                    heappush(heap, (d+1, nr, nc))
+            else:
+                break
+```

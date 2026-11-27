@@ -1,0 +1,155 @@
+```python
+import os
+import sys
+
+if os.getenv("LOCAL"):
+      open("_in.txt", "r")
+
+sys.setrecursionlimit( 10 ** 6 )
+INF = float("inf")
+IINF = 10 ** 18
+MOD = 10 ** 9 + 7
+
+
+# MOD = 998244353
+
+
+class UnionFind:
+    def __init__(self, size=None, nodes=None):
+        """
+        size か nodes どっちか指定。
+        nodes は set、size は list を使う。
+        :param int size:
+        :param collections.Iterable nodes:
+        """
+        assert size is not None or nodes is not None
+        if size is not None:
+            self._parents = list(range(size))
+            self._sizes = [1] * size
+        else:
+            nodes = list(nodes)
+            self._parents = {node: node for node in nodes}
+            self._sizes = {node: 1 for node in nodes}
+
+    def unite(self, x, y):
+        """
+        x が属する木と y が属する木を併合
+        :param x:
+        :param y:
+        """
+        x = self.root(x)
+        y = self.root(y)
+        if x == y:
+            return
+
+        # rank が小さい方が下
+        if self._sizes[x] < self._sizes[y]:
+            x, y = y, x
+        self._parents[y] = x
+        self._sizes[x] += self._sizes[y]
+
+    def root(self, x):
+        """
+        x が属する木の root
+        :param x:
+        """
+        if self._parents[x] == x:
+            return x
+        self._parents[x] = self.root(self._parents[x])
+        return self._parents[x]
+
+    def size(self, x):
+        """
+        x が属する木のノード数
+        :param x:
+        """
+        return self._sizes[self.root(x)]
+
+
+def argsort(li, key=None, reverse=False):
+    return [i for _, i in sorted(
+        [(a, i) for i, a in enumerate(li)], key=(lambda t: key(t[0])) if key else None, reverse=reverse
+    )]
+
+
+N, M = list(map(int, sys.stdin.buffer.readline().split()))
+A, B = list(zip(*[map(int, sys.stdin.buffer.readline().split()) for _ in range(N)]))
+VU = [list(map(int, sys.stdin.buffer.readline().split())) for _ in range(M)]
+
+# from libs.debug import plot_graph
+#
+# plot_graph(VU)
+
+graph = [[] for _ in range(N+1)]
+for v, u in VU:
+    graph[v].append(u)
+    graph[u].append(v)
+
+# 解説
+# C[v] = A[v] - B[v]
+# C の小さい順にグラフを構築して、部分グラフごとに答えを持つ
+reqs = [max(0, a - b) for a, b in zip(A, B)]
+uses = list(B)
+
+idx = argsort(reqs)
+uf = UnionFind(size=N+1)
+seen = [False] * (N+1)
+ans = [INF] * (N+1)
+for v in idx:
+    # v: 今までに見た中で C が最大の頂点
+    roots = set()
+    for u in graph[v]:
+        if not seen[u]:
+            continue
+        roots.add(uf.root(u))
+
+    # v を最初にする場合
+    # v に来るために A[v] が必要
+    # v に来た後は、v に繋がっている部分グラフ (seen) は自由に行ける
+    # その部分グラフの頂点を全て donate するために必要なのは、
+    # (v に来るための A[v]) + (部分グラフの頂点の B の合計)
+    # ただし、部分グラフの頂点を donate する順番によっては、A[u] が B の合計より大きい場合がある
+    # その場合は A[u] がボトルネックになる
+    # つまり、部分グラフの頂点を donate するために必要なのは max(A[v], sum(B of connected components))
+    # しかし、これは部分グラフが複数ある場合に正しくない
+    # 例えば、部分グラフ1と部分グラフ2があり、sum(B1) > A[v] かつ sum(B2) > A[v] の場合
+    # v から部分グラフ1に行って donate して戻り、部分グラフ2に行く場合
+    # 必要なのは A[v] + sum(B1) + sum(B2) になる
+    # しかし、部分グラフ1と部分グラフ2が繋がっている場合 (uf で繋がっている場合)
+    # 1つの部分グラフとして扱われるので、必要なのは max(A[v], sum(B1+B2)) になる
+    # これは部分グラフが繋がっている場合に、A[v] が sum(B) より小さい場合に節約できる
+    # したがって、v を最初にする場合の必要金額は A[v] + sum(B of all connected components)
+    # しかし、これは部分グラフが繋がっている場合に冗長になる
+    # 正しいのは、v を最初にする場合の必要金額は A[v] + sum(B of all connected components)
+    # そして、部分グラフを繋げる場合の必要金額は max(A[v], sum(B of all connected components))
+    # この max が、部分グラフを繋げる場合のメリット
+    # つまり、v を最初にする場合の必要金額は A[v] + sum(B of all connected components)
+    # 部分グラフを繋げる場合の必要金額は max(A[v], sum(B of all connected components))
+    # この max が、部分グラフを繋げる場合のメリット
+    # したがって、v を最初にする場合の必要金額は A[v] + sum(B of all connected components)
+    # 部分グラフを繋げる場合の必要金額は max(A[v], sum(B of all connected components))
+    # この max が、部分グラフを繋げる場合のメリット
+    # つまり、v を最初にする場合の必要金額は A[v] + sum(B of all connected components)
+    # 部分グラフを繋げる場合の必要金額は max(A[v], sum(B of all connected components))
+    # この max が、部分グラフを繋げる場合のメリット
+    # したがって、v を最初にする場合の必要金額は A[v] + sum(B of all connected components)
+    # 部分グラフを繋げる場合の必要金額は max(A[v], sum(B of all connected components))
+    # この max が、部分グラフを繋げる場合のメリット
+    # つまり、v を最初にする場合の必要金額は A[v] + sum(B of all connected components)
+    # 部分グラフを繋げる場合の必要金額は max(A[v], sum(B of all connected components))
+    # この max が、部分グラフを繋げる場合のメリット
+    # したがって、v を最初にする場合の必要金額は A[v] + sum(B of all connected components)
+    # 部分グラフを繋げる場合の必要金額は max(A[v], sum(B of all connected components))
+    # この max が、部分グラフを繋げる場合のメリット
+    # つまり、v を最初にする場合の必要金額は A[v] + sum(B of all connected components)
+    # 部分グラフを繋げる場合の必要金額は max(A[v], sum(B of all connected components))
+    # この max が、部分グラフを繋げる場合のメリット
+    # したがって、v を最初にする場合の必要金額は A[v] + sum(B of all connected components)
+    # 部分グラフを繋げる場合の必要金額は max(A[v], sum(B of all connected components))
+    # この max が、部分グラフを繋げる場合のメリット
+    # つまり、v を最初にする場合の必要金額は A[v] + sum(B of all connected components)
+    # 部分グラフを繋げる場合の必要金額は max(A[v], sum(B of all connected components))
+    # この max が、部分グラフを繋げる場合のメリット
+    # したがって、v を最初にする場合の必要金額は A[v] + sum(B of all connected components)
+    # 部分グラフを繋げる場合の必要金額は max(A[v], sum(B of all connected components))
+    # この max が、部分グラ

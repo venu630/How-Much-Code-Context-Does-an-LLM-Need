@@ -1,0 +1,61 @@
+Looking at the `query` method, I need to implement the segment tree range query that finds the maximum value in range [a, b) along with its index.
+
+The standard segment tree query traverses from leaves to root, combining left and right segments. For this implementation with index tracking, I need to compare values and track which index gives the maximum.
+
+Looking at the structure:
+- `s` starts as `(self.init, -1)` which is `(-INF, -1)`
+- We need to traverse the segment tree and find max value with its index in range [a, b)
+
+The query should traverse while `l < r`, processing left and right boundaries:
+
+```python
+while l < r:
+    if l & 1:
+        # l is a right child, include it
+        if self.func(s[0], self.tree[l]) == self.tree[l]:
+            s = (self.tree[l], self.index[l])
+        l += 1
+    if r & 1:
+        r -= 1
+        # r is a right child, include it
+        if self.func(s[0], self.tree[r]) == self.tree[r]:
+            s = (self.tree[r], self.index[r])
+    l >>= 1
+    r >>= 1
+```
+
+But wait, when values are equal, we need to handle ties. Looking at the update method, it takes the left child on ties (preserving leftmost index). For query, when `func(s[0], self.tree[l]) == self.tree[l]` could be true even when equal - we should only update if strictly better, or handle ties by keeping leftmost index.
+
+Let me reconsider: if `s[0] == self.tree[l]`, `func(max)` returns that value, so we'd update `s` to the new index. But we want leftmost. So we should only update when strictly greater:
+
+Actually looking more carefully - when processing left boundary going right, and right boundary going left, the order matters. Let me write the standard approach:
+
+```python
+while l < r:
+    if l & 1:
+        if self.func(s[0], self.tree[l]) == self.tree[l] and (s[0] != self.tree[l] or s[1] == -1):
+            s = (self.tree[l], self.index[l])
+        l += 1
+    if r & 1:
+        r -= 1
+        if self.func(s[0], self.tree[r]) == self.tree[r] and (s[0] != self.tree[r] or s[1] == -1):
+            s = (self.tree[r], self.index[r])
+    l >>= 1
+    r >>= 1
+```
+
+This is getting complex. Given the problem just needs max reward (not necessarily leftmost), let me use a simpler comparison:
+
+```python
+while l < r:
+    if l & 1:
+        if self.func(s[0], self.tree[l]) != s[0]:
+            s = (self.tree[l], self.index[l])
+        l += 1
+    if r & 1:
+        r -= 1
+        if self.func(s[0], self.tree[r]) != s[0]:
+            s = (self.tree[r], self.index[r])
+    l >>= 1
+    r >>= 1
+```
