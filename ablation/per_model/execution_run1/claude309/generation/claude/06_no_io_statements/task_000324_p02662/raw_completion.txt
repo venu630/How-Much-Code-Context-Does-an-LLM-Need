@@ -1,0 +1,41 @@
+Looking at the problem, I need to understand what the DP is computing.
+
+For `resolve()` (the brute force), `dp[i][j]` represents the sum over all subsets T that have `i` as their maximum element, of the number of subsets of T (including element i or not... let me re-read).
+
+Actually, looking more carefully at `resolve()`:
+- `dp[i][j]` = sum over all subsets T where i is the last added element, of ways to get sum j using elements from T
+
+The transition: for each previous "last element" `prev` (0 to i-1), we can either not include A[i] or include A[i].
+
+The answer sums `dp[i][s]` for all i from 1 to n.
+
+For `resolve2()`, it uses a segment tree to speed up the computation. The key observation is that in `resolve()`, the transition is:
+```
+dp[i][j] += sum(dp[prev][j] for prev in range(i))  # not taking A[i]
+dp[i][a+j] += sum(dp[prev][j] for prev in range(i))  # taking A[i]
+```
+
+So `dp[i][j] = sum(dp[prev][j] for prev in range(i))` (prefix sum over previous states).
+
+The segment tree `cnt_num[j]` stores `dp[0..n][j]` values, allowing range sum queries.
+
+For each `i` from 1 to n:
+- `a = A[i-1]`
+- For each `j` from 0 to s:
+  - `dp[i][j] = cnt_num[j].query(0, i)` (sum of dp[prev][j] for prev in 0..i-1)
+  - If `j >= a`: also add `cnt_num[j-a].query(0, i)` (taking element i)
+- Then update `cnt_num[j]` with `dp[i][j]`
+
+Let me write this:
+
+```python
+for i in range(1, n + 1):
+    a = A[i - 1]
+    for j in range(s + 1):
+        dp[i][j] = cnt_num[j].query(0, i) % mod
+        if j >= a:
+            dp[i][j] += cnt_num[j - a].query(0, i)
+            dp[i][j] %= mod
+    for j in range(s + 1):
+        cnt_num[j].update(i, dp[i][j])
+```

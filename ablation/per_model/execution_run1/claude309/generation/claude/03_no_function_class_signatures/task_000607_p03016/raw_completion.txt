@@ -1,0 +1,67 @@
+Looking at the code, I need to figure out what `C[i]` represents and how it's computed.
+
+The algorithm uses matrix exponentiation to compute the concatenation. The matrix approach works by grouping terms by their number of digits.
+
+`C[i]` should store the count of terms in the arithmetic progression that have exactly `i+1` digits (i.e., terms in range `[10^i, 10^(i+1))`).
+
+The terms are `A, A+B, A+2B, ..., A+(L-1)*B`. We need to count how many of these fall in each digit-length bucket.
+
+Let me think about this:
+- Terms with `d` digits are in range `[10^(d-1), 10^d)` (with `10^0 = 1` for 1-digit numbers, but actually 1-9 are 1-digit)
+- For digit length `i+1` (0-indexed as `i`), the range is `[10^i, 10^(i+1))`
+
+We need to count how many terms `A + B*k` for `k in [0, L-1]` fall in `[lo, hi)`.
+
+The terms are an arithmetic progression starting at `A` with difference `B`. Since `B >= 1`, terms are non-decreasing (actually strictly increasing since `B >= 1`).
+
+So for each digit bucket `[lo, hi)`, we need to count terms in that range. Since the sequence is strictly increasing (B >= 1), we can use binary search or direct calculation.
+
+The number of terms `A + B*k < hi` with `k >= 0` and `k < L`:
+- `k < (hi - A) / B` → `k <= ceil((hi-A)/B) - 1`
+
+Let me write the counting:
+
+```python
+for i in range(18):
+    lo = 10**i if i > 0 else 0  # actually for i=0, 1-digit numbers are 1-9, but A>=1
+    hi = 10**(i+1)
+    # count terms in [lo, hi)
+    # terms: A + B*k, k=0..L-1
+    # A + B*k >= lo => k >= (lo-A)/B
+    # A + B*k < hi => k < (hi-A)/B
+```
+
+Wait, for `i=0`, 1-digit numbers are 1-9, so `lo=1, hi=10`. But since `A >= 1`, `lo = 10**i` works for `i=0` too (since `10^0 = 1`).
+
+```python
+for i in range(18):
+    lo = 10**i
+    hi = 10**(i+1)
+    # count k in [0, L-1] such that lo <= A + B*k < hi
+    # k >= (lo - A) / B  => k_min = max(0, ceil((lo-A)/B))
+    # k < (hi - A) / B   => k_max = min(L-1, floor((hi-A-1)/B))
+    if A >= hi:
+        C[i] = 0
+    elif A + B*(L-1) < lo:
+        C[i] = 0
+    else:
+        k_min = max(0, -(-( lo - A) // B)) if lo > A else 0  # ceil division
+        k_max = min(L-1, (hi - A - 1) // B) if hi > A else -1
+        if lo <= A:
+            k_min = 0
+        else:
+            k_min = (lo - A + B - 1) // B
+        k_min = max(0, k_min)
+        C[i] = max(0, k_max - k_min + 1)
+```
+
+The clean version:
+
+```python
+for i in range(18):
+    lo = 10**i
+    hi = 10**(i+1)
+    k_min = max(0, (lo - A + B - 1) // B) if lo > A else 0
+    k_max = min(L - 1, (hi - A - 1) // B) if hi > A else -1
+    C[i] = max(0, k_max - k_min + 1)
+```

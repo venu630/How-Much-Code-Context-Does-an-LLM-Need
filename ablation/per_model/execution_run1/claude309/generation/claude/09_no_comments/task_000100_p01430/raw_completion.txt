@@ -1,0 +1,43 @@
+Looking at the `max_flow_del` function, I need to understand what it does:
+
+1. It removes an edge (u,v) from the network
+2. It needs to update the flow accordingly
+3. Then recomputes max flow
+
+The key insight is: when we delete edge (u,v), we need to check if this edge was being used in the current flow. If the edge was used in the flow (meaning one direction is in `e` but not the other, or specifically the residual graph shows it's saturated), we need to reduce the flow and potentially reroute.
+
+Looking at the existing code structure:
+- `EE` stores the original edges (undirected)
+- `E` stores the residual graph edges
+- When an edge (u,v) exists in `EE`, in the residual graph: if flow goes u→v, then v→u is in `E[u]` (wait, let me re-read)
+
+Actually looking at `max_flow`: when flow goes through edge c→i, it does `e[c].remove(i)` and `e[i].add(c)`. So in residual graph, forward edges are in `e`, and when used, the forward edge is removed and backward edge added.
+
+For edge (u,v) in `EE`: 
+- If unused: both u∈e[v] and v∈e[u]
+- If flow u→v: v not in e[u], u in e[v] (backward edge added... wait)
+
+When flow goes c→i: removes i from e[c], adds c to e[i]. So if flow u→v: v removed from e[u], u added to e[i=v]. So u∈e[v] and v∉e[u].
+
+When deleting edge (u,v):
+- If v∈e[u] and u∈e[v]: edge unused, just remove from residual
+- If v∉e[u] and u∈e[v]: flow going u→v, need to cancel this flow unit
+- If v∈e[u] and u∉e[v]: flow going v→u, need to cancel this flow unit
+
+The `del_path_st` function handles the case where flow is going through the edge. It tries to find an alternate path, and if not, decrements R.
+
+So the missing code should:
+1. Check if the edge is carrying flow
+2. If flow u→v (v not in e[u], u in e[v]): call del_path_st(u, v, s, t) and remove from residual
+3. If flow v→u (u not in e[u... wait u not in e[v]): call del_path_st(v, u, s, t)
+4. If no flow: just remove from both residual sets
+
+```python
+        if v in e[u] and u in e[v]:
+            e[u].discard(v)
+            e[v].discard(u)
+        elif v not in e[u] and u in e[v]:
+            self.del_path_st(u, v, s, t)
+        else:
+            self.del_path_st(v, u, s, t)
+```

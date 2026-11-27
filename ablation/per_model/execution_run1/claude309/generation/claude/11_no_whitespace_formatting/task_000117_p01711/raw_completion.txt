@@ -1,0 +1,49 @@
+Looking at the code, I need to understand what `f3` is and how it's being built.
+
+`f3` maps a base-3 encoded 7-tuple (where values are 0, 1, or 2) to a filter output. The values 0 and 1 represent black/white pixels, and 2 represents an "unknown" or "variable" pixel.
+
+For concrete inputs (no 2s), `f3[e]` should just be `fil[e]` since `e` is a 7-bit binary number encoded in base-3 (but with only 0s and 1s, base-3 encoding equals binary value).
+
+Wait, let me reconsider. When all values are 0 or 1, the base-3 encoding of a 7-tuple `(a0, a1, ..., a6)` gives `a0*3^6 + a1*3^5 + ... + a6*3^0`. But the filter index `i` is `sum(bit_j * 2^j)` where `bit_j` corresponds to the pixel values.
+
+Looking at the loop structure: for `k` in `range(3**7)`, it processes entries with at least one `2`. The entries without any `2` need to be initialized first - those are the base cases where `f3[e] = fil[binary_value]`.
+
+For entries with no 2s, the base-3 key needs to map to the filter value. The base-3 key for a 7-tuple of 0s and 1s: `a[0]*3^6 + ... + a[6]*3^0`. The binary index for the filter: `a[0]*2^0 + a[1]*2^1 + ... + a[6]*2^6` (since `i = sum(bit_j * 2^j)` and the tuple is reversed after `a.reverse()`).
+
+So I need to initialize `f3` for all 7-tuples of 0s and 1s (no 2s). Let me write the initialization:
+
+For each of the 128 combinations of 7 bits, compute the base-3 key and the binary filter index.
+
+```python
+for k in range(2**7):
+    a = [(k >> i) & 1 for i in range(7)]  # a[j] = bit_j
+    # base-3 key: a reversed then encoded
+    # After a.reverse() in the loop, a becomes [a[6],...,a[0]]
+    # base-3 key = a[6]*3^6 + a[5]*3^5 + ... + a[0]*3^0
+    key3 = sum(a[6-i] * (3**i) for i in range(7))
+    # filter index = sum(a[j] * 2^j)
+    idx = k
+    f3[key3] = fil[idx]
+```
+
+Wait, let me re-examine. In the loop, `a` is built as `a.append(k%3); k//=3` then `a.reverse()`. So `a[0]` is the most significant "trit". The base-3 key `kk=k` (original) = `a[0]*3^6 + a[1]*3^5 + ... + a[6]*3^0`.
+
+For the binary filter index, looking at `e` computation in the loop: when there's no `2`, `e` would equal `kk`. And `fe = f3[e]` should give `fil[binary_index]`.
+
+The binary index from the tuple: `i = sum(bit_j * 2^j)`. The bits map: `bit_0` through `bit_6`. In the base-3 key, `a[0]` is most significant trit = `bit_6` (since after reverse, index 0 is the last appended = highest power). So binary index = `sum(a[6-j] * 2^j for j in range(7))` = `sum(a[i] * 2^(6-i) for i in range(7))`.
+
+```python
+for k in range(2**7):
+    a = [(k >> (6-i)) & 1 for i in range(7)]
+    key3 = sum(a[i] * (3**(6-i)) for i in range(7))
+    idx = sum(a[i] * (2**(6-i)) for i in range(7))
+    f3[key3] = fil[idx]
+```
+
+This simplifies to `key3 == idx` when mapping 0/1... actually let me just do:
+
+```python
+for k in range(2**7):
+    key3 = sum(((k>>(6-i))&1) * (3**(6-i)) for i in range(7))
+    f3[key3] = fil[k]
+```

@@ -1,0 +1,52 @@
+Looking at the problem, I need to find coefficients of a polynomial f(x) such that f(i) ≡ a_i (mod p).
+
+The approach from the comments:
+- f(x) = 1 - (x - j)^(P-1) equals 1 when x == j, and 0 otherwise (mod p, by Fermat's little theorem)
+- Sum this over all j where A[j] == 1
+
+So f(x) = Σ_{j: A[j]=1} [1 - (x-j)^(P-1)]
+
+I need to expand (x - j)^(P-1) using binomial theorem:
+(x - j)^(P-1) = Σ_{k=0}^{P-1} C(P-1, k) * x^k * (-j)^(P-1-k)
+
+So the coefficient of x^k in (x-j)^(P-1) is C(P-1, k) * (-j)^(P-1-k)
+
+The contribution to B[k] (coefficient of x^k) from j where A[j]=1:
+- For k=0: the constant term includes the "1" minus the k=0 term of the expansion
+- For k>0: minus the coefficient of x^k in (x-j)^(P-1)
+
+Let me think more carefully. f(x) = Σ_{j: A[j]=1} [1 - (x-j)^(P-1)]
+
+The constant term (k=0) contribution from each j:
+- The "1" contributes 1 to B[0]
+- The k=0 term of (x-j)^(P-1) is C(P-1,0)*x^0*(-j)^(P-1) = (-j)^(P-1)
+
+For k>0, contribution to B[k]:
+- -(C(P-1,k) * (-j)^(P-1-k))
+
+So for each j where A[j]=1:
+- B[0] += 1 - (-j)^(P-1)  (mod P)
+- B[k] += -C(P-1,k) * (-j)^(P-1-k)  for k=1..P-1
+
+Note: B is stored so that B[k] is coefficient of x^k, and we print B[::-1] (from b_{p-1} to b_0... wait, print(*B[::-1]) means we print highest degree first? Let me re-check.
+
+The problem says print b_0, b_1, ..., b_{p-1}. But the code does `print(*B[::-1])`. So B must be stored in reverse order (B[0] = b_{p-1}, B[p-1] = b_0), or B[k] = coefficient of x^k and B[::-1] reverses it to print from b_{p-1} down... 
+
+Wait, if B[k] = coefficient of x^k, then B[::-1] would print b_{p-1}, b_{p-2}, ..., b_0. But the problem wants b_0, b_1, ..., b_{p-1}. So maybe B is stored reversed, meaning B[k] is coefficient of x^(P-1-k), and B[::-1] gives b_0...b_{p-1}.
+
+Let me just store B[k] = coefficient of x^k, and fix the print. But I can't change the print. So I need B[k] to be the coefficient of x^(P-1-k).
+
+Actually let me just write the mask to populate B where B[k] corresponds to x^(P-1-k):
+
+```python
+for j in range(P):
+    if A[j] == 1:
+        # contribution of 1 - (x-j)^(P-1)
+        # coefficient of x^k in (x-j)^(P-1) is ncr[k] * (-j)^(P-1-k)
+        for k in range(P):
+            coeff = ncr[k] * pow(-j, P - 1 - k, P) % P
+            # B stores coefficient of x^(P-1-k) at index k
+            # coefficient of x^k is at index P-1-k
+            B[P - 1 - k] = (B[P - 1 - k] - coeff) % P
+        B[P - 1] = (B[P - 1] + 1) % P  # the "1" goes to x^0 term, stored at B[P-1]
+```

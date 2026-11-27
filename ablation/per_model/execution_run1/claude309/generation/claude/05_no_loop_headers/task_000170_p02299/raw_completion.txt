@@ -1,0 +1,55 @@
+Looking at the code, I need to understand what the `solve` function is doing:
+
+1. It translates all polygon points so that the query point `A` is at the origin
+2. It checks if any translated point equals (0,0) → ON_EDGE
+3. It finds a direction `min_v` (the "most negative" direction among polygon vertices)
+4. It creates a ray direction `u = min_v + Vec(1, 0)` - this seems to be a ray casting approach
+5. It counts `neg_count` - crossings where the ray intersects polygon edges
+
+The algorithm appears to be ray casting. For each edge of the polygon, I need to check if the ray from origin in direction `u` intersects the edge, and also check if the point is on any edge.
+
+Looking at the structure more carefully, the `[MASK]` needs to:
+1. Iterate over polygon edges
+2. For each edge, check if the point (origin) is on the edge → return ON_EDGE
+3. Count intersections of the ray with edges
+
+Let me implement the ray casting for each edge (p[i], p[i+1]):
+
+For each edge segment from `P[i]` to `P[i+1]`:
+- Check if origin lies on the segment → ON_EDGE
+- Check if the ray from origin in direction `u` crosses the segment, count it
+
+The ray direction is `u`. For intersection counting, I'll check if the ray crosses each edge.
+
+For a segment from `a` to `b`, the ray from origin in direction `u` intersects if we can find `t >= 0` and `s in [0,1]` such that `t*u = a + s*(b-a)`.
+
+This gives: `t*u.x - s*(b.x-a.x) = a.x` and `t*u.y - s*(b.y-a.y) = a.y`
+
+Using cross products: `t = (a cross (b-a)) / (u cross (b-a))` and `s = (a cross u) / (u cross (b-a))`... let me think with `cross`.
+
+`t * u.cross(b-a) = a.cross(b-a)` → `t = a.cross(b-a) / u.cross(b-a)` ... actually:
+
+`origin + t*u = a + s*(b-a)` → `t*u - s*(b-a) = a`
+
+`t = a.cross(b-a) / u.cross(b-a)` and `s = a.cross(u) / u.cross(b-a)`... let me verify with cross product of both sides with `(b-a)` and `u`.
+
+for i in range(N):
+    a = P[i]
+    b = P[(i + 1) % N]
+    # Check if origin is on segment a->b
+    ab = b - a
+    if ab.cross(a) == 0 and a.dot(ab) <= 0 and b.dot(-ab) <= 0:
+        return ON_EDGE
+    # Ray casting: ray from origin in direction u
+    denom = u.cross(ab)
+    if denom == 0:
+        continue
+    t_num = a.cross(ab)
+    s_num = a.cross(u)
+    # t = t_num / denom >= 0, s = s_num / denom in [0, 1]
+    if denom > 0:
+        if t_num >= 0 and 0 <= s_num <= denom:
+            neg_count += 1
+    else:
+        if t_num <= 0 and denom <= s_num <= 0:
+            neg_count += 1

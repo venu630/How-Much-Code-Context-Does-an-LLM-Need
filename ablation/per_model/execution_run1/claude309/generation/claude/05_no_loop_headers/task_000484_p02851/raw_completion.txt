@@ -1,0 +1,46 @@
+Looking at the code, I need to understand what's happening:
+
+1. The problem asks for contiguous subsequences where `sum % K == length`
+2. The code transforms `A` into prefix sums mod K, then computes `u[i] = v[i] - i` (mod K)
+3. We need pairs `(l, r)` where `u[r] == u[l]` (with `r > l`), which means `(v[r] - v[l]) % K == (r - l) % K`
+
+For the `K <= N` case, the code uses a sliding window of size K approach. Looking at the structure:
+- It initializes a counter with the first K elements `u[0..K-1]`
+- Then slides the window, adding `ans += (current_count[u[i]] - 1)` for each position
+
+The sliding window approach: for each position `i`, count how many previous positions `j` in the window `[i-K+1, i]` have the same `u` value. But actually looking more carefully, it seems to be counting pairs within windows of size K.
+
+Wait, let me re-read. The window slides: we start with `s = u[:K]` (indices 0 to K-1), count pairs. Then for `i` from K to N, we add `u[i]` and remove `u[i-K]`.
+
+The `[MASK]` section needs to:
+1. Slide the window from index K to N
+2. For each new element `u[i]`, add its count to `ans`, then add it to counter
+3. Remove the element that falls out of the window `u[i-K+1-1]` = `u[i-K]`
+
+Looking at the initial setup: it counts `ans += (current_count[u[0]] - 1)` which seems off. Let me reconsider - the window of size K means any two indices with the same `u` value that are within K of each other will be counted.
+
+Actually, since `u[i] = (v[i] - i) % K` and we need `(v[r] - v[l]) % K == (r-l) % K`, this means `u[r] == u[l]`. But we also need `r - l <= K` because the length must equal `(sum % K)` which is at most `K-1`, so length is at most `K-1`... wait, length can be up to N.
+
+Hmm, but if length >= K, then `length % K` could be anything. Let me reconsider - we need `sum % K == length % K` ... no, we need `sum % K == length` exactly (not mod K of length).
+
+So length must be < K (since sum % K is in [0, K-1]). This means we only need pairs where `r - l < K`, hence the sliding window of size K makes sense!
+
+The `[MASK]` should slide the window for `i` from K to N:
+
+```python
+        for i in range(K, N+1):
+            counter.add(u[i])
+            ans += (current_count[u[i]] - 1)
+            counter.decrement(u[i - K])
+```
+
+Wait, but `current_count` is `counter.get_dict()` which is a reference to the dict. So after `counter.add(u[i])`, `current_count[u[i]]` is already updated. The initial loop adds `ans += (current_count[u[0]] - 1)` after building the first window... 
+
+The pattern seems to be: add element, count how many same elements already in window, then remove oldest. Let me write:
+
+```python
+        for i in range(K, N+1):
+            counter.decrement(u[i - K])
+            counter.add(u[i])
+            ans += (current_count[u[i]] - 1)
+```

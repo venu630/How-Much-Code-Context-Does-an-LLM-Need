@@ -1,0 +1,60 @@
+Looking at this problem, I need to understand the algorithm:
+
+1. We start at floor 1 with stamina H, need to reach floor N
+2. Going from floor i to i+1 costs `costs[i]` stamina
+3. Each floor i has a spring that recovers `wells[i]` stamina per use
+4. We want to minimize spring uses
+
+The approach seems to be a greedy algorithm using a priority queue:
+- Move forward as far as possible without dying
+- When we can't proceed, go back and use the best (highest recovery) spring we've passed
+
+The `[MASK]` is inside the while loop where we need to:
+1. Try to advance as far as possible from current floor
+2. Add springs we pass to the priority queue (max-heap by recovery amount)
+3. When stuck, use the best spring
+
+Looking at the code structure:
+- `pq` is initialized as empty list
+- We use `heappop` which gives minimum, so we need negative values for max-heap
+- `replenish` seems to be negative of recovery amount
+- The tuple seems to be `(replenish, replenish_orig, f, orig_H)` where `f` is floor
+
+The mask should advance the floor as far as possible while stamina > 0, adding springs to the priority queue, then when stuck (H <= 0 after consuming), we pick the best spring.
+
+The logic: advance floor by floor, consuming stamina. When stamina would go to 0 or below, we need to use a spring. We add each floor's spring to the heap as we pass through. The heap stores `(-wells[i], -wells[i], floor_index, H_at_that_floor)` - but we need to track what H was when we were at that floor to know how much we can recover.
+
+Actually the tuple `(replenish, replenish_orig, f, orig_H)`:
+- `replenish` = negative of min(wells[f], MAX_H - H_at_f) = negative of actual recovery possible
+- `replenish_orig` = -wells[f]  
+- `f` = floor index
+- `orig_H` = H when at floor f (before using spring)
+
+The mask should: advance floors, consuming stamina, adding springs to heap, until either we reach N or stamina <= 0.
+
+```python
+        while floor < N and H > 0:
+            H -= costs[floor - 1]
+            if H > 0:
+                heappush(pq, (-(min(wells[floor - 1], MAX_H - H)), -wells[floor - 1], floor, H + costs[floor - 1]))
+            else:
+                heappush(pq, (-(min(wells[floor - 1], MAX_H - (H + costs[floor - 1]))), -wells[floor - 1], floor, H + costs[floor - 1]))
+                break
+            floor += 1
+```
+
+Wait, let me reconsider. The spring on floor `floor` should be added before descending. Let me re-read.
+
+The spring is on the current floor before going down. So at floor `f`, we can use spring (recovery `wells[f-1]`), then descend costing `costs[f-1]`.
+
+```python
+        while floor < N:
+            # Add current floor's spring to priority queue
+            heappush(pq, (-min(wells[floor-1], MAX_H - H), -wells[floor-1], floor, H))
+            H -= costs[floor - 1]
+            floor += 1
+            if H <= 0:
+                break
+```
+
+This advances floors, adds each floor's spring to the heap, consumes stamina going down, and breaks when stamina hits 0 or below.

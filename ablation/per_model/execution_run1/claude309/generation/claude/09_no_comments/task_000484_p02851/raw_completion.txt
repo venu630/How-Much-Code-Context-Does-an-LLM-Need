@@ -1,0 +1,41 @@
+Looking at this problem, I need to find contiguous subsequences where `sum % K == length`.
+
+The key insight: for a subsequence from index `l` to `r` (0-indexed), the sum is `prefix[r+1] - prefix[l]`, and the length is `r - l + 1`. We need:
+`(prefix[r+1] - prefix[l]) % K == r - l + 1`
+
+Which means: `(prefix[r+1] - (r+1)) % K == (prefix[l] - l) % K`
+
+So `u[i] = (prefix[i] - i) % K`, and we need to count pairs `(i, j)` with `i < j` where `u[i] == u[j]`.
+
+The code handles two cases:
+1. `K <= N`: Uses a sliding window approach
+2. `K > N`: Simple counting
+
+For the `K <= N` case, the code initializes with the first `K` elements of `u` (indices 0 to K-1), then slides the window. Looking at the structure:
+- `s = u[:K]` - first K elements
+- It counts pairs within this window
+- `ans += (current_count[u[0]] - 1)` - this counts how many of the first K elements match `u[0]`, minus 1 (for itself), giving pairs with index 0
+
+Then the mask should slide the window from position K to N, adding `u[K], u[K+1], ...` and removing `u[1], u[2], ...`, counting pairs as we go.
+
+The pattern seems to be: for each new element added at position `i` (from K to N), we add it to the counter, count matches, then remove the element that's leaving the window, and count the pair for the next "anchor" element.
+
+Actually, looking more carefully: the window slides so that for each right endpoint `r`, we count how many left endpoints `l <= r` have the same `u` value. 
+
+The sliding window of size K means we process each element once. For position `i` from K to N:
+- Add `u[i]` to counter
+- The number of valid pairs ending at `i` with left endpoint in `[i-K+1, i]` ... 
+
+Let me reconsider. The initial setup counts pairs where both indices are in `[0, K-1]`. Then we slide: remove index 0, add index K, count pairs for index 1 as anchor, etc.
+
+For each step from 1 to N-K+1, we:
+1. Remove `u[i-1]` (leaving window), add `u[i+K-1]` (entering window)  
+2. Count `current_count[u[i]] - 1` pairs for anchor `u[i]`
+
+```python
+for i in range(1, N-K+2):
+    counter.decrement(u[i-1])
+    counter.add(u[i+K-1])
+    current_count = counter.get_dict()
+    ans += (current_count[u[i]] - 1)
+```

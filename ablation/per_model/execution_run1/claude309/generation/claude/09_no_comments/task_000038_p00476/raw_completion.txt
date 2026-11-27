@@ -1,0 +1,64 @@
+Looking at this problem, I need to understand the algorithm being used.
+
+The approach seems to be a greedy/priority queue based solution. Let me analyze the structure:
+
+1. We start at floor 1 with stamina H
+2. We need to reach floor N
+3. We want to minimize spring uses
+
+The key insight for the greedy approach: We simulate moving forward. When we can't proceed (stamina would drop to 0 or below), we look back at all the springs we've passed and use the best one (highest recovery). This is similar to the "gas station" greedy problem.
+
+Looking at the code structure:
+- `pq` is a min-heap (but we want max recovery, so we store negative values)
+- We iterate floors, consuming stamina
+- When stamina runs out, we use the best spring seen so far
+
+The `[MASK]` is inside the `while floor < N` loop, after creating `pq = []`. It needs to:
+1. Simulate moving through floors, adding springs to the priority queue
+2. Track when stamina runs out
+3. The heap stores `(replenish, replenish_orig, f, orig_H)` based on the `heappop` line
+
+Wait, looking more carefully: after the mask, it checks `if H > 0: return ans` - meaning if we can reach floor N with current stamina, we're done. Otherwise we pop the best spring.
+
+The mask should simulate walking forward from current `floor`, consuming stamina, adding available springs to the heap, until either we reach N or run out of stamina.
+
+The heap stores `(-hi, -hi, floor_index, H_before_use)` - negative for max-heap behavior. The `replenish` and `replenish_orig` seem to track recovery amount, and `orig_H` is the stamina at that point.
+
+Actually, re-reading: `H = min(orig_H - replenish, MAX_H)` - since replenish is negative (stored as negative for max-heap), `orig_H - replenish` = `orig_H + |replenish|`.
+
+So the heap stores `(-hi, -hi, floor_index, H_at_that_floor)`.
+
+The mask should walk forward consuming stamina, pushing springs onto the heap, stopping when H <= 0 or floor >= N:
+
+```python
+        while floor < N and H > 0:
+            H -= costs[floor - 1]
+            heappush(pq, (-wells[floor - 1], -wells[floor - 1], floor, H + costs[floor - 1]))
+            floor += 1
+```
+
+Wait, but `orig_H - replenish` where replenish is negative gives `orig_H + hi`. We want `min(orig_H + hi, MAX_H)`. So `orig_H` should be H before the healing, i.e., H at that floor after arriving.
+
+Let me reconsider: push `(-hi, -hi, floor, H)` where H is current stamina at that floor (after consuming to get there but before healing).
+
+```python
+        while floor < N and H > 0:
+            heappush(pq, (-wells[floor - 1], -wells[floor - 1], floor, H))
+            H -= costs[floor - 1]
+            floor += 1
+```
+
+This pushes the spring available at current floor with current H, then moves down.
+
+When we pop: `replenish = -hi` (negative), `orig_H` = H at that floor. Then `H = min(orig_H - replenish, MAX_H) = min(orig_H + hi, MAX_H)`. That makes sense - we heal at that floor and continue.
+
+But after healing, we need to re-simulate from that floor... Actually the heap approach handles this differently - we just restore H and continue the outer while loop from the saved floor position.
+
+The floor saved in the heap (`f`) isn't used to reset position - we continue from current `floor`. The healing is retroactive.
+
+```python
+        while floor < N and H > 0:
+            heappush(pq, (-wells[floor - 1], -wells[floor - 1], floor, H))
+            H -= costs[floor - 1]
+            floor += 1
+```

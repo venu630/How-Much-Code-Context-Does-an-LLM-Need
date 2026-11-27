@@ -1,0 +1,94 @@
+Looking at this problem, I need to understand what's happening:
+
+1. We have a grid with H+1 rows and W columns
+2. For each row i, columns A_i to B_i are blocked (can't move down from them)
+3. For each k, find minimum moves to reach row k+1 from any starting position in row 1
+
+The algorithm uses a MultisetBIT to track reachable positions and their costs.
+
+Let me trace through the logic:
+- `destination` tracks which columns are currently reachable
+- `destination_to_cost` maps column to minimum cost to reach it
+- `min_heapq` tracks minimum costs
+
+For each row k with blocked range [A, B]:
+- We need to find positions in [A, B] that are reachable, and "push" them to the nearest unblocked position (either left of A or right of B)
+- The cost increases by the distance moved horizontally
+
+The `[MASK]` section needs to handle moving blocked positions to the edges of the blocked range, updating costs accordingly.
+
+Looking at the structure after the mask:
+- It checks `min_heapq` and prints result or -1
+
+The mask needs to:
+1. Iterate through positions in [A, B] that are in destination
+2. For each such position, calculate cost to move to start_point-1 (left edge) or B+1 (right edge)
+3. Update destination and costs accordingly
+4. Push new costs to min_heapq
+
+```python
+    while point <= B and point < W:
+        if destination.count(point, point) == 0:
+            point = destination.upper_bound(point)
+            if point > B:
+                break
+        cost = destination_to_cost[point]
+        destination.pop(point)
+        del destination_to_cost[point]
+        # Move to left edge (start_point - 1) or right edge (B + 1)
+        left_cost = cost + (point - (A - 1)) if A > 0 else float('inf')
+        right_cost = cost + (B + 1 - point) if B + 1 < W else float('inf')
+        if left_cost <= right_cost and A > 0:
+            new_pos = A - 1
+            new_cost = left_cost
+        elif right_cost < float('inf'):
+            new_pos = B + 1
+            new_cost = right_cost
+        else:
+            point = destination.upper_bound(point)
+            continue
+        if new_pos not in destination_to_cost or destination_to_cost[new_pos] > new_cost:
+            if new_pos in destination_to_cost:
+                to_delete.append(destination_to_cost[new_pos])
+                heappush(to_delete, destination_to_cost[new_pos])
+            else:
+                destination.add(new_pos)
+            destination_to_cost[new_pos] = new_cost
+            heappush(min_heapq, new_cost)
+        change_dest_flg = True
+        point = destination.upper_bound(point)
+    
+    # Add costs of remaining valid positions to heap
+    if not change_dest_flg or True:
+        for pos, cost in destination_to_cost.items():
+            heappush(min_heapq, cost)
+```
+
+Wait, this is getting complex. Let me reconsider - the `min_heapq` seems to already be initialized with costs. Let me provide a cleaner version of just the mask:
+
+```python
+    while point <= B and point < W:
+        if not destination.count(point, point):
+            point = destination.upper_bound(point)
+            continue
+        cost = destination_to_cost[point]
+        destination.pop(point)
+        del destination_to_cost[point]
+        left_cost = cost + (point - A + 1) if A > 0 else float('inf')
+        right_cost = cost + (B - point + 1) if B + 1 < W else float('inf')
+        if left_cost <= right_cost and A > 0:
+            new_pos = A - 1
+            new_cost = left_cost
+        elif right_cost < float('inf'):
+            new_pos = B + 1
+            new_cost = right_cost
+        else:
+            point = destination.upper_bound(point)
+            continue
+        if new_pos not in destination_to_cost or destination_to_cost[new_pos] > new_cost:
+            if new_pos not in destination_to_cost:
+                destination.add(new_pos)
+            destination_to_cost[new_pos] = new_cost
+        heappush(min_heapq, destination_to_cost[new_pos])
+        point = destination.upper_bound(point)
+```

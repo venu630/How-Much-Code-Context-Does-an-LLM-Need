@@ -1,0 +1,112 @@
+Looking at this problem, I need to find an induced subgraph where every vertex has in-degree and out-degree exactly 1. This means the subgraph must consist of one or more disjoint directed cycles.
+
+So I need to find a directed cycle in the graph. The approach seems to be:
+1. For each starting vertex, do a DFS/BFS to find a cycle
+2. If a cycle is found, output it
+
+Looking at the existing code structure:
+- `g` is the forward adjacency (out-edges)
+- `gb` is the backward adjacency (in-edges)
+- `ans` starts as `[None]*n`
+- There's a BFS with `cost`, `de` (deque), `po`, and `opt` variable
+- After the mask, it checks `if cost[opt] >= 0 and cost[opt] < len(ans)` and traces back a path
+
+The code seems to be doing BFS from each vertex to find a cycle (path back to start). The `opt` variable seems to be the start vertex. The trace-back uses `cost[p] == cost[e] + 1` going through `gb` (backward edges).
+
+The masked section needs to:
+1. Do BFS from `start` through forward edges `g`
+2. Detect if we can reach back to `start` (finding a cycle)
+3. Set `opt` to `start` and track the path
+
+Let me reconstruct the BFS loop:
+
+```python
+while de:
+    v = de.pop(0)  # or popleft if deque
+    for nv in g[v]:
+        if cost[nv] < 0:
+            cost[nv] = cost[v] + 1
+            de.append(nv)
+        if nv == start:
+            fl = False
+            opt = start
+            break
+    if not fl:
+        break
+```
+
+Wait, looking more carefully: `opt` is used after, and `cost[opt]` gives the distance. The trace-back goes through `gb` (backward edges) checking `cost[p] == cost[e] + 1`. This means `cost` stores distance from `start`, and we trace back from `opt=start` through backward edges... but that seems reversed.
+
+Actually, `opt = start` and we trace back: starting at `start`, find predecessor `e` in `gb[p]` where `cost[e] = cost[p] - 1`... but `cost[start] = 0`. That would go negative.
+
+Let me re-read: `cost[opt] < len(ans)` - minimizing cycle length. The trace goes forward from `opt` using `gb`? No - `gb[p]` gives predecessors of `p`.
+
+The cycle reconstruction: start at `opt` (=start with cost 0), but we need to find the cycle. Actually `opt` might be the vertex where we detected the back-edge to start.
+
+The masked part should be the BFS that finds when we reach `start` again:
+
+```python
+while de:
+    v = de.pop()
+    po.append(v)
+    for nv in g[v]:
+        if nv == start:
+            opt = v
+            fl = False
+            break
+        if cost[nv] < 0:
+            cost[nv] = cost[v] + 1
+            de.append(nv)
+    if not fl:
+        break
+```
+
+But then `cost[opt]` is the distance to `opt`, and tracing back through `gb` from `opt` to `start` gives the cycle. That makes sense! `ans` starts with `opt+1`, then traces back through predecessors.
+
+for i in range(n): ... start = i, reset cost, BFS
+
+```python
+for start in range(n):
+    cost = [-1]*n
+    cost[start] = 0
+    de = [start]
+    fl = True
+    while de:
+        v = de.pop()
+        for nv in g[v]:
+            if nv == start:
+                opt = v
+                fl = False
+                break
+            if cost[nv] < 0:
+                cost[nv] = cost[v] + 1
+                de.append(nv)
+        if not fl:
+            break
+    if not fl and cost[opt] + 1 < len(ans):
+        p = opt
+        ans = [p+1]
+        while p != start:
+            for e in gb[p]:
+                if cost[e] == cost[p] - 1:
+                    p = e
+                    ans.append(p+1)
+                    break
+```
+
+The replacement for `[MASK]`:
+
+```python
+        while de:
+            v = de.pop()
+            for nv in g[v]:
+                if nv == start:
+                    opt = v
+                    fl = False
+                    break
+                if cost[nv] < 0:
+                    cost[nv] = cost[v] + 1
+                    de.append(nv)
+            if not fl:
+                break
+```

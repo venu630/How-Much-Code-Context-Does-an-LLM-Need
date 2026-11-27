@@ -1,0 +1,58 @@
+Looking at the code, I need to understand what's happening:
+
+1. The algorithm finds primes that divide f(x) for every integer x
+2. It uses the fact that any polynomial can be expressed in terms of binomial coefficients (Newton's forward difference formula)
+3. The key insight: p divides f(x) for all integers x if and only if p divides all the "binomial coefficients" in the Newton basis representation
+
+The code computes `g` (gcd) and `l` (lcm) of the coefficients, then factorizes `l` to get candidate primes.
+
+The `[MASK]` section appears before the gcd/lcm computation. Looking at the flow:
+- `ans` starts as a list of small primes
+- We need to filter `ans` to only keep primes that divide f(x) for all x
+- Then we also check larger prime factors via `k = factorize(l)`
+
+The missing code should filter the initial `ans` list (small primes up to 9973) to keep only those that divide f(x) for all integers x.
+
+For a prime p, f(x) ≡ 0 (mod p) for all x can be checked by evaluating f at x = 0, 1, ..., p-1 (since f mod p is periodic with period p). But that's expensive for large primes.
+
+Actually, looking more carefully: the code checks small primes in `ans` and large prime factors in `k`. The mask should filter `ans` to keep only primes p where f(x) ≡ 0 (mod p) for all x = 0, 1, ..., p-1.
+
+The check using the difference array approach (shown later for `k`) works for any prime. For small primes in `ans`, we can use the same approach or just evaluate f at 0..p-1.
+
+Looking at the later code that filters `k`: it uses a difference array approach. The same logic should apply to filter `ans`. Let me replicate that logic for the initial `ans` list:
+
+```python
+    j = 0
+    while j < len(ans):
+        b = [a[i]%ans[j] for i in range(n+1)]
+        for i in range(n-ans[j]+1):
+            b[i+ans[j]-1] -= b[i]
+            b[i+ans[j]-1] %= ans[j]
+            b[i] = 0
+        if sum(b) != 0:
+            ans.pop(j)
+            j -= 1
+        j += 1
+```
+
+Wait, but `n - ans[j] + 1` could be negative for large primes in `ans` when n is small. Let me check: if `n < ans[j] - 1`, then the range is empty, and we just check if sum(b) != 0, which checks if all coefficients are 0 mod p. That's not quite right for the polynomial divisibility condition.
+
+Actually when p > n, p divides f(x) for all x iff p divides all coefficients in the standard basis... no that's not right either.
+
+The difference array approach converts to Newton basis. When p > n, the loop doesn't execute, and we check if all original coefficients are 0 mod p. But that's too strict.
+
+The correct condition when p > n is that p divides all Newton forward differences. Let me just use the same code block:
+
+```python
+    j = 0
+    while j < len(ans):
+        b = [a[i]%ans[j] for i in range(n+1)]
+        for i in range(n-ans[j]+1):
+            b[i+ans[j]-1] -= b[i]
+            b[i+ans[j]-1] %= ans[j]
+            b[i] = 0
+        if sum(b) != 0:
+            ans.pop(j)
+            j -= 1
+        j += 1
+```

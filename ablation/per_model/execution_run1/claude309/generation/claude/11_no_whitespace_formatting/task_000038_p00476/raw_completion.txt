@@ -1,0 +1,69 @@
+Looking at this problem, I need to understand the algorithm being used.
+
+The approach seems to be a greedy algorithm with a priority queue. The idea is:
+- We're on some floor, trying to reach floor N
+- We greedily move forward, and when we can't proceed (stamina would drop to 0 or below), we go back and use the best healing spring we've passed
+
+The algorithm works like this:
+1. Move forward floor by floor, pushing healing springs into a priority queue (max-heap by healing amount, so we use negatives)
+2. When stamina drops to 0 or below after moving down, we need to use a spring
+3. We pick the best spring (highest healing) from the priority queue
+4. We "use" it and continue
+
+Let me trace through the logic more carefully:
+
+The `pq` stores `(replenish, replenish_orig, f, orig_H)` where:
+- `replenish` is the negative of healing (for min-heap to act as max-heap)
+- We want to find the best spring to use
+
+Looking at the structure: after `heappop(pq)`, we get `replenish, replenish_orig, f, orig_H`. Then `H = min(orig_H - replenish, MAX_H)` and `floor = f`.
+
+So `replenish` is negative healing amount, `orig_H` is the stamina when we were at that floor, and `f` is the floor after using the spring.
+
+The mask is inside the while loop, after `pq = []` is initialized. This is where we simulate moving forward and collecting springs until we either reach N or run out of stamina.
+
+The loop should:
+1. Move from current `floor` forward
+2. Subtract costs, push springs to heap
+3. Stop when `H <= 0` (need healing) or `floor == N`
+
+```python
+        while floor < N:
+            H -= costs[floor - 1]
+            floor += 1
+            heappush(pq, (-wells[floor - 2], -wells[floor - 2], floor, H + wells[floor - 2]))
+            if H <= 0:
+                break
+```
+
+Wait, let me reconsider. The `orig_H` should be the stamina before using the spring (so we can restore state). When we use a spring on floor `f-1` (before going to floor `f`), `orig_H` is the stamina at that point.
+
+Actually, looking at `H = min(orig_H - replenish, MAX_H)`: since `replenish` is negative, `-replenish` is positive healing. So `orig_H - replenish = orig_H + healing`. This makes sense.
+
+The floor stored should be the floor we're at after the spring use point. Let me re-examine: we push when we arrive at a new floor, storing the stamina we had when we could have used the spring on the previous floor.
+
+```python
+        while floor < N:
+            H -= costs[floor - 1]
+            floor += 1
+            heappush(pq, (-wells[floor - 2], -wells[floor - 2], floor, H + wells[floor - 2]))
+            if H <= 0:
+                break
+```
+
+Here `wells[floor-2]` is the healing on floor `floor-1` (0-indexed). `orig_H = H + wells[floor-2]` is the stamina before healing. `replenish = -wells[floor-2]`. Then `H = min((H + wells[floor-2]) - (-wells[floor-2]), MAX_H) = min(H + 2*wells[floor-2], MAX_H)` - that's wrong.
+
+Let me reconsider: `orig_H` is stamina at that floor, `replenish` is `-healing`. `H = min(orig_H - replenish, MAX_H) = min(orig_H + healing, MAX_H)`. So `orig_H` is stamina *before* healing = current H at that floor. So push `(-hi, -hi, floor, H_at_that_floor)` where H_at_that_floor is H after subtracting cost but before healing.
+
+```python
+        while floor < N:
+            H -= costs[floor - 1]
+            heappush(pq, (-wells[floor - 1], -wells[floor - 1], floor + 1, H))
+            floor += 1
+            if H <= 0:
+                break
+```
+
+This makes more sense. The answer for the sample:
+
+h = -wells[floor-1], orig_H = H (after cost subtraction), floor stored = floor+1 (next floor).

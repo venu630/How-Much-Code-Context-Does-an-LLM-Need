@@ -1,0 +1,101 @@
+Looking at this problem, I need to find the maximum number of cubes that can be removed by repeatedly removing adjacent red-blue pairs.
+
+This is essentially a stack-based matching problem. I can use a stack to simulate the process:
+- Push characters onto a stack
+- When the top of the stack and the current character are different (one is '0' and other is '1'), they can be removed (pop the stack and don't push current)
+- Otherwise, push current character
+
+The number of removed cubes = N - remaining stack size.
+
+Looking at the existing code structure:
+- `a` counts removed cubes
+- `i` is the index
+- `sz` is the length of S
+- The loop iterates while there are elements
+
+The `[MASK]` needs to implement the stack logic. But the current code uses string manipulation with `str_del`. Let me think about how to fit into this structure.
+
+The code uses `sz = len(S)` and modifies `S` potentially. Looking at `str_del`, it removes characters at positions i and j from the string.
+
+The approach: use a stack-like approach with the string itself:
+- If current char `S[i]` differs from `S[i-1]` (or some adjacent), remove them
+
+Actually, looking more carefully, the simplest stack approach:
+- Maintain a stack
+- For each character, if stack is non-empty and top differs from current, pop and increment count by 2
+- Else push
+
+But the code structure uses index `i` and modifies `S` and `sz`. Let me implement it to fit:
+
+When `S[i]` and `S[i-1]` (previous in current string after deletions) are different, remove them. But tracking with index is tricky.
+
+The cleanest fit: use a stack stored separately, iterate through S once:
+
+```python
+if i == 0:
+    stack = []
+    stack.append(S[i])
+    i += 1
+elif S[i] != stack[-1]:
+    stack.pop()
+    a += 2
+    i += 1
+else:
+    stack.append(S[i])
+    i += 1
+```
+
+But this needs `stack` initialized before the loop. Since it's inside the function and the loop, I need to handle initialization.
+
+Actually, the simplest replacement that works as a complete block:
+
+```python
+if i == 0:
+    stack = []
+stack = stack if 'stack' in dir() else []
+```
+
+This is getting complicated. Let me just replace the mask with a complete stack-based solution embedded in the loop:
+
+The mask should handle one iteration. I'll use a list as stack stored in a mutable default or just rewrite the logic inline. Given the structure, the most natural replacement:
+
+```python
+if not hasattr(sol, 'stack'): sol.stack = []
+if sol.stack and sol.stack[-1] != S[i]:
+    sol.stack.pop()
+    a += 2
+else:
+    sol.stack.append(S[i])
+i += 1
+```
+
+But function attributes persist between calls. Better to initialize stack before the loop. Since I can only change the mask, I'll use a trick:
+
+The replacement should be a self-contained block. Let me use a stack initialized via a list that's created on first iteration:
+
+```python
+if i == 0: S = list(S); stack = []
+if stack and stack[-1] != S[i]:
+    stack.pop()
+    a += 2
+else:
+    stack.append(S[i])
+i += 1
+sz = len(stack)
+```
+
+Wait, `sz` is used as loop bound. If I update `sz = len(stack)`, the loop condition `sz > 0` and `i > sz` won't work right since `i` keeps growing past `sz`.
+
+Let me just make it work:
+
+```python
+if i == 0: stack = []
+if stack and stack[-1] != S[i]:
+    stack.pop()
+    a += 2
+else:
+    stack.append(S[i])
+i += 1
+```
+
+The loop exits when `i >= sz` (original length), which is correct since we process each character once.

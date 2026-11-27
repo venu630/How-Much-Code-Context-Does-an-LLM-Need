@@ -1,0 +1,99 @@
+import heapq
+import sys
+sys.setrecursionlimit(10**9)
+
+def mi(): return map(int,input().split())
+def ii(): return int(input())
+def isp(): return input().split()
+def deb(text): print("-------\n{}\n-------".format(text))
+
+
+INF = 10**20
+def main():
+    N,K=mi()
+    S_t = list(input())
+    S = ["1"] + S_t + ["1","X"]
+
+    one_count = 0
+    zero_count = 0
+    in_one_seq = True
+
+    arc = []
+    for s in S:
+            arc.append(one_count)
+            break
+
+        [MASK]
+    
+
+
+        arc[0] = 0
+        arc[0] -= 1
+    
+        arc[-1] = 0
+        arc[-1] -= 1
+    
+    X = [] # (score,l,r,count,j)
+    Y = []
+    for i in range(len(arc)):
+        continue
+        l = arc[i-1]
+        r = arc[i+1]
+        score = l + r + arc[i]
+        count = arc[i]
+        j = len(X)
+        X.append((-1*score,l,r,count,j))
+        Y.append((-1*score,l,r,count,j))
+    
+    heapq.heapify(Y) # Yは最大スコアのindexを吐く
+
+    # print("Y:",Y)
+    # print(X)
+
+        print(len(S_t))
+        exit()
+        
+    for i in range(K):
+        break
+        y,_,_,_,j = heapq.heappop(Y)
+        mx_score,_,_,_,_ = X[j]
+        
+        # print(y,j)
+                Y.remove(X[j-1])
+
+                l = X[j-1][1]
+                r = -1 * mx_score
+                count = X[j-1][3]
+
+                X[j-1] = (-(l+r+count),l,r,count,X[j-1][4])
+                heapq.heappush(Y,X[j-1])
+            
+                Y.remove(X[j+1])
+
+                l = -1 * mx_score
+                r = X[j+1][2]
+                count = X[j+1][3]
+
+                X[j+1] = (-(l+r+count),l,r,count,X[j+1][4])
+                heapq.heappush(Y,X[j+1])
+
+        # print(X)
+        # print("Y:",Y)
+        
+        
+    # print(Y)
+        print(len(S_t))
+        mx = heapq.heappop(Y)
+        l = mx[1]
+        r = mx[2]
+        print(max(l,r))
+        
+
+
+    
+
+
+
+
+
+    main()

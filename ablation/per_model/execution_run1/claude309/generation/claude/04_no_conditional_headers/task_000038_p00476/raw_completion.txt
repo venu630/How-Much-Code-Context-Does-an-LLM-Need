@@ -1,0 +1,87 @@
+Looking at this problem, I need to understand the algorithm being used.
+
+The approach seems to be a greedy/priority queue based solution where:
+- We're on some floor with stamina H
+- We look ahead at all reachable floors (floors we can reach without dying)
+- Among all healing springs we've passed (that we could have used), we greedily pick the best one (highest healing per use) when we need more stamina
+
+Let me analyze the `solve_hq` function structure:
+
+1. We start at floor 1 with stamina H
+2. We use a priority queue (min-heap) to track available springs
+3. We try to advance as far as possible
+4. When we can't advance, we use the best spring available (retroactively - this is the key insight)
+
+The algorithm is similar to the "gas station" greedy problem. We push springs onto a heap as we pass them, and when we're stuck, we pop the best spring (most healing) and use it.
+
+The heap stores `(replenish, replenish_orig, f, orig_H)` where `replenish` seems to be negative healing (min-heap gives max healing), and `f` is the floor after using the spring.
+
+Looking at the structure:
+- The `[MASK]` is inside a while loop that advances floors
+- It pushes springs to the priority queue
+- When stuck, pops the best spring
+
+The mask replaces code that:
+1. Advances through floors while possible, pushing springs to heap
+2. If we reach floor N, return ans
+3. If heap is empty and stuck, it's impossible (but problem says solution exists)
+
+```python
+        cur_cost = 0
+        while floor < N:
+            cur_cost += costs[floor - 1]
+            if cur_cost >= H:
+                break
+            # Push spring on current floor (negated for max-heap behavior)
+            # replenish = -(min(wells[floor-1], MAX_H - (H - cur_cost))) but simpler:
+            heappush(pq, (-(min(wells[floor - 1], MAX_H) ), floor, H - cur_cost, H))
+            floor += 1
+        
+        if floor == N:
+            return ans
+        
+        if not pq:
+            return -1  # impossible
+```
+
+Wait, let me re-read the heap pop: `replenish, replenish_orig, f, orig_H = heappop(pq)` - 4 values.
+
+The replenish is negative (min-heap acting as max-heap). After popping, `H = min(orig_H - replenish, MAX_H)` - so `replenish` is negative of healing amount, `orig_H` is stamina when we were at that floor.
+
+So the push should be: `heappush(pq, (-wells[floor-1], -wells[floor-1], floor, H - cur_cost))`
+
+Actually `replenish` and `replenish_orig` - the first is used for heap ordering, second stored. But `H = min(orig_H - replenish, MAX_H)` uses replenish directly. If replenish = -healing, then orig_H - replenish = orig_H + healing. That makes sense.
+
+The floor `f` stored is the floor index to resume from after using the spring.
+
+```python
+        cur_cost = 0
+        while floor < N:
+            cur_cost += costs[floor - 1]
+            if cur_cost >= H:
+                break
+            heappush(pq, (-wells[floor - 1], -wells[floor - 1], floor, H - cur_cost))
+            floor += 1
+        
+        if floor == N:
+            return ans
+        
+        if not pq:
+            return -1
+```
+
+The replacement for `[MASK]`:
+
+        cur_cost = 0
+        while floor < N:
+            cur_cost += costs[floor - 1]
+            if cur_cost >= H:
+                break
+            heappush(pq, (-wells[floor - 1], -wells[floor - 1], floor, H - cur_cost))
+            floor += 1
+        
+        if floor == N:
+            return ans
+        
+        if not pq:
+            return -1

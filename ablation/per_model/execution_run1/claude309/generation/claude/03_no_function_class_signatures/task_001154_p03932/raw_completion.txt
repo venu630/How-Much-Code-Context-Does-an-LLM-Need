@@ -1,0 +1,46 @@
+Looking at the code, I need to implement a Dijkstra-based shortest path algorithm for the minimum cost flow. The `[MASK]` is inside the `while flow:` loop, after initializing the priority queue `q = [source]` and `dist[source]=0`.
+
+The code uses a priority queue with a bitmask trick (the `mask = (1 << 20) - 1` suggests encoding vertex and distance together). Let me analyze the structure:
+
+- `q = [source]` - this is the heap, initialized with source
+- `mask = (1 << 20) - 1` - used to extract vertex index from heap element
+- Need to run Dijkstra with potentials (H array) to handle the reduced costs
+- Need to track `prev_v` and `prev_e` for path reconstruction
+
+The Dijkstra with potentials: reduced cost of edge (fr→to) with cost `c` is `c + H[fr] - H[to]`.
+
+The heap stores `(dist, vertex)` but using the bitmask trick, it might store them encoded. Looking at `q = [source]`, it seems like it starts with just the vertex index (dist=0 for source).
+
+Let me implement the Dijkstra loop:
+
+```python
+            heappush(q, 0)  # This won't work since q=[source]
+```
+
+Actually `q = [source]` with source being an integer... The heap element encodes both distance and vertex. Since dist[source]=0, the initial element would be `source` itself (0 * (mask+1) + source, but that's complex).
+
+More likely the heap stores `(dist, vertex)` tuples, and `q = [source]` should be `q = [(0, source)]`. But the code says `q = [source]`... 
+
+Looking at the mask trick: elements might be stored as `dist * N + vertex` or similar. With `mask = (1<<20)-1`, vertex = element & mask, dist = element >> 20.
+
+So `q = [source]` means dist=0, vertex=source encoded as `0 | source = source`. This makes sense!
+
+The Dijkstra loop:
+
+```python
+            while q:
+                d_v = heappop(q)
+                v = d_v & mask
+                d = d_v >> 20
+                if d > dist[v]:
+                    continue
+                for i,(to,cap,cost,_) in enumerate(G[v]):
+                    if cap == 0:
+                        continue
+                    nd = dist[v] + cost + H[v] - H[to]
+                    if nd < dist[to]:
+                        dist[to] = nd
+                        prev_v[to] = v
+                        prev_e[to] = i
+                        heappush(q, (nd << 20) | to)
+```

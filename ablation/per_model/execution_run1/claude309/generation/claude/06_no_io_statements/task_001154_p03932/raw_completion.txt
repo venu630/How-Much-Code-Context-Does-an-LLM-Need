@@ -1,0 +1,55 @@
+Looking at the MinCost function, I need to implement Dijkstra's algorithm using a priority queue (heap) to find shortest paths with potentials.
+
+The `q = [source]` line initializes the heap with just the source node (distance 0). The mask is used for encoding. I need to implement the Dijkstra loop that:
+1. Pops from the heap
+2. Processes edges
+3. Updates distances and prev arrays
+
+Looking at the structure, the heap encodes `(dist << 20) | vertex` based on the mask pattern.
+
+```python
+            dist[source] = 0
+            q = [(0, source)]  # This needs to be reset - but q is already set above
+```
+
+Wait, `q = [source]` is already set. The heap seems to use a packed integer format with the mask. Let me re-read...
+
+The mask is `(1 << 20) - 1` which suggests vertices are packed in lower 20 bits and distance in upper bits. So `q = [source]` means the initial heap element is just `source` (distance 0, vertex = source).
+
+The Dijkstra loop should be:
+
+```python
+            while q:
+                d_v = heappop(q)
+                v = d_v & mask
+                d = d_v >> 20
+                if d > dist[v]:
+                    continue
+                for i, (to, cap, cost, _) in enumerate(G[v]):
+                    if cap > 0:
+                        nd = dist[v] + cost + H[v] - H[to]
+                        if nd < dist[to]:
+                            dist[to] = nd
+                            prev_v[to] = v
+                            prev_e[to] = i
+                            heappush(q, (nd << 20) | to)
+```
+
+This is the standard Dijkstra with potentials (Johnson's algorithm style), where the reduced cost is `cost + H[v] - H[to]`.
+
+```python
+            while q:
+                d_v = heappop(q)
+                v = d_v & mask
+                d = d_v >> 20
+                if d > dist[v]:
+                    continue
+                for i, (to, cap, cost, _) in enumerate(G[v]):
+                    if cap > 0:
+                        nd = dist[v] + cost + H[v] - H[to]
+                        if nd < dist[to]:
+                            dist[to] = nd
+                            prev_v[to] = v
+                            prev_e[to] = i
+                            heappush(q, (nd << 20) | to)
+```

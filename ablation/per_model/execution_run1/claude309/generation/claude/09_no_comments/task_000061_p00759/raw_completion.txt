@@ -1,0 +1,73 @@
+Looking at the code, I need to understand what the `[MASK]` section should do.
+
+The code:
+1. Reads a maze with doors between rooms
+2. Builds a graph `e` of connections between rooms
+3. Collects doors `ds` as pairs of rooms (nodes that share a door)
+4. Uses Dijkstra to find shortest paths
+
+The `[MASK]` needs to:
+1. Parse the maze input (already read into `a`)
+2. Build the adjacency graph `e` (edges between connected rooms via doors)
+3. Build `ds` as a list of sets (each set contains the two rooms connected by a door)
+
+Looking at the input format:
+- Odd-indexed lines (0-based): horizontal doors between rooms in same row (w-1 values)
+- Even-indexed lines (1-based): vertical doors between rows (w values)
+- 0 means door exists, 1 means no door
+
+The rooms are indexed as `(row, col)`.
+
+For horizontal doors (line index `i` is even, row = i//2):
+- `a[i][j]` = 0 means door between `(row, j)` and `(row, j+1)`
+
+For vertical doors (line index `i` is odd, row between i//2 and i//2+1):
+- `a[i][j]` = 0 means door between `(i//2, j)` and `(i//2+1, j)`
+
+The `ns` variable is used in `search2` but it's not defined there - it seems like `ns` should be an empty set (since `search2` is called after the loop). Looking at the `search` function, `ns` is a set of nodes to skip edges between. For `search2`, `ns` should be empty set.
+
+Wait, looking more carefully at `search2`, it references `ns` from the outer scope - this seems like a bug in the original code, but `ns` would be the last value from the `for ns in ds` loop. Actually for `search2` to work correctly with the algorithm described, `ns` should be empty. But since it's using the outer `ns`, let me just implement the mask part correctly.
+
+The mask fills `e` and `ds`:
+
+```python
+        for i in range(n*2-1):
+            if i % 2 == 0:
+                # horizontal doors, row = i//2
+                row = i // 2
+                for j in range(m-1):
+                    if a[i][j] == 0:
+                        e[(row,j)].add((row,j+1))
+                        e[(row,j+1)].add((row,j))
+                        ds.append(frozenset([(row,j),(row,j+1)]))
+            else:
+                # vertical doors, between row i//2 and i//2+1
+                row = i // 2
+                for j in range(m):
+                    if a[i][j] == 0:
+                        e[(row,j)].add((row+1,j))
+                        e[(row+1,j)].add((row,j))
+                        ds.append(frozenset([(row,j),(row+1,j)]))
+```
+
+But `ns` in `search` and `search2` is used as a set to skip edges - it represents a broken door (pair of nodes). Let me check: `if uv in ns and u in ns` - this skips the edge if both endpoints are in `ns`. So `ns` is a frozenset of 2 nodes (the broken door).
+
+So `ds` should be a list of frozensets, each containing 2 room tuples.
+
+```python
+        for i in range(n*2-1):
+            if i % 2 == 0:
+                row = i // 2
+                for j in range(m-1):
+                    if a[i][j] == 0:
+                        e[(row,j)].add((row,j+1))
+                        e[(row,j+1)].add((row,j))
+                        ds.append(frozenset([(row,j),(row,j+1)]))
+            else:
+                row = i // 2
+                for j in range(m):
+                    if a[i][j] == 0:
+                        e[(row,j)].add((row+1,j))
+                        e[(row+1,j)].add((row,j))
+                        ds.append(frozenset([(row,j),(row+1,j)]))
+```

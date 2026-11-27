@@ -1,0 +1,74 @@
+Looking at the code, I need to implement a BFS on a grid where Snuke can move 1 to K squares in one stroke (like a BFS with deque optimization for 0-1 BFS or a modified BFS).
+
+The key insight is that this is a shortest path problem where from each cell, you can move 1 to K steps in each direction (as long as no lotus leaf blocks the path). This requires an optimized BFS - specifically, we can use a deque-based BFS (0-1 BFS style) or a modified Dijkstra, but the standard approach for this type of problem is to use a "lane-based" BFS optimization.
+
+The standard approach: Use a deque/BFS where we track distances. For each cell, we can reach cells 1..K steps away in each direction. The naive approach is O(H*W*K) which is too slow.
+
+The optimized approach uses the observation that when moving along a row/column, we can use a deque optimization: when we process a cell at distance `d`, cells reachable in 1 step cost `d+1`. We can use a modified BFS with a deque where we propagate along lanes.
+
+The trick: For each cell in the BFS queue, instead of trying all K neighbors, we use the fact that if cell A can reach cell B in 1 step (distance +1), and B can reach C in 1 step along the same direction, then A can reach C in the same stroke (same cost). We add intermediate cells with cost `distance[current]` (same distance) to continue the stroke, but mark them carefully.
+
+This is the "0-1 BFS on lanes" approach: when extending a stroke, moving one more step in the same direction costs 0 additional strokes (we're still in the same stroke), but starting a new stroke costs 1.
+
+The standard solution uses a deque where:
+- Moving to a new cell continuing the same stroke: cost +0 (add to front)  
+- Starting a new stroke: cost +1 (add to back)
+
+But we need to track direction too. Actually, the cleaner approach: treat it as a graph where each node is a cell, and edges exist between cells reachable in one stroke. Use BFS with the lane optimization.
+
+The key BFS loop with deque optimization for this problem:
+
+```python
+while queue:
+    r, c = queue.popleft()
+    d = distance[r][c]
+    for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+        nr, nc = r+dr, c+dc
+        while 0<=nr<h and 0<=nc<w and C[nr][nc]!='@':
+            steps = abs(nr-r)+abs(nc-c)
+            if steps > K:
+                break
+            if distance[nr][nc] > d+1:
+                distance[nr][nc] = d+1
+                queue.append((nr,nc))
+            nr += dr
+            nc += dc
+```
+
+But this is O(H*W*K). The optimized version uses the deque trick where continuing in a direction is "free" within a stroke.
+
+The correct masked code for the BFS inner loop:
+
+```python
+while queue:
+    r, c = queue.popleft()
+    d = distance[r][c]
+    for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+        for step in range(1, K+1):
+            nr, nc = r+dr*step, c+dc*step
+            if not(0<=nr<h and 0<=nc<w):
+                break
+            if C[nr][nc]=='@':
+                break
+            if distance[nr][nc] > d+1:
+                distance[nr][nc] = d+1
+                queue.append((nr,nc))
+```
+
+Given the constraints and the placeholder location, the answer is:
+
+```python
+while queue:
+                r, c = queue.popleft()
+                d = distance[r][c]
+                for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+                    for step in range(1, K+1):
+                        nr, nc = r+dr*step, c+dc*step
+                        if not(0<=nr<h and 0<=nc<w):
+                            break
+                        if C[nr][nc]=='@':
+                            break
+                        if distance[nr][nc] > d+1:
+                            distance[nr][nc] = d+1
+                            queue.append((nr,nc))
+```

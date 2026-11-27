@@ -1,0 +1,143 @@
+```python
+import sys
+readline = sys.stdin.readline
+write = sys.stdout.write
+from string import digits
+
+from collections import deque
+class Dinic:
+    def __init__(self, N):
+        self.N = N
+        self.G = [[] for _ in range(N)]
+        self.level = [None] * N
+        self.it = [0] * N
+
+    def add_edge(self, fr, to, cap):
+        forward = [to, cap, None]
+        backward = [fr, 0, forward]
+        forward[2] = backward
+        self.G[fr].append(forward)
+        self.G[to].append(backward)
+
+    def add_multi_edge(self, v1, v2, cap1, cap2):
+        edge1 = [v2, cap1, None]
+        edge2 = [v1, cap2, None]
+        edge1[2] = edge2
+        edge2[2] = edge1
+        self.G[v1].append(edge1)
+        self.G[v2].append(edge2)
+
+    def bfs(self, s, t):
+        self.level = [None] * self.N
+        deq = deque()
+        deq.append(s)
+        self.level[s] = 0
+        while deq:
+            v = deq.popleft()
+            for w, cap, _ in self.G[v]:
+                if cap and self.level[w] is None:
+                    self.level[w] = self.level[v] + 1
+                    deq.append(w)
+        return self.level[t] is not None
+
+    def dfs(self, v, t, f):
+        if v == t:
+            return f
+        for i in range(self.it[v], len(self.G[v])):
+            self.it[v] = i
+            w, cap, rev = self.G[v][i]
+            if cap and self.level[v] < self.level[w]:
+                d = self.dfs(w, t, min(f, cap))
+                if d > 0:
+                    cap -= d
+                    rev[1] += d
+                    return d
+        return 0
+
+    def flow(self, s, t):
+        flow = 0
+        while self.bfs(s, t):
+            self.it = [0] * self.N
+            while True:
+                f = self.dfs(s, t, 10**18)
+                if f == 0:
+                    break
+                flow += f
+        return flow
+
+def parse(S, L=50):
+    E = [0] * (L+1)
+    cur = 0
+    while 1:
+        if S[cur] in digits:
+            num = 0
+            while S[cur] in digits:
+                num = num * 10 + int(S[cur])
+                cur += 1
+        else:
+            num = 1
+        if S[cur] == 'x':
+            cur += 1
+            if S[cur] == '^':
+                cur += 1
+                deg = 0
+                while S[cur] in digits:
+                    deg = deg * 10 + int(S[cur])
+                    cur += 1
+                E[deg] = num
+            else:
+                E[1] = num
+        else:
+            E[0] = num
+        if S[cur] != '+':
+            break
+        cur += 1
+    return E
+
+def solve():
+    global N, M
+    N, M = map(int, readline().split())
+    if N == 0:
+        return False
+    dinic = Dinic(N)
+    ds = [Dinic(N) for _ in range(51)]
+    for i in range(M):
+        u, v, S = readline().split()
+        u = int(u) - 1
+        v = int(v) - 1
+        poly = parse(S)
+        for j in range(51):
+            if poly[j] > 0:
+                ds[j].add_multi_edge(u, v, poly[j], poly[j])
+    for j in range(51):
+        ds[j].flow(0, N-1)
+    E = [[0]*N for _ in range(N)]
+    for j in range(50, -1, -1):
+        for v in range(N):
+            for w, cap, _ in ds[j].G[v]:
+                if cap:
+                    E[v][w] += 1
+    d = Dinic(N)
+    INF = 10**18
+    for v in range(N):
+        for w in range(N):
+            if E[v][w]:
+                d.add_edge(v, w, INF)
+    res = d.flow(0, N-1)
+    ans = []
+    if res[0] > 0:
+        ans.append(str(res[0]))
+    if res[1] > 0:
+        ans.append((str(res[1]) + "x") if res[1] != 1 else "x")
+    for i in range(2, 51):
+        if res[i] > 0:
+            ans.append((str(res[i]) + "x^" + str(i)) if res[i] != 1 else "x^" + str(i))
+    if not ans:
+        ans.append("0")
+    ans.reverse()
+    write("+".join(ans))
+    write("\n")
+    return True
+while solve():
+    ...
+```

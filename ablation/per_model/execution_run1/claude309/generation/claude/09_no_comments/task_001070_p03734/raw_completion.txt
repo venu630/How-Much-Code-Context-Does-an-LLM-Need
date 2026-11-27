@@ -1,0 +1,51 @@
+Looking at this problem, I need to find the maximum value from items where weights are in range [w_1, w_1+3].
+
+The key insight is that items have only 4 possible weights. I need to try all combinations of how many items to take from each weight group.
+
+Since N ≤ 100, each group has at most 100 items. But trying all combinations of counts would be too slow naively.
+
+However, since weights differ by at most 3, if I pick `i` items from weight `wi`, `j` from `wj`, `k` from `wk`, `l` from `wl`, the constraint is:
+`i*wi + j*wj + k*wk + l*wl ≤ W`
+
+To maximize value, for a fixed count, we should pick the highest-value items. So I precompute prefix sums of sorted (descending) values.
+
+The groups have at most 100 items each, so iterating over all combinations of (i, j, k, l) where each ranges 0..100 would be 100^4 = 10^8, which might be too slow.
+
+But wait - since weights are at least 1, and W can be up to 10^9, the number of items we can pick is bounded by W/w_min. But w_i can be 1, so that doesn't help directly.
+
+Actually N ≤ 100 total items, so each group has at most 100 items. The total items across all groups is N ≤ 100. So the product of group sizes is much smaller in practice.
+
+Let me think about the loop structure. For each group, the max count is min(len(group), N). Since total items = N ≤ 100, if one group has 100 items, others have 0.
+
+I'll iterate over i (count from group wi), j (count from group wj), k (count from group wk), and compute max l from remaining weight. Using prefix sums for values.
+
+With N=100 total, worst case each group has 25 items → 26^3 ≈ 17576 iterations, very fast.
+
+```python
+    vi = list(accumulate(vl[wi], add))
+    vj = list(accumulate(vl[wj], add))
+    vk = list(accumulate(vl[wk], add))
+    vl2 = list(accumulate(vl[wl], add))
+    
+    ni = len(vl[wi])
+    nj = len(vl[wj])
+    nk = len(vl[wk])
+    nl = len(vl[wl])
+    
+    for i in range(ni + 1):
+        rem_i = W - i * wi
+        if rem_i < 0:
+            break
+        for j in range(nj + 1):
+            rem_j = rem_i - j * wj
+            if rem_j < 0:
+                break
+            for k in range(nk + 1):
+                rem_k = rem_j - k * wk
+                if rem_k < 0:
+                    break
+                l = min(nl, rem_k // wl)
+                total = (vi[i] if i > 0 else 0) + (vj[j] if j > 0 else 0) + (vk[k] if k > 0 else 0) + (vl2[l] if l > 0 else 0)
+                if total > ans:
+                    ans = total
+```

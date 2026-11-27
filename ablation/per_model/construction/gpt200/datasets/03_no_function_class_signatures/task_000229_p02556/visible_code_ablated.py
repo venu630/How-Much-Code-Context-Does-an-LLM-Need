@@ -1,0 +1,137 @@
+import os
+import heapq
+import sys,threading
+import math as mt
+import operator
+from copy import copy
+from collections import defaultdict,deque
+from io import BytesIO, IOBase
+
+sys.setrecursionlimit(2*10 ** 5)
+#threading.stack_size(2**27)
+
+
+    if b == 0:
+        return a
+    else:
+        return gcd(b, a % b)
+
+
+    result=1
+    while(b>0):
+        if(b%2==1):
+            result*=a
+            result%=md
+        a*=a
+        a%=md
+        b//=2
+    return result%md
+
+
+    return [int(k) for k in input().split()]
+
+
+        self.x = x
+        self.y = y
+
+
+    minn = 0
+    for i in range(1, len(points)):
+        if points[i].x < points[minn].x:
+            minn = i
+        elif points[i].x == points[minn].x:
+            if points[i].y > points[minn].y:
+                minn = i
+    return minn
+
+
+    val = (q.y - p.y) * (r.x - q.x) - \
+          (q.x - p.x) * (r.y - q.y)
+
+    if val == 0:
+        return 0
+    elif val > 0:
+        return 1
+    else:
+        return 2
+
+
+    # There must be at least 3 points
+    if n < 3:
+        return
+
+    # Find the leftmost point
+    l = Left_index(points)
+
+    hull = []
+
+    p = l
+    q = 0
+    [MASK]
+
+    # Print Result
+    ans=[]
+    for each in hull:
+        ans.append((points[each].x,points[each].y))
+    return ans
+
+n=int(input())
+points = []
+for _ in range(n):
+    a,b=inpt()
+    points.append(Point(a,b))
+ans=convexHull(points, len(points))
+#print(ans)
+res=0
+if(not ans):
+    print(0)
+    exit()
+for i in range(len(ans)):
+    a,b=ans[i]
+    for j in range(i+1,len(ans)):
+        c,d=ans[j]
+        res=max(res,abs(a-c)+abs(b-d))
+print(res)
+
+
+BUFSIZE = 8192
+
+    newlines = 0
+
+        self._fd = file.fileno()
+        self.buffer = BytesIO()
+        self.writable = "x" in file.mode or "r" not in file.mode
+        self.write = self.buffer.write if self.writable else None
+
+        while True:
+            b = os.read(self._fd, max(os.fstat(self._fd).st_size, BUFSIZE))
+            if not b:
+                break
+            ptr = self.buffer.tell()
+            self.buffer.seek(0, 2), self.buffer.write(b), self.buffer.seek(ptr)
+        self.newlines = 0
+        return self.buffer.read()
+
+        while self.newlines == 0:
+            b = os.read(self._fd, max(os.fstat(self._fd).st_size, BUFSIZE))
+            self.newlines = b.count(b"\n") + (not b)
+            ptr = self.buffer.tell()
+            self.buffer.seek(0, 2), self.buffer.write(b), self.buffer.seek(ptr)
+        self.newlines -= 1
+        return self.buffer.readline()
+
+        if self.writable:
+            os.write(self._fd, self.buffer.getvalue())
+            self.buffer.truncate(0), self.buffer.seek(0)
+
+
+        self.buffer = FastIO(file)
+        self.flush = self.buffer.flush
+        self.writable = self.buffer.writable
+        self.write = lambda s: self.buffer.write(s.encode("ascii"))
+        self.read = lambda: self.buffer.read().decode("ascii")
+        self.readline = lambda: self.buffer.readline().decode("ascii")
+
+
+sys.stdin, sys.stdout = IOWrapper(sys.stdin), IOWrapper(sys.stdout)
+input = lambda: sys.stdin.readline().rstrip("\r\n")

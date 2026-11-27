@@ -1,0 +1,64 @@
+Looking at this problem, I need to find the largest number formed by sequences of digits where each next digit is either to the right or below the current digit.
+
+The `bfs` function starts from position (y,x) and explores paths going right (0,1) or down (1,0). Wait, looking at the code more carefully:
+
+- `dd = [(0,-1), (-1,0)]` - these are left and up directions, which seems like it's doing reverse BFS (starting from end points and going backwards)
+- But the commented-out version uses `dd = [(0,1), (1,0)]` for right and down
+
+Actually, looking at the structure: the active `bfs` uses `dd = [(0,-1), (-1,0)]` which are left and up - this seems wrong for the problem. But wait, the loop goes `reversed(range(H))` and `reversed(range(W))`, processing bottom-right to top-left.
+
+Let me re-read: the active bfs starts at (y,x) with `dd = [(0,-1), (-1,0)]` (left and up). This doesn't make sense for finding numbers going right/down.
+
+Actually, I think the intended approach is: process cells in reverse order (bottom-right to top-left), and for each cell, look at what comes AFTER it (right and down). The `dd` should be `(0,1)` and `(1,0)`.
+
+Looking at the commented version which works correctly with `(0,1)` and `(1,0)`, I need to implement the same logic for the active `bfs` function. The mask replaces the while loop body.
+
+The logic: while queue is not empty, pop an element, try going right or down. If neighbor is a digit, extend the string and update mmax. If no valid digit neighbor (or out of bounds), record the number.
+
+```python
+while len(queue) != 0:
+        s, (uy,ux) = queue.pop()
+        extended = False
+        for dy,dx in [(0,1),(1,0)]:
+            vy,vx = uy+dy, ux+dx
+            if not (0 <= vy < H and 0 <= vx < W):
+                continue
+            if C[vy][vx].isdigit():
+                ns = s+C[vy][vx]
+                n = int(ns)
+                if mmax[vy][vx] < n:
+                    queue.appendleft((ns, (vy,vx)))
+                    mmax[vy][vx] = n
+                extended = True
+        if not extended:
+            num = max(num, mmax[uy][ux])
+        else:
+            can_end = True
+            for dy,dx in [(0,1),(1,0)]:
+                vy,vx = uy+dy, ux+dx
+                if 0 <= vy < H and 0 <= vx < W and C[vy][vx].isdigit():
+                    can_end = False
+                    break
+            if can_end:
+                num = max(num, mmax[uy][ux])
+```
+
+Wait, let me simplify - a number ends when there's no valid continuation. Let me track properly:
+
+```python
+while len(queue) != 0:
+        s, (uy,ux) = queue.pop()
+        has_next = False
+        for dy,dx in [(0,1),(1,0)]:
+            vy,vx = uy+dy, ux+dx
+            if 0 <= vy < H and 0 <= vx < W and C[vy][vx].isdigit():
+                ns = s+C[vy][vx]
+                n = int(ns)
+                if mmax[vy][vx] < n:
+                    queue.appendleft((ns, (vy,vx)))
+                    mmax[vy][vx] = n
+                has_next = True
+        if not has_next:
+            num = max(num, mmax[uy][ux])
+        num = max(num, mmax[uy][ux])
+```

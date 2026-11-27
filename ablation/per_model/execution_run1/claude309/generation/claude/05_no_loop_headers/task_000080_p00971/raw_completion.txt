@@ -1,0 +1,60 @@
+Looking at the code, I need to understand what's happening:
+
+1. `sd[b][j]` = smallest index `i` such that `S[i] == b` and `i >= j` (next occurrence of bit `b` at or after position `j`)
+2. `td[b][j]` = similar for T
+3. `dists[i][j]` = length of shortest common non-subsequence when we're at position `i` in S and `j` in T
+4. The BFS works backwards from `(sn+1, tn+1)` with distance 0
+
+The state `(i, j)` means we've matched up to position `i` in S and `j` in T. From state `(i, j)`, we can append bit `b`, moving to `(sd[b][i], td[b][j])`. If either goes out of bounds (>= sn+1 or >= tn+1), we've found a non-subsequence.
+
+The BFS fills `dists` where `dists[sn+1][*]` or `dists[*][tn+1]` = 1 (one more character needed), and works backwards.
+
+Looking at the structure: `dists[sn+1][j] = 1` for all j, and `dists[i][tn+1] = 1` for all i. Then BFS backwards.
+
+The `sb[b][k]` contains all positions `i` such that `sd[b][i] == k` (i.e., positions that transition to k when bit b is chosen).
+
+The BFS: starting from distance 0 at `(sn+1, tn+1)`, we need to find for each `(i,j)` the minimum over bits b of `1 + dists[sd[b][i]][td[b][j]]`.
+
+This is a reverse BFS where we propagate backwards. The mask fills `dists` using BFS level by level.
+
+```python
+    dists[sn + 1][tn + 1] = 0
+    for si in range(sn + 1):
+        dists[si][tn + 1] = 1
+    for tj in range(tn + 1):
+        dists[sn + 1][tj] = 1
+    q = set()
+    for si in range(sn + 1):
+        q.add((si, tn + 1))
+    for tj in range(tn + 1):
+        q.add((sn + 1, tj))
+    d = 1
+    while q:
+        nq = set()
+        for (si, tj) in q:
+            for b in range(2):
+                for pi in sb[b][si]:
+                    for pj in tb[b][tj]:
+                        if dists[pi][pj] == INF:
+                            dists[pi][pj] = d + 1
+                            nq.add((pi, pj))
+        q = nq
+        d += 1
+```
+
+Wait, but the original code already sets up `q` and `d` before the mask. Let me re-read... The original sets `q.add((sn+1, tn+1))` and `d=0`. So the mask should handle the BFS loop starting from there.
+
+```python
+    dists[sn + 1][tn + 1] = 0
+    while q:
+        nq = set()
+        for (si, tj) in q:
+            for b in range(2):
+                for pi in sb[b][si]:
+                    for pj in tb[b][tj]:
+                        if dists[pi][pj] == INF:
+                            dists[pi][pj] = d + 1
+                            nq.add((pi, pj))
+        q = nq
+        d += 1
+```

@@ -1,0 +1,76 @@
+Looking at this problem, I need to understand what `ff(k)` is computing.
+
+The function `ff(k)` takes a bitmask `k` representing which potions are available. It should return the best state `(si, sh)` where `si` is how far through the damage list we got, and `sh` is our remaining HP at that point.
+
+The base case `ff(0)` means no potions available - we start with `hi` HP and walk through damages until we die or finish.
+
+For `ff(k)`, we try using each available potion (bit `i` set in `k`). When we use potion `i`, we remove it from the available set and get the result without it, then apply the potion at the optimal moment.
+
+Wait, let me re-read. The agent can use potions **just before** entering a cell. So we need to decide when to use each potion optimally.
+
+The state `(si, sh)` means: we survived up to index `si` in `dms`, with `sh` HP remaining after taking damage at `dms[si-1]` (or initial HP if si=0). Actually looking at the base case: `si` is the first index where `dms[i] >= sh`, meaning we die there.
+
+For `ff(k)` with potion `i` available: we can try using potion `i` at the moment we're about to die. The best strategy is to use each potion at the last possible moment (greedy).
+
+The recursive structure: `ff(k)` = best result using potions in bitmask `k`. We try each potion `i` in `k`: use potion `i` optimally given the remaining potions `k ^ (1<<i)`.
+
+From state `(si, sh)` = `ff(k ^ (1<<i))`, we apply potion `i` at step `si` (just before entering cell `si`): new HP = min(hm, sh + p[i])... wait, `sh` is HP before taking damage at `si`.
+
+Actually: at position `si`, we have `sh` HP and `dms[si] >= sh` (we'd die). We use potion `i`: new HP = min(hm, sh + p[i]). Then continue from `si` with this new HP.
+
+Let me simulate: starting from `(si, sh)`, apply potion to get `new_hp = min(hm, sh + p[i])`, then walk forward:
+
+```python
+new_hp = min(hm, sh + p[i])
+new_si = si
+new_sh = new_hp
+for j in range(si, dl):
+    if dms[j] >= new_sh:
+        new_si = j
+        break
+    new_sh -= dms[j]
+else:
+    new_si = dl
+    # new_sh is remaining HP
+```
+
+We want to maximize `new_si` (survive as far as possible), and among equal `new_si`, maximize `new_sh`.
+
+So the mask replacement should try each potion bit in `k`, compute the result, and keep the best:
+
+```python
+for i in range(pl):
+    if k & (1 << i):
+        prev_si, prev_sh = ff(k ^ (1 << i))
+        new_hp = min(hm, prev_sh + p[i])
+        new_sh2 = new_hp
+        new_si2 = dl
+        for j in range(prev_si, dl):
+            if dms[j] >= new_sh2:
+                new_si2 = j
+                break
+            new_sh2 -= dms[j]
+        else:
+            new_si2 = dl
+        if (new_si2, new_sh2) > r:
+            r = (new_si2, new_sh2)
+```
+
+The `[MASK]` line should be:
+
+```python
+        if k & (1 << i):
+            prev_si, prev_sh = ff(k ^ (1 << i))
+            new_hp = min(hm, prev_sh + p[i])
+            new_sh2 = new_hp
+            new_si2 = dl
+            for j in range(prev_si, dl):
+                if dms[j] >= new_sh2:
+                    new_si2 = j
+                    break
+                new_sh2 -= dms[j]
+            else:
+                new_si2 = dl
+            if (new_si2, new_sh2) > r:
+                r = (new_si2, new_sh2)
+```

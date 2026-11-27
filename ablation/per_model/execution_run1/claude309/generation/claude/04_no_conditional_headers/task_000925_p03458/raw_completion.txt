@@ -1,0 +1,52 @@
+Looking at the code, I need to understand what's happening:
+
+1. For each desire point, we compute where it falls in the 2K×2K periodic pattern
+2. We need to determine which starting positions (offsets) would satisfy this desire
+3. The code uses a 2D difference array approach
+
+The `[MASK]` is inside the loop over the 13 starting positions (`dx`, `dy`). For each position, we have a K×K square defined by `ld` (left-down) and `ru` (right-up). We need to check if this square overlaps with the 2K×2K grid and add `bw` to the appropriate region using 2D difference array technique.
+
+Looking at the structure:
+- `ch4(a,b,c,d)` checks if any of 4 corners is in the valid range
+- `app(a)` clamps coordinates to [0, 2K-1]
+- `paint(a, bw)` adds bw to S[a[0]][a[1]]
+
+The 2D difference array for adding `bw` to a rectangle from `ld` to `ru` (clamped) would be:
+- `paint(app(ld), bw)` at top-left
+- `paint(app([ru[0], ld[1]+1]), -bw)` etc.
+
+But looking more carefully at the existing code structure and the `paint` function which uses `S[a[0]][a[1]]`, and the cumulative sum done afterwards, the rectangle addition in 2D difference array style would be:
+
+For rectangle corners ld to ru (after clamping), add bw at ld, subtract at boundaries.
+
+Given the code adds `S[0][0]+=1`, `S[-1][-1]+=1` etc. for the bw=1 case separately, the `[MASK]` part should handle the rectangle painting using the difference array when the rectangle overlaps the valid region:
+
+```python
+if ch4(ld,ru,lu,rd):
+    a=app(ld)
+    b=app([ru[0],ld[1]])
+    c=app([ld[0],ru[1]])
+    d=app(ru)
+    paint(a,bw)
+    paint([b[0],b[1]+1],-bw)
+    paint([c[0]+1,c[1]],- bw)
+    paint([d[0]+1,d[1]+1],bw)
+```
+
+Wait, looking at the indices - `ld` is `[x_offset, y_offset]` and the cumulative sum goes over rows then columns. Let me re-examine with the difference array for a 2D region:
+
+The standard 2D difference array: to add `bw` to rectangle `[r1,c1]` to `[r2,c2]`:
+- `S[r1][c1] += bw`
+- `S[r1][c2+1] -= bw`  
+- `S[r2+1][c1] -= bw`
+- `S[r2+1][c2+1] += bw`
+
+```python
+if ch4(ld,ru,lu,rd):
+            a=app(ld)
+            d=app(ru)
+            paint([a[0],a[1]],bw)
+            paint([a[0],d[1]+1],-bw)
+            paint([d[0]+1,a[1]],-bw)
+            paint([d[0]+1,d[1]+1],bw)
+```

@@ -1,0 +1,47 @@
+Looking at the `calc` function, I need to understand what it does compared to `calc_line`.
+
+The `calc` function handles diagonal collision cases (U vs R, D vs L, U vs L, D vs R) where planes moving in perpendicular directions collide. The `calc_line` function handles head-on collisions (U vs D, R vs L).
+
+For perpendicular collisions (e.g., U and R), two planes collide when they reach the same point simultaneously. A plane going U from (x1,y1) is at (x1, y1+t) at time t. A plane going R from (x2,y2) is at (x2+t, y2) at time t. They collide when x1 == x2+t and y1+t == y2, which means x1+y1 == x2+y2 (same sum) and t = x1-x2 = y2-y1.
+
+So the sum condition groups potential colliders. Then we need to check if the collision time is positive.
+
+Looking at `calc_line` for reference, it finds matching sums and then computes time. For `calc`, the time computation differs based on direction pairs.
+
+For U vs R: t = x1 - x2 (must be > 0, meaning x1 > x2)
+For D vs L: similar perpendicular case
+For U vs L: x-y is same, t = y2 - y1 or x1 - x2
+For D vs R: similar
+
+The `ope` parameter seems to control sign. Looking at the pattern in `calc_line`, I need to replicate similar logic but compute time differently for perpendicular cases.
+
+For U vs R (ope=-1): collision at t = x1 - x2, time in 0.1 units = t*10... wait, speed is 0.1 per second, so t coordinate units = 0.1 * seconds, meaning seconds = t / 0.1 = t * 10. But sample 1 gives 230 for distance 23, so 23*10=230. That matches `time*5` in calc_line... wait, distance is 46/2=23, time=23/0.1=230. So `time*5` where time=46? No, time=46, 46*5=230. Yes.
+
+In `calc_line` for U vs D: `time = y2 - y1` (the gap), then `ans = min(ans, time*5)`. The gap closes at 0.2 per second (both moving), so seconds = gap/0.2 = gap*5.
+
+For perpendicular (U vs R): only one plane moves toward intersection, so seconds = t/0.1 = t*10.
+
+The masked code should mirror `calc_line`'s inner loop but compute time for perpendicular collisions:
+
+```python
+        while True:
+            try:
+                val = B_[bi]
+            except:
+                break
+            if val == asum:
+                bi2 = Bsum[bi][1]
+                x1, y1 = A[ai]
+                x2, y2 = B[bi2]
+                if ope == -1:
+                    time = x1 - x2
+                else:
+                    time = x2 - x1
+                if time <= 0:
+                    bi += 1
+                    continue
+                ans = min(ans, time*10)
+            else:
+                break
+            bi += 1
+```

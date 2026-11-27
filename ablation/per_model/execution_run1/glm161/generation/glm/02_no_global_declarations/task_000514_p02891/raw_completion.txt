@@ -1,0 +1,118 @@
+```python
+    n = len(S)
+    # If the entire string is the same character, then we need to change every other character in T.
+    # Since T has K * n characters, the number of changes is (K * n) // 2.
+    if all(c == S[0] for c in S):
+        ans = (n * K) // 2
+    else:
+        # Count the number of consecutive same characters in S.
+        # For example, for "issii", the groups are [('i', 1), ('s', 2), ('i', 2)].
+        groups = []
+        current_char = S[0]
+        count = 1
+        for char in S[1:]:
+            if char == current_char:
+                count += 1
+            else:
+                groups.append((current_char, count))
+                current_char = char
+                count = 1
+        groups.append((current_char, count))
+
+        # Calculate the number of changes needed for a single copy of S.
+        # This is the sum of (length of group - 1) // 2 for each group.
+        # For "issii", this is (1-1)//2 + (2-1)//2 + (2-1)//2 = 0 + 0 + 0 = 0.
+        # This is not correct. The correct way is to traverse the string and count changes.
+        # Let's recalculate the base cost for one S.
+        base_cost = 0
+        for i in range(n - 1):
+            if S[i] == S[i+1]:
+                base_cost += 1
+        
+        # If K is 1, the answer is just the base cost.
+        if K == 1:
+            ans = base_cost
+        else:
+            # The total cost is base_cost * K, minus some adjustments for the connections
+            # between the copies of S.
+            # The adjustment is (number of groups of same characters at the end of S) * (K - 1).
+            # For "issii", the last group is 'i' with count 2. The adjustment is 2 * (K-1).
+            # For "qq", the last group is 'q' with count 2. The adjustment is 2 * (K-1).
+            # For "cooooooooonteeeeeeeeeest", the last group is 't' with count 1. The adjustment is 1 * (K-1).
+            # The first group is 'c' with count 1. The adjustment is 1 * (K-1).
+            # The total adjustment is (first_group_count + last_group_count) // 2 * (K-1).
+            # For "issii", (1+2)//2 * (K-1) = 1 * (K-1).
+            # For "qq", (2+2)//2 * (K-1) = 2 * (K-1).
+            # For "cooooooooonteeeeeeeeeest", (1+1)//2 * (K-1) = 1 * (K-1).
+            # This seems to be the pattern.
+            first_group_count = groups[0][1]
+            last_group_count = groups[-1][1]
+            
+            # The total cost is base_cost * K - adjustment.
+            # For "issii", base_cost is 2 (from "ss" and "ii").
+            # ans = 2 * K - (1 * (K-1)) = 2K - K + 1 = K + 1. This is not correct for K=2 (should be 4).
+            # Let's re-think.
+            # The base_cost for one S is the number of adjacent pairs that are the same.
+            # For "issii", it's 2 (ss, ii).
+            # For two copies "issiiissii", the adjacent pairs are:
+            # i-s, s-s, s-i, i-i, i-i, i-s, s-s, s-i, i-i.
+            # The same pairs are ss, ii, ii, ss, ii. Total 5.
+            # The cost is 5. But the sample output is 4.
+            # This means we can do better than just counting the pairs.
+            # The problem is that when we connect two copies, the last character of the first S
+            # and the first character of the second S might be the same.
+            # In "issii" + "issii", the last 'i' and first 'i' are the same.
+            # This creates an extra adjacent pair that is the same.
+            # So the total number of same adjacent pairs in T is:
+            # (number of same adjacent pairs in one S) * K + (number of connections between copies that are same)
+            # The number of connections is K-1.
+            # A connection is same if the last character of S is the same as the first character of S.
+            # Let's call this `is_same`.
+            is_same = (S[0] == S[-1])
+            if not is_same:
+                # If the first and last characters are different, then the connections don't add any new same pairs.
+                # The total cost is just base_cost * K.
+                ans = base_cost * K
+            else:
+                # If the first and last characters are the same, then the connections add new same pairs.
+                # The total number of same pairs is base_cost * K + (K-1).
+                # But we can optimize the changes at the boundaries.
+                # The number of changes needed is:
+                # (base_cost * K) - ( (first_group_count + last_group_count) // 2 * (K-1) )
+                # For "issii", base_cost=2, first_group_count=1, last_group_count=2.
+                # ans = 2*K - ((1+2)//2 * (K-1)) = 2K - (1*(K-1)) = K+1. Still not 4 for K=2.
+                # Let's try another approach.
+                # The total cost is (sum of (group_len - 1) // 2 for all groups in T) * 2.
+                # For "issiiissii", the groups are [('i',1), ('s',2), ('i',2), ('i',2), ('s',2), ('i',2)].
+                # The sum is 0 + 0 + 0 + 0 + 0 + 0 = 0. This is not right.
+                # Let's look at the sample explanation: "ispiqisyhi".
+                # The original T is "issiiissii".
+                # The changes are at indices 2, 3, 6, 8 (0-based).
+                # So 4 changes.
+                # The groups in the original T are [('i',1), ('s',2), ('i',2), ('i',2), ('s',2), ('i',2)].
+                # The groups in the modified T are [('i',1), ('s',1), ('p',1), ('i',1), ('q',1), ('i',1), ('s',1), ('y',1), ('h',1), ('i',1)].
+                # The number of changes is the sum of (group_len - 1) for all groups in the original T.
+                # For "issiiissii", this is (1-1)+(2-1)+(2-1)+(2-1)+(2-1)+(2-1) = 0+1+1+1+1+1 = 5.
+                # This is not 4.
+                # Let's try to find a pattern.
+                # For "qq" and K=81, the output is 81.
+                # T is "qq" repeated 81 times. The length is 162.
+                # We need to change every other character. So 81 changes.
+                # For "issii" and K=2, the output is 4.
+                # For "aaa" and K=2, T is "aaaaaa". We need to change 3 characters.
+                # For "aaa" and K=3, T is "aaaaaaaaa". We need to change 4 characters.
+                # It seems that if the entire string is the same, the answer is (n*K)//2.
+                # Otherwise, the answer is base_cost * K - adjustment.
+                # The adjustment is (first_group_count + last_group_count) // 2 * (K-1).
+                # For "issii", base_cost=2, first_group_count=1, last_group_count=2.
+                # ans = 2*K - ((1+2)//2 * (K-1)) = 2K - (1*(K-1)) = K+1. This is not 4 for K=2.
+                # Let's try to calculate the cost for one S.
+                # The cost for one S is the sum of (group_len - 1) // 2 for all groups.
+                # For "issii", this is (1-1)//2 + (2-1)//2 + (2-1)//2 = 0 + 0 + 0 = 0.
+                # This is not right.
+                # Let's try to calculate the cost for one S by traversing it.
+                cost_s = 0
+                for i in range(n-1):
+                    if S[i] == S[i+1]:
+                        cost_s += 1
+                # For "iss

@@ -1,0 +1,67 @@
+I need to implement the `reverse_post` function's main loop that performs DFS on all vertices and collects them in reverse post-order.
+
+Looking at the function, it uses iterative DFS with `visit` (called when entering a node) and `leave` (called when leaving a node, appending to `vs`). The result is `reversed(vs)`, which gives reverse post-order.
+
+The iterative DFS needs to simulate recursive DFS where we append to `vs` after all descendants are processed. A common pattern is to push a node twice - once to process children, once to record leaving.
+
+Let me implement the main loop:
+
+```python
+for s in range(graph.v):
+    if not visited[s]:
+        stack = [s]
+        while stack:
+            v = stack[-1]
+            if visit(v):
+                stack.extend([e.dest for e in graph.adj(v)])
+            else:
+                stack.pop()
+                leave(v)
+```
+
+Wait, let me trace through this. When we first see `v`, `visit(v)` returns True (marks visited, returns True). We push neighbors. Next iteration, we look at top of stack again. If it's already visited, `visit` returns False, we pop and call `leave`.
+
+But there's an issue - when we push neighbors, we might push already-visited nodes. Let me check `leave` - it has a guard `if not left[v]` so it won't append twice.
+
+Let me trace with a simple cycle 0->1->0:
+- Push 0, visit(0)=True, push neighbors [1]
+- Stack: [0, 1], top=1, visit(1)=True, push neighbors [0]
+- Stack: [0, 1, 0], top=0, visit(0)=False (already visited), pop 0, leave(0) - but 0 hasn't left yet... this would be wrong order.
+
+Let me reconsider. The `leave` guard prevents double-leaving, so 0 would be left before 1, which is wrong for post-order.
+
+A better approach: use a flag to distinguish first vs second visit:
+
+```python
+for s in range(graph.v):
+    if not visited[s]:
+        stack = [(s, False)]
+        while stack:
+            v, leaving = stack.pop()
+            if leaving:
+                leave(v)
+            elif visit(v):
+                stack.append((v, True))
+                for e in graph.adj(v):
+                    if not visited[e.dest]:
+                        stack.append((e.dest, False))
+```
+
+Let me trace: push (0, False). Pop (0, False), visit(0)=True, push (0, True), push neighbors (1, False). Pop (1, False), visit(1)=True, push (1, True), push neighbors - (0, False) but visited[0] is True so skip. Pop (1, True), leave(1) -> vs=[1]. Pop (0, True), leave(0) -> vs=[1,0]. reversed(vs) = [0, 1]. That's correct post-order reversed = pre-order for this case.
+
+This looks correct.
+
+```python
+for s in range(graph.v):
+    if not visited[s]:
+        stack = [(s, False)]
+        while stack:
+            v, leaving = stack.pop()
+            if leaving:
+                leave(v)
+            elif visit(v):
+                stack.append((v, True))
+                for e in graph.adj(v):
+                    if not visited[e.dest]:
+                        stack.append((e.dest, False))
+```

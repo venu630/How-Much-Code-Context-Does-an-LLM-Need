@@ -1,0 +1,93 @@
+Looking at this problem, I need to maximize (A+B)/(C-D) where A, B, C, D are distinct numbers from the array.
+
+To maximize this:
+- A+B should be as large as possible → use the two largest numbers
+- C-D should be as small positive as possible → use two numbers that are close together (but C > D)
+
+The denominator must be positive (C > D), so I need to find pairs where C > D and C-D is minimized.
+
+For the numerator, I want the two largest values. But A, B, C, D must all be distinct.
+
+Strategy:
+- Sort the array
+- The two largest elements are candidates for A and B
+- For C and D, we want adjacent elements (smallest difference) that are different from A and B
+
+Since N can be up to 1000, I can try all pairs for (C,D) with C > D, and for each such pair, pick the two largest remaining elements as A and B.
+
+With N=1000, pairs are N*(N-1)/2 = ~500,000 which is manageable.
+
+For each pair (C, D) where C > D:
+- Remove C and D from consideration
+- Take the two largest remaining as A and B
+- Compute (A+B)/(C-D)
+
+To efficiently get the two largest elements excluding two specific indices, since the array is sorted, I can look at the top elements and skip those that are C or D.
+
+```python
+for i in range(n):
+    for j in range(i+1, n):
+        # a[j] > a[i], so C=a[j], D=a[i], C-D = a[j]-a[i]
+        c, d = a[j], a[i]
+        diff = c - d
+        if diff == 0:
+            continue
+        # find two largest not equal to c or d
+        count = 0
+        ab_sum = 0
+        for k in range(n-1, -1, -1):
+            if a[k] != c and a[k] != d:
+                ab_sum += a[k]
+                count += 1
+                if count == 2:
+                    break
+        if count == 2:
+            val = ab_sum / diff
+            if val > ans:
+                ans = val
+```
+
+This is O(N^3) which for N=1000 is 10^9 - too slow.
+
+Better approach: Sort the array. For each pair (i,j) as (D,C) indices with j>i, the two largest A,B come from the top of the sorted array excluding indices i and j.
+
+Since array is sorted, the top 4 elements cover all cases. A and B will always be among the top few elements. Specifically, A+B is maximized using top 2 not equal to C,D. So A,B come from top 4 elements at most.
+
+So: iterate over all pairs (C,D) - but that's still O(N^2) pairs × O(1) lookup if we precompute.
+
+Actually for the minimum C-D, adjacent pairs in sorted order give smallest differences. And A+B uses top elements. So we only need to check:
+- Top few pairs for A+B (top 4 choose 2 = 6 pairs)
+- Adjacent pairs for C-D (N-1 pairs, but also need to check non-adjacent)
+
+Wait - we need to maximize the ratio, not just minimize denominator. Let me just do O(N^2) pairs for (C,D) and O(1) for A+B by checking top 4 elements:
+
+for i in range(n):
+    for j in range(i+1, n):
+        c, d = a[j], a[i]
+        # find top 2 from top 4 excluding c and d
+        candidates = [x for x in a[n-4:n] if x != c and x != d] + [x for x in a[n-8:n-4] if x != c and x != d]
+        # take top 2
+        candidates = sorted(candidates, reverse=True)[:2]
+        if len(candidates) == 2:
+            ans = max(ans, (candidates[0]+candidates[1])/(c-d))
+
+Actually top 4 suffices since we exclude at most 2:
+
+for i in range(n):
+    for j in range(i+1, n):
+        c, d = a[j], a[i]
+        diff = c - d
+        top2 = [x for x in a[max(0,n-4):] if x != c and x != d][::-1][:2] 
+        if len(top2)==2:
+            ans = max(ans, (top2[0]+top2[1])/diff)
+
+This is O(N^2) which is fine.
+
+for i in range(n):
+    for j in range(i+1, n):
+        c, d = a[j], a[i]
+        diff = c - d
+        top2 = [x for x in a[n-4:] if x != c and x != d]
+        top2.sort(reverse=True)
+        if len(top2) >= 2:
+            ans = max(ans, (top2[0]+top2[1])/diff)

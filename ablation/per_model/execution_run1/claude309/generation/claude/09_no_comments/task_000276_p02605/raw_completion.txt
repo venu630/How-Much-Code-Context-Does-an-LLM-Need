@@ -1,0 +1,52 @@
+Looking at the `calc` function, I need to understand what it does. It handles cases where two airplanes moving in perpendicular directions might collide (e.g., U and R, D and L, U and L, D and R).
+
+For two airplanes to collide when moving perpendicularly, they need to meet at the same point at the same time. 
+
+For example, U (moving in +y) and R (moving in +x):
+- Airplane A at (x1, y1) moving U: position at time t is (x1, y1 + t*0.1)
+- Airplane B at (x2, y2) moving R: position at time t is (x2 + t*0.1, y2)
+- Collision: x1 = x2 + t*0.1 and y1 + t*0.1 = y2
+- From first: t = (x1 - x2) * 10
+- From second: t = (y2 - y1) * 10
+- So x1 - x2 = y2 - y1, meaning x1 + y1 = x2 + y2 (same sum!)
+
+That's why `Asum` uses `x+y` for U and R pairs. The collision time is `t = (x1 - x2) * 10` (in units where speed is 0.1/sec, so t seconds = distance/0.1).
+
+Wait, the output is in seconds. Speed is 0.1 per second. So time in seconds = distance / 0.1 = distance * 10. But the sample shows 230 seconds for distance 23 (from y=1 to y=24 is 23 units at 0.1/sec = 230 seconds). So time = distance * 10.
+
+For U and R collision (ope=-1): t = (x1 - x2) * 10, must be > 0, so x1 > x2.
+
+The `calc` function finds pairs with same sum, then checks if the time is positive. The `ope` parameter seems to control the sign check.
+
+For U+R: time = (x1-x2)*10, need x1 > x2 (ope=-1 means we check x1-x2 > 0)
+For D+L: time = (x2-x1)*10 for D moving -y, L moving -x... let me think again.
+
+D at (x1,y1): pos = (x1, y1 - t*0.1), L at (x2,y2): pos = (x2 - t*0.1, y2)
+Collision: x1 = x2 - t*0.1 → t = (x2-x1)*10; y1 - t*0.1 = y2 → t = (y1-y2)*10
+Same sum: x1+y1 = x2+y2. Time = (x2-x1)*10, need x2 > x1 (ope=1).
+
+So `ope` controls whether we need `x2 - x1 > 0` (ope=1) or `x1 - x2 > 0` (ope=-1).
+
+The time in seconds * 10 (multiplied by 5 gives half... wait calc_line uses `time*5`). Distance * 10 = seconds, but calc_line does `time*5`. That means the coordinates differ by 2*distance? No - in calc_line for U/D: time = y2-y1, then *5... Speed 0.1/sec, they approach each other at 0.2/sec, so time = distance/0.2 = distance*5. That makes sense for opposite directions.
+
+For perpendicular: time = (x1-x2)*10 seconds... but the answer uses *5 in calc_line. Let me check: for perpendicular, t = (x1-x2)/0.1 = (x1-x2)*10. So `ans = min(ans, time*10)`.
+
+```python
+        while True:
+            try:
+                val = B_[bi]
+            except:
+                break
+            if val == asum:
+                bi2 = Bsum[bi][1]
+                x1, y1 = A[ai]
+                x2, y2 = B[bi2]
+                time = ope * (x1 - x2)
+                if time <= 0:
+                    bi += 1
+                    continue
+                ans = min(ans, time*10)
+            else:
+                break
+            bi += 1
+```

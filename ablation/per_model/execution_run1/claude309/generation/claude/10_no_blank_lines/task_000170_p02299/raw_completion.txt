@@ -1,0 +1,84 @@
+Looking at the code, I need to implement the ray casting algorithm. The code:
+
+1. Translates all polygon points by subtracting A (the query point becomes origin)
+2. Finds a ray direction `u` (which is `min_v + Vec(1, 0)`, a direction that avoids passing through vertices)
+3. Needs to count how many polygon edges the ray crosses
+
+The ray goes from origin in direction `u`. I need to count intersections with polygon edges, and also check if the point is ON an edge.
+
+For each edge from `P[i]` to `P[(i+1)%N]`, I need to:
+1. Check if origin lies on the segment (return ON_EDGE)
+2. Count if the ray from origin in direction `u` crosses the segment
+
+The ray casting: for each edge, check if the ray intersects it. Using cross products to determine intersection.
+
+For a segment from `p` to `q`, the ray from origin in direction `u` intersects if:
+- The origin and the segment are on opposite sides relative to the ray direction
+- The segment endpoints are on opposite sides of the ray line
+
+Let me implement this carefully:
+
+```python
+for i in range(N):
+    p = P[i]
+    q = P[(i + 1) % N]
+    # Check if origin is on segment p->q
+    # Cross product of (q-p) and (0-p) should be 0, and dot product check
+    pq = q - p
+    if pq.cross(Vec(0,0) - p) == 0:
+        # Collinear, check if between p and q
+        if min(p.x, q.x) <= 0 <= max(p.x, q.x) and min(p.y, q.y) <= 0 <= max(p.y, q.y):
+            neg_count = 0  # will return ON_EDGE
+            return ON_EDGE
+    # Ray from origin in direction u
+    # Parametric: origin + t*u = p + s*(q-p)
+    # t*u - s*(q-p) = p
+    # Using cross products:
+    # t = p.cross(q-p) / u.cross(q-p)  ... need u.cross(pq) != 0
+    denom = u.cross(pq)
+    if denom == 0:
+        continue
+    t_num = p.cross(pq)  # Wait, let me recalculate
+    # origin + t*u = p + s*pq
+    # t*u.x - s*pq.x = p.x
+    # t*u.y - s*pq.y = p.y
+    # t = (p.x*pq.y - p.y*pq.x) / (u.x*pq.y - u.y*pq.x) = p.cross(pq) / u.cross(pq)  -- Hmm sign
+    # Actually: u.cross(pq)*t = p.cross(pq)... let me verify
+    # s = (p.x*u.y - p.y*u.x) / (pq.x*u.y - pq.y*u.x) = p.cross(u) / pq.cross(u)
+    s_num = p.cross(u)
+    s_denom = pq.cross(u)
+    if s_denom == 0:
+        continue
+    t_num2 = p.cross(pq)
+    # t = t_num2 / denom, s = s_num / s_denom = -s_num / denom
+    if s_denom > 0:
+        if 0 <= s_num <= s_denom and t_num2 * (1 if denom > 0 else -1) >= 0:
+            if denom > 0 and t_num2 >= 0:
+                neg_count += 1
+            elif denom < 0 and t_num2 <= 0:
+                neg_count += 1
+    else:
+        if s_denom <= s_num <= 0 and (denom > 0 and t_num2 >= 0 or denom < 0 and t_num2 <= 0):
+            neg_count += 1
+```
+
+This is getting complex. Let me write cleaner code:
+
+```python
+for i in range(N):
+    p = P[i]
+    q = P[(i + 1) % N]
+    if p.cross(q) == 0 and p.dot(q) <= 0:
+        return ON_EDGE
+    denom = u.cross(q - p)
+    if denom == 0:
+        continue
+    t = p.cross(q - p)
+    s = p.cross(u)
+    if denom > 0:
+        if t >= 0 and 0 <= s <= denom:
+            neg_count += 1
+    else:
+        if t <= 0 and denom <= s <= 0:
+            neg_count += 1
+```

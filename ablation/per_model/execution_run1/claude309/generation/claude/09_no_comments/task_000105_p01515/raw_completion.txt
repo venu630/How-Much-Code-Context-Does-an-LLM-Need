@@ -1,0 +1,69 @@
+Looking at the code, I need to fill in the parsing loop that processes tokens from the formula string.
+
+The parser needs to:
+1. Track variables/constants/operators as nodes (`V`)
+2. Track rank (parenthesis depth) to determine operator precedence
+3. Build a list `O` of operators with their rank and position for tree construction
+
+Let me analyze what the code does after the loop:
+- `V` is a list of tokens (variables, constants, operators)
+- `O` is a list of `(rank, something, index)` tuples sorted to build the tree
+- The tree is built by connecting operators to their operands
+
+The loop processes each token `s`:
+- `(` increases rank
+- `)` decreases rank  
+- Other tokens are added to `V`
+- Operators are added to `O` with rank info
+
+For the sorting to work correctly for tree building (where higher rank = deeper in tree = processed first), operators at higher parenthesis depth should be processed first. The sort should put deeper operators first.
+
+Looking at the tree building: it uses `get_pair` to find unconnected nodes, connecting left and right neighbors. The `-` (negation) connects to the right. Binary operators connect left and right.
+
+The `O` list needs `(rank, position, index)` where sorting by rank descending (or using negative rank) processes inner operators first.
+
+For `-` (unary), it should be processed after its operand's operators. For binary operators inside parentheses, they should be processed before outer ones.
+
+Let me write the loop:
+
+```python
+        if s == "(":
+            rank += 1
+        elif s == ")":
+            rank -= 1
+        else:
+            if s in op:
+                O.append((-rank, i, len(V)))
+                i += 1
+            V.append(s)
+```
+
+Wait, looking more carefully - `i` isn't initialized before the loop. Let me reconsider. The `O` tuple is `(_, _, i)` where `i` is used as index into `V`. And `O` is sorted, then iterated.
+
+For unary `-`, it needs to connect to `i+1` in V. For binary ops, connect to `i-1` and `i+1`. So `i` here is the index in `V`.
+
+The rank sorting: inner parentheses (higher rank) should be processed first (they're deeper in the tree). So we want descending rank = use `-rank`.
+
+For `-` (unary negation) at the same rank level, it should be processed after binary operators at that level... actually let me use position as tiebreaker in reverse.
+
+```python
+        if s == "(":
+            rank += 1
+        elif s == ")":
+            rank -= 1
+        else:
+            if s in op:
+                O.append((-rank, -len(V), len(V)))
+            V.append(s)
+```
+
+This sorts by highest rank first (innermost), then by rightmost position first (so unary `-` which appears before its operand gets processed after binary ops at same level).
+
+if s == "(":
+            rank += 1
+        elif s == ")":
+            rank -= 1
+        else:
+            if s in op:
+                O.append((-rank, -len(V), len(V)))
+            V.append(s)

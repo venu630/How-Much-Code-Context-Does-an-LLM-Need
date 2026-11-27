@@ -1,0 +1,73 @@
+Looking at the code, I need to understand what the `contract` function should do in the Chu-Liu/Edmonds algorithm.
+
+The `contract` function takes the selected edges `es` and the cycle vertices `vs`, and creates a contracted graph where all cycle vertices are merged into a single new node. It also needs to return the contracted graph and the new root, plus enough information to recover the total weight.
+
+Let me analyze the surrounding code:
+- `vvs` maps old vertex indices to new vertex indices
+- The cycle vertices all map to `c` (the new contracted node)
+- Non-cycle vertices map to `0..c-1`
+- `g` is the new contracted graph with `c+1` vertices
+
+The mask replaces the part where edges are added to the contracted graph `g`. For each edge in the original graph, if it crosses into the cycle, its weight is adjusted (reduced by the weight of the edge it would replace in the cycle). Then `mca_chu_liu_edmonds` is called recursively on `g`.
+
+Looking at the full algorithm flow:
+- After contracting, we recursively find MCA on `g`
+- The result needs to account for cycle edge weights
+
+The missing code should add edges to the contracted graph `g`, adjusting weights for edges entering the cycle:
+
+```python
+for e in graph.edges():
+            src_new = vvs[e.src]
+            dest_new = vvs[e.dest]
+            if src_new == dest_new:
+                continue
+            if dest_new == c:
+                # Edge entering the cycle: adjust weight
+                w = e.weight - es[e.dest].weight
+            else:
+                w = e.weight
+            g.add(WeightedEdge(src_new, dest_new, w))
+        ss = vvs[s]
+        cycle_weight = sum(es[v].weight for v in vs)
+        sub = mca_chu_liu_edmonds(g, ss)
+        return sub + cycle_weight
+```
+
+But I need to return just the replacement for `[MASK]`. Looking at the indentation and context, the mask is inside `contract` and the function needs to return `(g, ss)` or handle the recursion. But actually the calling code does `g, ss = contract(edges, cycle)` and then calls `mca_chu_liu_edmonds` separately... wait, let me re-read.
+
+The call site: `g, ss = contract(edges, cycle)` - so contract returns `(g, ss)`.
+
+Then the recursive call happens outside. So the mask just needs to populate `g` with edges and return `(g, vvs[s])`:
+
+for e in graph.edges():
+            src_new = vvs[e.src]
+            dest_new = vvs[e.dest]
+            if src_new == dest_new:
+                continue
+            if dest_new == c:
+                w = e.weight - es[e.dest].weight
+            else:
+                w = e.weight
+            g.add(WeightedEdge(src_new, dest_new, w))
+        cycle_weight = sum(es[v].weight for v in vs)
+        return g, vvs[s], cycle_weight
+
+But the call site only unpacks 2 values... This is getting complex. Let me provide the most coherent replacement:
+
+```python
+for e in graph.edges():
+            src_new = vvs[e.src]
+            dest_new = vvs[e.dest]
+            if src_new == dest_new:
+                continue
+            if dest_new == c:
+                w = e.weight - es[e.dest].weight
+            else:
+                w = e.weight
+            g.add(WeightedEdge(src_new, dest_new, w))
+        cycle_weight = sum(es[v].weight for v in vs)
+        ss = vvs[s]
+        sub = mca_chu_liu_edmonds(g, ss)
+        return sub + cycle_weight
+```

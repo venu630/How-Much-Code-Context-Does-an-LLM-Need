@@ -1,0 +1,74 @@
+Looking at this problem, I need to understand the key constraint: all weights are within a range of [w_1, w_1+3], so there are at most 4 distinct weight values.
+
+The approach is to enumerate how many items we take from each weight group. Since N ≤ 100, and there are 4 groups, we can enumerate the count from each group.
+
+For each group, we should take the highest-value items first (greedy within group). The prefix sums of sorted values help compute total value for taking k items from a group.
+
+Let me analyze the mask location - it's inside `slv` function, after setting up `vl` with sorted values (descending) and prefix 0 inserted.
+
+The four weight keys are `wi, wj, wk, wl`. I need to enumerate how many items to take from each group (0 to len-1 of each group's value list), check if total weight ≤ W, and maximize total value.
+
+The value lists have a 0 prepended, so `vl[wi][k]` is the k-th highest value. I need prefix sums to get total value of top-k items.
+
+Let me compute prefix sums for each group, then enumerate counts:
+
+```python
+# prefix sums for each weight group
+pvi = list(accumulate(vl[wi]))  # pvi[k] = sum of top k values from group wi
+pvj = list(accumulate(vl[wj]))
+pvk = list(accumulate(vl[wk]))
+pvl = list(accumulate(vl[wl]))
+
+for i in range(len(vl[wi])):
+    for j in range(len(vl[wj])):
+        for k in range(len(vl[wk])):
+            for l in range(len(vl[wl])):
+                total_w = wi*i + wj*j + wk*k + wl*l
+                if total_w <= W:
+                    total_v = pvi[i] + pvj[j] + pvk[k] + pvl[l]
+                    if total_v > ans:
+                        ans = total_v
+```
+
+But N ≤ 100, so each group has at most 100 items, making this O(100^4) = 10^8 which might be too slow.
+
+However, we can optimize: for fixed i, j, k, find max l such that `wl*l ≤ W - wi*i - wj*j - wk*k`, then take that many from group l.
+
+```python
+pvi = list(accumulate(vl[wi]))
+pvj = list(accumulate(vl[wj]))
+pvk = list(accumulate(vl[wk]))
+pvl = list(accumulate(vl[wl]))
+
+for i in range(len(vl[wi])):
+    for j in range(len(vl[wj])):
+        for k in range(len(vl[wk])):
+            rem = W - wi*i - wj*j - wk*k
+            if rem < 0:
+                break
+            if wl > 0:
+                max_l = min(len(vl[wl])-1, rem // wl)
+            else:
+                max_l = len(vl[wl])-1
+            total_v = pvi[i] + pvj[j] + pvk[k] + pvl[max_l]
+            if total_v > ans:
+                ans = total_v
+```
+
+This is O(100^3) = 10^6, which is fine.
+
+pvi = list(accumulate(vl[wi]))
+pvj = list(accumulate(vl[wj]))
+pvk = list(accumulate(vl[wk]))
+pvl = list(accumulate(vl[wl]))
+
+for i in range(len(vl[wi])):
+    for j in range(len(vl[wj])):
+        for k in range(len(vl[wk])):
+            rem = W - wi*i - wj*j - wk*k
+            if rem < 0:
+                break
+            max_l = min(len(vl[wl])-1, rem // wl)
+            total_v = pvi[i] + pvj[j] + pvk[k] + pvl[max_l]
+            if total_v > ans:
+                ans = total_v

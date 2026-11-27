@@ -1,0 +1,59 @@
+Looking at the code, I need to understand what's happening:
+
+1. The code finds the diameter of the tree (longest path) using two BFS/Dijkstra calls
+2. `s` is one endpoint of the diameter, `g` is the other endpoint
+3. `c` is sorted in ascending order, so `c.pop()` gives the largest remaining value
+4. The `[MASK]` section should place the largest values along the diameter path
+
+The strategy is: place the largest values along the diameter path (from `g` back to `s` via `prev`), then fill remaining vertices with remaining values sorted by distance.
+
+The diameter path vertices should get the largest values. Let me trace the path from `g` back to `s` using `prev`, and assign the largest `c` values to them.
+
+Looking at the score calculation: each edge gets the minimum of its two endpoints. To maximize, we want large values everywhere, especially on high-degree nodes. The diameter path strategy assigns largest values along the longest path.
+
+The path from `g` to `s` via `prev` - we need to place values along this path. The path vertices should be assigned the largest values. Since we pop from the end of sorted `c`, we assign largest to the path.
+
+The path needs to be ordered by distance from `s` (or equivalently, we assign largest values to the "middle" of the path). Actually, looking at sample 1 (a line graph), the answer assigns values 1,2,3,4,5 in order - so the path gets values assigned from one end to the other.
+
+The key insight: assign the largest values to the diameter path vertices, ordered by their distance from `s` (closest to `s` gets smallest among path vertices, farthest gets largest). Then remaining vertices get remaining values by distance.
+
+Let me reconstruct the path:
+
+```python
+# Place largest values along the diameter path
+path = []
+cur = g
+while cur is not None:
+    path.append(cur)
+    cur = prev[cur]
+# path goes from g to s
+# assign largest c values to path vertices
+# path[0] is farthest from s, path[-1] is s
+# assign in order: path[-1] gets smallest of path values, path[0] gets largest
+path_len = len(path)
+for p in path:
+    haichi[p] = c.pop()
+    ans += haichi[p]
+ans -= haichi[path[-1]]  # s endpoint edge contribution adjustment
+```
+
+Wait, looking more carefully at `ans = -1` initialization and `ans += haichi[b]` for non-path vertices... The score for edges: each internal path edge contributes the smaller endpoint. 
+
+Actually the `ans = -1` with `ans += haichi[b]` for remaining nodes suggests the path nodes contribute differently. Let me re-read...
+
+The path nodes: each path edge contributes min of two adjacent path values. If path is sorted ascending from s to g, each edge contributes the smaller = sum of all but the largest = sum of path values - max_path_value. The non-path vertices each contribute their value (as leaf edges, min = their value since parent is larger).
+
+So `ans = -1` then adds all non-path vertex values... The path contribution must be handled separately. The `-1` might be a placeholder.
+
+The mask should reconstruct the path, assign largest values to it, and compute the path's contribution to ans:
+
+```python
+path = []
+cur = g
+while cur is not None:
+    path.append(cur)
+    cur = prev[cur]
+for p in path:
+    haichi[p] = c.pop()
+ans = sum(haichi[p] for p in path) - haichi[path[0]]
+```

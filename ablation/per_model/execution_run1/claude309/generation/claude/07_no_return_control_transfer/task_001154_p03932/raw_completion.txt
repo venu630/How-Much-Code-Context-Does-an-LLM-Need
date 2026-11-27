@@ -1,0 +1,55 @@
+Looking at the code, I need to fill in the Dijkstra's algorithm portion of the MinCostFlow class. The `[MASK]` is inside the `while flow:` loop, after initializing `dist` and the priority queue `q`.
+
+The code uses a priority queue for Dijkstra with potentials. Let me analyze the surrounding code:
+- `dist[source] = 0`, `q = [source]` - but this looks like it should be a heap with `(dist, node)` tuples
+- `mask = (1 << 20) - 1` - this is used to encode/decode node index from heap entries
+- `prev_v` and `prev_e` track the path for flow augmentation
+
+The Dijkstra loop needs to:
+1. Pop from heap
+2. Skip if already processed (stale entry)
+3. Relax edges using potentials H
+
+Looking at the mask usage: it seems like the heap stores `(cost << 20) | node` as integers for efficiency.
+
+Let me write the Dijkstra portion:
+
+```python
+            while q:
+                d_v = heappop(q)
+                v = d_v & mask
+                d = d_v >> 20
+                if d > dist[v]:
+                    continue
+                for i,(to,cap,cost,_) in enumerate(G[v]):
+                    if cap > 0:
+                        nd = dist[v] + cost + H[v] - H[to]
+                        if nd < dist[to]:
+                            dist[to] = nd
+                            prev_v[to] = v
+                            prev_e[to] = i
+                            heappush(q, (nd << 20) | to)
+```
+
+Wait, but `q = [source]` initializes with just the node, not a tuple. Let me reconsider - it should be initialized as `[(0, source)]` or using the mask encoding `[0 | source]` = `[source]` which works since dist[source]=0.
+
+So `q = [source]` means the initial heap entry is `0 << 20 | source = source` (since dist=0). This is consistent with the mask encoding.
+
+The replacement code:
+
+```python
+            while q:
+                d_v = heappop(q)
+                v = d_v & mask
+                d = d_v >> 20
+                if d > dist[v]:
+                    continue
+                for i,(to,cap,cost,_) in enumerate(G[v]):
+                    if cap > 0:
+                        nd = dist[v] + cost + H[v] - H[to]
+                        if nd < dist[to]:
+                            dist[to] = nd
+                            prev_v[to] = v
+                            prev_e[to] = i
+                            heappush(q, (nd << 20) | to)
+```

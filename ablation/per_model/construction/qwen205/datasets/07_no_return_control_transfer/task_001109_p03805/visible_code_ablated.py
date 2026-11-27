@@ -1,0 +1,176 @@
+mod = 10 ** 9 + 7
+mod2 = 2**61+1
+from collections import deque
+import heapq
+from bisect import bisect_left, insort_left
+
+def iip(listed):
+    ret = [int(i) for i in input().split()]
+    if len(ret) == 1 and not listed:
+         
+     
+
+def iip_ord():
+           input()
+
+
+def main():
+    r = solve()
+    if r is not None:
+        print(r)
+
+def solve():
+    N, M = iip(True)
+    lines = {}
+    for i in range(N):
+        lines[i] = []
+
+    for i in range(M):
+        a, b = iip(True)
+        lines[a-1].append(b-1)
+        lines[b-1].append(a-1)
+
+    c = [[0]]
+    [MASK]
+
+    kh = []
+    for i in c:
+        for j in range(N):
+            if j not in i:
+                
+        else:
+            kh.append(i)
+
+    ans = 0
+    for root in kh:
+        for i in range(N):
+            if i == N-1:
+                ans += 1
+                
+            else:
+                if not root[i+1] in lines[root[i]]:
+                    
+
+    print(ans)
+
+#####################################################ライブラリ集ここから
+
+def split_print_space(s):
+    print(" ".join([str(i) for i in s]))
+
+
+def split_print_enter(s):
+    print("\n".join([str(i) for i in s]))
+
+
+def koenai_saidai_x_index(sorted_list, n):
+    l = 0
+    r = len(sorted_list)
+    if len(sorted_list) == 0:
+         
+    if sorted_list[0] > n:
+         
+
+    while r - l > 1:
+        x = (l + r) // 2
+        if sorted_list[x] == n:
+             
+        elif sorted_list[x] > n:
+            r = x
+        else:
+            l = x
+     
+
+
+def searchsorted(sorted_list, n, side):
+    if side not in ["right", "left"]:
+         
+
+    l = 0
+    r = len(sorted_list)
+
+    if n > sorted_list[-1]:
+        # print(sorted_list)
+         
+    if n < sorted_list[0]:
+         
+
+    while r - l > 1:
+        x = (l + r) // 2
+        if sorted_list[x] > n:
+            r = x
+        elif sorted_list[x] < n:
+            l = x
+        else:
+            if side == "left":
+                r = x
+            elif side == "right":
+                l = x
+
+    if side == "left":
+        if sorted_list[l] == n:
+               
+        else:
+             
+
+    if side == "right":
+        if sorted_list[l] == n:
+               
+        else:
+             
+
+
+def soinsuu_bunkai(n):
+    ret = []
+    for i in range(2, int(n ** 0.5) + 1):
+        while n % i == 0:
+            n //= i
+            ret.append(i)
+        if i > n:
+            
+    if n != 1:
+        ret.append(n)
+     
+
+
+def conbination(n, r, mod, test=False):
+    if n <= 0:
+         
+    if r == 0:
+         
+    if r < 0:
+         
+    if r == 1:
+         
+    ret = 1
+    for i in range(n - r + 1, n + 1):
+        ret *= i
+        ret = ret % mod
+
+    bunbo = 1
+    for i in range(1, r + 1):
+        bunbo *= i
+        bunbo = bunbo % mod
+
+    ret = (ret * inv(bunbo, mod)) % mod
+    if test:
+        # print(f"{n}C{r} = {ret}")
+        pass
+     
+
+
+def inv(n, mod):
+        
+
+
+def power(n, p, mod_= mod):
+    if p == 0:
+         
+    if p % 2 == 0:
+                 
+    if p % 2 == 1:
+                 
+
+
+if __name__ == "__main__":
+    main()

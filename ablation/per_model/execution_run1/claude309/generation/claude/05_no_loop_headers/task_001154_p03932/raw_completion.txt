@@ -1,0 +1,63 @@
+Looking at the code, I need to understand the structure of the `MinCostFlow.MinCost` method. The code uses Dijkstra's algorithm with a priority queue (heap) and potentials.
+
+Let me analyze the surrounding code:
+- `dist` array is initialized, `dist[source]=0`
+- `q = [source]` - this is the heap
+- After the `[MASK]`, there's a check `if dist[sink] == INF`
+- Then potential update: `H[v] += d` (iterating over vertices)
+- Then path tracing with `prev_v` and `prev_e`
+
+The `[MASK]` should be the Dijkstra's algorithm loop that processes the priority queue and finds shortest paths using potentials.
+
+Looking at the heap usage: `q = [source]` starts with just the source node. The mask `(1 << 20) - 1` is used to extract vertex from heap entries (packing distance and vertex together).
+
+The Dijkstra loop needs to:
+1. Pop from heap
+2. Extract distance and vertex
+3. Skip if already processed (dist check)
+4. Update neighbors using potential-adjusted costs
+
+After the loop, there's `H[v] += d` which updates potentials for all vertices where `d = dist[v]`.
+
+The loop structure with `while flow:` is implied by the outer structure. Let me reconstruct the full Dijkstra portion:
+
+```python
+            while q:
+                d_v = heappop(q)
+                d = d_v >> 20; v = d_v & mask
+                if dist[v] < d:
+                    continue
+                prev_v[v] = v
+                for i,(to,cap,cost,rev) in enumerate(G[v]):
+                    if cap > 0:
+                        nd = d + cost + H[v] - H[to]
+                        if nd < dist[to]:
+                            dist[to] = nd
+                            prev_v[to] = v
+                            prev_e[to] = i
+                            heappush(q, (nd << 20) | to)
+            for v in range(N):
+                d = dist[v]
+```
+
+Wait, looking more carefully at the mask usage and the heap - entries are packed as `(dist << 20) | vertex`. And after the loop, `H[v] += d` iterates with `for v in range(N): d = dist[v]`.
+
+The `[MASK]` replaces the Dijkstra while loop:
+
+```python
+            while q:
+                d_v = heappop(q)
+                d = d_v >> 20; v = d_v & mask
+                if dist[v] < d:
+                    continue
+                for i,(to,cap,cost,_) in enumerate(G[v]):
+                    if cap > 0:
+                        nd = d + cost + H[v] - H[to]
+                        if nd < dist[to]:
+                            dist[to] = nd
+                            prev_v[to] = v
+                            prev_e[to] = i
+                            heappush(q, (nd << 20) | to)
+            for v in range(N):
+                d = dist[v]
+```

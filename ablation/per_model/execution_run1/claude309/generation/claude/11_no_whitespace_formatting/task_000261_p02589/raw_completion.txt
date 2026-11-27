@@ -1,0 +1,59 @@
+Looking at this problem, I need to understand what strings can be obtained from another string using Limak's operation.
+
+The key insight is: string `t` can be obtained from string `s` (where `|s| >= |t|`) if and only if `t` is reachable from `s` by repeatedly removing one of the first two characters.
+
+Let me think about what strings are reachable from `s`. If we think about it, the reachable strings from `s` are all suffixes of `s` combined with the ability to keep the first character. More precisely, the set of strings reachable from `s` of length `l` can be characterized.
+
+Actually, the reachable strings from `s` are: any string that can be formed by taking `s[i:]` for some `i`, or `s[0] + s[i:]` for some `i >= 2`. This is recursive.
+
+The DP approach: For each string `s` of length `L`, we can compute the set of reachable strings of each shorter length. 
+
+Looking at the code structure: strings are sorted by decreasing length. When we process a string `s` of length `l` that is shorter than `shortest` (the current shortest processed), we need to update the table by propagating from longer strings.
+
+The table stores, for each length `l` and string `s`, the set of indices of original strings that can reach `s`.
+
+When we move from length `shortest` to a new shorter length `l`, we need to propagate: for each string `t` of length `shortest`, the strings reachable from `t` of length `l` are `t[1:]` (drop first char) and `t[0]+t[2:]` (drop second char), then recursively.
+
+But we need to propagate step by step. When `shortest` decreases to `l`, we propagate from length `shortest` down to `l`.
+
+For each step from length `k` to `k-1`: a string `w` of length `k` can produce `w[1:]` and `w[0]+w[2:]` of length `k-1`.
+
+So the mask should propagate the table from `shortest` down to `l`:
+
+```python
+for cur_l in range(shortest - 1, l - 1, -1):
+    for t, idx_set in list(table[cur_l + 1].items()):
+        # t can produce t[1:] and t[0]+t[2:] at length cur_l
+        child1 = t[1:]
+        child2 = t[0] + t[2:] if len(t) > 1 else t[1:]
+        table[cur_l][child1] |= idx_set
+        if child2 != child1:
+            table[cur_l][child2] |= idx_set
+shortest = l
+```
+
+This is the propagation step. Let me write it cleanly:
+
+```python
+for cur_l in range(shortest - 1, l - 1, -1):
+    for t, idx_set in list(table[cur_l + 1].items()):
+        child1 = t[1:]
+        child2 = t[0] + t[2:]
+        table[cur_l][child1] |= idx_set
+        table[cur_l][child2] |= idx_set
+shortest = l
+```
+
+Note: when `len(t) >= 2`, `t[0] + t[2:]` is valid. Since `cur_l + 1 >= 2` (we go down to `l >= 1`, so `cur_l+1 >= 2`), this works as long as strings have length >= 2. When length is 1, `t[2:]` is empty so `t[0]+t[2:] = t[0] = t[1:]`... but we wouldn't propagate from length 1 to length 0.
+
+The answer:
+
+```python
+for cur_l in range(shortest - 1, l - 1, -1):
+    for t, idx_set in list(table[cur_l + 1].items()):
+        child1 = t[1:]
+        child2 = t[0] + t[2:]
+        table[cur_l][child1] |= idx_set
+        table[cur_l][child2] |= idx_set
+shortest = l
+```

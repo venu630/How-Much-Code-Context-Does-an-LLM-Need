@@ -1,0 +1,240 @@
+```python
+from string import digits
+import sys
+readline = sys.stdin.readline
+write = sys.stdout.write
+def parse(S, mp):
+    cur = [0]
+    M = 32768
+
+    def transpose(m):
+        p, q = len(m), len(m[0])
+        res = [[0]*p for _ in range(q)]
+        for i in range(q):
+            for j in range(p):
+                res[i][j] = m[j][i] % M
+        return q, p, res
+
+    def submatrix(m, a, b):
+        p, q = len(m), len(m[0])
+        qa, qb = len(a), len(b)
+        res = [[0]*qb for _ in range(qa)]
+        for i in range(qa):
+            for j in range(qb):
+                res[i][j] = m[a[i]-1][b[j]-1] % M
+        return qa, qb, res
+
+    def neg(m0):
+        p0, q0 = len(m0), len(m0[0])
+        res = [[0]*q0 for _ in range(p0)]
+        for i in range(p0):
+            for j in range(q0):
+                res[i][j] = (-m0[i][j]) % M
+        return p0, q0, res
+
+    def emul(k, m):
+        p, q = len(m), len(m[0])
+        res = [[0]*q for _ in range(p)]
+        k %= M
+        for i in range(p):
+            for j in range(q):
+                res[i][j] = (k * m[i][j]) % M
+        return p, q, res
+
+    def mul(m0, m1):
+        p0, q0 = len(m0), len(m0[0])
+        p1, q1 = len(m1), len(m1[0])
+        k0 = m0[0][0] if p0 == q0 == 1 else None
+        k1 = m1[0][0] if p1 == q1 == 1 else None
+        
+        if k0 is not None:
+            if k1 is not None:
+                return 1, 1, [[(k0 * k1) % M]]
+            return emul(k0, m1)
+        elif k1 is not None:
+            return emul(k1, m0)
+
+        assert q0 == p1, "Matrix dimensions mismatch for multiplication"
+        res = [[0]*q1 for _ in range(p0)]
+        for i in range(p0):
+            for j in range(q1):
+                s = 0
+                for k in range(q0):
+                    s = (s + m0[i][k] * m1[k][j]) % M
+                res[i][j] = s
+        return p0, q1, res
+
+    def add(m0, m1):
+        p0, q0 = len(m0), len(m0[0])
+        p1, q1 = len(m1), len(m1[0])
+        assert p0 == p1 and q0 == q1, "Matrix dimensions mismatch for addition"
+        res = [[0]*q0 for _ in range(p0)]
+        for i in range(p0):
+            for j in range(q0):
+                res[i][j] = (m0[i][j] + m1[i][j]) % M
+        return p0, q0, res
+
+    def sub(m0, m1):
+        p0, q0 = len(m0), len(m0[0])
+        p1, q1 = len(m1), len(m1[0])
+        assert p0 == p1 and q0 == q1, "Matrix dimensions mismatch for subtraction"
+        res = [[0]*q0 for _ in range(p0)]
+        for i in range(p0):
+            for j in range(q0):
+                res[i][j] = (m0[i][j] - m1[i][j]) % M
+        return p0, q0, res
+
+    def matrix():
+        nonlocal cur
+        assert S[cur] == "["
+        cur[0] += 1
+        
+        rows = []
+        while True:
+            row_exprs = []
+            while True:
+                r, c, v = expr()
+                row_exprs.append((r, c, v))
+                if cur[0] < len(S) and S[cur[0]] == " ":
+                    cur[0] += 1
+                else:
+                    break
+            
+            # Check row consistency
+            if row_exprs:
+                r0, c0, _ = row_exprs[0]
+                for r, c, _ in row_exprs[1:]:
+                    assert r == r0, "Inconsistent row heights in matrix"
+            
+            rows.append(row_exprs)
+            
+            if cur[0] < len(S) and S[cur[0]] == ";":
+                cur[0] += 1
+            else:
+                break
+        
+        # Check column consistency across rows
+        if rows:
+            _, c0, _ = rows[0][0]
+            for row in rows[1:]:
+                _, c, _ = row[0]
+                assert c == c0, "Inconsistent column counts in matrix"
+        
+        # Build the final matrix
+        total_rows = sum(r for r, _, _ in [row[0] for row in rows])
+        total_cols = sum(c for _, c, _ in rows[0])
+        res = [[0]*total_cols for _ in range(total_rows)]
+        
+        row_offset = 0
+        for row_exprs in rows:
+            col_offset = 0
+            for r, c, v in row_exprs:
+                for i in range(r):
+                    for j in range(c):
+                        res[row_offset + i][col_offset + j] = v[i][j] % M
+                col_offset += c
+            row_offset += r
+        
+        return total_rows, total_cols, res
+
+    def number():
+        nonlocal cur
+        start = cur[0]
+        while cur[0] < len(S) and S[cur[0]] in digits:
+            cur[0] += 1
+        v = int(S[start:cur[0]]) % M
+        return 1, 1, [[v]]
+
+    def factor():
+        nonlocal cur
+        s = False
+        while cur[0] < len(S) and S[cur[0]] == "-":
+            s = not s
+            cur[0] += 1
+        
+        if cur[0] >= len(S):
+            return None
+            
+        c = S[cur[0]]
+        if c == "(":
+            cur[0] += 1
+            r, c, v = expr()
+            assert S[cur[0]] == ")", "Expected closing parenthesis"
+            cur[0] += 1
+        elif c == "[":
+            r, c, v = matrix()
+        elif c in digits:
+            r, c, v = number()
+        else:
+            # var
+            var_name = S[cur[0]]
+            cur[0] += 1
+            v = mp[var_name]
+            r, c = len(v), len(v[0])
+        
+        while cur[0] < len(S) and S[cur[0]] in "('":
+            if S[cur[0]] == "'":
+                r, c, v = transpose(v)
+                while cur[0] < len(S) and S[cur[0]] == "'":
+                    cur[0] += 1
+            else:
+                # Indexing
+                cur[0] += 1  # skip '('
+                r1, c1, idx1 = expr()
+                assert S[cur[0]] == ",", "Expected comma in indexing"
+                cur[0] += 1
+                r2, c2, idx2 = expr()
+                assert S[cur[0]] == ")", "Expected closing parenthesis in indexing"
+                cur[0] += 1
+                
+                # Flatten index matrices
+                a = []
+                for i in range(r1):
+                    for j in range(c1):
+                        a.append(idx1[i][j])
+                b = []
+                for i in range(r2):
+                    for j in range(c2):
+                        b.append(idx2[i][j])
+                r, c, v = submatrix(v, a, b)
+        
+        if s:
+            r, c, v = neg(v)
+        return r, c, v
+
+    def term():
+        nonlocal cur
+        r, c, v = factor()
+        
+        while cur[0] < len(S) and S[cur[0]] == "*":
+            cur[0] += 1
+            r1, c1, v1 = factor()
+            r, c, v = mul(v, v1)
+        
+        return r, c, v
+
+    def expr():
+        nonlocal cur
+        r, c, v = term()
+        
+        while cur[0] < len(S) and S[cur[0]] in "+-":
+            op = S[cur[0]]
+            cur[0] += 1
+            r1, c1, v1 = term()
+            
+            if op == "+":
+                r, c, v = add(v, v1)
+            else:
+                r, c, v = sub(v, v1)
+        
+        return r, c, v
+    return expr()
+
+def solve():
+    N = int(readline())
+    if N == 0:
+        return False
+      
+    mp = {}
+    for i in range(N):
+        line =

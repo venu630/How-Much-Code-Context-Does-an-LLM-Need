@@ -1,0 +1,119 @@
+```python
+import sys
+
+sys.setrecursionlimit(10000)
+INF = float('inf')
+
+
+class WeightedUnionFind:
+    def __init__(self, nodes):
+        """
+        :param collections.Iterable nodes:
+        """
+        self._nodes = list(nodes)
+        self._size = len(self._nodes)
+        self._parents = {node: node for node in self._nodes}
+        self._sizes = {node: 1 for node in self._nodes}
+        self._weights = {node: 0 for node in self._nodes}
+        self._rank = {node: 0 for node in self._nodes}
+
+    def unite(self, x, y, w):
+        """
+        x が属する木と y が属する木を併合
+        :param x:
+        :param y:
+        :param w: x と y の重みの差; (重み y) - (重み x)
+        :return:
+        """
+        # それぞれの root をくっつけたいので root 間の重みに変換
+        # x が上、y が下
+        x_root = self.find(x)
+        y_root = self.find(y)
+        
+        # x_root と y_root の重みの差を計算
+        # w = weight(y) - weight(x)
+        # weight(x_root) + weight(x) = weight(x)
+        # weight(y_root) + weight(y) = weight(y)
+        # w = (weight(y_root) + weight(y)) - (weight(x_root) + weight(x))
+        # w = (weight(y_root) - weight(x_root)) + (weight(y) - weight(x))
+        # weight(y) - weight(x) は既知 (w)
+        # weight(x) と weight(y) は find で経路圧縮済みなので self._weights から取得
+        # w = (weight(y_root) - weight(x_root)) + (self._weights[y] - self._weights[x])
+        # weight(y_root) - weight(x_root) = w - (self._weights[y] - self._weights[x])
+        w_root = w - (self._weights[y] - self._weights[x])
+
+        if x_root == y_root:
+            return
+
+        # rank が小さい方が下
+        if self._rank[x_root] < self._rank[y_root]:
+            self._parents[x_root] = y_root
+            self._sizes[y_root] += self._sizes[x_root]
+            self._weights[x_root] = w_root
+        else:
+            self._parents[y_root] = x_root
+            self._sizes[x_root] += self._sizes[y_root]
+            self._weights[y_root] = -w_root
+            if self._rank[x_root] == self._rank[y_root]:
+                self._rank[x_root] += 1
+
+    def find(self, x):
+        """
+        x が属する木の root
+        :param x:
+        :return:
+        """
+        if self._parents[x] == x:
+            return x
+        
+        # 経路圧縮: 親を直接rootに設定し、重みも更新
+        root = self.find(self._parents[x])
+        self._weights[x] += self._weights[self._parents[x]]
+        self._parents[x] = root
+        
+        return root
+
+    def size(self, x):
+        """
+        x が属する木のノード数
+        :param x:
+        :return:
+        """
+        return self._sizes[self.find(x)]
+
+    def weight(self, x):
+        """
+        :param x:
+        :return:
+        """
+        # 経路圧縮
+        self.find(x)
+        return self._weights[x]
+
+    def diff(self, x, y):
+        """
+        (y の重み) - (x の重み)
+        :param x:
+        :param y:
+        :return:
+        """
+        if self.find(x) == self.find(y):
+            return self.weight(y) - self.weight(x)
+        return float('inf')
+
+
+N, M = list(map(int, input().split()))
+P = list(map(int, input().split()))
+
+uf = WeightedUnionFind(range(N + 1))
+for _ in range(M):
+    x, y = map(int, input().split())
+    uf.unite(x, y, 0)
+
+ans = 0
+for i in range(N):
+    if uf.find(P[i]) == uf.find(i + 1):
+        ans += 1
+
+print(ans)
+```

@@ -1,0 +1,50 @@
+Looking at the code, I need to fill in the `[MASK]` placeholder in the `run()` function. This section should read `n` segments and process them into the `segs` list for the sweep line algorithm.
+
+Looking at the `count_intersections` function, it expects segments sorted by x-coordinate, with each element being `(x, action, y)` where:
+- For horizontal segments: they generate a SEARCH event at some x with a y-range `(y_min, y_max)`
+- For vertical segments: they generate ADD and REMOVE events at their x-coordinates with a single y value
+
+The sweep line algorithm works by:
+1. For vertical segments (x1 == x2): add the y-coordinate at the left x, search at the segment's x, remove at the right x
+2. For horizontal segments (y1 == y2): search for intersecting vertical segments at the segment's x range
+
+Wait, looking more carefully at the action handling in `count_intersections`:
+- `Action.SEARCH` (2): count intersections in range y, which is `(min, max)`
+- `Action.ADD` (1): add y to tree
+- `Action.REMOVE` (3): remove y from tree
+
+For a horizontal segment from (x1,y) to (x2,y): we want to search at x=x1 (or we need to handle the range). Actually, for a horizontal segment, we add a SEARCH event at x=x1 with y-range (y1, y2) - but that's the x range... 
+
+Let me reconsider: horizontal segment has y1==y2, so it spans x values. Vertical segment has x1==x2, spanning y values.
+
+For the sweep line:
+- Vertical segment (x1==x2, y1 to y2): ADD event at x=x1 with y=min(y1,y2), REMOVE at x=x1 with y=min(y1,y2) — but we need to search between them. Actually: LEFT event (ADD) at x=x1 with y value, RIGHT event (REMOVE) at x=x1.
+
+Wait - for horizontal segment from x1 to x2 (y fixed): SEARCH event at x=x1 with range (y_fixed... no.
+
+For horizontal segment: one SEARCH event at x=x1 (leftmost x) with y-range being (y, y) — no, the range should be the y-extent of the horizontal segment which is just y.
+
+Actually for horizontal segment (y1==y2): search event at x=min(x1,x2) with range (y1, y1)? No...
+
+The standard approach: horizontal segment from (lx, y) to (rx, y) → SEARCH event at x=lx with y-range (y,y). Vertical segment from (x, by) to (x, ty) → ADD at x=x with y=by, REMOVE at x=x with y=ty... but they should be at same x.
+
+Looking at sort order with Action values: ADD=1, SEARCH=2, REMOVE=3. So at same x: ADD before SEARCH before REMOVE.
+
+For vertical segment (x1==x2): ADD at x=x1 with y=min(y1,y2), REMOVE at x=x1 with y=min(y1,y2) — the y stored is the single y value.
+For horizontal segment (y1==y2): SEARCH at x=min(x1,x2) with y=(min(y1,y2), max(y1,y2)) — but y1==y2 so range is (y, y)... 
+
+The range for SEARCH should be the y-range of the horizontal segment... but horizontal segment has fixed y. The search range should be (y_fixed, y_fixed) to find vertical segments passing through that y. But we need vertical segments whose y-range contains y_fixed.
+
+I think the SEARCH range is the y-range of the horizontal segment's y coordinate, and ADD/REMOVE use the y-coordinate of the vertical segment's endpoints.
+
+```python
+    for _ in range(n):
+        x1, y1, x2, y2 = map(int, input().split())
+        if y1 == y2:  # horizontal segment
+            lx, rx = min(x1, x2), max(x1, x2)
+            segs.append((lx, Action.SEARCH, (y1, y1)))
+        else:  # vertical segment
+            by, ty = min(y1, y2), max(y1, y2)
+            segs.append((x1, Action.ADD, by))
+            segs.append((x1, Action.REMOVE, ty))
+```

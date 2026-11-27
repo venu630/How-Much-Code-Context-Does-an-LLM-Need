@@ -1,0 +1,71 @@
+Looking at the code, I need to fill in the BFS/flood-fill loop that processes connected squares to build the dice face colors.
+
+The context shows:
+- `que = deque([(j, i, 0)])` - BFS queue with (x, y, dice_face_index)
+- `D = [0]*6` - dice face colors (will store color characters)
+- `used[i][j] = 1` - marking visited
+- After the loop, `D.count(L) != 3` checks that exactly 3 faces are black (`L` = black color = `'#'`)
+
+The BFS needs to:
+1. Dequeue a cell
+2. Record its color in the dice face array
+3. Expand to neighbors, tracking orientation changes
+
+Looking at the dice rotation system with directions U/R/D/L (indices 0,1,2,3), and `dd = ((0,-1),(1,0),(0,1),(-1,0))` corresponding to U,R,D,L.
+
+The dice face assignment: starting face is 0, and when moving in direction k, we rotate the dice and the new top face becomes the face we're on.
+
+Let me trace: `que` starts with `(j, i, 0)` meaning position (j,i) is on face 0 of the dice. When we move in direction k (0=U,1=R,2=D,3=L), we rotate the dice - the face index changes according to `DA[current_orientation]`.
+
+Actually, looking more carefully - `D` stores the color at each face position. The BFS tracks which face each cell corresponds to.
+
+The BFS should:
+- Pop (x, y, face)
+- Set `D[face] = S[y][x]` (the color)
+- For each direction k, compute neighbor (nx, ny)
+- If valid and not used, mark used, compute new face by rotating
+
+For face tracking with rotations: when moving in direction k from face `f`, the new face is determined by rotating. Since `DA` gives face arrangements and `DG` gives transitions...
+
+Actually simpler: we need to track the full dice orientation. Let me reconsider - `que` stores `(x, y, orientation_index)` where orientation_index indexes into `DA`.
+
+When at orientation `ori` and moving direction `k`, new orientation is `DG[ori][k]`, and the face we land on is `DA[DG[ori][k]][5]` (bottom? or the face in that direction).
+
+Actually the face we're currently on is `DA[ori][5]` (the "down" face = face touching the paper). Starting at orientation 0, face is `DA[0][5] = 5`... that doesn't match starting face 0.
+
+Let me just use: current face = the face index stored in queue. When moving direction k, new face = `DA[current_orientation][k]`... 
+
+Given the complexity, the simplest interpretation: queue stores `(x, y, face_index)` directly using a face-adjacency for the net.
+
+```python
+while que:
+    x, y, f = que.popleft()
+    c = S[y][x]
+    if c == '#':
+        L = '#'
+    D[f] = c
+    for k, (dx, dy) in enumerate(dd):
+        nx, ny = x+dx, y+dy
+        if 0 <= ny < H and 0 <= nx < W and S[ny][nx] != '.' and not used[ny][nx]:
+            used[ny][nx] = 1
+            # face adjacency for cube net: moving in direction k from face f
+            # Use DA and DG for orientation tracking
+            nf = [DA[0][0], DA[0][1], DA[0][2], DA[0][3]][k]  # placeholder
+            que.append((nx, ny, nf))
+L = '#'
+```
+
+After more careful analysis, the BFS tracks orientation:
+
+```python
+while que:
+    x, y, ori = que.popleft()
+    f = DA[ori][5]
+    D[f] = S[y][x]
+    for k, (dx, dy) in enumerate(dd):
+        nx, ny = x+dx, y+dy
+        if 0 <= ny < H and 0 <= nx < W and S[ny][nx] != '.' and not used[ny][nx]:
+            used[ny][nx] = 1
+            que.append((nx, ny, DG[ori][k]))
+L = '#'
+```

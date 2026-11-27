@@ -1,0 +1,68 @@
+Looking at the problem, I need to implement a ray casting algorithm to determine if point A is inside, on the edge of, or outside polygon P.
+
+The code has already:
+1. Translated all polygon points by subtracting A (so A is at origin)
+2. Checked if any point equals origin (ON_EDGE)
+3. Found a direction `u` (ray direction from origin)
+4. Set up `neg_count` to count ray crossings
+
+I need to fill in the loop that:
+- Checks each edge of the polygon for intersection with the ray from origin in direction `u`
+- Returns ON_EDGE if the point lies on an edge
+- Counts crossings for the ray casting
+
+Let me analyze the approach. The ray goes from origin in direction `u = min_v + Vec(1, 0)`. I need to count how many edges the ray crosses.
+
+For each edge from P[i] to P[i+1], I need to check:
+1. If origin lies on the segment → return ON_EDGE
+2. If the ray intersects the segment → increment neg_count
+
+The standard ray casting: for each edge, check if the ray from origin intersects it.
+
+For a segment from `a` to `b`, the ray from origin in direction `u`:
+- Parametric: origin + t*u = a + s*(b-a)
+- Cross product approach: t = (a cross (b-a)) / (u cross (b-a)), s = (a cross u) / (u cross (b-a))... 
+
+Let me think more carefully. Point on ray: t*u, point on segment: a + s*(b-a) for s in [0,1], t >= 0.
+
+t*u = a + s*(b-a)
+Cross with (b-a): t*(u cross (b-a)) = a cross (b-a)
+Cross with u: 0 = a cross u + s*((b-a) cross u) → s = (a cross u) / (u cross (b-a))... 
+
+Wait: s*(b-a) cross u = -a cross u → s = (a cross u) / ((b-a) cross u)... let me be careful.
+
+t*u - s*(b-a) = a
+Cross both sides with (b-a): t*(u cross (b-a)) = a cross (b-a)
+Cross both sides with u: -s*((b-a) cross u) = a cross u → s*(u cross (b-a)) = a cross u... 
+
+Hmm: -s*((b-a) cross u) = a cross u, and (b-a) cross u = -(u cross (b-a)), so s*(u cross (b-a)) = a cross u.
+
+So: denom = u cross (b-a), t = (a cross (b-a)) / denom, s = (a cross u) / denom... wait s*(u cross(b-a)) = a cross u → s = (a cross u)/denom.
+
+For intersection: t >= 0 and 0 <= s <= 1. Also check if point is on segment (t=0 means origin is on line).
+
+```python
+for i in range(N):
+    a = P[i]
+    b = P[(i + 1) % N]
+    # Check if origin is on segment a-b
+    ab = b - a
+    if ab.cross(a) == 0:  # origin, a, b collinear
+        # Check if origin is between a and b
+        if min(a.x, b.x) <= 0 <= max(a.x, b.x) and min(a.y, b.y) <= 0 <= max(a.y, b.y):
+            return ON_EDGE
+    # Ray casting: ray from origin in direction u
+    denom = u.cross(ab)
+    if denom == 0:
+        continue  # parallel
+    t_num = u.cross(a)  # t = (a cross ab... 
+    # t*(u cross ab) = a cross ab, s*(u cross ab) = a cross u... 
+    t_num = a.cross(ab)
+    s_num = a.cross(u)
+    if denom > 0:
+        if t_num >= 0 and 0 <= s_num <= denom:
+            neg_count += 1
+    else:
+        if t_num <= 0 and denom <= s_num <= 0:
+            neg_count += 1
+```

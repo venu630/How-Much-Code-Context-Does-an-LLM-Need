@@ -1,0 +1,116 @@
+Looking at the problem, I need to find the number of possible height sequences that satisfy both Takahashi's and Aoki's records.
+
+Let me analyze what the records mean:
+- Takahashi's record T_i: maximum height from mountains 1 to i (west to east)
+- Aoki's record A_i: maximum height from mountains N to i (east to west)
+
+For each mountain i, the height h_i must satisfy:
+1. h_i ≤ T_i (since T_i is the max up to i)
+2. h_i ≤ A_i (since A_i is the max from i to N)
+3. T_i must be non-decreasing (given)
+4. A_i must be non-increasing (given)
+
+Also, for the records to be consistent:
+- The overall maximum height must be the same from both directions: T_N = A_1
+- For each position i, the height h_i must be such that:
+  - If T_i > T_{i-1}, then h_i = T_i (new maximum for Takahashi)
+  - If A_i > A_{i+1}, then h_i = A_i (new maximum for Aoki)
+
+Let me trace through the sample:
+- N=5, T=[1,3,3,3,3], A=[3,3,2,2,2]
+- T_N = 3, A_1 = 3 ✓ (consistent)
+- For i=0: T[0]=1, A[0]=3 → h[0] must be 1 (since T[0] > T[-1] doesn't apply, but T[0] is first, so h[0]=T[0]=1)
+- For i=1: T[1]=3 > T[0]=1, so h[1]=3
+- For i=4: A[4]=2, A[5] doesn't exist, but A[4]=2 < A[3]=2? No, A[3]=A[4]=2, so no constraint from Aoki side
+- For i=3: A[3]=2, A[4]=2, so no new max from Aoki
+- For i=2: A[2]=2, A[3]=2, so no new max from Aoki
+- For i=1: A[1]=3, A[2]=2, so A[1] > A[2], meaning h[1] must be 3 ✓ (matches T constraint)
+
+The key insight:
+- For each position i, the height h_i must be between max(T_{i-1}, A_{i+1}) and min(T_i, A_i), but with constraints:
+  - If T_i > T_{i-1}, then h_i must equal T_i
+  - If A_i > A_{i+1}, then h_i must equal A_i
+  - If both conditions hold, then T_i must equal A_i, otherwise impossible
+
+Let me fix the code:
+
+```python
+    # Check global consistency
+    if anums[-1] != bnums[0]:
+        return print(0)
+    
+    # Initialize fixed positions and possible heights
+    fixed = [False] * n
+    possible = [0] * n
+    
+    # First mountain: Takahashi's first record must be the height
+    if anums[0] != bnums[0]:
+        # For mountain 0, Takahashi sees only h[0], so h[0] = anums[0]
+        # Aoki sees max from N to 1, so for mountain 0, Aoki's max includes all mountains
+        # But actually, Aoki starts from east, so for mountain 0 (westmost), Aoki's record A[0] is max of all mountains
+        # So h[0] must be <= anums[0] and <= bnums[0], but anums[0] is max up to 0, so h[0] = anums[0]
+        # And bnums[0] is max from N to 0, so bnums[0] >= anums[0]
+        # If anums[0] != bnums[0], then h[0] = anums[0] < bnums[0], which is fine
+        pass
+    
+    # Actually, let's think more carefully:
+    # h[0] must equal anums[0] because Takahashi's max up to mountain 0 is just h[0]
+    # h[n-1] must equal bnums[n-1] because Aoki's max up to mountain n-1 (from east) is just h[n-1]
+    
+    fixed[0] = True
+    fixed[n-1] = True
+    possible[0] = anums[0]
+    possible[n-1] = bnums[n-1]
+    
+    # Check if these are consistent
+    if possible[0] > bnums[0] or possible[n-1] > anums[n-1]:
+        return print(0)
+    
+    # For each position i, the height must satisfy:
+    # h[i] <= anums[i] and h[i] <= bnums[i]
+    # Also, if anums[i] > anums[i-1], then h[i] must equal anums[i]
+    # If bnums[i] > bnums[i+1], then h[i] must equal bnums[i]
+    
+    for i in range(n):
+        # Determine the minimum possible height for position i
+        min_h = 1
+        if i > 0 and anums[i] > anums[i-1]:
+            min_h = anums[i]
+        if i < n-1 and bnums[i] > bnums[i+1]:
+            if min_h != bnums[i]:
+                if min_h > bnums[i]:
+                    return print(0)
+                min_h = bnums[i]
+        
+        # The maximum possible height is min(anums[i], bnums[i])
+        max_h = min(anums[i], bnums[i])
+        
+        if min_h > max_h:
+            return print(0)
+        
+        if i == 0:
+            if min_h != anums[0]:
+                return print(0)
+            possible[i] = anums[0]
+            fixed[i] = True
+        elif i == n-1:
+            if min_h != bnums[n-1]:
+                return print(0)
+            possible[i] = bnums[n-1]
+            fixed[i] = True
+        else:
+            if min_h == max_h:
+                possible[i] = min_h
+                fixed[i] = True
+            else:
+                possible[i] = max_h
+                fixed[i] = False
+    
+    # Count the number of possibilities
+    result = 1
+    for i in range(n):
+        if not fixed[i]:
+            result = (result * possible[i]) % MOD
+    
+    print(result)
+```

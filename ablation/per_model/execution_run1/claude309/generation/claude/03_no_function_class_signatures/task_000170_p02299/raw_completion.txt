@@ -1,0 +1,40 @@
+Looking at the code, I need to understand what the `[MASK]` section is doing. This is a ray casting algorithm for point-in-polygon testing.
+
+The algorithm:
+1. Translates all polygon points relative to the query point `A`
+2. Finds a direction `min_v` (the "least" direction among polygon vertices)
+3. Creates a ray direction `u = min_v + Vec(1, 0)` - this is a ray from the origin
+4. Counts how many polygon edges the ray crosses (negative crossings)
+
+The `neg_count` counts ray-edge intersections. I need to iterate over polygon edges and check if the ray from origin in direction `u` intersects each edge, also checking if points are on edges.
+
+Looking at the structure, the loop should iterate over each edge of the polygon (from `P[i]` to `P[i+1]`, wrapping around), check if the query point is on the edge (return `ON_EDGE`), and count crossings with the ray.
+
+The ray casting with the specific `u` direction: for each edge, we check if the ray intersects it. The `neg_count` name suggests we count edges where the cross product is negative (one side of the ray).
+
+For each edge segment from `p` to `q` (in translated coordinates), the ray from origin in direction `u` intersects the segment if the signs of `u.cross(p)` and `u.cross(q)` differ, and `p.cross(q)` has the right sign relative to origin.
+
+Also need to check if point is on segment (ON_EDGE case).
+
+```python
+for i in range(N):
+        p = P[i]
+        q = P[(i + 1) % N]
+
+        # Check if A is on segment p-q (in original coords, but we translated)
+        # p and q are already translated
+        seg = q - p
+        if seg.cross(Vec(0,0) - p) == 0:
+            # collinear, check if between
+            if min(p.x, q.x) <= 0 <= max(p.x, q.x) and min(p.y, q.y) <= 0 <= max(p.y, q.y):
+                neg_count = 1  # force odd to trigger... no, return directly
+                return ON_EDGE
+
+        cp = u.cross(p)
+        cq = u.cross(q)
+        if cp * cq < 0:
+            if p.cross(q) < 0:
+                neg_count += 1
+```
+
+Wait, let me reconsider. The ON_EDGE check for vertices is already done (when `p == Vec(0,0)`). For edges, I need to check collinearity with origin.

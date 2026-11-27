@@ -1,0 +1,186 @@
+```python
+# input()
+# int(input())
+# map(int, input().split())
+# list(map(int, input().split()))
+# list(map(int, list(input()))) # スペースがない数字リストを読み込み
+import math
+import fractions
+import sys
+import bisect
+import heapq  # 優先度付きキュー(最小値取り出し)
+import collections
+from collections import Counter
+from collections import deque
+import pprint
+import itertools
+
+sr = lambda: input()
+ir = lambda: int(sr())
+lr = lambda: list(map(int, sr().split()))
+
+"""nを素因数分解"""
+"""2以上の整数n => [[素因数, 指数], ...]の2次元リスト"""
+
+
+def factorization(n):
+    arr = []
+    temp = n
+    if n == 1:
+        return arr
+
+    for i in range(2, int(math.sqrt(n)) + 1):
+        if temp % i == 0:
+            cnt = 0
+            while temp % i == 0:
+                cnt += 1
+                temp //= i
+            arr.append([i, cnt])
+
+    if temp != 1:
+        arr.append([temp, 1])
+
+    if arr == []:
+        arr.append([n, 1])
+
+    return arr
+
+
+# a^n
+def power(a, n, mod):
+    x = 1
+    while n > 0:
+        if n & 1:
+            x *= a % mod
+        n >>= 1
+        a *= a % mod
+    return x % mod
+
+
+# n*(n-1)*...*(l+1)*l
+def kaijo(n, l, mod):
+    if n == 0:
+        return 1
+    a = n
+    tmp = n - 1
+    while tmp >= l:
+        a = a * tmp % mod
+        tmp -= 1
+    return a
+
+# Union Find
+class UnionFind():
+    def __init__(self, n):
+        self.n = n
+        self.parents = [-1] * n
+
+    def find(self, x):
+        if self.parents[x] < 0:
+            return x
+        else:
+            self.parents[x] = self.find(self.parents[x])
+            return self.parents[x]
+
+    def union(self, x, y):
+        x = self.find(x)
+        y = self.find(y)
+
+        if x == y:
+            return
+
+        if self.parents[x] > self.parents[y]:
+            x, y = y, x
+
+        self.parents[x] += self.parents[y]
+        self.parents[y] = x
+
+    def size(self, x):
+        return -self.parents[self.find(x)]
+
+    def same(self, x, y):
+        return self.find(x) == self.find(y)
+
+    def members(self, x):
+        root = self.find(x)
+        return [i for i in range(self.n) if self.find(i) == root]
+
+    def roots(self):
+        return [i for i, x in enumerate(self.parents) if x < 0]
+
+    def group_count(self):
+        return len(self.roots())
+
+    def all_group_members(self):
+        return {r: self.members(r) for r in self.roots()}
+
+    def __str__(self):
+        return '\n'.join('{}: {}'.format(r, self.members(r)) for r in self.roots())
+
+# 約数生成
+def make_divisors(n):
+    divisors = []
+    for i in range(1, int(math.sqrt(n)) + 1):
+        if n % i == 0:
+            divisors.append(i)
+            if i != n // i:
+                divisors.append(n//i)
+
+    divisors.sort()
+    return divisors
+
+
+inf = 10 ** 18
+mod = 10 ** 9 + 7
+
+n = ir()
+# To minimize the maximum problem score while achieving total score N,
+# we want to use as many small problems as possible.
+# The optimal strategy is to find the largest k such that 1+2+...+k <= N.
+# Then we take problems 1,2,...,k-1 and one more problem with score (N - (1+2+...+(k-1))).
+# But if N - (1+2+...+(k-1)) == k, then we can just take 1..k.
+# Otherwise, we take 1..k-1 and (N - sum(1..k-1)), but skip the value (N - sum(1..k-1)) if it equals k.
+
+# Find maximum k such that sum(1..k) <= N
+# sum(1..k) = k*(k+1)//2 <= N
+# Solve k^2 + k - 2N <= 0
+# k = floor((-1 + sqrt(1 + 8N)) / 2)
+k = int((math.sqrt(1 + 8 * n) - 1) / 2)
+
+# Sum of 1..k
+total = k * (k + 1) // 2
+
+# If total == n, then we can take all problems 1..k
+if total == n:
+    for i in range(1, k + 1):
+        print(i)
+else:
+    # We need to take problems 1..k-1 and one more problem with score (n - sum(1..k-1))
+    # sum(1..k-1) = (k-1)*k//2
+    # required_score = n - (k-1)*k//2
+    required_score = n - (k - 1) * k // 2
+    # But required_score might be k, then we'd have duplicate (since we already have k-1 problems and adding k)
+    # Actually, since total = k*(k+1)//2 > n, we have required_score < k+1
+    # And required_score > k-1 because n > (k-1)*k//2 (by maximality of k)
+    # So required_score is either k or k+1? Let's check:
+    # Since k = floor((-1+sqrt(1+8n))/2), we have k(k+1)/2 <= n < (k+1)(k+2)/2
+    # So n - (k-1)k/2 = n - k(k-1)/2 >= k(k+1)/2 - k(k-1)/2 = k
+    # And n - k(k-1)/2 < (k+1)(k+2)/2 - k(k-1)/2 = (k^2+3k+2 - k^2+k)/2 = (4k+2)/2 = 2k+1
+    # Actually, better: n < (k+1)(k+2)/2 => n - k(k-1)/2 < (k+1)(k+2)/2 - k(k-1)/2 = (k^2+3k+2 - k^2+k)/2 = (4k+2)/2 = 2k+1
+    # But we know n >= k(k+1)/2, so n - k(k-1)/2 >= k(k+1)/2 - k(k-1)/2 = k
+    # So required_score is in [k, 2k] but actually tighter bound: since n < (k+1)(k+2)/2, 
+    # required_score = n - k(k-1)/2 < (k+1)(k+2)/2 - k(k-1)/2 = (k^2+3k+2 - k^2+k)/2 = (4k+2)/2 = 2k+1
+    # However, note that k was chosen so that k(k+1)/2 <= n < (k+1)(k+2)/2
+    # So required_score = n - (k-1)k/2 = n - k(k-1)/2
+    # = n - (k^2 - k)/2
+    # Since n >= k(k+1)/2 = (k^2+k)/2, required_score >= (k^2+k)/2 - (k^2-k)/2 = k
+    # Since n < (k+1)(k+2)/2 = (k^2+3k+2)/2, required_score < (k^2+3k+2)/2 - (k^2-k)/2 = (4k+2)/2 = 2k+1
+    # But we want to avoid including k if possible? Actually, the optimal solution is to take 1..k except skip one number.
+    # Specifically, we want to take all numbers from 1 to k except skip (k - (n - k(k+1)/2))? 
+    # Alternative approach: 
+    # We want to minimize the maximum, so we want the largest problem we take to be as small as possible.
+    # Let m be the maximum problem we take. Then we want the smallest m such that there exists a subset of {1,2,...,m} that sums to n.
+    # The maximum sum we can get from {1,2,...,m} is m(m+1)/2.
+    # The minimum sum we can get (with at least one element) is 1.
+    # But we need exactly n.
+    # The key insight: the set {1,2,...,m} can form any sum from 1 to m(m+1)/2.
+    # So the minimal

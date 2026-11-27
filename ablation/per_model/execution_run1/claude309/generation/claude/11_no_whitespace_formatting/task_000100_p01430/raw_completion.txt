@@ -1,0 +1,66 @@
+Looking at the `max_flow_del` function, I need to understand what happens when an edge (u,v) is deleted:
+
+1. The edge is removed from `ee` (the original edge set)
+2. We need to handle the flow graph `e` (which tracks residual capacities)
+
+When we delete edge (u,v), we need to check if this edge was being used by the current flow. The edge (u,v) in the original graph means:
+- If `v in e[u]` and `u in e[v]`: edge exists in both directions in residual → not used by flow
+- If `v not in e[u]` and `u not in e[v]`: impossible (one must be in the other)
+- If `v in e[u]` but `u not in e[v]`: flow goes from v to u (edge used in v→u direction)
+- If `u in e[v]` but `v not in e[u]`: flow goes from u to v (edge used in u→v direction)
+
+Wait, let me reconsider. In the residual graph representation used here:
+- Original edge (u,v) with capacity 1: initially both `v in e[u]` and `u in e[v]`
+- When flow goes u→v: `e[u].remove(v)` and `e[v].add(u)` ... but `u` was already in `e[v]`, so now there are two copies? No, it's a set.
+
+Actually looking at the flow function: when flow goes through c→i, it does `e[c].remove(i)` and if `c in e[i]` it removes, else adds `c` to `e[i]`. So for bidirectional edge, when flow goes u→v: removes v from e[u], and since u is in e[v], removes u from e[v]. Wait that doesn't seem right for residual...
+
+Let me re-read: `e[c].remove(i)` and `if c in e[i]: e[i].add(c)` - no wait: `if c in e[i]: e[c].remove(i)` - no.
+
+The code says:
+```python
+e[c].remove(i)
+if c in e[i]:
+    e[i].add(c)  # No...
+```
+
+Actually: `if c in e[i]: e[c].remove(i) else: e[i].add(c)` - no that's wrong too.
+
+Re-reading: removes `i` from `e[c]`, then if `c` is in `e[i]`, removes it (cancels reverse), else adds `c` to `e[i]` (adds reverse edge).
+
+So when deleting edge (u,v): if the flow uses this edge (u→v direction), we need to reroute. The `del_path_st` handles this case.
+
+The condition: flow uses u→v if `v not in e[u]` (forward edge consumed). Flow uses v→u if `u not in e[v]`.
+
+If neither direction is used by flow (both still in residual as original), just remove from both:
+
+```python
+if v in e[u] and u in e[v]:
+    e[u].discard(v)
+    e[v].discard(u)
+elif v not in e[u] and u not in e[v]:
+    e[u].discard(v)
+    e[v].discard(u)
+elif v in e[u]:
+    e[u].discard(v)
+    self.del_path_st(v, u, s, t)
+else:
+    e[v].discard(u)
+    self.del_path_st(u, v, s, t)
+```
+
+The mask replaces the block after removing from `ee`. Looking at the structure, the replacement should be:
+
+```python
+if v in e[u] and u in e[v]:
+            e[u].discard(v)
+            e[v].discard(u)
+        elif v not in e[u] and u not in e[v]:
+            pass
+        elif v in e[u]:
+            e[u].discard(v)
+            self.del_path_st(v, u, s, t)
+        else:
+            e[v].discard(u)
+            self.del_path_st(u, v, s, t)
+```

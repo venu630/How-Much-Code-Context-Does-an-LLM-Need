@@ -1,0 +1,57 @@
+Looking at the `scores` function, I need to compute the total dissatisfaction score (t_score) based on the intervals between contest days.
+
+The dissatisfaction for contest type `i` is calculated based on the gaps between consecutive days when contest type `i` is held. For each gap of length `delta`, the dissatisfaction contribution is `delta * (delta + 1) / 2 * c[i]`.
+
+The `t_days` structure has sentinel values: 0 at the start and D+1 at the end for each contest type.
+
+Looking at the code structure, `t_score` should be a list of scores per contest type, and we return `s_score - sum(t_score)`.
+
+The dissatisfaction formula: for each contest type `i`, look at consecutive entries in `t_days[i]`. The gap between consecutive days `d_prev` and `d_next` contributes `(d_next - d_prev - 1) * (d_next - d_prev) / 2 * c[i]` ... actually let me look at the delta formula in the main function:
+
+```python
+bqp = da * (da + 1) - (db1*(db1+1) + db2*(db2+1))
+```
+
+This uses `delta * (delta + 1)` without dividing by 2, and then divides by 2 at the end with `c[bq] // 2`. So the dissatisfaction contribution for a gap of `delta` days is `delta * (delta + 1) * c[i] / 2`.
+
+So for the initial score computation:
+
+```python
+for i in range(26):
+    score = 0
+    last = 0
+    for d in t_days[i][1:]:  # skip the initial 0 sentinel... wait
+```
+
+Actually `t_days[i]` starts with 0 and ends with D+1. So consecutive pairs give gaps.
+
+```python
+for i in range(26):
+    score = 0
+    days = t_days[i]
+    for j in range(1, len(days)):
+        delta = days[j] - days[j-1] - 1
+        score += delta * (delta + 1)
+    t_score.append(score * c[i] // 2)
+```
+
+This matches the pattern used in the incremental update code.
+
+t_score.append(0)
+for i in range(26):
+    score = 0
+    days = t_days[i]
+    for j in range(1, len(days)):
+        delta = days[j] - days[j-1] - 1
+        score += delta * (delta + 1)
+    t_score[-1] += score * c[i] // 2
+
+Wait, but `t_score` is used as `sum(t_score)`, so it could be a list of per-type scores or just accumulate into one value. Let me just make it a list with one element or multiple elements - either works since we sum it.
+
+for i in range(26):
+    score = 0
+    days = t_days[i]
+    for j in range(1, len(days)):
+        delta = days[j] - days[j-1] - 1
+        score += delta * (delta + 1)
+    t_score.append(score * c[i] // 2)

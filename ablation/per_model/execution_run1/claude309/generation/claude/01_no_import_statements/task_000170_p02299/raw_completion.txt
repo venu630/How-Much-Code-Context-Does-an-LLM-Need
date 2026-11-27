@@ -1,0 +1,75 @@
+Looking at the code, I need to implement a ray casting algorithm to count intersections between a ray from point A (now at origin after translation) and the polygon edges.
+
+The ray direction is `u = min_v + Vec(1, 0)` where `min_v` is some direction vector. The algorithm counts how many polygon edges the ray crosses, and if odd, the point is inside.
+
+I need to check each edge of the polygon for intersection with the ray from origin in direction `u`, and also check if the point is on an edge (return ON_EDGE).
+
+Let me analyze the approach:
+- For each edge from P[i] to P[i+1], check if the ray from origin in direction `u` intersects it
+- Count intersections; if odd → INSIDE
+
+The ray casting with the specific ray direction `u`:
+
+For each edge segment (P[i], P[j]):
+- Check if point is on segment → ON_EDGE
+- Check if ray from origin intersects the segment
+
+Using parametric form: origin + t*u = P[i] + s*(P[j]-P[i])
+- t = (P[i] cross (P[j]-P[i])) / (u cross (P[j]-P[i]))  ... wait let me redo
+- Solving: t*u - s*d = P[i], where d = P[j]-P[i]
+- u cross d * t = P[i] cross d ... no
+
+Actually: origin + t*u = P[i] + s*d
+=> t*u.x - s*d.x = P[i].x
+=> t*u.y - s*d.y = P[i].y
+
+Cross with d: t*(u cross d) = P[i] cross d => t = (P[i] cross d) / (u cross d)
+Cross with u: -s*(d cross u) = P[i] cross u => s = -(P[i] cross u)/(d cross u) = (P[i] cross u)/(u cross d)
+
+Intersection if t >= 0 and 0 <= s <= 1.
+
+Also need to check if point is on segment (before the ray casting).
+
+```python
+for i in range(N):
+    j = (i + 1) % N
+    a = P[i]
+    b = P[j]
+    d = b - a
+    # Check if origin is on segment a->b
+    # cross product of d and a should be 0, and dot product check
+    if d.cross(a) == 0:
+        # collinear, check if origin is between a and b
+        if min(a.x, b.x) <= 0 <= max(a.x, b.x) and min(a.y, b.y) <= 0 <= max(a.y, b.y):
+            return ON_EDGE
+    # Ray intersection
+    denom = u.cross(d)
+    if denom == 0:
+        continue
+    t = a.cross(d) / denom
+    s = a.cross(u) / denom
+    if t >= 0 and 0 <= s <= 1:
+        neg_count += 1
+```
+
+Wait, let me recheck: `a.cross(u)` vs the formula. From above s = (P[i] cross u)/(u cross d). Let me verify sign: u cross d = -(d cross u) = denom if denom = u.cross(d). And s = (a cross u)/denom... let me just use the formula carefully.
+
+t = (a cross d) / (u cross d), s = (a cross u) / (u cross d)
+
+```python
+for i in range(N):
+    j = (i + 1) % N
+    a = P[i]
+    b = P[j]
+    d = b - a
+    if d.cross(a) == 0:
+        if min(a.x, b.x) <= 0 <= max(a.x, b.x) and min(a.y, b.y) <= 0 <= max(a.y, b.y):
+            return ON_EDGE
+    denom = u.cross(d)
+    if denom == 0:
+        continue
+    t = a.cross(d) / denom
+    s = a.cross(u) / denom
+    if t >= 0 and 0 <= s <= 1:
+        neg_count += 1
+```

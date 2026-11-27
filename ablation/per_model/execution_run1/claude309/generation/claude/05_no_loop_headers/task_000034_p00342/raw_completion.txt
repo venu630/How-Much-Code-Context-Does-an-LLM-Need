@@ -1,0 +1,90 @@
+Looking at this problem, I need to maximize (A+B)/(C-D) where A, B, C, D are distinct numbers from the array.
+
+To maximize this:
+- A+B should be as large as possible → use the two largest numbers
+- C-D should be as small positive as possible → use two consecutive numbers (after sorting) with minimum difference, but C > D
+
+Wait, but A, B, C, D must all be distinct. So I need to be careful.
+
+Strategy:
+- The two largest numbers should be A and B
+- C-D should be minimized (smallest positive difference) using two other numbers
+
+But since all 4 must be distinct, if I pick the two largest for A+B, then C and D must come from the remaining numbers.
+
+However, it's possible that the optimal solution uses different combinations. For example, in Sample 3: A=21, B=15, C=36, D=34 - here C and D are the two largest, and A+B uses smaller numbers.
+
+So I can't just greedily pick the two largest for A+B. I need to consider more combinations.
+
+Given N ≤ 1000, I can try:
+- For each pair (C, D) where C > D (C-D is minimized), compute max (A+B) from remaining elements
+
+The minimum C-D pairs: after sorting, consecutive elements have minimum differences. I should check pairs with small C-D differences.
+
+But to be safe with N=1000, O(N²) pairs for C,D and O(1) for A+B (take two largest from remaining) would be O(N²) which is fine.
+
+For each pair (i, j) where a[i] > a[j] (C=a[i], D=a[j]):
+- Find the two largest numbers from the array excluding indices i and j
+- Compute (sum of two largest) / (a[i] - a[j])
+- Track maximum
+
+With N=1000, N² = 1,000,000 pairs, and for each we need the two largest excluding two elements. 
+
+To efficiently get the two largest excluding two indices: the top few elements of the sorted array. If the two largest aren't excluded, use them. Otherwise use next ones.
+
+I'll keep the sorted array and for each (C,D) pair, find the two largest not equal to C or D (since all values are distinct).
+
+for i in range(n):
+    for j in range(n):
+        if i == j:
+            continue
+        c = a[i]
+        d = a[j]
+        if c <= d:
+            continue
+        # find two largest excluding c and d
+        count = 0
+        ab_sum = 0
+        for k in range(n-1, -1, -1):
+            if a[k] == c or a[k] == d:
+                continue
+            ab_sum += a[k]
+            count += 1
+            if count == 2:
+                break
+        if count == 2:
+            val = ab_sum / (c - d)
+            if val > ans:
+                ans = val
+
+This is O(N³) which for N=1000 is 10^9 - too slow.
+
+Better: precompute sorted array. For each (C,D) pair, scan from the top to find two elements not equal to C or D. Since we only need to skip at most 2 elements, we scan at most 4 elements from the top.
+
+for i in range(n):
+    for j in range(n):
+        if i == j: continue
+        c, d = a[i], a[j]
+        if c <= d: continue
+        count = 0; ab_sum = 0
+        for k in range(n-1, -1, -1):
+            if a[k] != c and a[k] != d:
+                ab_sum += a[k]; count += 1
+                if count == 2: break
+        if count == 2:
+            val = ab_sum / (c - d)
+            ans = max(ans, val)
+
+With the inner loop breaking after finding 2 elements (scanning at most 4), this is O(N²) effectively.
+
+for i in range(n):
+    for j in range(i):
+        c, d = a[i], a[j]  # c > d since sorted
+        count = 0; ab_sum = 0
+        for k in range(n-1, -1, -1):
+            if a[k] != c and a[k] != d:
+                ab_sum += a[k]; count += 1
+                if count == 2: break
+        if count == 2:
+            val = ab_sum / (c - d)
+            ans = max(ans, val)

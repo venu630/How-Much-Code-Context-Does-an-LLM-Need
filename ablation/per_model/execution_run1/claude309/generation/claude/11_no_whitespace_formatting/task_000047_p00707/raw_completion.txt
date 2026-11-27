@@ -1,0 +1,54 @@
+Looking at the problem, I need to find the largest number formed by sequences of digits where each next digit is either to the right or below the current digit.
+
+The `bfs` function is called with a starting position, and it needs to explore paths going **right (0,1)** and **down (1,0)** (not left or up as `dd` suggests in the active code - those seem wrong, the commented code shows the correct directions).
+
+Let me analyze the active `bfs` function:
+- It starts at `(y,x)` if it's a digit
+- `dd = [(0,-1), (-1,0)]` seems wrong (left and up), but looking at the iteration order (reversed), maybe it's trying to build from end to start? 
+
+Actually, looking more carefully: the main loop iterates in reverse order and the `dd` directions are `(0,-1)` (left) and `(-1,0)` (up). This means we're doing a reverse BFS - starting from a cell and looking at what came before it. But the string `s` is built by prepending... wait, no.
+
+Looking at the commented-out correct version with `dd = [(0,1), (1,0)]` (right and down), and comparing with the active code using `dd = [(0,-1), (-1,0)]` (left and up) with reversed iteration...
+
+The active code iterates reversed and goes left/up - this means it's finding predecessors. The string `s` starts with `C[y][x]` and we'd prepend... but the code appends `s+C[vy][vx]`. 
+
+Wait - if we go left and up from a cell, we're finding what leads TO this cell. But `s+C[vy][vx]` would put the neighbor AFTER current, which is wrong for reverse traversal.
+
+I think the active `bfs` should work similarly to the commented version but with reversed directions. The `[MASK]` should be the while loop body similar to the commented version:
+
+while len(queue) != 0:
+    s, (uy,ux) = queue.pop()
+    for dy,dx in dd:
+        vy,vx = uy+dy, ux+dx
+        if not (0 <= vy < H and 0 <= vx < W):
+            num = max(num, mmax[uy][ux])
+            continue
+        if C[vy][vx].isdigit():
+            n = int(s+C[vy][vx])
+            if mmax[vy][vx] < n:
+                queue.appendleft((s+C[vy][vx], (vy,vx)))
+                mmax[vy][vx] = n
+        else:
+            num = max(num, mmax[uy][ux])
+
+But with `dd = [(0,-1),(-1,0)]` this goes left/up which doesn't make sense for building numbers right/down.
+
+The `[MASK]` should just be the while loop matching the commented version's logic (which works correctly):
+
+```python
+    while len(queue) != 0:
+        s, (uy,ux) = queue.pop()
+        for dy,dx in [(0,1),(1,0)]:
+            vy,vx = uy+dy, ux+dx
+            if not (0 <= vy < H and 0 <= vx < W):
+                num = max(num, mmax[uy][ux])
+                continue
+            if C[vy][vx].isdigit():
+                n = int(s+C[vy][vx])
+                if mmax[vy][vx] < n:
+                    queue.appendleft((s+C[vy][vx], (vy,vx)))
+                    mmax[vy][vx] = n
+            else:
+                num = max(num, mmax[uy][ux])
+    num = max(num, mmax[y][x])
+```

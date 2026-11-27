@@ -1,0 +1,175 @@
+```python
+        while(i<=j):
+            if(i==j):
+                res = self.func(res,self.x[i])
+                break
+            if(i&1):
+                res = self.func(res,self.x[i])
+                i += 1
+            if(not j&1):
+                res = self.func(res,self.x[j])
+                j -= 1
+            i = i>>1
+            j = j>>1
+        return res
+
+def main():
+    import sys
+    data = sys.stdin.read().split()
+    n = int(data[0])
+    a = list(map(int, data[1:1+n]))
+    b = list(map(int, data[1+n:1+2*n]))
+
+    # We need to find the optimal strategy. The key is to use dynamic programming
+    # and a segment tree to efficiently compute the expected values.
+    # Let dp[i] be the expected gain when the pawn is at position i.
+    # The optimal strategy is to stop if A_i >= dp[i], and continue otherwise.
+    # If we continue, the expected gain is -B_i + (dp[i-1] + dp[i+1]) / 2.
+    # So, dp[i] = max(A_i, -B_i + (dp[i-1] + dp[i+1]) / 2).
+    # This is a system of equations that can be solved iteratively, but N is large.
+    # We can rearrange the equation for the "continue" case:
+    # 2 * dp[i] + B_i = dp[i-1] + dp[i+1]
+    # This is a linear system. We can solve it using a technique involving
+    # prefix sums and a segment tree to find the "best" interval to solve.
+
+    # The optimal strategy will have a set of "terminal" states where we stop.
+    # The problem can be transformed into finding these terminal states.
+    # A terminal state i is one where A_i is large enough that it's better to stop
+    # than to continue. The non-terminal states form contiguous intervals.
+    # For a non-terminal state i in an interval [l, r], the equation is:
+    # dp[i] = (dp[i-1] + dp[i+1]) / 2 - B_i
+    # The solution for dp[i] in an interval [l, r] is:
+    # dp[i] = C - (i * S1 + S2) / (r - l)
+    # where C is a constant, S1 is the sum of B's in [l, r], and S2 is the sum of i*B's.
+    # The boundary conditions are dp[l-1] = A[l-1] and dp[r+1] = A[r+1].
+    # We can solve for C and then for all dp[i] in the interval.
+
+    # The algorithm proceeds by starting with all states as non-terminal.
+    # We then iteratively find the state i where the "stop" value A_i is the largest
+    # compared to its "continue" value. If A_i is larger, we make i a terminal state.
+    # This process is repeated until no more states can be made terminal.
+    # To efficiently find the next candidate, we use a priority queue (max-heap)
+    # that stores (A_i, i) for non-terminal states.
+
+    # We'll use 0-indexing for positions 0 to n-1.
+    # The circle means position -1 is n-1 and position n is 0.
+
+    # Initialize dp and a flag for terminal states.
+    # dp[i] will store the expected gain at position i.
+    # is_terminal[i] is True if we stop at i.
+    dp = [0.0] * n
+    is_terminal = [False] * n
+
+    # We'll use a segment tree to query the sum of B's and the sum of i*B's
+    # over an interval [l, r]. This is for the non-terminal intervals.
+    # The segment tree will store tuples (sum_b, sum_ib) for intervals.
+
+    # The identity element for the tuple sum is (0, 0).
+    ide = (0, 0)
+    def combine(t1, t2):
+        return (t1[0] + t2[0], t1[1] + t2[1])
+
+    class SegTree:
+        def __init__(self, data):
+            self.n = len(data)
+            self.size = 1
+            while self.size < self.n:
+                self.size *= 2
+            self.tree = [ide] * (2 * self.size)
+            for i in range(self.n):
+                self.tree[self.size + i] = data[i]
+            for i in range(self.size - 1, 0, -1):
+                self.tree[i] = combine(self.tree[2 * i], self.tree[2 * i + 1])
+
+        def query(self, l, r):
+            # Query [l, r)
+            res_l = ide
+            res_r = ide
+            l += self.size
+            r += self.size
+            while l < r:
+                if l % 2 == 1:
+                    res_l = combine(res_l, self.tree[l])
+                    l += 1
+                if r % 2 == 1:
+                    r -= 1
+                    res_r = combine(self.tree[r], res_r)
+                l //= 2
+                r //= 2
+            return combine(res_l, res_r)
+
+    # The data for the segment tree is (b[i], i * b[i]) for each i.
+    seg_data = [(b[i], i * b[i]) for i in range(n)]
+    seg_tree = SegTree(seg_data)
+
+    # We need to keep track of the left and right boundaries of non-terminal intervals.
+    # We'll use two arrays, left_bound and right_bound.
+    left_bound = [i for i in range(n)]
+    right_bound = [i for i in range(n)]
+
+    # We'll use a max-heap to store (A_i, i) for non-terminal states.
+    import heapq
+    heap = []
+    # We also need a way to check if an element in the heap is still valid (non-terminal).
+    # We can use a "lazy" deletion approach.
+    is_in_heap = [True] * n
+    for i in range(n):
+        heapq.heappush(heap, (-a[i], i)) # Using negative for max-heap
+
+    # We also need a way to find the next non-terminal state to the left and right.
+    # We can use a Union-Find (Disjoint Set Union) data structure to manage intervals.
+    parent = list(range(n))
+    rank = [0] * n
+
+    def find(u):
+        while parent[u] != u:
+            parent[u] = parent[parent[u]]
+            u = parent[u]
+        return u
+
+    def union(u, v):
+        u_root = find(u)
+        v_root = find(v)
+        if u_root == v_root:
+            return
+        if rank[u_root] > rank[v_root]:
+            parent[v_root] = u_root
+            left_bound[u_root] = left_bound[v_root]
+            right_bound[u_root] = right_bound[v_root]
+        else:
+            parent[u_root] = v_root
+            left_bound[v_root] = left_bound[u_root]
+            right_bound[v_root] = right_bound[u_root]
+            if rank[u_root] == rank[v_root]:
+                rank[v_root] += 1
+
+    # Main loop to process the heap
+    while heap:
+        neg_ai, i = heapq.heappop(heap)
+        ai = -neg_ai
+        if is_terminal[i] or not is_in_heap[i]:
+            continue
+
+        # Find the current non-terminal interval containing i.
+        # The interval is [L, R], where L and R are terminal states.
+        # The actual non-terminal interval is (L, R).
+        # We need to find the nearest terminal states to the left and right.
+        # The DSU helps us find the boundaries of the component.
+        # The component of i is a maximal set of consecutive non-terminal states.
+        # The left boundary is the first terminal state to the left of the component.
+        # The right boundary is the first terminal state to the right of the component.
+
+        # Let's find the component of i.
+        # The component is [l_idx, r_idx], where l_idx and r_idx are non-terminal.
+        # The terminal neighbors are at l_idx-1 and r_idx+1.
+        # We need to find the root of i in the DSU.
+        root_i = find(i)
+        l_idx = left_bound[root_i]
+        r_idx = right_bound[root_i]
+
+        # The terminal neighbors are at l_idx-1 and r_idx+1 (mod n).
+        # The values at these neighbors are A[l_idx-1] and A[r_idx+1].
+        # The equation for dp[i] in the interval (l_idx-1, r_idx+1) is:
+        # dp[i] = (A[l_idx-1] * (r_idx+1 - i) + A[r_idx+1] * (i - (l_idx-1))) / (r_idx+1 - (l_idx-1))
+        #        - (sum_{k=l_idx}^{r_idx} B[k] * (i - k + (r_idx+1 - (l_idx-1))) * (r_idx+1 - (l_idx-1) - (i - k))) / (r_idx+1 - (l_idx-1))^2
+        # This is complex.

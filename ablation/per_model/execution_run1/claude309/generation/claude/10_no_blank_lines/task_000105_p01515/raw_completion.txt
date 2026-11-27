@@ -1,0 +1,55 @@
+Looking at the `parse` function, I need to understand what it's doing:
+
+1. It tokenizes the formula string `S`
+2. It builds a list `V` of tokens (variables, constants, operators)
+3. It builds a list `O` of operators with their rank/priority for tree construction
+
+The loop iterates over tokens `s` in the split string. I need to figure out what happens for each token:
+
+- `(` increases rank (for priority ordering)
+- `)` decreases rank
+- Variables (`a-k`), constants (`T`, `F`): added to `V`
+- Operators (`-`, `+`, `*`, `@`): added to `V` and to `O` with rank info
+
+Looking at how `O` is used: `O = sorted(O)` and then `for _, _, i in O:` - so each element is a tuple `(something, something, index)`. The sorting determines processing order - operators with lower rank (deeper nesting) should be processed first to build the tree bottom-up.
+
+The rank increases with `(` and decreases with `)`. Operators inside more parentheses have higher rank values. For tree building, we want to process innermost operators first (highest rank first, so we negate rank, or use `-rank`).
+
+The `op` dict gives precedence within same nesting level: `-` has priority 1, others have 2.
+
+So for operator `s` at position `i` in `V`, we'd add `(-rank, op[s], i)` to `O` - this way, higher rank (deeper nesting) gets processed first (more negative = smaller = sorted first).
+
+Let me trace through the logic:
+- `(` and `)` adjust rank but aren't added to `V`
+- Variables/constants are added to `V`
+- Operators are added to `V` and `O`
+
+The `i` in `O` refers to the index in `V`. So we need to track `i = len(V)` before appending.
+
+```python
+        if s == "(":
+            rank += 10
+        elif s == ")":
+            rank -= 10
+        elif s in op:
+            O.append((-rank, op[s], len(V)))
+            V.append(s)
+        else:
+            V.append(s)
+```
+
+Wait, let me check the rank adjustment. Using `rank += 10` gives enough separation for the `op` values (1 or 2) to matter within the same level.
+
+The `-rank` ensures higher nesting (higher rank) is processed first in sorted order.
+
+```python
+        if s == "(":
+            rank += 10
+        elif s == ")":
+            rank -= 10
+        elif s in op:
+            O.append((-rank, op[s], len(V)))
+            V.append(s)
+        else:
+            V.append(s)
+```

@@ -1,0 +1,64 @@
+Looking at this problem, I need to understand the strategy:
+
+1. We want to maximize the sum of minimums on each edge.
+2. The key insight is to find the longest path (diameter) of the tree and assign the largest values along it, then fill in the rest.
+
+The code finds the diameter path using two BFS/Dijkstra calls (finding the farthest node from node 0, then finding the farthest from that node). The diameter endpoints are `s` and `g`.
+
+The `[MASK]` section should:
+- Trace back the path from `g` to `s` using `prev`
+- Assign the largest values to vertices on this diameter path
+- Calculate the score contribution from these edges
+
+Looking at the code after the mask:
+- `ans = -1` (initialized, will be updated)
+- `haichi[i] == 0` means unassigned vertices get filled with remaining values sorted by distance
+
+The diameter path vertices should get the largest values. The path goes from `g` back to `s` via `prev`. We assign the largest `c` values to these path vertices.
+
+For the score calculation on the diameter path: each edge on the path contributes the minimum of adjacent values. If we assign values in increasing order along the path, each edge contributes the smaller endpoint value. The sum would be all values except the largest one on the path.
+
+Let me trace: `ans = -1` initially. The path has `k` vertices and `k-1` edges. If we assign sorted values to path vertices in order, the contribution is sum of all path values minus the maximum path value. Then `ans` starts at -1, and we add `haichi[b]` for each non-path vertex (which adds the value minus... wait, `ans += haichi[b]` adds the value itself).
+
+Actually looking more carefully: `ans = -1` and then for buf vertices `ans += haichi[b]`. This seems like the score from non-path edges. But the path score needs to be computed too.
+
+The mask should:
+1. Trace the path from `g` to `s`
+2. Assign largest values to path vertices
+3. Compute path score (sum of path values minus the max on path)
+4. Set `ans` to that path score
+
+```python
+path = []
+cur = g
+while cur is not None:
+    path.append(cur)
+    cur = prev[cur]
+# assign largest values to path vertices
+for p in path:
+    haichi[p] = c.pop()
+# score from path edges: sum of min on each edge
+# since values are assigned in order along path, 
+# each edge contributes the smaller of two adjacent values
+# path score = sum of all path values - max path value
+path_score = sum(haichi[p] for p in path) - max(haichi[p] for p in path)
+ans = path_score - 1  # because ans starts at -1 and buf loop adds values
+```
+
+Wait, `ans` is used as accumulator. After mask, `ans += haichi[b]` for each buf vertex. So if `ans = path_score - 1`, then final ans = path_score - 1 + sum(buf values). But buf values don't all contribute to score...
+
+Actually each non-path vertex connects to the path, contributing `min(vertex_val, parent_val)`. Since non-path vertices get smaller values and path vertices get larger values, the contribution is the non-path vertex value itself. So `ans += haichi[b]` is correct for non-path vertices.
+
+So `ans` should be initialized to `path_score - 1` so after the loop it equals `path_score + sum(non-path values)`.
+
+```python
+path = []
+cur = g
+while cur is not None:
+    path.append(cur)
+    cur = prev[cur]
+for p in path:
+    haichi[p] = c.pop()
+path_score = sum(haichi[p] for p in path) - max(haichi[p] for p in path)
+ans = path_score - 1
+```

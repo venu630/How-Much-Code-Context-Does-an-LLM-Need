@@ -1,0 +1,145 @@
+```python
+  # Case 1: First cut horizontal at height i, then cut one of the pieces horizontally or vertically
+  # Subcase 1a: Cut the top part (i x W) vertically into two rectangles
+  if W >= 2:
+      s1 = i * (W // 2)
+      s2 = i * (W - W // 2)
+      s3 = (H - i) * W
+      s_max = max(s1, s2, s3)
+      s_min = min(s1, s2, s3)
+      ans = min(ans, s_max - s_min)
+  
+  # Subcase 1b: Cut the bottom part ((H-i) x W) vertically into two rectangles
+  if W >= 2:
+      s1 = i * W
+      s2 = (H - i) * (W // 2)
+      s3 = (H - i) * (W - W // 2)
+      s_max = max(s1, s2, s3)
+      s_min = min(s1, s2, s3)
+      ans = min(ans, s_max - s_min)
+      
+  # Case 2: First cut vertical at width j, then cut one of the pieces horizontally or vertically
+  # Subcase 2a: Cut the left part (H x j) horizontally into two rectangles
+  if H >= 2:
+      s1 = (H // 2) * j
+      s2 = (H - H // 2) * j
+      s3 = H * (W - j)
+      s_max = max(s1, s2, s3)
+      s_min = min(s1, s2, s3)
+      ans = min(ans, s_max - s_min)
+  
+  # Subcase 2b: Cut the right part (H x (W-j)) horizontally into two rectangles
+  if H >= 2:
+      s1 = (H // 2) * (W - j)
+      s2 = (H - H // 2) * (W - j)
+      s3 = H * j
+      s_max = max(s1, s2, s3)
+      s_min = min(s1, s2, s3)
+      ans = min(ans, s_max - s_min)
+
+# Also consider cutting both pieces horizontally (two horizontal cuts)
+# This is covered when we try all i in range(1, H), but we need to consider cutting one of the pieces horizontally
+# Actually, the above cases cover all possibilities: 
+# 1. Two horizontal cuts (cut top piece vertically or bottom piece vertically doesn't apply here)
+# Let's add the case of two horizontal cuts
+for i in range(1, H):
+    for j in range(i+1, H):
+        s1 = i * W
+        s2 = (j - i) * W
+        s3 = (H - j) * W
+        s_max = max(s1, s2, s3)
+        s_min = min(s1, s2, s3)
+        ans = min(ans, s_max - s_min)
+
+# And two vertical cuts
+for j in range(1, W):
+    for k in range(j+1, W):
+        s1 = H * j
+        s2 = H * (k - j)
+        s3 = H * (W - k)
+        s_max = max(s1, s2, s3)
+        s_min = min(s1, s2, s3)
+        ans = min(ans, s_max - s_min)
+
+# But the above nested loops are O(H^2) or O(W^2) which is too slow for 10^5
+# So we need to optimize
+
+# Actually, the intended solution is to consider only the cases where we make one cut first, then cut one of the resulting pieces
+# There are two main patterns:
+# Pattern 1: Two horizontal cuts (three horizontal strips)
+# Pattern 2: Two vertical cuts (three vertical strips)
+# Pattern 3: One horizontal cut and one vertical cut on one of the resulting pieces
+
+# For Pattern 1 (two horizontal cuts):
+# Let the heights be a, b, c where a+b+c = H, a,b,c >= 1
+# Areas: a*W, b*W, c*W
+# We want to minimize max(a,b,c)*W - min(a,b,c)*W = W*(max(a,b,c) - min(a,b,c))
+# The optimal is when a, b, c are as equal as possible
+# So a = H//3, b = H//3, c = H - 2*(H//3)
+# diff1 = W * (max(a,b,c) - min(a,b,c))
+
+# For Pattern 2 (two vertical cuts):
+# Similarly, diff2 = H * (max(d,e,f) - min(d,e,f)) where d+e+f = W
+
+# For Pattern 3:
+# First horizontal cut at height i (1 <= i <= H-1), then cut the top part vertically at width j (1 <= j <= W-1)
+# Areas: i*j, i*(W-j), (H-i)*W
+# We want to minimize max(i*j, i*(W-j), (H-i)*W) - min(i*j, i*(W-j), (H-i)*W)
+# For fixed i, the best j is around W/2 to make i*j and i*(W-j) as equal as possible
+# So j = W//2 or W//2+1
+
+# Similarly for first vertical cut then horizontal cut on one piece
+
+# Let's implement the optimized solution:
+
+# Pattern 1: Two horizontal cuts
+h1 = H // 3
+h2 = H // 3
+h3 = H - h1 - h2
+diff1 = W * (max(h1, h2, h3) - min(h1, h2, h3))
+
+# Pattern 2: Two vertical cuts
+w1 = W // 3
+w2 = W // 3
+w3 = W - w1 - w2
+diff2 = H * (max(w1, w2, w3) - min(w1, w2, w3))
+
+# Pattern 3a: First horizontal cut, then vertical cut on top piece
+ans = min(diff1, diff2)
+for i in range(1, H):
+    # Cut top piece vertically
+    j1 = W // 2
+    j2 = W - j1
+    s1 = i * j1
+    s2 = i * j2
+    s3 = (H - i) * W
+    ans = min(ans, max(s1, s2, s3) - min(s1, s2, s3))
+    
+    # Cut bottom piece vertically
+    j1 = W // 2
+    j2 = W - j1
+    s1 = i * W
+    s2 = (H - i) * j1
+    s3 = (H - i) * j2
+    ans = min(ans, max(s1, s2, s3) - min(s1, s2, s3))
+
+# Pattern 3b: First vertical cut, then horizontal cut on left piece
+for j in range(1, W):
+    # Cut left piece horizontally
+    i1 = H // 2
+    i2 = H - i1
+    s1 = i1 * j
+    s2 = i2 * j
+    s3 = H * (W - j)
+    ans = min(ans, max(s1, s2, s3) - min(s1, s2, s3))
+    
+    # Cut right piece horizontally
+    i1 = H // 2
+    i2 = H - i1
+    s1 = i1 * (W - j)
+    s2 = i2 * (W - j)
+    s3 = H * j
+    ans = min(ans, max(s1, s2, s3) - min(s1, s2, s3))
+
+print(ans)
+```

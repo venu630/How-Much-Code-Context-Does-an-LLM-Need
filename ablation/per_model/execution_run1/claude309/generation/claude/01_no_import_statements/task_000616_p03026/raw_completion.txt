@@ -1,0 +1,66 @@
+Looking at the code, I need to understand what's happening:
+
+1. The code finds the diameter of the tree (longest path) using two BFS/Dijkstra calls
+2. `s` is one endpoint of the diameter, `g` is the other endpoint
+3. `c` is sorted in ascending order
+4. The strategy is to place the largest values along the diameter path, then fill remaining vertices with smaller values
+
+The `[MASK]` section should handle placing values along the diameter path (from `g` back to `s` using `prev`), assigning the largest `c` values to these vertices.
+
+Looking at the code after the mask:
+- `buf` collects vertices where `haichi[i] == 0` (not yet assigned)
+- These are sorted by distance and filled with remaining `c` values (popping from end = largest remaining)
+- `ans` starts at -1 and adds `haichi[b]` for each non-diameter vertex
+
+Wait, `ans = -1` is odd. Let me think about the score calculation. The score is sum of min values on edges. For a path, if we place values in increasing order, each edge gets the smaller endpoint value. The total score for the diameter path would be sum of all values except the maximum on the path.
+
+The diameter path vertices get the largest values. We trace back from `g` to `s` using `prev`, assigning largest `c` values. The score contribution from the diameter path edges = sum of all diameter values except the largest one.
+
+For the remaining vertices (leaves attached to diameter), each contributes `min(leaf_value, parent_value)` = leaf_value (since diameter values are larger).
+
+Looking at `ans = -1` and then `ans += haichi[b]` for non-diameter vertices... The -1 seems wrong unless it's initialized differently. Actually wait - `ans` should accumulate the score. Let me re-read.
+
+The mask should: trace the diameter path, assign largest c values, compute score for diameter edges, and set `ans` to that score.
+
+The diameter path: trace from `g` back to `s` via `prev`. Assign largest c values. Score for path = sum of path values minus the maximum (since each edge gets the smaller of two adjacent values, and for a sorted path, it's sum of all but the largest).
+
+haichi[g] = c.pop() (largest), then trace prev...
+
+The ans for diameter edges = sum of (N_path - 1) smallest values among path values = sum of path values - max path value.
+
+After the mask, `ans += haichi[b]` for non-path vertices. So `ans` before that loop should be the score from diameter edges = sum of diameter values - max diameter value. And -1 initial value doesn't fit unless it's set in the mask.
+
+The mask should set `ans` properly and fill the diameter path:
+
+```python
+# 直径のパスに大きい値を配置する
+path = []
+cur = g
+while cur is not None:
+    path.append(cur)
+    cur = prev[cur]
+# pathにはg->sの順で頂点が並ぶ
+path_sum = 0
+for p in path:
+    val = c.pop()
+    haichi[p] = val
+    path_sum += val
+# 直径のエッジのスコア = path_sum - max(path values) = path_sum - haichi[path[0]]
+ans = path_sum - haichi[path[0]]
+```
+
+path[0] is `g` which gets the largest value (first pop from sorted c), so `haichi[path[0]]` is the max on the path.
+
+```python
+path = []
+cur = g
+while cur is not None:
+    path.append(cur)
+    cur = prev[cur]
+path_sum = 0
+for p in path:
+    val = c.pop()
+    haichi[p] = val
+    path_sum += val
+ans = path_sum - haichi[path[0]]
+```

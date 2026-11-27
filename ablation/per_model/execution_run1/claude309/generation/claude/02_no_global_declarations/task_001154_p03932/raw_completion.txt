@@ -1,0 +1,56 @@
+Looking at the code, I need to fill in the Dijkstra's algorithm part within the `MinCost` method. The `[MASK]` is inside the while loop that processes the priority queue.
+
+The code uses a priority queue `q` with `source` initially. I need to implement Dijkstra using a heap, updating distances and tracking previous vertices/edges for path reconstruction.
+
+Looking at the structure:
+- `q` starts as `[source]` (but should be a heap with `(dist, node)` format)
+- `mask = (1 << 20) - 1` suggests encoding (cost, node) into a single integer for the heap
+- Need to update `prev_v` and `prev_e` for path reconstruction
+
+The mask `(1 << 20) - 1` with 20 bits suggests packing: `cost * (1<<20) + node` or similar encoding.
+
+Let me implement the Dijkstra loop:
+
+```python
+q = [(0, source)]  # (dist, node) - but q starts as [source]
+```
+
+Wait, `q = [source]` - this looks like it's being used as a heap but initialized with just the source node. The mask suggests the heap stores `dist * (mask+1) + v` or `(dist << 20) | v`.
+
+With `mask = (1 << 20) - 1`, we can extract `v = val & mask` and `d = val >> 20`.
+
+So the heap stores `(dist << 20) | v`, and `q = [source]` means `dist=0, v=source` encoded as `source` (since `0 << 20 | source = source`).
+
+The Dijkstra loop should be:
+
+```python
+while q:
+    val = heappop(q)
+    v = val & mask
+    d = val >> 20
+    if d > dist[v]:
+        continue
+    for i, (to, cap, cost, _) in enumerate(G[v]):
+        if cap > 0 and dist[v] + cost + H[v] - H[to] < dist[to]:
+            dist[to] = dist[v] + cost + H[v] - H[to]
+            prev_v[to] = v
+            prev_e[to] = i
+            heappush(q, (dist[to] << 20) | to)
+```
+
+This uses the potential `H` for reduced costs (Johnson's algorithm style).
+
+```python
+while q:
+    val = heappop(q)
+    v = val & mask
+    d = val >> 20
+    if d > dist[v]:
+        continue
+    for i, (to, cap, cost, _) in enumerate(G[v]):
+        if cap > 0 and dist[v] + cost + H[v] - H[to] < dist[to]:
+            dist[to] = dist[v] + cost + H[v] - H[to]
+            prev_v[to] = v
+            prev_e[to] = i
+            heappush(q, (dist[to] << 20) | to)
+```

@@ -1,0 +1,75 @@
+Looking at the code, I need to identify what's missing in the `expr()` method and fix several issues in the code.
+
+The main issues I can see:
+
+1. The `expr()` method is incomplete - it needs to handle `+` and `-` operators for disjunction and negation in the three-valued logic context
+2. The `minus`, `mult`, and `add` functions have incomplete logic tables
+3. The `factor()` method has syntax errors and incomplete logic
+4. The main loop has a `break` statement that prevents processing formulas
+5. The token generation has a syntax error (missing `if token.type != 'WS':`)
+
+Let me analyze the three-valued logic operators from the sample:
+
+For negation (-X):
+- -0 = 2 (false → true)
+- -1 = 1 (unknown → unknown)  
+- -2 = 0 (true → false)
+
+For conjunction (*, AND):
+- 0*0=0, 0*1=0, 0*2=0
+- 1*0=0, 1*1=1, 1*2=1
+- 2*0=0, 2*1=1, 2*2=2
+
+For disjunction (+, OR):
+- 0+0=0, 0+1=1, 0+2=2
+- 1+0=1, 1+1=1, 1+2=2
+- 2+0=2, 2+1=2, 2+2=2
+
+Looking at the grammar, the formula structure is:
+- Constants: 0, 1, 2
+- Variables: P, Q, R
+- Negations: -X
+- Conjunctions: (X*Y)
+- Disjunctions: (X+Y)
+
+So the parser needs to handle these cases. The `expr()` method should parse the formula according to the BNF.
+
+Given the BNF, the structure is actually simpler than typical arithmetic expressions - there are no precedence issues since operators are explicitly parenthesized. The `expr()` function should just parse a single formula.
+
+Looking at the sample input `(P*Q)`, this should be parsed as a conjunction.
+
+The missing part in `expr()` should handle the different formula types. Since the grammar is:
+```
+<formula> ::= 0 | 1 | 2 | P | Q | R |
+-<formula> | (<formula>*<formula>) | (<formula>+<formula>)
+```
+
+The `expr()` method should parse one of these forms.
+
+Let me fix the code:
+
+```python
+        if self._accept('NUM'):
+            return int(self.current_token.value)
+        elif self._accept('MINUS'):
+            return minus(self.expr())
+        elif self._accept('LPAREN'):
+            left = self.expr()
+            if self._accept('TIMES'):
+                return mult(left, self.expr())
+            elif self._accept('PLUS'):
+                return add(left, self.expr())
+            else:
+                raise SyntaxError('Expected * or + after left operand')
+            self._expect('RPAREN')
+        elif self._accept('P') or self._accept('Q') or self._accept('R'):
+            var_name = self.current_token.value
+            if var_name == 'P':
+                return p_val
+            elif var_name == 'Q':
+                return q_val
+            elif var_name == 'R':
+                return r_val
+        else:
+            raise SyntaxError('Unexpected token: ' + str(self.current_token))
+```

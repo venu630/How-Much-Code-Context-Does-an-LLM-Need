@@ -1,0 +1,82 @@
+Looking at this problem, I need to find the remainder when concatenating terms of an arithmetic progression divided by M.
+
+The key insight is: if I have a current number `result` and I want to append a number `x` with `d` digits, the new result is `result * 10^d + x`.
+
+For large L (up to 10^18), I need to group terms by their digit count and use matrix exponentiation or geometric series to handle each group efficiently.
+
+For terms with the same number of digits `d`, each step does: `result = result * 10^d + (A + B*i)`.
+
+For a block of consecutive terms with the same digit count, starting at index `i0` with `cnt` terms:
+- The recurrence is: `result_{k+1} = result_k * p + A + B*(i0+k)` where `p = 10^d`
+
+This can be solved with matrix exponentiation using a 3x3 matrix:
+```
+[result]   [p  B  A+B*i0]^k   [result_0]
+[k     ] = [0  1  1     ]   * [0       ]
+[1     ]   [0  0  1     ]     [1       ]
+```
+
+The answer after applying `cnt` steps gives the new result.
+
+The [MASK] should be the main logic for examA():
+
+```python
+L, A, B, M = LI()
+    
+    def mat_mul(X, Y, mod):
+        n = len(X)
+        Z = [[0]*n for _ in range(n)]
+        for i in range(n):
+            for k in range(n):
+                if X[i][k] == 0: continue
+                for j in range(n):
+                    Z[i][j] = (Z[i][j] + X[i][k] * Y[k][j]) % mod
+        return Z
+    
+    def mat_pow(X, e, mod):
+        n = len(X)
+        R = [[1 if i==j else 0 for j in range(n)] for i in range(n)]
+        while e:
+            if e & 1:
+                R = mat_mul(R, X, mod)
+            X = mat_mul(X, X, mod)
+            e >>= 1
+        return R
+    
+    ans = 0
+    idx = 0  # current term index
+    cur_val = A  # current term value
+    
+    while idx < L:
+        # find digit count of cur_val
+        d = len(str(cur_val))
+        p = pow(10, d, M)
+        # find how many consecutive terms have d digits
+        # max value with d digits: 10^d - 1
+        max_with_d = 10**d - 1
+        # terms: A + B*i for i in [idx, idx+cnt-1], all <= max_with_d
+        # A + B*(idx+cnt-1) <= max_with_d => cnt <= (max_with_d - cur_val)//B + 1
+        if B == 0:
+            cnt = L - idx
+        else:
+            cnt = min((max_with_d - cur_val) // B + 1, L - idx)
+        
+        # matrix: [ans, i_offset, 1] where term = cur_val + B*i_offset
+        # transition: ans -> ans*p + cur_val + B*i_offset, i_offset -> i_offset+1
+        # Matrix on [ans, i_offset, 1]^T:
+        # [p, B, cur_val]
+        # [0, 1, 1      ]
+        # [0, 0, 1      ]
+        mat = [
+            [p % M, B % M, cur_val % M],
+            [0,     1,     1          ],
+            [0,     0,     1          ]
+        ]
+        mp = mat_pow(mat, cnt, M)
+        # initial vector: [ans, 0, 1]
+        new_ans = (mp[0][0] * ans + mp[0][1] * 0 + mp[0][2] * 1) % M
+        ans = new_ans
+        
+        idx += cnt
+        cur_val += B * cnt
+```

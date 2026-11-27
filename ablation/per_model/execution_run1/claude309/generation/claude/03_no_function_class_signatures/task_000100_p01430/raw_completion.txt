@@ -1,0 +1,68 @@
+Looking at the code, I need to understand what `max_flow_del` does when an edge (u,v) is removed.
+
+The function removes the edge from `ee` (the original edge set), then needs to handle the case where this edge was being used in the current flow. 
+
+Looking at the structure:
+- `del_path_s(u, s)` finds if there's a flow path from u back to s (meaning u→v was used in flow)
+- `del_path_s(t, v)` finds if there's a flow path from t back to v
+
+If the edge u→v was carrying flow (i.e., we can find a path from u back to s using reverse edges, meaning flow goes s→...→u→v→...→t), then we need to decrease flow by 1 and potentially reroute.
+
+The `[MASK]` is in `max_flow_del` after removing from `ee`. Looking at the surrounding code:
+
+```python
+def max_flow_del(self, s, t, u, v):
+    e = self.E
+    ee = self.EE
+    ee[u].remove(v)
+    ee[v].remove(u)
+    [MASK]
+    return self.max_flow(s, t)
+```
+
+After removing the edge from `ee`, we need to also remove it from `e` (the residual graph) if it exists there. The edge could be in `e[u]` (forward) or `e[v]` (backward, meaning it was used for flow in reverse).
+
+Looking at the flow logic: if `v in e[u]`, the edge u→v is unused (forward capacity available). If `u in e[v]`, the edge was used (flow going u→v consumed it, leaving reverse edge v→u... wait, actually if flow goes u→v, then u is removed from e[u] and v is added to e[u]... let me re-read.
+
+When flow goes through c→i: `e[c].remove(i)` and `e[i].add(c)`. So if flow uses u→v: `e[u].remove(v)`, `e[v].add(u)`.
+
+So if `v in e[u]`: edge is not used by flow, just remove it from e.
+If `u in e[v]`: edge is used by flow (flow goes u→v), need to handle flow decrease.
+
+The `[MASK]` should handle removing the edge from the residual graph and dealing with flow if the edge was carrying flow:
+
+```python
+        if v in e[u]:
+            e[u].discard(v)
+        elif u in e[v]:
+            e[v].discard(u)
+            uu = self.del_path_s(u, s)
+            tt = self.del_path_s(t, v)
+            self.R -= 1
+```
+
+But wait, there's already a separate block with `uu = self.del_path_s(u, s)` and `tt = self.del_path_s(t, v)` and `self.R -= 1` in what appears to be another method. Let me reconsider - that block might BE part of `max_flow_del`.
+
+The `[MASK]` likely just removes the edge from the residual graph `e`:
+
+```python
+        if v in e[u]:
+            e[u].discard(v)
+        if u in e[v] and v not in ee[u]:
+            e[v].discard(u)
+```
+
+Given the structure where the flow decrease logic (`uu = self.del_path_s...`, `self.R -= 1`) appears to be part of `max_flow_del` already, the `[MASK]` is probably just:
+
+```python
+        if v in e[u]:
+            e[u].discard(v)
+        elif u in e[v]:
+            e[v].discard(u)
+```
+
+But since the del_path_s and R-=1 block follows the mask, the mask must be the condition check:
+
+```python
+        if u in e[v]:
+```

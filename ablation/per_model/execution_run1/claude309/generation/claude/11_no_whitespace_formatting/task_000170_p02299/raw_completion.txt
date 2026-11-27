@@ -1,0 +1,79 @@
+Looking at the code, I need to implement the ray casting algorithm for point-in-polygon detection.
+
+The code has already:
+1. Translated all polygon points by subtracting A (the query point)
+2. Found a direction vector `min_v` and created ray direction `u = min_v + Vec(1,0)`
+3. Needs to count intersections of the ray from origin in direction `u` with polygon edges
+
+The ray casting approach: cast a ray from origin (which is the translated query point) and count how many polygon edges it crosses. If odd, point is inside.
+
+I need to iterate over each edge of the polygon and check if the ray from origin in direction `u` intersects the edge. Also need to handle the ON_EDGE case for edges.
+
+Let me implement the segment intersection counting:
+
+For each edge (P[i], P[i+1]), check:
+1. If the origin lies on the segment → return ON_EDGE
+2. If the ray from origin in direction `u` crosses the segment → increment neg_count
+
+The ray from origin: parametric form `t*u` for `t >= 0`
+Edge: `P[i] + s*(P[i+1]-P[i])` for `s in [0,1]`
+
+To find intersection: solve `t*u = P[i] + s*(P[i+1]-P[i])`
+
+Using cross products:
+- `t = (P[i]).cross(P[i+1]-P[i]) / u.cross(P[i+1]-P[i])`  ... wait let me redo
+- `t*u - s*d = P[i]` where `d = P[i+1]-P[i]`
+- `t = P[i].cross(d) / u.cross(d)` ... cross both sides with d: `t*(u.cross(d)) = P[i].cross(d)`
+- `s = P[i].cross(u) / u.cross(d)` ... cross both sides with u: `-s*(u.cross(d)) = P[i].cross(u)` → `s = -P[i].cross(u)/u.cross(d) = P[i].cross(u)/(d.cross(u))`
+
+Wait: `u.cross(d) = -(d.cross(u))`
+
+For intersection: `t >= 0` and `0 <= s <= 1`. If `s=0` or `s=1`, it's a vertex - need to handle carefully to avoid double counting. But since we chose `min_v` carefully (a direction that avoids vertices), we should be safe.
+
+Also check if origin is on the segment (ON_EDGE case for edges).
+
+for i in range(N):
+    A_pt = P[i]
+    B_pt = P[(i+1) % N]
+    d = B_pt - A_pt
+    # Check if origin is on segment A_pt->B_pt
+    # cross product = 0 and dot product in range
+    if A_pt.cross(B_pt) == 0:
+        # collinear with origin
+        if A_pt.dot(B_pt) <= 0:  # origin between them
+            return ON_EDGE
+    denom = u.cross(d)
+    if denom == 0:
+        continue
+    t_num = A_pt.cross(d)
+    s_num = A_pt.cross(u)
+    # t = t_num / denom, s = s_num / denom (note: s = -A.cross(u)/denom... let me recheck)
+    # Actually s_num should be: from u*t - d*s = A_pt => cross with u: -d.cross(u)*s = A_pt.cross(u) => s = -A_pt.cross(u)/(-u.cross(d)) = A_pt.cross(u)/u.cross(d)... 
+    # s = s_num / denom where s_num = A_pt.cross(u), denom = u.cross(d)... but sign: u.cross(d) = -(d.cross(u))
+    if denom > 0:
+        if t_num >= 0 and 0 <= s_num <= denom:
+            neg_count += 1
+    else:
+        if t_num <= 0 and denom <= s_num <= 0:
+            neg_count += 1
+
+```python
+for i in range(N):
+        A_pt = P[i]
+        B_pt = P[(i+1) % N]
+        d = B_pt - A_pt
+        if A_pt.cross(B_pt) == 0:
+            if A_pt.dot(B_pt) <= 0:
+                return ON_EDGE
+        denom = u.cross(d)
+        if denom == 0:
+            continue
+        t_num = A_pt.cross(d)
+        s_num = A_pt.cross(u)
+        if denom > 0:
+            if t_num >= 0 and 0 <= s_num <= denom:
+                neg_count += 1
+        else:
+            if t_num <= 0 and denom <= s_num <= 0:
+                neg_count += 1
+```

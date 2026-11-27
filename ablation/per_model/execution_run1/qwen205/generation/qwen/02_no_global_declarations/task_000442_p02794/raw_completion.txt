@@ -1,0 +1,90 @@
+```python
+# Preprocess parent and depth for each node, and build path sets (edge sets from root to each node)
+parent = [-1]*n
+depth = [0]*n
+path = [set() for _ in range(n)]  # path[v]: set of edge indices from root (0) to v
+ki = [[] for _ in range(n)]
+kk = [[] for _ in range(n)]
+F = [0]*n
+S = []
+INF = 10**18
+
+# Build adjacency list (already done above), now do BFS/DFS to set parent and path
+from collections import deque
+todo = deque([0])
+parent[0] = -1
+while todo:
+    v = todo.popleft()
+    for i, nv in kk[v]:
+        if nv == parent[v]:
+            continue
+        parent[nv] = v
+        depth[nv] = depth[v] + 1
+        # Add edge i to path[nv]
+        path[nv] = path[v] | {i}
+        todo.append(nv)
+
+# Euler Tour の構築
+def dfs(v,pare,d):
+    F[v]=len(S)
+    depth[v]=d
+    S.append(v)
+    for i,w in ki[v]:
+        if w==pare:continue
+        dfs(w,v,d+1)
+        S.append(v)
+dfs(0,-1,0)
+
+# LCAを計算するクエリの前計算
+M0 = 1
+while M0 < len(S):
+    M0 *= 2
+data = [(INF, -1)] * (2*M0)
+for i, v in enumerate(S):
+    data[M0-1+i] = (depth[v], i)
+for i in range(M0-2, -1, -1):
+    data[i] = min(data[2*i+1], data[2*i+2])
+
+# LCAの計算 (generatorで最小値を求める)
+def _query(a, b):
+    yield INF
+    a += M0; b += M0
+    while a < b:
+        if b & 1:
+            b -= 1
+            yield data[b-1]
+        if a & 1:
+            yield data[a-1]
+            a += 1
+        a >>= 1; b >>= 1
+# LCAの計算 (外から呼び出す関数)
+def query(u, v):
+    fu = F[u]; fv = F[v]
+    if fu > fv:
+        fu, fv = fv, fu
+    return S[min(_query(fu, fv+1))[1]]
+
+ans = 0
+# Inclusion-Exclusion: for each non-empty subset of restrictions, compute contribution
+for i in range(1, 2**m):
+    chk = []
+    for j in range(m):
+        if (i >> j) & 1:
+            chk.append(j)
+    must_w = set()
+    for c in chk:
+        u, v = uv[c]
+        d = query(u, v)
+        # Edges on path u-v = (path[u] ∪ path[v]) - path[lca]
+        tmp = path[u] | path[v]
+        tmp = tmp - path[d]
+        must_w |= tmp
+    t = n - 1 - len(must_w)
+    if t < 0:
+        continue
+    if len(chk) % 2 == 1:
+        ans -= pow(2, t)
+    else:
+        ans += pow(2, t)
+print(ans)
+```

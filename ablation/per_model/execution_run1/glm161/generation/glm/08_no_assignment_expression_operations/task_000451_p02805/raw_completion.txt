@@ -1,0 +1,134 @@
+```python
+#!/usr/bin/env python3
+import sys
+import cmath
+import math
+INF = float("inf")
+
+EPS = 1e-9
+
+
+def ctc(p1, r1, p2, r2):
+    # 二つの円の共通接線の数
+    # common tangent of circles
+    # 2円の関係性は、同一(=INF), 離れている(=4)、外接(=3)、交わる(=2)、内接(=1)、内包(=0)がある
+    # r1 <= r2として一般性を失わない
+    if r2 < r1:
+        r1, r2 = r2, r1
+
+    d = abs(p1 - p2)
+    if d < EPS:    # 同一の円
+        return INF
+    if d < r2 - r1 + EPS: # 内包
+        return 0
+    if abs(d - (r1 + r2)) < EPS: # 外接
+        return 3
+    if abs(d - (r2 - r1)) < EPS: # 内接
+        return 1
+    if d < r1 + r2: # 交わる
+        return 2
+    return 4 # 離れている
+
+
+def inner(p1, c1, p2, c2):
+    return p1*c1+p2*c2
+
+
+def intersection(p1, r1, p2, r2):
+    d = abs(p1 - p2)
+    status = ctc(p1, r1, p2, r2)
+    if not (1 <= status <= 3):
+        return []
+    elif status == 3:           # 外接
+        return [inner(p1, r1, p2, r2)]
+    elif status == 1:           # 内接
+        return [p1 + r1*(p1-p2)/d]
+    else:                       # 交わっている場合
+        if r1 > r2:
+            p1, p2 = p2, p1
+            r1, r2 = r2, r1
+        a = (r1*r1 - r2*r2 + d*d) / (2*d)
+        h = math.sqrt(r1*r1 - a*a)
+        p_m = p1 + a*(p2-p1)/d
+        return [
+            p_m + h*cmath.rect(1, cmath.phase((p2-p1)/d) + math.pi/2),
+            p_m + h*cmath.rect(1, cmath.phase((p2-p1)/d) - math.pi/2)
+        ]
+
+
+def circle_in(p, o, r1, allow_on_edge=True):
+    if allow_on_edge:
+        return abs(o-p)-r1 < EPS
+    else:
+        return abs(o-p)-r1 < -EPS
+
+
+def solve(N: int, x: "List[int]", y: "List[int]"):
+    points = [complex(x[i], y[i]) for i in range(N)]
+    left = 0.0
+    right = INF
+    for i in range(N):
+        for j in range(i+1, N):
+            d = abs(points[i] - points[j])
+            if d > right:
+                right = d
+    right /= 2.0
+
+    while right - left > 1e-7:
+        mid = (left + right) / 2.0
+        intsecs = []
+        circles = []
+        for i in range(N):
+            circles.append((points[i], mid))
+        for i in range(N):
+            for j in range(i+1, N):
+                a = intersection(points[i], mid, points[j], mid)
+                intsecs.extend(a)
+        flag = False
+        for i in range(N):
+            for j in range(i+1, N):
+                if len(intersection(points[i], mid, points[j], mid)) == 0:
+                    flag = True
+                    break
+            if flag:
+                break
+        if flag:
+            left = mid
+            continue
+
+        all_in_one = False
+        for p in intsecs:
+            all_in_one = True
+            for i in range(N):
+                if not circle_in(p, points[i], mid):
+                    all_in_one = False
+                    break
+            if all_in_one:
+                break
+        if all_in_one:
+            right = mid
+        else:
+            left = mid
+    print(right)
+
+    return
+
+
+def main():
+    data = sys.stdin.read().split()
+    if not data:
+        return
+    n = int(data[0])
+    x = []
+    y = []
+    index = 1
+    for i in range(n):
+        x.append(int(data[index]))
+        y.append(int(data[index+1]))
+        index += 2
+    solve(n, x, y)
+
+
+if __name__ == '__main__':
+    main()
+```

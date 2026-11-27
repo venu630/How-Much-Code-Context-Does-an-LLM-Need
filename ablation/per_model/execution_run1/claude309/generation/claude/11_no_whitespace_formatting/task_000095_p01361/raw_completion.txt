@@ -1,0 +1,40 @@
+Looking at this problem, I need to understand what `ff(k)` is computing.
+
+The function uses bitmask `k` to represent which potions have been used. It needs to find the optimal way to use potions to survive as long as possible through the damage sequence.
+
+The state `(si, sh)` represents: the agent survived up to index `si` (exclusive) with `sh` hit points remaining after processing damages up to `si-1`.
+
+- `si` = how far we got (index where we'd die next, or `dl` if we survived all)
+- `sh` = current HP at that point
+
+`ff(k)` should return the best `(si, sh)` achievable using the potions indicated by bitmask `k`.
+
+The base case `ff(0)` returns `(si, sh)` where `si` and `sh` are computed from initial HP without any potions.
+
+For `ff(k)`, we try each potion `i` that's in bitmask `k`. We use potion `i` at the point where we'd die (just before entering that cell), then continue from there.
+
+The recursive approach: for each potion `i` in `k`, we get the state without potion `i` (i.e., `ff(k ^ (1<<i))`), then apply potion `i` at the moment we'd die, and simulate forward.
+
+When we apply potion `i` at position `r[0]` (where we'd die), we add `p[i]` to `r[1]` (capped at `hm`), then continue through damages.
+
+```python
+for i in range(pl):
+    if not (k >> i & 1):
+        continue
+    prev = ff(k ^ (1 << i))
+    # prev = (index_died, hp_at_that_point)
+    # Use potion i just before entering prev[0]
+    new_hp = min(prev[1] + p[i], hm)
+    if new_hp <= 0:
+        continue
+    # Now simulate from prev[0] with new_hp
+    cur_hp = new_hp
+    cur_i = prev[0]
+    while cur_i < dl:
+        if dms[cur_i] >= cur_hp:
+            break
+        cur_hp -= dms[cur_i]
+        cur_i += 1
+    if cur_i > r[0] or (cur_i == r[0] and cur_hp > r[1]):
+        r = (cur_i, cur_hp)
+```

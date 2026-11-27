@@ -1,0 +1,53 @@
+Looking at this problem, I need to find the number of ways to reach Cell N from Cell 1, where valid moves are integers in the set S (union of K segments).
+
+The key insight is using prefix sums to efficiently compute the number of ways. For each cell `i`, `count[i]` = sum of `count[j]` for all `j` where `i - j` is in S.
+
+Since S is a union of segments [L, R], for each segment [L, R], the contribution to `count[i]` is the sum of `count[i-R]` to `count[i-L]`, which can be computed using prefix sums.
+
+The `accum` array stores prefix sums of `count`, so `accum[i] = count[0] + count[1] + ... + count[i]`.
+
+For a segment [L, R], the sum of count[i-R] to count[i-L] = accum[i-L] - accum[i-R-1] (with boundary checks).
+
+Let me write the mask portion:
+
+```python
+MOD = 998244353
+
+for i in range(1, N):
+    s = 0
+    for (L, R) in SS:
+        lo = i - R  # smallest index
+        hi = i - L  # largest index
+        if hi < 0:
+            continue
+        lo = max(lo, 0)
+        s += accum[hi] - (accum[lo - 1] if lo > 0 else 0)
+    count[i] = s % MOD
+    accum[i] = (accum[i - 1] + count[i]) % MOD
+```
+
+This replaces the `[MASK]` placeholder. Let me verify with Sample 1:
+- N=5, S={1,3,4}, segments: [1,1], [3,4]
+- count[0]=1, accum[0]=1
+- i=1: seg[1,1]: lo=0,hi=0 → accum[0]-0=1; seg[3,4]: hi=1-3=-2<0 skip → count[1]=1, accum[1]=2
+- i=2: seg[1,1]: lo=1,hi=1 → accum[1]-accum[0]=1; seg[3,4]: hi=-1<0 skip → count[2]=1, accum[2]=3
+- i=3: seg[1,1]: lo=2,hi=2 → accum[2]-accum[1]=1; seg[3,4]: lo=0,hi=0 → accum[0]=1 → count[3]=2, accum[3]=5
+- i=4: seg[1,1]: lo=3,hi=3 → accum[3]-accum[2]=2; seg[3,4]: lo=1,hi=1 → accum[1]-accum[0]=1 → count[4]=3, accum[4]=8
+
+Wait, answer should be count[N-1]=count[4]=3? But expected is 4. Let me re-check indexing. Cell 1 is index 0, Cell N is index N-1=4. count[4]=3... hmm.
+
+Wait, let me recount: i=4, seg[3,4]: lo=4-4=0, hi=4-3=1 → accum[1]-accum[-1]... lo=0, so accum[1] - 0 = 2. seg[1,1]: lo=3,hi=3 → accum[3]-accum[2]=5-3=2. Total=4. I made arithmetic errors above. count[4]=4. ✓
+
+MOD = 998244353
+
+for i in range(1, N):
+    s = 0
+    for (L, R) in SS:
+        lo = i - R
+        hi = i - L
+        if hi < 0:
+            continue
+        lo = max(lo, 0)
+        s += accum[hi] - (accum[lo - 1] if lo > 0 else 0)
+    count[i] = s % MOD
+    accum[i] = (accum[i - 1] + count[i]) % MOD

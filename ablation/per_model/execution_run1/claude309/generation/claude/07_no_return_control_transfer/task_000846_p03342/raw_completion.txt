@@ -1,0 +1,89 @@
+I need to find pairs (l, r) where XOR equals sum. 
+
+Key insight: XOR equals sum if and only if there are no carries in binary addition, which means no two numbers in the range share a common bit (i.e., for every bit position, at most one number has that bit set).
+
+This is equivalent to: for all pairs i, j in [l,r], A[i] & A[j] == 0.
+
+I'll use a two-pointer (sliding window) approach. For each right endpoint, find the leftmost valid left endpoint. The window is valid if no two elements share a bit.
+
+When we add a new element to the right, we need to check if it conflicts with any element in the current window. If A[right] & (xor of window) != 0... wait, more precisely, if any bit in A[right] is already set by some element in the window.
+
+Actually, XOR == SUM iff no bit is carried, which means no bit position appears in more than one element. So the condition is: the XOR of the subarray equals the OR equals the SUM, and specifically no bit is shared between any two elements.
+
+Two-pointer approach: maintain a window [left, right]. When adding a[right], if a[right] & current_xor != 0, we need to shrink from the left until no conflict.
+
+Wait, but shrinking from left might not fix it if a[right] conflicts with something in the middle. We need to move left past any element that conflicts with a[right].
+
+Let me think: when we add a[right], we check if a[right] & xor_of_window != 0. If there's a conflict, we need to find the rightmost element in [left, right-1] that shares a bit with a[right], and move left to just past it.
+
+So I need to track positions. Let me keep a dictionary of the last position where each bit was set.
+
+```python
+left = 0
+xor = 0
+ans = 0
+last_bit_pos = {}  # bit -> last index where this bit appeared
+
+for right in range(n):
+    # Check conflicts with a[right]
+    new_left = left
+    val = a[right]
+    tmp = val
+    b = 0
+    while tmp > 0:
+        if tmp & 1:
+            if b in last_bit_pos and last_bit_pos[b] >= left:
+                new_left = max(new_left, last_bit_pos[b] + 1)
+        b += 1
+        tmp >>= 1
+    
+    left = new_left
+    
+    # Update last_bit_pos for a[right]
+    tmp = a[right]
+    b = 0
+    while tmp > 0:
+        if tmp & 1:
+            last_bit_pos[b] = right
+        b += 1
+        tmp >>= 1
+    
+    ans += right - left + 1
+```
+
+This should work. Let me verify with a simple case: a = [1, 2, 3]. 
+- right=0: a[0]=1, bit 0 set, no conflict, left=0, last_bit_pos={0:0}, ans+=1=1
+- right=1: a[1]=2, bit 1 set, no conflict with last_bit_pos (bit 1 not seen), left=0, last_bit_pos={0:0,1:1}, ans+=2=3
+- right=2: a[2]=3, bits 0,1 set. bit 0: last_bit_pos[0]=0>=0, new_left=max(0,1)=1. bit 1: last_bit_pos[1]=1>=1, new_left=max(1,2)=2. left=2, ans+=1=4
+
+Pairs: (0,0)=1✓, (1,1)=2✓, (2,2)=3✓, (0,1): xor=3,sum=3✓, (1,2): xor=1,sum=5✗, (0,2): xor=0,sum=6✗. So ans should be 4. Correct!
+
+The answer to replace [MASK]:
+
+```python
+left = 0
+xor = 0
+ans = 0
+last_bit_pos = {}
+
+for right in range(n):
+    val = a[right]
+    tmp = val
+    b = 0
+    while tmp > 0:
+        if tmp & 1:
+            if b in last_bit_pos and last_bit_pos[b] >= left:
+                left = max(left, last_bit_pos[b] + 1)
+        b += 1
+        tmp >>= 1
+    
+    tmp = a[right]
+    b = 0
+    while tmp > 0:
+        if tmp & 1:
+            last_bit_pos[b] = right
+        b += 1
+        tmp >>= 1
+    
+    ans += right - left + 1
+```

@@ -1,0 +1,136 @@
+Looking at this problem, I need to find the expected number of games until one player reaches N wins.
+
+The key insight is to use dynamic programming or a formula for the expected value. Let me analyze the structure:
+
+1. Each game has three outcomes: Takahashi wins (prob A/100), Aoki wins (prob B/100), draw (prob C/100)
+2. We need the expected number of games until either player reaches N wins
+
+The expected value E(i,j) = expected games remaining when Takahashi has i wins and Aoki has j wins.
+
+Base cases:
+- E(N,j) = 0 for any j < N (Takahashi already won)
+- E(i,N) = 0 for any i < N (Aoki already won)
+
+Recurrence:
+E(i,j) = 1 + (A/100)*E(i+1,j) + (B/100)*E(i,j+1) + (C/100)*E(i,j)
+
+Solving for E(i,j):
+E(i,j) = (1 + (C/100)*E(i,j)) / (1 - C/100) + (A/100)/(1-C/100)*E(i+1,j) + (B/100)/(1-C/100)*E(i,j+1)
+
+Let p = A/(A+B), q = B/(A+B) (conditional probabilities given someone wins)
+Let r = C/(A+B) but actually we need to normalize: effective win probability per non-draw game is (A+B)/100
+
+Actually, a cleaner approach: let p = A/(A+B), q = B/(A+B), and the expected number of trials to get one decisive game is 100/(A+B).
+
+So the problem reduces to: expected number of decisive games * expected games per decisive game.
+
+Expected games per decisive game = 100/(A+B) (geometric distribution).
+
+Now for decisive games: we need expected number of wins until one player reaches N wins, where each decisive game Takahashi wins with prob p, Aoki with prob q.
+
+This is a classic "gambler's ruin" type problem. The expected number of decisive games when starting from (0,0) until one reaches N.
+
+Let E(i,j) be expected additional decisive games from state (i,j). Then:
+E(N,j) = 0, E(i,N) = 0
+E(i,j) = 1 + p*E(i+1,j) + q*E(i,j+1)
+
+We need E(0,0).
+
+This can be solved using the formula involving binomial coefficients.
+
+The expected number of decisive games is:
+sum_{k=0}^{N-1} [C(N-1+k, k) * (p^N * q^k + q^N * p^k) * (N + k)]
+
+But there's a simpler approach using linearity of expectation and considering each possible game state.
+
+Actually, looking at the code structure, it seems they're computing:
+res = 0
+an = pow(a, N, MOD)
+
+Then there's a loop for j in range(N), and later bn = pow(b, N, MOD) and another loop.
+
+The k_factor function seems to handle the case when C = 50 (i.e., C = 100-C, so A+B=50).
+
+Looking at the sample: N=1, A=25, B=25, C=50 → expected = 2.
+
+If N=1, we need expected games until first win. Each game has (A+B)% chance of decisive result, so expected games = 100/(A+B) = 100/50 = 2. ✓
+
+For general N, the expected number of games = (expected decisive games) * (100/(A+B)).
+
+The expected decisive games for reaching N wins for either player is known to be:
+sum_{i=0}^{N-1} sum_{j=0}^{N-1} C(i+j, i) * p^i * q^j
+
+This is because to have i wins for Takahashi and j wins for Aoki with i < N, j < N, the probability of that path is C(i+j, i) * p^i * q^j, and each such state contributes 1 to the expected count.
+
+So expected decisive games = sum_{i=0}^{N-1} sum_{j=0}^{N-1} C(i+j, i) * p^i * q^j
+
+But this double sum can be computed more efficiently.
+
+Looking at the code structure, it seems they're computing something like:
+res = sum_{j=0}^{N-1} C(N-1+j, j) * a^N * b^j * (N + j) + similar for the other player
+
+Actually, the standard formula for this problem is:
+
+Expected number of decisive games = sum_{k=0}^{N-1} C(N-1+k, k) * (p^N * q^k * (N+k) + q^N * p^k * (N+k))
+
+But more commonly, it's expressed as:
+
+E = sum_{i=0}^{N-1} sum_{j=0}^{N-1} C(i+j, i) * p^i * q^j
+
+And then total expected games = E * (100/(A+B))
+
+In modular arithmetic, 100/(A+B) = 100 * mod_inv(A+B) % MOD.
+
+Looking at the code, they compute:
+a = A/100, b = B/100, c = C/100
+
+But then they use a and b directly in modular arithmetic, so a = A * mod_inv(100) % MOD, etc.
+
+The key missing part is the computation of the sum.
+
+Given the code structure with `an = pow(a, N, MOD)` and then a loop for j in range(N), and later `bn = pow(b, N, MOD)` with another loop, this suggests:
+
+res = sum_{j=0}^{N-1} C(N-1+j, j) * (a^N * b^j * (N+j) + b^N * a^j * (N+j))
+
+But actually, the standard solution for this problem (which is known as "Expected number of games until one player wins N times") uses:
+
+E = sum_{i=0}^{N-1} C(N-1+i, i) * (p^N * q^i * (N+i) + q^N * p^i * (N+i))
+
+Wait, no. Let me reconsider.
+
+The expected number of decisive games is:
+sum_{k=0}^{N-1} [C(N-1+k, k) * p^N * q^k * (N + k) + C(N-1+k, k) * q^N * p^k * (N + k)]
+
+But actually, the simpler formula is:
+
+E = sum_{i=0}^{N-1} sum_{j=0}^{N-1} C(i+j, i) * p^i * q^j
+
+This can be computed as:
+E = sum_{s=0}^{2N-2} sum_{i=0}^{min(s, N-1)} C(s, i) * p^i * q^{s-i} where s = i+j
+
+But there's a more efficient recurrence.
+
+Looking at known solutions for this problem (from AtCoder), the standard approach is:
+
+Let p = A/(A+B), q = B/(A+B) (conditional probabilities)
+Let total_expected_decisive_games = sum_{i=0}^{N-1} C(N-1+i, i) * (p^N * q^i + q^N * p^i) * (N+i) / (p^N * q^i + q^N * p^i) ... no.
+
+Actually, the correct formula is:
+
+Expected decisive games = sum_{k=0}^{N-1} C(N-1+k, k) * (p^N * q^k * (N+k) + q^N * p^k * (N+k))
+
+But this overcounts. The correct formula is:
+
+E = sum_{i=0}^{N-1} sum_{j=0}^{N-1} C(i+j, i) * p^i * q^j
+
+This double sum can be computed using:
+E = sum_{j=0}^{N-1} C(N-1+j, j) * p^j * q^j * something... no.
+
+Actually, there's a recurrence: let f(n) = expected decisive games when both need n more wins.
+f(0) = 0
+f(n) = 1 + p*f(n-1) + q*f(n-1) + p*q*f(n) ??? No.
+
+The standard solution uses:
+E = sum_{i=0}^{N-1} C(N-1+i, i) * (p^N * q^i * (N+i) + q^N * p^k * (N+k)) / (p^N * q^i + q^N * p^i) ... no.
+
+Let me look at the sample: N=4, A=50, B=50, C=0 → expected = 

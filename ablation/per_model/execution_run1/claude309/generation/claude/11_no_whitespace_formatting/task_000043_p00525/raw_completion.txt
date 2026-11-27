@@ -1,0 +1,64 @@
+Looking at the `lower_bound` method, it needs to find the index of the nearest active bit to the left of position `r` (exclusive). This is used to find the nearest vertical line to the left of a given position.
+
+The segment tree stores counts, and we need to find the rightmost position less than `r` that has a value (i.e., find the predecessor). 
+
+Looking at how `lower_bound` is used:
+- `left_line = vertical_line.lower_bound(x1)` - finds the nearest vertical line to the left of x1
+
+The method should traverse the segment tree to find the rightmost set position strictly less than `r`.
+
+Let me trace through the logic:
+- `l = self.pad` (leftmost leaf)
+- `r += self.pad` (convert to tree index)
+- We need to find the rightmost position in `[0, r)` that has a non-zero value
+
+The approach: traverse from root, at each node decide whether to go right or left based on whether the right subtree (intersected with our range) has any values.
+
+Actually, looking more carefully, we want the rightmost active element strictly before index `r` (in leaf space). Let me implement a right-to-left search:
+
+We can do this by walking down the tree from the root, always preferring the right child if it has any active elements within our range.
+
+A simpler approach: since `r` is already at the boundary, we want the largest index `< r` with `bit[index] > 0`. We can do this by decrementing `r` and finding the rightmost set bit up to `r-1`.
+
+The implementation traverses the tree: starting from position `r-1` in the tree, walk up and check siblings:
+
+```python
+        ret = 0
+        while l < r:
+            if r & 1:
+                r -= 1
+                if self.bit[r] > 0:
+                    # find rightmost in this subtree
+                    node = r
+                    while node < self.pad:
+                        if self.bit[node*2+1] > 0:
+                            node = node*2+1
+                        else:
+                            node = node*2
+                    ret = node - self.pad
+                    break
+            l >>= 1
+            r >>= 1
+        return ret
+```
+
+Wait, but the loop structure needs to work correctly. Let me reconsider - the loop goes right to left, so when `r & 1`, we check `r-1` (after decrement). If it has values, we descend to find the rightmost. Otherwise continue.
+
+ret = 0
+while l < r:
+    if r & 1:
+        r -= 1
+        if self.bit[r] > 0:
+            node = r
+            while node < self.pad:
+                if self.bit[node*2+1] > 0:
+                    node = node*2+1
+                else:
+                    node = node*2
+            ret = node - self.pad
+            break
+    if l & 1:
+        l += 1
+    l >>= 1
+    r >>= 1
+return ret

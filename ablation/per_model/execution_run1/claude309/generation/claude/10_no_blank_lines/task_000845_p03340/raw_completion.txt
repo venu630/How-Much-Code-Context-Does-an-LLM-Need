@@ -1,0 +1,69 @@
+Looking at this problem, I need to find pairs (l, r) where XOR equals SUM of the subarray.
+
+Key insight: XOR equals SUM if and only if there are no carries in binary addition, which means no bit position has more than one '1' across all elements in the range. In other words, for every bit position, at most one element in the range has that bit set.
+
+Using the cumulative bit counts, for a range [l, r] (0-indexed: [l-1, r-1]), the count of elements with bit `bi` set is `cumulativebit[r][bi] - cumulativebit[l-1][bi]`. This must be 0 or 1 for all bit positions.
+
+The approach: use two pointers. For each right endpoint `r`, find the leftmost `l` such that the condition holds. As we move `r` right, `l` can only move right (monotone property).
+
+For each `r`, we need all bit counts in range to be ≤ 1. When we add element `r`, if any bit count exceeds 1, we need to advance `l` until it's fixed.
+
+```python
+r = 0
+ans = 0
+l = 0
+for r in range(n):
+    # Check if adding element r causes any bit to exceed 1
+    # Find the minimum l that makes all bits in [l, r] have count <= 1
+    # For each bit, if cumulativebit[r][bi] - cumulativebit[l-1][bi] > 1
+    # we need l > position of second-to-last occurrence of that bit
+    
+    # Find the new minimum l
+    new_l = l
+    for bi in range(bitlength):
+        # count in [new_l, r]
+        left_cum = cumulativebit[new_l - 1][bi] if new_l > 0 else 0
+        count = cumulativebit[r][bi] - left_cum
+        if count > 1:
+            # Need to advance l; find the position where this bit's count becomes 1
+            # Binary search for the smallest l such that cumulativebit[r][bi] - cumulativebit[l-1][bi] <= 1
+            # cumulativebit[l-1][bi] >= cumulativebit[r][bi] - 1
+            target = cumulativebit[r][bi] - 1
+            # find smallest l such that cumulativebit[l-1][bi] >= target
+            # i.e., l-1 >= bisect_left in cumulativebit[:,bi]
+            lo, hi = new_l, r
+            while lo < hi:
+                mid = (lo + hi) // 2
+                cum_mid = cumulativebit[mid - 1][bi] if mid > 0 else 0
+                if cum_mid >= target:
+                    hi = mid
+                else:
+                    lo = mid + 1
+            new_l = max(new_l, lo)
+    
+    l = new_l
+    ans += r - l + 1
+```
+
+So the mask should be:
+
+```python
+l = 0
+for r in range(n):
+    new_l = l
+    for bi in range(bitlength):
+        count = cumulativebit[r][bi] - (cumulativebit[new_l - 1][bi] if new_l > 0 else 0)
+        if count > 1:
+            target = cumulativebit[r][bi] - 1
+            lo, hi = new_l, r
+            while lo < hi:
+                mid = (lo + hi) // 2
+                cum_mid = cumulativebit[mid - 1][bi] if mid > 0 else 0
+                if cum_mid >= target:
+                    hi = mid
+                else:
+                    lo = mid + 1
+            new_l = max(new_l, lo)
+    l = new_l
+    ans += r - l + 1
+```

@@ -1,0 +1,38 @@
+Looking at the code, I need to understand what the `[MASK]` placeholder replaces - it's the body of the `Graph.__init__` method.
+
+The `Graph` class needs:
+- `self.n` - number of nodes
+- `self.adj` - adjacency list (with weights if `weight=True`)
+- The edges are given as tuples `(u, v, weight)` or `(u, v)`
+
+Looking at how `adj` is used in `dijkstra` and `warshall_floyd`:
+- In `dijkstra`: `for adj in self.adj[v]` and `dist[v] + edge_weight < dist[adj]` - so `adj` is a node and `edge_weight` is accessed separately. Actually looking more carefully, it seems `adj` is used both as a node index and the edge weight is `edge_weight` - this suggests `self.adj[v]` contains `(neighbor, weight)` tuples, and the loop unpacks them.
+
+Wait, looking at the loop: `for adj in self.adj[v]` then uses `dist[adj]` - so `adj` must be just the neighbor node. But then `edge_weight` must come from somewhere... Actually the dijkstra code is incomplete/masked too, so I just need to set up the data structure correctly.
+
+For `warshall_floyd`: `for v in self.adj[u]` and then uses `dist[u][v]` - this suggests `self.adj[u]` contains neighbor nodes (not weights). But we need weights too.
+
+Looking at the warshall_floyd more carefully - it initializes dist and then `for v in self.adj[u]: dist[u][v] = ...` - it likely sets `dist[u][v] = A[u][v]` or the edge weight.
+
+The most sensible structure: `self.adj[u]` is a dict or list of `(neighbor, weight)` pairs. But `dist[adj]` in dijkstra uses `adj` as index directly...
+
+Actually, `self.adj` should map each node to a dict of `{neighbor: weight}` so that:
+- `for adj in self.adj[v]` iterates over neighbors
+- `edge_weight = self.adj[v][adj]` gives the weight
+- `dist[u][v] = self.adj[u][v]` in warshall_floyd
+
+This makes the most sense. Let me write the `__init__`:
+
+```python
+        self.n = n
+        self.adj = defaultdict(dict)
+        for edge in edges:
+            if weight:
+                u, v, w = edge
+                self.adj[u][v] = w
+                self.adj[v][u] = w
+            else:
+                u, v = edge
+                self.adj[u][v] = 1
+                self.adj[v][u] = 1
+```

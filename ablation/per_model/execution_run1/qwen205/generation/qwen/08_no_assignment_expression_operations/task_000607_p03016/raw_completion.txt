@@ -1,0 +1,111 @@
+Looking at the problem, I need to compute the remainder when concatenating terms of an arithmetic progression is divided by M.
+
+The key insight is that we need to:
+1. Generate terms of the arithmetic progression: A, A+B, A+2B, ..., A+(L-1)B
+2. Concatenate them as strings and convert to a large integer
+3. Compute modulo M
+
+However, since L, A, B can be up to 10^18, we cannot generate all terms explicitly. We need a mathematical approach.
+
+The concatenation can be computed using modular arithmetic:
+- For each term, we need to know how many digits it has
+- Then we can compute: result = (result * 10^digits + term) % M
+
+But the challenge is that L can be very large, so we need to group terms by their digit length.
+
+Terms with the same number of digits form contiguous ranges in the arithmetic progression. For example:
+- 1-digit terms: 0-9
+- 2-digit terms: 10-99  
+- etc.
+
+For each digit length d, we can find the range of indices [l, r] where terms have d digits, then compute the contribution of this block efficiently using geometric series formulas.
+
+The code structure suggests using matrix exponentiation or fast exponentiation for the concatenation of blocks.
+
+Looking at the incomplete `powDetMod` function and the loop structure, this appears to be a matrix-based approach for computing concatenations.
+
+For concatenating numbers in an arithmetic progression with the same digit length d, if we have terms t, t+B, t+2B, ..., t+(k-1)B, the concatenation is:
+t * 10^{d*(k-1)} + (t+B) * 10^{d*(k-2)} + ... + (t+(k-1)B)
+
+This can be computed using the formula:
+sum_{i=0}^{k-1} (t + i*B) * 10^{d*(k-1-i)}
+
+= t * sum_{i=0}^{k-1} 10^{d*i} + B * sum_{i=0}^{k-1} i * 10^{d*i}
+
+Both sums can be computed using geometric series formulas with modular arithmetic.
+
+The missing code should handle the main logic: iterate through digit lengths, find the range of terms for each digit length, and compute their contribution.
+
+```python
+    L, A, B, M = map(int, input().split())
+    ans = 0
+    cur = A
+    idx = 0
+    while idx < L:
+        # Find how many digits cur has
+        if cur == 0:
+            d = 1
+        else:
+            d = len(str(cur))
+        
+        # Find the maximum value with d digits
+        max_d = 10**d - 1
+        
+        # Find how many terms in the AP have d digits
+        # We need the largest k such that A + B*(idx + k - 1) <= max_d
+        # and idx + k - 1 < L
+        if B == 0:
+            # All terms are the same
+            k = L - idx
+        else:
+            # Solve A + B*(idx + k - 1) <= max_d
+            # k <= (max_d - A - B*idx) / B + 1
+            max_k = (max_d - cur) // B + 1
+            k = min(max_k, L - idx)
+        
+        # Now concatenate k terms starting from cur with common difference B
+        # Each term has d digits
+        # We want: cur * 10^{d*(k-1)} + (cur+B) * 10^{d*(k-2)} + ... + (cur+(k-1)B)
+        
+        # Use formula: sum_{i=0}^{k-1} (cur + i*B) * 10^{d*(k-1-i)}
+        # = cur * S0 + B * S1, where
+        # S0 = sum_{i=0}^{k-1} 10^{d*i}
+        # S1 = sum_{i=0}^{k-1} i * 10^{d*i}
+        
+        if k == 0:
+            cur += B
+            idx += 1
+            continue
+        
+        p = pow(10, d, M)  # 10^d mod M
+        
+        # Compute S0 = 1 + p + p^2 + ... + p^{k-1}
+        if p == 1:
+            S0 = k % M
+        else:
+            S0 = (pow(p, k, M) - 1) * pow(p - 1, M-2, M) % M
+        
+        # Compute S1 = 0 + 1*p + 2*p^2 + ... + (k-1)*p^{k-1}
+        # S1 = p * ( (k-1)*p^k - k*p^{k-1} + 1 ) / (p-1)^2
+        if p == 1:
+            S1 = (k * (k-1) // 2) % M
+        else:
+            p_k = pow(p, k, M)
+            p_k1 = pow(p, k-1, M)
+            S1 = p * ((k-1) * p_k - k * p_k1 + 1) % M
+            S1 = S1 * pow(p - 1, M-2, M) % M
+        
+        block_val = (cur * S0 + B * S1) % M
+        
+        # Now we need to shift the current answer by d*k digits and add block_val
+        # But we need to compute 10^{d*k} mod M
+        shift = pow(10, d * k % (M-1) if M > 1 else 1, M) if M > 1 else 0
+        # Actually, better to compute directly:
+        shift = pow(10, d * k, M)
+        
+        ans = (ans * shift + block_val) % M
+        
+        # Update for next iteration
+        cur += B * k
+        idx += k
+```

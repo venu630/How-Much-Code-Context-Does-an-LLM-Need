@@ -1,0 +1,57 @@
+Looking at this problem, I need to implement a BFS that handles movement of 1 to K squares in 4 directions, stopping at lotus leaves or grid boundaries.
+
+The key insight is that naive BFS would be O(H*W*K) which is too slow. Instead, I should use a deque-based BFS with a "visited from direction" optimization to avoid re-processing squares.
+
+The standard approach for this type of problem (move 1 to K steps in a direction) is to use BFS with an additional trick: when processing a node, we propagate along each direction, and use a "seen in this direction" marker to avoid redundant work. This gives O(H*W) complexity.
+
+The algorithm:
+- Use BFS with distance array
+- For each cell dequeued, try all 4 directions
+- Move 1 to K steps, stopping if we hit a wall/lotus or go out of bounds
+- If we reach a cell already visited with equal or lesser distance, we can stop extending in that direction (since BFS processes in order)
+
+Actually, the efficient approach uses the fact that if a cell at distance d is already processed, we don't need to re-add it. We track for each direction whether we've already "passed through" a cell at the current distance level.
+
+The standard O(HW) solution: for each direction, maintain a separate visited array. When doing BFS, for each cell, extend in each direction up to K steps, but if we encounter a cell that's already been reached (distance <= current+1), we can stop because further cells in that direction would have been handled already.
+
+```python
+while queue:
+    r, c = queue.popleft()
+    d = distance[r][c]
+    for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+        for step in range(1, K+1):
+            nr, nc = r + dr*step, c + dc*step
+            if nr < 0 or nr >= h or nc < 0 or nc >= w:
+                break
+            if maze[nr][nc] == '@':
+                break
+            if distance[nr][nc] <= d + 1:
+                # already found a path of equal or shorter length, 
+                # further cells already handled
+                break
+            if distance[nr][nc] == inf:
+                distance[nr][nc] = d + 1
+                queue.append((nr, nc))
+```
+
+The key optimization: if `distance[nr][nc] <= d + 1`, we break because any further cell in this direction would have been reachable from `(nr, nc)` with one more stroke, and since BFS is level-by-level, those cells are already handled or will be handled.
+
+This makes the algorithm O(H*W) amortized because each cell causes a break when revisited.
+
+```python
+while queue:
+    r, c = queue.popleft()
+    d = distance[r][c]
+    for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+        for step in range(1, K+1):
+            nr, nc = r + dr*step, c + dc*step
+            if nr < 0 or nr >= h or nc < 0 or nc >= w:
+                break
+            if maze[nr][nc] == '@':
+                break
+            if distance[nr][nc] <= d + 1:
+                break
+            if distance[nr][nc] == inf:
+                distance[nr][nc] = d + 1
+                queue.append((nr, nc))
+```

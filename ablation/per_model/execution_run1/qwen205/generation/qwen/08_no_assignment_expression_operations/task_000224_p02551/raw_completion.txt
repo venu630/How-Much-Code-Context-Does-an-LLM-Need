@@ -1,0 +1,152 @@
+```python
+# Modified to do range max updates https://raw.githubusercontent.com/cherman-senthil/PyRival/master/pyrival/data_structures/LazySegmentTree.py
+class LazySegmentTree:
+    def __init__(self, data, default=0, func=max):
+        """initialize the lazy segment tree with data"""
+        self._len = len(data)
+        self._default = default
+        self.func = func
+        # tree size
+        self._size = 1
+        while self._size < self._len:
+            self._size <<= 1
+        self.data = [default] * (2 * self._size)
+        self.lazy = [None] * (2 * self._size)
+        self.data[self._size:self._size + self._len] = data
+        for i in reversed(range(1, self._size)):
+            self.data[i] = self.func(self.data[2 * i], self.data[2 * i + 1])
+
+    def __len__(self):
+        return self._len
+
+    def _push(self, idx):
+        """push query on idx to its children"""
+        # Let the children know of the queries
+        if self.lazy[idx] is not None:
+            # Update children
+            self.data[2 * idx] = self.lazy[idx]
+            self.data[2 * idx + 1] = self.lazy[idx]
+            self.lazy[2 * idx] = self.lazy[idx]
+            self.lazy[2 * idx + 1] = self.lazy[idx]
+            self.lazy[idx] = None
+
+    def _update(self, idx):
+        """updates the node idx to know of all queries applied to it via its ancestors"""
+        for i in reversed(range(1, idx.bit_length())):
+            self._push(1 << i)
+
+    def _build(self, idx):
+        """make the changes to idx be known to its ancestors"""
+        while idx > 1:
+            idx >>= 1
+            self.data[idx] = self.func(self.data[2 * idx], self.data[2 * idx + 1])
+
+    def update(self, start, stop, value):
+        """lazily update [start, stop)"""
+        start += self._size
+        stop += self._size
+        start_copy = start
+        stop_copy = stop
+
+        # Apply update to all relevant nodes
+        while start < stop:
+            if start & 1:
+                self.data[start] = value
+                self.lazy[start] = value
+                start += 1
+            if stop & 1:
+                stop -= 1
+                self.data[stop] = value
+                self.lazy[stop] = value
+            start >>= 1
+            stop >>= 1
+
+        # Tell all nodes above of the updated area of the updates
+        self._build(start_copy)
+        self._build(stop_copy - 1)
+
+    def query(self, start, stop, default=0):
+        """func of data[start, stop)"""
+        start += self._size
+        stop += self._size
+
+        # Apply all the lazily stored queries
+        self._update(start)
+        self._update(stop - 1)
+
+        res = default
+        while start < stop:
+            if start & 1:
+                res = self.func(res, self.data[start])
+                start += 1
+            if stop & 1:
+                stop -= 1
+                res = self.func(res, self.data[stop])
+            start >>= 1
+            stop >>= 1
+
+        return res
+
+    def __repr__(self):
+        return "LazySegmentTree({0})".format(self.data)
+
+
+def solve(N, Q, queries):
+    # Total black stones initially: (N-2)^2
+    total = (N - 2) * (N - 2)
+    
+    # For each row i (2 <= i <= N-1), track the leftmost column where a white stone has been placed (via type 2 queries)
+    # For each column j (2 <= j <= N-1), track the topmost row where a white stone has been placed (via type 1 queries)
+    # We'll use segment trees to track the minimum "blocked" position for each row/column
+    
+    # rows[j] = minimum row index where column j is blocked from top (i.e., first white stone placed at (r,1) that affects column j)
+    # cols[i] = minimum column index where row i is blocked from left (i.e., first white stone placed at (1,c) that affects row i)
+    
+    # But actually, we need to track for each row i, the leftmost column that has been "covered" by a type 2 query
+    # and for each column j, the topmost row that has been "covered" by a type 1 query
+    
+    # Instead, we'll maintain:
+    # - For each row i (2 to N-1), the leftmost column that is white (initially N, meaning no white stone yet)
+    # - For each column j (2 to N-1), the topmost row that is white (initially N, meaning no white stone yet)
+    
+    # But we need to efficiently compute how many black stones remain.
+    # A black stone at (i, j) (2 <= i, j <= N-1) remains black iff:
+    #   - No type 1 query has placed a white stone at (1, j') where j' <= j and the white stone propagates down to (i, j)
+    #   - No type 2 query has placed a white stone at (i', 1) where i' <= i and the white stone propagates right to (i, j)
+    
+    # Actually, a white stone at (1, x) will turn black stones at (2,x), (3,x), ... until it hits a white stone.
+    # Similarly, a white stone at (x, 1) will turn black stones at (x,2), (x,3), ... until it hits a white stone.
+    
+    # Key insight: After all queries, a black stone at (i, j) remains black iff:
+    #   - The topmost white stone in column j is below row i (i.e., no white stone placed at (1, j) or propagated down to row <= i)
+    #   - The leftmost white stone in row i is to the right of column j (i.e., no white stone placed at (i, 1) or propagated right to column <= j)
+    
+    # But note: white stones can be placed at (1, x) and (x, 1), and they propagate.
+    # Let top[j] = minimum row index where column j has a white stone (including propagation), initially N+1 (meaning no white stone)
+    # Let left[i] = minimum column index where row i has a white stone (including propagation), initially N+1
+    
+    # When we place a white stone at (1, x) (type 1), it will turn all black stones from (2,x) down until the first white stone.
+    # So top[x] = min(top[x], 1) but actually the propagation means top[x] = 1, and it affects all rows until a white stone is found.
+    
+    # However, since queries are processed in order and are distinct, we can think of it as:
+    # For column j, top[j] = min{ r | there exists a type 1 query (1, j) or a type 2 query that propagates to (r, j) }
+    # But type 2 queries don't directly affect column j unless they are at (r, 1) and propagate right to column j.
+    
+    # Alternate approach: 
+    # Let R be the set of rows that have been "activated" by type 2 queries (i.e., queries (2, x) for some x)
+    # Let C be the set of columns that have been "activated" by type 1 queries (i.e., queries (1, x) for some x)
+    # But activation is not just membership: a type 2 query at (x,1) will activate all columns from 1 to the first activated column in row x.
+    
+    # Actually, the propagation means:
+    # - A type 1 query at (1, x) will make column x white from row 1 down to the first row where column x already has a white stone.
+    # - A type 2 query at (x, 1) will make row x white from column 1 to the first column where row x already has a white stone.
+    
+    # We can model this with two arrays:
+    #   top[j] = minimum row index where column j has a white stone (initially N+1)
+    #   left[i] = minimum column index where row i has a white stone (initially N+1)
+    
+    # When we process a type 1 query (1, x):
+    #   - The white stone is placed at (1, x), so top[x] = min(top[x], 1)
+    #   - But it also propagates down: it will turn black stones at (2,x), (3,x), ... until it hits a white stone.
+    #   - So the white stones in column x will be from row 1 to row top[x] (but top[x] is already updated to 1, so we need to see how far it goes).
+    #   Actually, after placing at (1,x), it will go down until it hits the first white stone. So the new white stones are from row 2 to row (next_white_row -

@@ -1,0 +1,114 @@
+```python
+        lena, lenb, lenc = len(a), len(b), len(c)
+        res = inf
+        
+        # Precompute dpab[i]: minimum length of s such that a[0:i] and b[0:j] can be embedded with overlap
+        # Actually, let's compute the maximum overlap between suffix of a and prefix of b
+        def max_overlap(x, y):
+            # returns maximum k such that x[-k:] matches y[:k] (considering ?)
+            max_k = min(len(x), len(y))
+            for k in range(max_k, -1, -1):
+                match = True
+                for i in range(k):
+                    if x[len(x)-k+i] != y[i] and x[len(x)-k+i] != '?' and y[i] != '?':
+                        match = False
+                        break
+                if match:
+                    return k
+            return 0
+        
+        # Similarly for other pairs
+        overlap_ab = max_overlap(a, b)
+        overlap_bc = max_overlap(b, c)
+        overlap_ac = max_overlap(a, c)
+        
+        # Try all possible orderings of the three substrings in s
+        # Since they are substrings of the same s, they must overlap appropriately
+        
+        # Case 1: a, b, c appear in order (a then b then c)
+        # Total length = lena + lenb + lenc - overlap_ab - overlap_bc
+        # But we need to check consistency of overlaps
+        
+        # Better approach: try all possible alignments of the three strings
+        # We'll try all possible relative positions of the three strings
+        
+        # Let's define positions: let a start at position 0, then b starts at pos_b, c starts at pos_c
+        # We need to check for each possible (pos_b, pos_c) whether the three strings can coexist
+        
+        # Since |a|,|b|,|c| <= 2000, we can try O(n^2) possibilities
+        
+        # But we want minimum length of s, so we want to maximize overlaps
+        
+        # Alternative approach: try all possible ways the three strings can overlap
+        # There are 6 possible orderings of the three substrings in s
+        
+        # For each ordering, compute the minimal length needed
+        
+        # Let's define a function to compute minimal length for a given ordering and overlap pattern
+        
+        def check_order(x, y, z):
+            # Try to merge x, y, z in order with maximum overlaps
+            # First merge x and y, then merge result with z
+            
+            # Merge x and y
+            best_xy = len(x) + len(y)
+            for i in range(len(x)+1):
+                for j in range(len(y)+1):
+                    # x[i:] matches y[:j]?
+                    if i + j <= len(x) + len(y):
+                        # Check if x[i:i+j] matches y[:j] (or x[i:] matches y[:len(x)-i] if len(x)-i < j)
+                        valid = True
+                        overlap = min(len(x)-i, j)
+                        for k in range(overlap):
+                            if x[i+k] != y[k] and x[i+k] != '?' and y[k] != '?':
+                                valid = False
+                                break
+                        if valid:
+                            total = len(x) + len(y) - overlap
+                            best_xy = min(best_xy, total)
+            
+            # Now merge best_xy with z
+            # But this is not straightforward because the overlap between xy and z depends on where z starts
+            
+            # Instead, let's try all possible relative positions
+            res = inf
+            # Let a start at 0, b start at p, c start at q
+            # We need to check for p in range(-lenb+1, lena+1), q in range(-lenc+1, lena+lenb+1)
+            for p in range(-lenb+1, lena+1):
+                for q in range(-lenc+1, lena+lenb+1):
+                    # Check if all three can coexist at positions 0, p, q
+                    # Find the min and max positions covered
+                    min_pos = min(0, p, q)
+                    max_pos = max(lena-1, p+lenb-1, q+lenc-1)
+                    length = max_pos - min_pos + 1
+                    
+                    # Check consistency at each position
+                    valid = True
+                    # For each position i in [min_pos, max_pos], collect characters from all strings that cover it
+                    for pos in range(min_pos, max_pos+1):
+                        chars = []
+                        # Check a (starts at 0)
+                        if 0 <= pos < lena:
+                            chars.append(a[pos])
+                        # Check b (starts at p)
+                        if p <= pos < p+lenb:
+                            chars.append(b[pos-p])
+                        # Check c (starts at q)
+                        if q <= pos < q+lenc:
+                            chars.append(c[pos-q])
+                        # Check if all non-? characters are the same
+                        non_q = [c for c in chars if c != '?']
+                        if len(set(non_q)) > 1:
+                            valid = False
+                            break
+                    if valid:
+                        res = min(res, length)
+            return res
+        
+        # Try all 6 permutations
+        ans = inf
+        for perm in itertools.permutations([a, b, c]):
+            ans = min(ans, check_order(perm[0], perm[1], perm[2]))
+        
+        return ans
+```

@@ -1,0 +1,53 @@
+Looking at this problem, I need to understand the dp structure being used.
+
+The dp array is `dp[i][j]` where `i` is the stone index and `j` seems to track something about the jump. Looking at the final answer `dp[-1][0]`, and initialization `dp[0][i] = 0` for all `i` in range `k+1`.
+
+Let me think about this differently. The dp seems to use a sliding window / deque-like approach where `dp[i][j]` represents the minimum cost to reach stone `i` when the last jump was of size `j`. But that doesn't quite fit with `dp[-1][0]`.
+
+Actually, looking more carefully: `dp[i][j]` where j goes from 0 to k. The answer is `dp[-1][0]`. The initialization sets `dp[0][i] = 0` for all i.
+
+Let me reconsider. Perhaps `dp[i][j]` means: minimum cost to reach stone `i+j` from stone `i` (or something rotational). 
+
+Actually, I think this uses a circular/rotating buffer approach. `dp[i % something]` ... Let me think again.
+
+Perhaps `dp[i][j]` = minimum cost to reach stone `i`, where `j` is used as an offset in a deque-like structure. The key insight: `dp[i][0]` = min cost to reach stone `i`, and when we move forward, we rotate.
+
+Looking at the structure: for each stone `i`, we look back up to `k` stones. The rotation approach: after computing stone `i`, shift all `dp[i][j]` by rotating - `dp[i][j] = dp[i][j+1]` shifted, and `dp[i][0]` is the answer for stone `i`.
+
+The pattern seems to be: iterate over stones, and for each stone `i` and each jump `j` (1 to k), update `dp[i+j]` using `dp[i][0]`.
+
+Let me try a straightforward nested loop:
+
+For each stone `i` from 0 to n-1:
+  For each jump `j` from 1 to k:
+    if `i + j < n`:
+      `dp[i+j][0] = min(dp[i+j][0], dp[i][0] + abs(heights[i] - heights[i+j]))`
+
+But then what's the role of the second dimension?
+
+Given the initialization `dp[0][i] = 0` for all i, and answer `dp[-1][0]`, maybe the second dimension is used for a deque optimization where after processing stone i, we rotate: `dp[i+1][j] = min(dp[i+1][j], dp[i][j+1])` or similar.
+
+The rotation approach for the deque DP:
+- `dp[i][0]` = min cost to reach stone i
+- For each i, update future stones: for j in 1..k: `dp[i+j][0] = min(dp[i+j][0], dp[i][0] + cost)`
+- Then rotate: `dp[i+1][j] = dp[i+1][j+1]` ... 
+
+Actually the simplest interpretation that fits all constraints:
+
+```python
+for i in range(n - 1):
+    for j in range(1, k + 1):
+        if i + j < n:
+            dp[i + j][0] = min(dp[i + j][0], dp[i][0] + abs(heights[i] - heights[i + j]))
+```
+
+But this ignores the second dimension entirely (except index 0).
+
+Given the commented code references `dp[i][j]` and `abs(heights[i] - heights[i + j])`, the mask likely is:
+
+```python
+for i in range(n - 1):
+    for j in range(1, k + 1):
+        if i + j < n:
+            dp[i + j][0] = min(dp[i + j][0], dp[i][0] + abs(heights[i] - heights[i + j]))
+```

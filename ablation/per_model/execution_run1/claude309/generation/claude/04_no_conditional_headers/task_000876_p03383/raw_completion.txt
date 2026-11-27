@@ -1,0 +1,40 @@
+Looking at the code, I need to implement `calc_col_keys` which is the column equivalent of `calc_row_keys`.
+
+`calc_row_keys` computes keys for rows based on selected columns (sel represents which columns are selected). For each row, it collects the characters from selected columns, sorts them, and creates a hash value.
+
+`calc_col_keys` should compute keys for columns based on selected rows (sel represents which rows are selected). For each column, it collects the characters from selected rows, sorts them, and creates a hash value.
+
+Looking at `calc_row_keys`:
+- It stores results in `row_keys[sel]`
+- For each row `i`, it collects characters from columns where bit is set in `sel` (but actually looking more carefully, it collects ALL columns `j` from 0 to w, not filtered by sel... wait, let me re-read)
+
+Actually looking at `calc_row_keys` more carefully - it collects all `w` characters for each row (iterating `j` in range(w)), sorts them, and creates a value. The `sel` parameter seems to track which columns are "selected" for the recursive structure, but the actual key computation uses all columns.
+
+Wait, looking at how `row_keys` is used in `check_sym`: `keys = row_keys[sel_cols]` and `keys2 = row_keys[sel_cols2]` - so `sel_cols` indexes into `row_keys`. The keys represent row signatures when certain columns are selected.
+
+Re-reading `calc_row_keys`: it iterates `j` in `range(w)` but doesn't filter by `sel`. Hmm, but `sel` is used as the dictionary key. Actually I think the code collects characters from columns NOT in sel (or in sel)... but there's no filtering visible.
+
+Looking at the recursive call: `calc_row_keys(sel | (2 ** j), count + 1, j)` - it adds column j to sel. The base case (sel=0) computes keys using all columns. Each recursive call adds one column.
+
+For `calc_col_keys`, by symmetry it should:
+- Store in `col_keys[sel]` where sel represents selected rows
+- For each column `j`, collect characters from rows, sort, hash
+- Recurse adding rows
+
+```python
+arr = array.array('l')
+    col_keys[sel] = arr
+    for j in range(w):
+        tj = ta[j]
+        ss = []
+        for i in range(h):
+                ss.append(tj[i])
+        ss.sort()
+        v = 0
+        for ch in ss:
+            v *= 26
+            v += ch
+        arr.append(v)
+    for i in range(last + 1, h):
+        calc_col_keys(sel | (2 ** i), count + 1, i)
+```

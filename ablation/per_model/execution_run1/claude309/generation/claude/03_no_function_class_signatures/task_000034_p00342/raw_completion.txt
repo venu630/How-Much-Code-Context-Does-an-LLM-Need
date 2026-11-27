@@ -1,0 +1,86 @@
+Looking at the problem, I need to maximize (A+B)/(C-D) where A, B, C, D are distinct numbers from the array.
+
+To maximize this:
+- A+B should be maximized → use the two largest numbers
+- C-D should be minimized (but positive) → use two consecutive numbers after sorting (smallest difference)
+
+Wait, but C and D must be distinct from A and B too.
+
+Let me think more carefully. After sorting, the two largest give max A+B. For C-D to be minimal positive, we want two numbers that are close together (consecutive in sorted order) and different from A and B.
+
+Strategy: Sort the array. The maximum A+B uses the two largest elements. For C-D, we want the smallest positive difference from remaining elements.
+
+But we need to consider all combinations efficiently. With N up to 1000, O(N^2) or O(N^3) might work.
+
+Actually, let me think: 
+- Fix C and D (C > D), minimize C-D
+- Maximize A+B from remaining elements
+
+For each pair (C, D) with C > D, the best A+B is the sum of the two largest elements not equal to C or D.
+
+With N=1000, there are N*(N-1)/2 ≈ 500,000 pairs. For each pair, finding the two largest remaining elements can be done in O(1) if we precompute.
+
+After sorting in descending order: a[0] >= a[1] >= ... >= a[N-1]
+
+For a given pair (C, D), the two largest remaining are:
+- If neither C nor D is a[0] or a[1]: a[0] + a[1]
+- If one of them is a[0] but not a[1]: a[1] + a[2]
+- If one of them is a[1] but not a[0]: a[0] + a[2]
+- If both are a[0] and a[1]: a[2] + a[3]
+
+To maximize (A+B)/(C-D), we want large A+B and small C-D. The smallest C-D comes from consecutive elements in sorted order.
+
+Let me just do O(N^2) over all pairs for C,D and compute best A+B:
+
+```python
+for i in range(n):
+    for j in range(n):
+        if i == j: continue
+        c, d = a[i], a[j]
+        if c <= d: continue
+        # find two largest not c, d
+        top = []
+        for k in range(n-1, -1, -1):
+            if a[k] != c and a[k] != d:
+                top.append(a[k])
+            if len(top) == 2:
+                break
+        if len(top) == 2:
+            val = (top[0] + top[1]) / (c - d)
+            if val > ans:
+                ans = val
+```
+
+This is O(N^3) which for N=1000 is 10^9 - too slow.
+
+Better: sort array, for each consecutive pair (C=a[i], D=a[i-1]) as C-D candidates (smallest differences), and use top two from remaining.
+
+Actually for maximum, we should check all pairs but optimize. Since we want max (A+B)/(C-D), and A+B is at most a[-1]+a[-2], let's iterate over all C,D pairs sorted by C-D ascending and check.
+
+For N=1000, O(N^2) pairs with O(1) lookup:
+
+The two largest not in {c_idx, d_idx} from sorted array - use index-based approach.
+
+for i in range(n): for j in range(i): # j < i, so a[i] > a[j] after sorting ascending
+
+The mask replacement should be the nested loop computing the answer:
+
+for i in range(n):
+        for j in range(n):
+            if i == j: continue
+            if a[i] <= a[j]: continue
+            best_ab = []
+            for k in range(n-1, -1, -1):
+                if k != i and k != j:
+                    best_ab.append(a[k])
+                if len(best_ab) == 2: break
+            if len(best_ab) == 2:
+                ans = max(ans, (best_ab[0]+best_ab[1])/(a[i]-a[j]))
+
+This is O(N^3). For N=1000 too slow. Let me use the index trick with sorted array:
+
+for i in range(n):
+        for j in range(n):
+            if i == j or a[i] <= a[j]: continue
+            top = [k for k in [n-1,n-2,n-3,n-4] if k!=i and k!=j][:2]
+            ans = max(ans, (a[top[0]]+a[top[1]])/(a[i]-a[j]))

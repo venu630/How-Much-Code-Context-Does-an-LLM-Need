@@ -1,0 +1,65 @@
+Looking at this problem, I need to understand the structure:
+
+- All weights are within range [w_1, w_1 + 3], so there are at most 4 distinct weights
+- I need to find the maximum value knapsack
+
+The key insight is that with only 4 distinct weight values (wi, wj, wk, wl where they differ by at most 3), I can enumerate how many items of each weight to take.
+
+Since N ≤ 100, for each weight category we take at most 100 items. But we need to be smarter - we should take the highest value items first for each weight.
+
+The approach: enumerate the number of items taken from each weight category (0, 1, 2, ..., up to available count), and for each combination check if total weight ≤ W, tracking maximum value.
+
+With 4 weight categories and at most 100 items each, brute force over all combinations would be 100^4 which is too slow.
+
+But wait - the weights differ by at most 3. Let me think differently. 
+
+For each weight category, we have a sorted list of values (descending). The prefix sums give us the best value for taking k items from that category.
+
+We need to enumerate counts (a, b, c, d) for each category such that:
+- a * wi + b * wj + c * wk + d * wl ≤ W
+- maximize sum of top-a values from wi category + top-b from wj + etc.
+
+Since N ≤ 100, each count is at most 100. We can iterate over a, b, c and compute max d.
+
+With 3 nested loops of at most 101 each: 101^3 ≈ 10^6, which is fine.
+
+Let me compute prefix sums for each category, then iterate over counts for 3 categories and compute the remaining capacity for the 4th.
+
+```python
+for i in range(len(vl[wi])):
+    for j in range(len(vl[wj])):
+        for k in range(len(vl[wk])):
+            used_w = (i) * wi + (j) * wj + (k) * wk
+            if used_w > W:
+                break
+            rem = W - used_w
+            # max items from wl category
+            max_l = min(len(vl[wl]) - 1, rem // wl) if wl > 0 else 0
+            total_v = psum[wi][i] + psum[wj][j] + psum[wk][k] + psum[wl][max_l]
+            if total_v > ans:
+                ans = total_v
+```
+
+Now let me write the complete mask replacement. The `vl` lists already have a 0 prepended, so `vl[wi][0]=0`, `vl[wi][1]` = best value, etc. I need prefix sums.
+
+```python
+    psum = {}
+    for w, v in vl.items():
+        psum[w] = list(accumulate(v))
+    
+    wi, wj, wk, wl = vl.keys()
+    ans = 0
+    
+    for i in range(len(vl[wi])):
+        for j in range(len(vl[wj])):
+            for k in range(len(vl[wk])):
+                used_w = i * wi + j * wj + k * wk
+                if used_w > W:
+                    break
+                rem = W - used_w
+                max_l = min(len(vl[wl]) - 1, rem // wl) if wl > 0 else 0
+                total_v = psum[wi][i] + psum[wj][j] + psum[wk][k] + psum[wl][max_l]
+                if total_v > ans:
+                    ans = total_v
+    return ans
+```

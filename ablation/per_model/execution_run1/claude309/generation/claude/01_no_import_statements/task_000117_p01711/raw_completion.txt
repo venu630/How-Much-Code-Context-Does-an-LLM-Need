@@ -1,0 +1,46 @@
+Looking at the code, I need to understand what `f3` is being built.
+
+`f3` maps ternary-encoded inputs (where values can be 0, 1, or 2) to filter outputs (0, 1, or 2, where 2 means "unknown/both").
+
+The base case should initialize `f3` for all binary inputs (no 2s in the ternary representation) - these are the straightforward cases where we just apply the filter `fil` directly.
+
+For a 7-bit binary input `k` (0 to 127), we encode it as a ternary number where each digit is 0 or 1, and look up `fil[k]` to get the output.
+
+The ternary encoding of a binary number: for `k` in range(128), we need to convert it to a 7-digit ternary number (which happens to only use digits 0 and 1 since k < 128 = 2^7).
+
+Looking at the loop structure: `e` is built by iterating through 7 bits. The ternary key for a binary input `k` would be computed by treating each bit as a ternary digit.
+
+For binary inputs (0 to 127), the ternary key is computed as: take each bit of k (from MSB to LSB in the 7-bit representation) and build a base-3 number.
+
+Let me trace: for `k` in range(128), the 7 bits are `bit[0]` through `bit[6]`, and the ternary key `e = bit[0]*3^6 + bit[1]*3^5 + ... + bit[6]*3^0`.
+
+But the filter index is `i = sum(bit_j * 2^j)` for j=0..6, so `fil[k]` gives the output for binary pattern `k`.
+
+The ternary key for binary input `k`: we need to map bit pattern to ternary. The bits of `k` in order (bit 0 is LSB): `bit_j = (k >> j) & 1`. The ternary key would be `sum(bit_j * 3^j)` ... but looking at the loop in the k loop above, `e` is built MSB first with `e = e*3 + a[i]`.
+
+So for binary inputs, I need to populate `f3[ternary_key] = fil[binary_key]` where the ternary key uses the same bit ordering but in base 3.
+
+For each binary `k` (0..127), convert to 7 bits (MSB first), then interpret those bits as a base-3 number to get the ternary key:
+
+```python
+for k in range(128):
+    bits = [(k >> (6-i)) & 1 for i in range(7)]
+    e = 0
+    for b in bits:
+        e = e * 3 + b
+    f3[e] = fil[k]
+```
+
+Wait, but the filter index uses `i = sum(bit_j * 2^j)` where bit_j is the j-th bit. So `k` directly indexes `fil`. And the ternary encoding should match the bit ordering used in the ternary loop above.
+
+In the ternary loop, `a` is reversed so `a[0]` is the most significant "trit". The ternary key `e` is built as `e = e*3 + a[i]` for i=0..6.
+
+For binary inputs, `a[i]` are 0 or 1. The filter lookup uses `k = sum(a[6-i... ])` - actually the filter index for the binary case: `a` after reverse has `a[6]` as bit 0 (LSB). So `fil_index = sum(a[6-j] * 2^j... )` = interpreting `a` reversed as binary = the original binary number before ternary encoding.
+
+So for binary `k` (0..127), ternary key = `sum((k>>j)&1 * 3^j for j in range(7))`:
+
+```python
+for k in range(128):
+    e = sum(((k >> j) & 1) * (3 ** j) for j in range(7))
+    f3[e] = fil[k]
+```

@@ -1,0 +1,10 @@
+    if s>=6:
+        amari=s%3
+        maxdiv=s//3
+        ans=1
+        for i in range(2,maxdiv+1): #i=3で分けた項数
+            nokori=s-3*i
+            ans+=cmb(nokori+i-1,i-1)
+            ans%=MOD
+    elif s>=3:
+        ans=1

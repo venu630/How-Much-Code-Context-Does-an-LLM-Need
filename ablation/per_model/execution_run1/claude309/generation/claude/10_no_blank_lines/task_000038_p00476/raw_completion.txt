@@ -1,0 +1,68 @@
+Looking at this problem, I need to understand the algorithm:
+
+1. We start at floor 1 with stamina H, need to reach floor N
+2. Going from floor i to i+1 costs `costs[i]` stamina
+3. Each floor i has a spring that recovers `wells[i]` stamina per use
+4. We want to minimize spring uses
+
+The `solve_hq` function uses a greedy approach with a priority queue. The idea is:
+- Move forward as far as possible without dying
+- When we can't proceed, use the best (most efficient) spring we've passed
+
+Looking at the code structure:
+- `pq` is a priority queue
+- We iterate through floors, and when stamina runs out, we pick the best spring
+- The heap stores `(replenish, replenish_orig, f, orig_H)` where `replenish` is negative of healing (min-heap gives max healing)
+
+The `[MASK]` is inside the `while floor < N` loop, after initializing `pq = []`. It needs to:
+1. Try to advance as far as possible
+2. Add springs to the priority queue as we pass them
+3. When we can't advance (H <= 0 after consuming cost), stop and let the code below handle it
+
+Looking at the logic after the mask:
+- `if H > 0: return ans` - if we can reach N, return
+- Otherwise pop best spring, use it
+
+The mask should advance through floors while stamina allows, pushing springs onto the heap. When we can't go further (stamina would go to 0 or below), we break out to use a spring.
+
+The heap entry `(replenish, replenish_orig, f, orig_H)`:
+- `replenish` = negative of `wells[i]` (for min-heap to give max healing)
+- `f` = floor after using spring (to continue from there)
+- `orig_H` = stamina when we would use this spring
+
+The mask should iterate from current `floor` forward, consuming stamina, pushing springs, until we either reach N or run out of stamina:
+
+```python
+while floor < N:
+    H -= costs[floor - 1]
+    heappush(pq, (-wells[floor - 1], -wells[floor - 1], floor, H + costs[floor - 1]))
+    floor += 1
+    if H <= 0:
+        break
+```
+
+Wait, let me reconsider. The `orig_H` is stamina before using the spring (at that floor), and `replenish` is `-wells[i]` so that popping gives the largest healing. After using spring: `H = min(orig_H - replenish, MAX_H)` = `min(orig_H + wells[i], MAX_H)`.
+
+The loop should advance floors, tracking stamina, pushing each floor's spring with the stamina at that point, until stamina drops to <=0 or we reach N:
+
+```python
+while floor < N:
+    heappush(pq, (-wells[floor - 1], -wells[floor - 1], floor, H))
+    H -= costs[floor - 1]
+    floor += 1
+    if H <= 0:
+        break
+```
+
+Here `orig_H` is stamina before descending from floor, and after using spring at floor `f`, we'd have `min(orig_H + wells[f-1], MAX_H)` and continue from floor `f`.
+
+The `replenish` = `-wells[floor-1]`, so `orig_H - replenish` = `orig_H + wells[floor-1]`. That matches.
+
+```python
+while floor < N:
+    heappush(pq, (-wells[floor - 1], -wells[floor - 1], floor, H))
+    H -= costs[floor - 1]
+    floor += 1
+    if H <= 0:
+        break
+```

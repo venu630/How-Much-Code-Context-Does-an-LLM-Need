@@ -1,0 +1,42 @@
+Looking at the code, I need to understand what `f3` is being built.
+
+`f3` maps a base-3 encoded 7-tuple (where values are 0, 1, or 2) to a filter output. The values 0 and 1 represent black/white pixels, and 2 represents "unknown/variable".
+
+For tuples with no 2s (all concrete 0s and 1s), `f3[k]` should be the filter output directly from `fil`.
+
+The 7-tuple represents the 7 pixels (neighbors + center), and we need to compute the binary index `i` for the filter lookup.
+
+For a concrete 7-tuple (no 2s), the index into `fil` is computed as `sum(bit_j * 2^j for j in range(7))` where the tuple values are the bits.
+
+The base-3 encoding of a concrete tuple (all 0s and 1s) is the same as the base-2 encoding since 0 and 1 in base 3 equal 0 and 1 in base 2 when there are no 2s.
+
+Wait, let me re-examine. The base-3 key `k` for a 7-tuple `a` (after reversing) is computed as:
+```
+e = 0
+for i in range(7):
+    e *= 3
+    e += a[i]
+```
+
+So for concrete tuples (no 2s), I need to initialize `f3[k]` for all `k` in `range(3**7)` where no digit is 2.
+
+For a concrete tuple, the base-3 key equals the base-2 index (since digits are only 0 or 1, and base-3 encoding with only 0s and 1s... wait, no. Base-3 with digits 0,1 gives different values than base-2).
+
+I need to convert the base-3 key back to the 7-tuple, then compute the base-2 index for `fil`.
+
+The base-3 key encodes the tuple in big-endian order (most significant first after the loop). So for key `k`, extract digits in base 3 to get the tuple, then compute the binary index.
+
+```python
+for k in range(3**7):
+    digits = []
+    kk = k
+    for _ in range(7):
+        digits.append(kk % 3)
+        kk //= 3
+    digits.reverse()
+    if 2 in digits:
+        continue
+    # digits is the 7-tuple, compute binary index for fil
+    idx = sum(digits[j] * (2**j) for j in range(7))
+    f3[k] = fil[idx]
+```

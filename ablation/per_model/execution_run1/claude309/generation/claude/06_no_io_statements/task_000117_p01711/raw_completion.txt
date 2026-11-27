@@ -1,0 +1,48 @@
+Looking at the code, I need to understand what `f3` is being built.
+
+`f3` maps ternary-encoded states (where values can be 0, 1, or 2) to filter outputs. The base case should handle states where all values are 0 or 1 (no 2s), mapping directly to the filter output.
+
+The loop after the `[MASK]` handles cases with 2s (unknowns) by computing the result for both possibilities (0 and 1) and checking if they agree.
+
+So the `[MASK]` should initialize `f3` for all states that have no 2s (i.e., all values are 0 or 1). For each such state, we compute the index `i` into `fil` by treating the 7 bits as a binary number, and set `f3[k] = fil[i]`.
+
+The ternary encoding: for a 7-element array where each element is 0 or 1, the ternary key `k` equals the binary key `i` (since 3^j vs 2^j differ, but when values are only 0/1, we need to map correctly).
+
+Wait, let me re-examine. The ternary key for a state `a` (list of 7 values, each 0 or 1) is computed as `sum(a[i] * 3^(6-i))`. The binary index into `fil` is `sum(a[i] * 2^(6-i))` = `sum(a[j] * 2^j)` depending on ordering.
+
+Looking at the loop: `e` is built as `e = e*3 + a[i]` for i in 0..6, so `e = sum(a[i] * 3^(6-i))`.
+
+For the filter index: `i = sum(bit_j * 2^j)` where bit_j corresponds to the pixels. The array `a` in the loop has 7 elements corresponding to the 7 pixels.
+
+For the base case (no 2s), I need to iterate over all 2^7 = 128 combinations, compute the ternary key and the binary filter index:
+
+for i in range(128):
+    bits = [(i >> j) & 1 for j in range(7)]  # bit_j = (i >> j) & 1
+    # ternary key: a[0]*3^6 + a[1]*3^5 + ... but what order?
+
+Looking at the loop structure where `a` is built and then `e` computed: the ternary key uses `a` in order 0..6. The filter index `i = sum(bit_j * 2^j)`.
+
+The simplest approach: iterate all 128 filter inputs, compute the ternary representation:
+
+```python
+for i in range(128):
+    e = 0
+    for j in range(7):
+        e = e * 3 + ((i >> (6-j)) & 1)
+    f3[e] = fil[i]
+```
+
+Wait, but the bit ordering matters. `i = sum(bit_j * 2^j)`, so bit 0 is LSB. The ternary key from the loop: `e = a[0]*3^6 + a[1]*3^5 + ... + a[6]*3^0`. 
+
+If `a[j]` corresponds to `bit_j`, then `a[j] = (i >> j) & 1`, and:
+`e = sum((i>>j)&1 * 3^(6-j) for j in 0..6)`
+
+So:
+
+```python
+for i in range(128):
+    e = 0
+    for j in range(7):
+        e = e * 3 + ((i >> (6-j)) & 1)
+    f3[e] = fil[i]
+```

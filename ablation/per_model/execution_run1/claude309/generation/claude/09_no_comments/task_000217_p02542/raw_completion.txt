@@ -1,0 +1,85 @@
+I need to analyze the code to understand what the `[MASK]` placeholder should contain.
+
+Looking at the code structure:
+1. We have a board with pieces ('o'), obstacles ('#'), and empty squares ('.')
+2. We're using a min-cost flow approach
+3. `EGGS` contains positions of all pieces
+4. `start` connects to nodes `N*M+i` for each egg `i`
+5. Each non-obstacle square connects to `goal`
+6. The `cost` function computes distances based on Manhattan distance from egg positions
+
+The key insight: Each piece starts at position `EGGS[i]` and can move right or down. We need to model reachability.
+
+Looking at the edges:
+- `start` → `N*M+i` (egg nodes) for each egg
+- `N*M+i` → reachable squares from egg `i`
+- Each non-obstacle square → `goal`
+
+The `[MASK]` should add edges from each egg node (`N*M+i`) to squares reachable from that egg's position. A square `(z1, w1)` is reachable from egg at `(z0, w0)` if `z1 >= z0` and `w1 >= w0` and there's a valid path (only moving right/down, avoiding obstacles).
+
+Looking at the `cost` function: it uses `z1-z0+w1-w0` as the Manhattan distance (number of moves), and returns `3000 - distance`. The final answer is `3000*EGGNUM - LA`, so we're maximizing total moves.
+
+The reachability check: a square `(z1, w1)` is reachable from `(z0, w0)` if `z1 >= z0`, `w1 >= w0`, and there exists a path moving only right/down avoiding obstacles.
+
+I need to compute reachability for each egg to each cell. Let me implement BFS/DP reachability:
+
+For each egg position, do a BFS/DP to find all reachable cells (moving only right or down, avoiding '#').
+
+```python
+for idx in range(EGGNUM):
+    z0, w0 = EGGS[idx]
+    # BFS to find reachable cells from (z0, w0) moving right or down
+    reachable = [[False]*M for _ in range(N)]
+    reachable[z0][w0] = True
+    for i in range(z0, N):
+        for j in range(w0 if i == z0 else 0, M):
+            if not reachable[i][j]:
+                continue
+            if MAP[i][j] == '#':
+                reachable[i][j] = False
+                continue
+            # move right
+            if j+1 < M and MAP[i][j+1] != '#':
+                reachable[i][j+1] = True
+            # move down
+            if i+1 < N and MAP[i+1][j] != '#':
+                reachable[i+1][j] = True
+    for i in range(N):
+        for j in range(M):
+            if reachable[i][j] and MAP[i][j] != '#':
+                EDGE[N*M+idx].add(M*i+j)
+```
+
+Wait, the BFS above has an issue - it only iterates in a specific order. Let me use proper BFS:
+
+```python
+from collections import deque
+for idx in range(EGGNUM):
+    z0, w0 = EGGS[idx]
+    visited = [[False]*M for _ in range(N)]
+    visited[z0][w0] = True
+    queue = deque([(z0, w0)])
+    while queue:
+        ci, cj = queue.popleft()
+        EDGE[N*M+idx].add(M*ci+cj)
+        for di, dj in [(0,1),(1,0)]:
+            ni, nj = ci+di, cj+dj
+            if 0<=ni<N and 0<=nj<M and not visited[ni][nj] and MAP[ni][nj]!='#':
+                visited[ni][nj] = True
+                queue.append((ni, nj))
+```
+
+from collections import deque
+for idx in range(EGGNUM):
+    z0, w0 = EGGS[idx]
+    visited = [[False]*M for _ in range(N)]
+    visited[z0][w0] = True
+    queue = deque([(z0, w0)])
+    while queue:
+        ci, cj = queue.popleft()
+        EDGE[N*M+idx].add(M*ci+cj)
+        for di, dj in [(0,1),(1,0)]:
+            ni, nj = ci+di, cj+dj
+            if 0<=ni<N and 0<=nj<M and not visited[ni][nj] and MAP[ni][nj]!='#':
+                visited[ni][nj] = True
+                queue.append((ni, nj))

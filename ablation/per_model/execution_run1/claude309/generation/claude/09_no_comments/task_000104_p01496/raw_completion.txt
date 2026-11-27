@@ -1,0 +1,56 @@
+Looking at the code, I need to fill in the BFS/flood-fill loop that processes connected squares to build a dice face configuration.
+
+The context shows:
+- We're doing a BFS starting from `(j, i, 0)` where the third element is the dice face index
+- `D` is a list of 6 face colors (initialized to 0)
+- `used` tracks visited squares
+- We need to map grid squares to dice faces and record their colors
+
+Looking at the dice rotation structure and how `D` is used later (checking `D.count(L) != 3` where `L` is the length of color string `ss`), it seems `D[face]` stores the color index of that face, and `L` (=62) is used as a sentinel for "black" (since `#` maps to index... wait, `#` is not in `ss`).
+
+Actually, looking more carefully: `ss = digits + ascii_uppercase + ascii_lowercase`, so colorful squares map to indices 0..61, and `#` (black) would map to `L` (62) as a sentinel.
+
+The BFS needs to:
+1. Dequeue a cell with its current dice orientation state
+2. Look up the color of the square
+3. Record it in `D` for the appropriate face
+4. Expand to neighbors with rotated dice orientations
+
+The dice face 0 is "top" (current face), and neighbors correspond to rotations. The `dd` directions correspond to rotations 0,1,2,3.
+
+The color encoding: colorful chars → index in `ss`, `#` → `L` (62).
+
+```python
+while que:
+    x, y, ds = que.popleft()
+    c = S[y][x]
+    ci = ss.index(c) if c in ss else L
+    face = DA[ds][0]
+    if D[face] == 0:
+        D[face] = ci + 1
+    for k, (dx, dy) in enumerate(dd):
+        nx, ny = x + dx, y + dy
+        if 0 <= nx < W and 0 <= ny < H and not used[ny][nx] and S[ny][nx] != '.':
+            used[ny][nx] = 1
+            nds = DG[ds][k]
+            que.append((nx, ny, nds))
+```
+
+Wait, but `D` is initialized to `[0]*6` and we check `D.count(L) != 3`. Let me reconsider - colors should be stored directly. Let me use `L` for black and color index+1 for colorful (to distinguish from 0=unset).
+
+Actually re-examining: `D[face]` should store the color. Black=`L`, colorful=index in ss. The check `D.count(L) != 3` means exactly 3 faces must be black (the inside faces).
+
+```python
+while que:
+    x, y, ds = que.popleft()
+    c = S[y][x]
+    ci = ss.index(c) if c in ss else L
+    face = DA[ds][0]
+    D[face] = ci
+    for k, (dx, dy) in enumerate(dd):
+        nx, ny = x + dx, y + dy
+        if 0 <= nx < W and 0 <= ny < H and not used[ny][nx] and S[ny][nx] != '.':
+            used[ny][nx] = 1
+            nds = DG[ds][k]
+            que.append((nx, ny, nds))
+```

@@ -1,0 +1,65 @@
+Looking at the problem, I need to figure out what `C[i]` represents.
+
+The approach uses matrix exponentiation to compute the concatenated number mod M. The key insight is:
+
+- Terms in the arithmetic progression have different numbers of digits
+- We need to group terms by their digit count (1-digit, 2-digit, etc.)
+- `C[i]` should store how many terms have `i+1` digits
+
+The matrix `now` for digit count `i+1` is:
+```
+[[10^(i+1), 0, 0],
+ [1,        1, 0],
+ [0,        1, 1]]
+```
+
+The state vector `X = [result, current_term, term_index]` where:
+- `result = result * 10^(i+1) + current_term`
+- `current_term += B` each step
+
+So `C[i]` = number of terms with exactly `i+1` digits.
+
+The terms are `A, A+B, A+2B, ..., A+(L-1)*B`.
+
+For each digit length `d` (from 1 to 18), I need to count how many terms fall in `[10^(d-1), 10^d - 1]`.
+
+The terms form an arithmetic sequence starting at `A` with difference `B`. Since `B >= 1`, terms are non-decreasing (actually strictly increasing since `B >= 1`).
+
+Wait, `B` could be 0? No, constraint says `1 <= B`. So terms are strictly increasing.
+
+For digit count `d` (i.e., `i+1` where `i` goes 0..17):
+- Range: `[10^i, 10^(i+1) - 1]` (for i=0: [1,9], etc.)
+- Terms: `A + k*B` for `k = 0, 1, ..., L-1`
+- Count of terms in this range = count of `k` where `10^i <= A + k*B <= 10^(i+1)-1`
+
+Since terms are increasing, I can find the first and last index in range using binary search or arithmetic.
+
+```python
+    # Count terms by digit length
+    # C[i] = number of terms with (i+1) digits
+    # Terms: A, A+B, ..., A+(L-1)*B (strictly increasing since B>=1)
+    # term k = A + k*B, k in [0, L-1]
+    
+    for i in range(18):
+        lo = 10**i  # minimum value with i+1 digits (for i=0, lo=1)
+        hi = 10**(i+1) - 1  # maximum value with i+1 digits
+        
+        # Find first k >= 0 such that A + k*B >= lo
+        # k >= (lo - A) / B
+        if A >= lo:
+            k_start = 0
+        else:
+            k_start = (lo - A + B - 1) // B  # ceil((lo-A)/B)
+        
+        # Find last k <= L-1 such that A + k*B <= hi
+        # k <= (hi - A) / B
+        if A > hi:
+            k_end = -1
+        else:
+            k_end = min(L - 1, (hi - A) // B)
+        
+        if k_start > k_end:
+            C[i] = 0
+        else:
+            C[i] = k_end - k_start + 1
+```

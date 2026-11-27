@@ -1,0 +1,190 @@
+```python
+        self.e = 10**18
+        self.num_max = 1
+        while self.num_max < len(x):
+            self.num_max *= 2
+        self.data = [self.e] * (2*self.num_max)
+        for i,num in enumerate(x, self.num_max):
+            self.data[i] = num
+        for i in range(self.num_max-1,0,-1):
+            self.data[i] = min(self.data[2*i], self.data[2*i+1])
+
+    def update(self,i,x):
+        i += self.num_max
+        self.data[i] = x
+        while(i>0):
+            i //= 2
+            self.data[i] = min(self.data[2*i], self.data[2*i+1])
+
+    def query(self,i,j):
+        if i>=j:
+            return self.e
+        res = self.e
+        i += self.num_max
+        j += self.num_max
+        while(i<=j):
+            if(i%2 == 1):
+                res = min(res, self.data[i])
+                i += 1
+            if(j%2 == 0):
+                res = min(res, self.data[j])
+                j -= 1
+            i //= 2
+            j //= 2
+        return res
+
+
+class Seg_max():
+    def __init__(self,x):
+        #####単位元######
+        self.e = -1
+        self.num_max = 1
+        while self.num_max < len(x):
+            self.num_max *= 2
+        self.data = [self.e] * (2*self.num_max)
+        for i,num in enumerate(x, self.num_max):
+            self.data[i] = num
+        for i in range(self.num_max-1,0,-1):
+            self.data[i] = max(self.data[2*i], self.data[2*i+1])
+
+    def update(self,i,x):
+        i += self.num_max
+        self.data[i] = x
+        while(i>0):
+            i //= 2
+            self.data[i] = max(self.data[2*i], self.data[2*i+1])
+
+    def query(self,i,j):
+        if i>=j:
+            return self.e
+        res = self.e
+        i += self.num_max
+        j += self.num_max
+        while(i<=j):
+            if(i%2 == 1):
+                res = max(res, self.data[i])
+                i += 1
+            if(j%2 == 0):
+                res = max(res, self.data[j])
+                j -= 1
+            i //= 2
+            j //= 2
+        return res
+
+
+# aの最大値のindexを取得
+max_ind = 0
+max_num = -1
+for ind,i in enumerate(a):
+    if(i > max_num):
+        max_num = i
+        max_ind = ind
+
+# max_ind が先頭になるように順番を変更
+a = a[max_ind:] + a[:max_ind]
+b = b[max_ind:] + b[:max_ind]
+
+# Aiが大きい順に探索する。その順番を取得しておく。
+order = [(i,ind) for ind,i in enumerate(a)]
+order.sort(reverse=True)
+
+# 累積和を作る。
+# cs1は普通のBiの累積和
+# cs2はi*Biの累積和
+cs1_l = [0] * (n)
+cs2_l = [0] * (n)
+cs1_r = [0] * (n+1)
+cs2_r = [0] * (n+1)
+
+for i in range(1,n):
+    cs1_l[i] = cs1_l[i-1] + b[i-1]
+    cs2_l[i] = cs2_l[i-1] + (i-1)*b[i-1]
+
+for i in range(1,n):
+    cs1_r[i] = cs1_r[i-1] + b[n-i]
+    cs2_r[i] = cs2_r[i-1] + (n-i)*b[n-i]
+
+# 1週して戻ってくる点を追加しておく
+a.append(a[0])
+b.append(b[0])
+
+# ゲームを終了する位置を記録・取得するためにセグ木を使う
+seg_left = Seg_max( [0]*(n+1) )
+seg_right = Seg_min( [n]*(n+1) )
+
+# すべての点について、終了するかしないかを記録しておく。
+end = [0] * (n+1)
+end[0] = 1
+end[-1] = 1
+
+# 終了しない場合の期待値計算の関数
+def calc_ex(ind):
+    # left-ind
+    l = seg_left.query(0, ind)
+    if l == -1:
+        l = 0
+    # ind-right
+    r = seg_right.query(ind, n)
+    if r == n:
+        r = n-1
+
+    # (l, r) の区間で終了する点がない場合
+    if l >= r:
+        return 0, 1
+
+    # 左側の計算
+    # (l, ind) の区間
+    # sum_b = cs1_l[ind] - cs1_l[l]
+    # sum_ib = cs2_l[ind] - cs2_l[l]
+    # left_ex = (sum_ib - l * sum_b) / 2
+    # left_div = sum_b / 2
+    left_ex = (cs2_l[ind] - cs2_l[l]) - l * (cs1_l[ind] - cs1_l[l])
+    left_div = cs1_l[ind] - cs1_l[l]
+
+    # 右側の計算
+    # (ind, r) の区間
+    # sum_b = cs1_r[n-r] - cs1_r[n-ind]
+    # sum_ib = cs2_r[n-r] - cs2_r[n-ind]
+    # right_ex = (n * sum_b - sum_ib) / 2
+    # right_div = sum_b / 2
+    right_ex = (n - r) * (cs1_r[n-r] - cs1_r[n-ind]) - (cs2_r[n-r] - cs2_r[n-ind])
+    right_div = cs1_r[n-r] - cs1_r[n-ind]
+
+    ex = left_ex + right_ex
+    div = left_div + right_div
+
+    return ex, div
+
+
+# Aiが大きい順に期待値計算をして、終了するかどうか判断。
+# A0は絶対に終了すべきなのでskip
+for ai,ind in order:
+    if(ind==0):
+        continue
+
+    ex, div = calc_ex(ind)
+    if(ai*div > ex):
+        end[ind] = 1
+        seg_left.update(ind,ind)
+        seg_right.update(ind,ind)
+
+# 終了すべきポイントがわかったので期待値合計を計算
+ans = [0] * (n)
+for ind,flag in enumerate(end[:-1]):
+    if(flag==1):
+        ans[ind] = (a[ind], 1)
+    else:
+        ex, div = calc_ex(ind)
+        ans[ind] = (ex, div)
+
+lcm = 1
+for ex,div in ans:
+    g = gcd(lcm, div)
+    lcm = (lcm // g) * div
+
+ans_num = 0
+for ex,div in ans:
+    ans_num += ex * (lcm // div)
+
+print(ans_num/(lcm*n))
+```

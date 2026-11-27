@@ -1,0 +1,85 @@
+Looking at the code, I need to understand the algorithm being implemented.
+
+The algorithm appears to be a ray casting method for point-in-polygon testing. After translating all polygon points by subtracting A (the query point), we're checking if the origin is inside the polygon.
+
+The `min_v` seems to be finding a direction for the ray. The `u` vector is the ray direction. We need to count how many polygon edges the ray crosses, and `neg_count` tracks crossings.
+
+Looking at the structure:
+- We have `neg_count = 0`
+- Then `[MASK]` 
+- Then `if neg_count % 2 == 1:` → return INSIDE
+- Otherwise return OUTSIDE
+
+The mask needs to iterate over polygon edges and count ray crossings, also handling the ON_EDGE case.
+
+The ray goes from origin in direction `u = min_v + Vec(1, 0)`. We need to check each edge of the polygon against this ray.
+
+For each edge from P[i] to P[i+1], we check if the ray from origin crosses it. The standard approach: for each segment, check if the ray intersects it.
+
+Given the context with `neg_count`, it seems like we're counting signed crossings or just crossings. Let me implement the edge crossing loop:
+
+For each edge (P[i], P[i+1]):
+1. Check if origin is on the segment → return ON_EDGE
+2. Check if the ray crosses the segment → increment neg_count
+
+The ray direction is `u`. For a ray from origin in direction `u`, and segment from `a` to `b`:
+- Check if origin lies on segment → ON_EDGE
+- Use cross products to determine if ray crosses segment
+
+```python
+for i in range(N):
+    a = P[i]
+    b = P[(i + 1) % N]
+    # Check if origin is on segment a-b
+    ab = b - a
+    ao = Vec(0, 0) - a
+    cross_ab_ao = ab.cross(ao)
+    if cross_ab_ao == 0:
+        # Collinear - check if between a and b
+        dot = ao.dot(ab)
+        if 0 <= dot <= ab.abs2():
+            return ON_EDGE
+    # Ray casting: check if ray from origin in direction u crosses segment a-b
+    # Using cross products
+    d = u
+    denom = d.cross(ab)
+    if denom == 0:
+        continue
+    t_num = d.cross(Vec(0,0) - a)  # d.cross(-a)
+    s_num = ab.cross(Vec(0,0) - a)  # ab.cross(-a)
+    # t = t_num / denom (parameter along segment)
+    # s = s_num / denom (parameter along ray)
+    # Need 0 <= t <= 1 and s >= 0
+    if denom > 0:
+        if 0 <= t_num <= denom and s_num >= 0:
+            neg_count += 1
+    else:
+        if denom <= t_num <= 0 and s_num <= 0:
+            neg_count += 1
+```
+
+The answer replacing `[MASK]`:
+
+```python
+for i in range(N):
+    a = P[i]
+    b = P[(i + 1) % N]
+    ab = b - a
+    ao = Vec(-a.x, -a.y)
+    if ab.cross(ao) == 0:
+        dot = ao.dot(ab)
+        if 0 <= dot <= ab.abs2():
+            return ON_EDGE
+    d = u
+    denom = d.cross(ab)
+    if denom == 0:
+        continue
+    t_num = d.cross(Vec(-a.x, -a.y))
+    s_num = ab.cross(Vec(-a.x, -a.y))
+    if denom > 0:
+        if 0 <= t_num <= denom and s_num >= 0:
+            neg_count += 1
+    else:
+        if denom <= t_num <= 0 and s_num <= 0:
+            neg_count += 1
+```

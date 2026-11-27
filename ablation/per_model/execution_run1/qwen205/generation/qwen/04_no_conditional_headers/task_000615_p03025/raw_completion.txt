@@ -1,0 +1,159 @@
+Looking at this problem, I need to understand what the code is trying to compute.
+
+The problem asks for the expected number of games until one player reaches N wins.
+
+Let me analyze the structure:
+1. The code reads N, A, B, C and converts probabilities to modular fractions
+2. It precomputes factorials for combinations
+3. There's a `k_factor` function that seems to compute something related to expected values
+4. There's a loop that computes a sum involving combinations
+
+Looking at the expected value formula for this type of problem:
+
+When playing until one player reaches N wins, the expected number of games can be computed by considering all possible ways the game can end:
+- Takahashi wins N times, Aoki wins j times (where j < N)
+- Aoki wins N times, Takahashi wins j times (where j < N)
+
+For the case where Takahashi wins N times and Aoki wins j times (j < N), the number of games played is N + j, and the probability of this happening is:
+- C(N+j-1, j) * a^N * b^j * (probability that the last game is a win for Takahashi)
+
+But since draws are possible, we need to account for the fact that draws don't contribute to wins but still count as games played.
+
+The key insight is that each "effective" game (one that results in a win for someone) happens with probability (a+b), and the number of total games needed to get k effective games follows a geometric distribution.
+
+Actually, looking more carefully at the code structure, I see:
+- `an = pow(a, N, MOD)` - this is a^N
+- Then there's a loop for j in range(N) computing terms
+- Then `bn = pow(b, N, MOD)` and another loop
+
+But the code has a bug: there's a `print(res)` in the middle, and the second loop comes after it, which means the second loop never executes.
+
+Also, looking at the `k_factor` function, there are syntax issues with the if/else structure.
+
+Let me focus on the missing part `[MASK]`. Looking at the code flow:
+
+```python
+res = 0
+an = pow(a, N, MOD)
+
+[MASK]
+print(res)
+
+bn = pow(b, N, MOD)
+for j in range(N):
+    tmp = mod_mul(mod_mul(N, finv[N]), finv[j])
+    tmp = mod_mul(tmp, bn)
+    tmp = mod_mul(tmp, pow(a, j, MOD))
+    tmp = mod_mul(tmp, k_factor(N+j))
+    res = mod_add(res, tmp)
+
+print(res)
+```
+
+The second loop computes a sum for the case where Aoki wins N times. By symmetry, the first part (before `[MASK]`) should compute the sum for the case where Takahashi wins N times.
+
+Looking at the second loop, it computes:
+- `tmp = C(N, N) * C(N, j) * b^N * a^j * k_factor(N+j)` (roughly)
+
+Actually, `mod_mul(mod_mul(N, finv[N]), finv[j])` seems wrong - it should be combinations.
+
+Wait, looking more carefully: `mod_COM` function exists but returns 0 due to bugs. The correct combination should be `mod_COM(N+j-1, j)` for the number of ways to arrange j losses before the final win.
+
+Given the sample input `1 25 25 50` should output `2`, and for `N=1`, the expected number of games is `1/(a+b)` since each game has probability (a+b) of ending the match.
+
+In modular arithmetic: `1/(a+b) = 100/(A+B)` since a = A/100, b = B/100, so a+b = (A+B)/100.
+
+For sample 1: A=25, B=25, so A+B=50, so expected games = 100/50 = 2. ✓
+
+So the formula should involve `mod_div(100, A+B)` for the N=1 case.
+
+Looking at the code structure, the missing part `[MASK]` should compute the sum for Takahashi winning N times.
+
+For Takahashi winning N times with Aoki having j wins (j from 0 to N-1):
+- Number of sequences: C(N+j-1, j) (arrange j Aoki wins and N-1 Takahashi wins in first N+j-1 games, then Takahashi wins)
+- Probability for each sequence: a^N * b^j * c^(total_games - N - j) but wait, draws don't affect wins, so we need to account for draws differently.
+
+Actually, the expected number of games can be computed as:
+
+E = (expected number of effective games) * (expected total games per effective game)
+
+The expected number of effective games needed is the expected number of trials until one player gets N wins, where each trial results in Takahashi win with probability a/(a+b), Aoki win with probability b/(a+b).
+
+The expected number of total games per effective game is 1/(a+b) since each game is effective with probability (a+b).
+
+So total expected games = (expected effective games) / (a+b)
+
+The expected effective games for reaching N wins for one player is known to be:
+sum_{j=0}^{N-1} C(N-1+j, j) * [N * p^N * (1-p)^j + j * p^N * (1-p)^j] + similar for the other player
+
+But looking at the code structure, it seems to be computing:
+
+For Takahashi winning: sum_{j=0}^{N-1} C(N+j-1, j) * a^N * b^j * k_factor(N+j)
+
+And k_factor(M) seems to be related to the expected number of draws given M effective games.
+
+Given that each effective game corresponds to N+j total games with some draws, and the expected number of draws before the game ends...
+
+Actually, looking at the k_factor function, it seems to compute something like the expected value of c^draws or similar.
+
+But the key insight is that the missing part should be symmetric to the second loop but for Takahashi winning.
+
+Looking at the second loop:
+```python
+for j in range(N):
+    tmp = mod_mul(mod_mul(N, finv[N]), finv[j])  # This looks wrong - should be combination
+    tmp = mod_mul(tmp, bn)  # b^N
+    tmp = mod_mul(tmp, pow(a, j, MOD))  # a^j
+    tmp = mod_mul(tmp, k_factor(N+j))
+    res = mod_add(res, tmp)
+```
+
+The combination part `mod_mul(mod_mul(N, finv[N]), finv[j])` is actually `N * inv[N] * inv[j]` which is not a combination. This seems like a bug in the provided code.
+
+But looking at the sample input `1 25 25 50`, the expected answer is 2.
+
+For N=1, the sum should be:
+- Takahashi wins 1 time, Aoki wins 0 times: probability a, games = 1 + expected draws
+- Aoki wins 1 time, Takahashi wins 0 times: probability b, games = 1 + expected draws
+
+The expected number of games is 1/(a+b) = 100/(A+B).
+
+In modular arithmetic: `mod_div(100, A+B)`.
+
+Looking at the code, before the loops, we have:
+```python
+res = 0
+an = pow(a, N, MOD)
+
+[MASK]
+print(res)
+
+bn = pow(b, N, MOD)
+```
+
+For N=1, the missing part should compute the contribution from Takahashi winning, which should be `mod_div(100, A+B) * something`.
+
+Actually, let me think differently. The expected number of games E satisfies:
+E = 1 + c*E + a*E_T + b*E_A
+
+Where E_T is the expected additional games if Takahashi won the first game, and E_A similarly.
+
+But for the case where we need N wins, it's more complex.
+
+Looking at known solutions for similar problems (like ABC284 Ex), the expected number of games until one player reaches N wins is:
+
+E = (1/(a+b)) * [sum_{j=0}^{N-1} C(N-1+j, j) * (a^N * b^j * (N+j) + b^N * a^j * (N+j))]
+
+But the (N+j) factor might be handled by k_factor.
+
+Given the code structure and the sample, the missing part should compute the sum for Takahashi winning N times.
+
+Looking at the second loop, it seems to compute:
+sum_{j=0}^{N-1} [combination] * b^N * a^j * k_factor(N+j)
+
+So the first part should be:
+sum_{j=0}^{N-1} [combination] * a^N * b^j * k_factor(N+j)
+
+The combination should be C(N-1+j, j) = C(N+j-1, j).
+
+But in the code, `mod_COM` is broken. However, looking at the second loop, it uses `mod_mul(mod_mul(N, finv[N]), finv[j])` which is `N * inv[N] * inv[j] = inv[j]` since `

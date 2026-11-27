@@ -1,0 +1,45 @@
+Looking at the `calc` function, I need to understand what it does. It handles cases where two airplanes moving in perpendicular directions might collide (U vs R, D vs L, U vs L, D vs R).
+
+For perpendicular collisions:
+- U (moving in +y) and R (moving in +x): They collide when x1 + y1 == x2 + y2 (same diagonal sum), and the collision happens when the U plane reaches x2 and the R plane reaches y1. The time for U plane to reach x2,y1 position: U plane is at (x1,y1) moving up, R plane at (x2,y2) moving right. They collide at (x1, y2) when x1==x2... wait, let me reconsider.
+
+Actually for U vs R collision: U plane at (x1,y1) moves to (x1, y1+t*0.1), R plane at (x2,y2) moves to (x2+t*0.1, y2). They collide when x1 = x2+t*0.1 and y1+t*0.1 = y2. So x1-x2 = t*0.1 and y2-y1 = t*0.1, meaning x1-x2 = y2-y1, i.e., x1+y1 = x2+y2. Time = (x1-x2)/0.1 = (x1-x2)*10 steps... but output is in seconds, speed is 0.1/sec, so time = (x1-x2)/0.1 seconds = (x1-x2)*10. But sample shows 230 for distance 46 (47-1=46, time=46/0.2=230). That's for U vs D.
+
+For U vs R: time = (x1-x2)*10 seconds, need x1 > x2 and y2 > y1.
+
+Looking at `calc_line`, it computes `time*5` where time is a coordinate difference. Speed is 0.1/sec, so to travel distance d takes d/0.1 = 10d seconds. But for head-on (U vs D), relative speed is 0.2, so time = d/0.2 = 5d, hence `time*5`.
+
+For perpendicular (U vs R): time = (x1-x2)*10 seconds. The collision point: U plane needs t*0.1 = y2-y1 (so y2>y1), R plane needs t*0.1 = x1-x2 (so x1>x2). Time in seconds = (y2-y1)/0.1 = (y2-y1)*10.
+
+In the `calc` function, after finding matching asum values, I need to check validity and compute time:
+
+```python
+        while True:
+            try:
+                val = B_[bi]
+            except:
+                break
+            if val == asum:
+                bi2 = Bsum[bi][1]
+                x1, y1 = A[ai]
+                x2, y2 = B[bi2]
+                # For U vs R: need x1 > x2 and y2 > y1, time = (x1-x2)*10
+                # ope=-1 for U vs R, ope=1 for D vs L
+                time = ope * (x1 - x2)
+                if time > 0:
+                    ans = min(ans, time * 10)
+                bi += 1
+            else:
+                break
+```
+
+But wait, for U vs L (Usub, Lsub with x-y): U at (x1,y1) up, L at (x2,y2) left. Collide when x1=x2-t*0.1 and y1+t*0.1=y2. So x2-x1=t*0.1 and y2-y1=t*0.1, meaning x2-x1=y2-y1, i.e., x1-y1=x2-y2. Time=(x2-x1)*10. Here ope=1, time=ope*(x2-x1)... need x2>x1.
+
+So `time = ope*(x2-x1)` for U vs L and `time = ope*(x1-x2)` for U vs R... Let me use `time = (x2-x1)*ope` won't work uniformly. Let me check: for U vs R ope=-1, x1>x2, so `(x2-x1)*ope = (x2-x1)*(-1) = x1-x2 > 0`. For U vs L ope=1, x2>x1, so `(x2-x1)*ope = x2-x1 > 0`. This works!
+
+```python
+                time = (x2 - x1) * ope
+                if time > 0:
+                    ans = min(ans, time * 10)
+                bi += 1
+```

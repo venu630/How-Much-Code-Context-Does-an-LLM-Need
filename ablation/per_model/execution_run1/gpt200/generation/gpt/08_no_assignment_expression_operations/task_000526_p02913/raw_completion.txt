@@ -1,0 +1,69 @@
+        self.S = S
+        self.N = len(S)
+        self.sa = []
+        self.rsa = []
+        self.rank = []
+        self.k = 1
+        self.tmp = [0] * (self.N + 1)
+        self.build_sa()
+
+    # saの比較関数
+    def compare_sa(self, i, j):
+        # 第1キー
+        if self.rank[i] == self.rank[j]:
+            res1 = False
+        elif self.rank[i] < self.rank[j]:
+            res1 = True
+        else:
+            res1 = False
+        # 第2キー
+        ri = self.rank[i + self.k] if i + self.k <= self.N else -1
+        rj = self.rank[j + self.k] if j + self.k <= self.N else -1
+        if ri == rj:
+            res2 = False
+        elif ri < rj:
+            res2 = True
+        else:
+            res2 = False
+        # 比較
+        return res1 or (self.rank[i] == self.rank[j] and res2)
+
+    # Suffix Arrayの構築
+    def build_sa(self):
+        from functools import cmp_to_key
+
+        # 最初は1文字、ランクは文字コード
+        for i in range(self.N + 1):
+            self.rank.append(ord(self.S[i]) if i < self.N else -1)
+            self.sa.append(i)
+
+        # k文字についてソートされているところから、　2k文字でソートする
+        self.k = 1
+        while self.k <= self.N:
+            self.sa.sort(key=cmp_to_key(self.compare_sa))
+            self.tmp[self.sa[0]] = 0
+            for i in range(1, self.N + 1):
+                self.tmp[self.sa[i]] = self.tmp[self.sa[i - 1]] + (1 if self.compare_sa(self.sa[i - 1], self.sa[i]) else 0)
+            for i in range(self.N + 1):
+                self.rank[i] = self.tmp[i]
+            self.k <<= 1
+        self.rsa = [0] * (self.N + 1)
+        for i, s in enumerate(self.sa):
+            self.rsa[s] = i
+
+    # LCP配列の構築
+    def build_lcp(self):
+        self.lcp = [0] * self.N
+        h = 0
+        for i in range(self.N + 1):
+            self.rsa[self.sa[i]] = i
+        for i in range(self.N):
+            j = self.sa[self.rsa[i] - 1]
+            if h > 0:
+                h -= 1
+            while j + h < self.N and i + h < self.N:
+                if self.S[j + h] != self.S[i + h]:
+                    break
+                h += 1
+            self.lcp[self.rsa[i] - 1] = h
+        self.st = SparseTable(self.lcp, min)

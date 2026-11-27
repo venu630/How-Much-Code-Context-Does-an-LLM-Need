@@ -1,0 +1,46 @@
+Looking at the `max_flow_del` method, I need to understand what happens when an edge (u, v) is deleted:
+
+1. Remove the edge from `ee` (the original edge set) - already done
+2. Check if the deleted edge was actually being used in the current flow
+3. If it was used in the flow, we need to reduce the flow by 1 and then try to find an augmenting path to restore it
+
+The edge (u, v) is used in the flow if either:
+- `v` is in `e[u]` but `u` is NOT in `e[v]` (flow going u→v), OR
+- `u` is in `e[v]` but `v` is NOT in `e[u]` (flow going v→u)
+
+Wait, let me think about the residual graph representation. In this implementation:
+- If edge (u,v) exists in original and no flow: both `u in e[v]` and `v in e[u]`
+- If flow goes u→v: `u` removed from `e[v]` (residual back edge added), so `v in e[u]` but `u not in e[v]`... 
+
+Actually looking at `max_flow`: when flow goes through c→i, it does `e[c].remove(i)` and `e[i].add(c)`. So flow c→i means: `i` removed from `e[c]`, `c` added to `e[i]`.
+
+So edge (u,v) carries flow if:
+- Flow u→v: `v not in e[u]` and `u in e[v]` (u was removed from e[u], c=u added to e[i=v])
+
+Wait: flow c→i: `e[c].remove(i)` means i removed from e[c]; `e[i].add(c)` means c added to e[i].
+
+So flow u→v: v not in e[u], u in e[v].
+Flow v→u: u not in e[v], v in e[u].
+
+When we delete edge (u,v), we need to check if it's carrying flow. If `v not in e[u]` (flow u→v) or `u not in e[v]` (flow v→u), then flow is affected.
+
+If flow goes through this edge, we need to call `del_path_st` to remove that flow unit, then try `max_flow` to restore.
+
+The condition: the edge carries flow if it's not bidirectional in the residual graph (one direction is missing).
+
+After removing from ee, we need to also remove from e if present, then handle flow:
+
+```python
+        if v in e[u] and u in e[v]:
+            # edge exists in both directions in residual = no flow through it, just remove
+            e[u].discard(v)
+            e[v].discard(u)
+        elif v not in e[u] and u in e[v]:
+            # flow going u->v, need to reroute
+            e[v].discard(u)
+            self.del_path_st(u, v, s, t)
+        elif u not in e[v] and v in e[u]:
+            # flow going v->u, need to reroute
+            e[u].discard(v)
+            self.del_path_st(v, u, s, t)
+```

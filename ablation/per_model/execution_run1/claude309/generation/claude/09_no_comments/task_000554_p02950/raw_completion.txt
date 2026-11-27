@@ -1,0 +1,113 @@
+I need to find coefficients of a polynomial f(x) such that f(i) ≡ a_i (mod p) for each i.
+
+**Approach: Lagrange Interpolation**
+
+Using Lagrange interpolation over Z_p, we can write:
+$$f(x) = \sum_{i=0}^{p-1} a_i \cdot L_i(x)$$
+
+where $L_i(x) = \prod_{j \neq i} \frac{x - j}{i - j}$
+
+But we need to express this as coefficients b_0, ..., b_{p-1}.
+
+**Alternative approach using Newton's forward difference formula:**
+
+By Wilson's theorem and properties of polynomials mod p, we can use the fact that:
+
+$$f(x) = \sum_{k=0}^{p-1} \Delta^k f(0) \binom{x}{k}$$
+
+where $\Delta^k f(0)$ is the k-th finite difference at 0.
+
+The binomial coefficient $\binom{x}{k} = \frac{x(x-1)\cdots(x-k+1)}{k!}$
+
+So we need to:
+1. Compute finite differences $\Delta^k A[0]$
+2. Express $\binom{x}{k}$ in terms of powers of x
+3. Accumulate coefficients
+
+Let me think differently. We compute the polynomial in the "falling factorial" basis, then convert to standard basis.
+
+**Step 1:** Compute $c_k = \Delta^k A[0] \cdot (k!)^{-1} \mod p$ (coefficients in falling factorial basis, since $\binom{x}{k} = x^{\underline{k}}/k!$)
+
+Actually, $f(x) = \sum_k c_k \cdot x^{\underline{k}}$ where $c_k = \Delta^k A[0] / k!$
+
+**Step 2:** Convert falling factorials to standard powers.
+
+The Stirling numbers of the first kind give: $x^{\underline{k}} = \sum_j s(k,j) x^j$
+
+Let me implement this:
+
+1. Compute finite differences array (iteratively)
+2. $c_k = \Delta^k[0] \cdot \text{inv}(k!) \mod p$
+3. For each k, add $c_k \cdot x^{\underline{k}}$ to B, expanding falling factorial
+
+To expand $x^{\underline{k}}$ iteratively: maintain polynomial coefficients of $x^{\underline{k}}$ by multiplying by $(x - k)$ each time.
+
+```python
+# Compute finite differences
+diff = A[:]
+deltas = [diff[0]]
+for k in range(1, P):
+    diff = [(diff[i+1] - diff[i]) % P for i in range(len(diff)-1)]
+    deltas.append(diff[0])
+
+# factorials and inverse factorials already computed via comb
+factorials = comb._factorials
+finvs = comb._finvs
+
+# c_k = deltas[k] * finvs[k] mod P
+# falling factorial x^{underline k} = x(x-1)(x-2)...(x-k+1)
+# We accumulate into B
+
+# poly holds coefficients of current falling factorial x^{underline k}
+# Start with x^{underline 0} = 1
+falling = [0] * P
+falling[0] = 1  # constant 1
+
+for k in range(P):
+    c_k = deltas[k] * finvs[k] % P
+    # Add c_k * falling to B
+    for j in range(P):
+        B[j] = (B[j] + c_k * falling[j]) % P
+    # Update falling: multiply by (x - k)
+    # falling_new[j] = falling[j-1] - k * falling[j]
+    if k < P - 1:
+        new_falling = [0] * P
+        for j in range(P):
+            if falling[j] == 0:
+                continue
+            # x * falling[j] x^j = falling[j] x^{j+1}
+            if j + 1 < P:
+                new_falling[j+1] = (new_falling[j+1] + falling[j]) % P
+            # -k * falling[j] x^j
+            new_falling[j] = (new_falling[j] - k * falling[j]) % P
+        falling = new_falling
+```
+
+This is the code to replace the `[MASK]`:
+
+```python
+diff = A[:]
+deltas = [diff[0]]
+for k in range(1, P):
+    diff = [(diff[i+1] - diff[i]) % P for i in range(len(diff)-1)]
+    deltas.append(diff[0])
+
+finvs = comb._finvs
+
+falling = [0] * P
+falling[0] = 1
+
+for k in range(P):
+    c_k = deltas[k] * finvs[k] % P
+    for j in range(P):
+        B[j] = (B[j] + c_k * falling[j]) % P
+    if k < P - 1:
+        new_falling = [0] * P
+        for j in range(P):
+            if falling[j] == 0:
+                continue
+            if j + 1 < P:
+                new_falling[j+1] = (new_falling[j+1] + falling[j]) % P
+            new_falling[j] = (new_falling[j] - k * falling[j]) % P
+        falling = new_falling
+```

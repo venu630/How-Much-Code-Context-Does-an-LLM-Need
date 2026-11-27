@@ -1,0 +1,128 @@
+```python
+import math,string,itertools,fractions,heapq,collections,re,array,bisect,sys,random,time,copy,functools
+
+sys.setrecursionlimit()
+inf = 10**20
+eps = 1.0 / 10**13
+mod = 10**9+7
+dd = [(-1,0),(0,1),(1,0),(0,-1)]
+ddn = [(-1,0),(-1,1),(0,1),(1,1),(1,0),(1,-1),(0,-1),(-1,-1)]
+
+def LI(): return [int(x) for x in sys.stdin.readline().split()]
+def LI_(): return [int(x)-1 for x in sys.stdin.readline().split()]
+def LF(): return [float(x) for x in sys.stdin.readline().split()]
+def LS(): return sys.stdin.readline().split()
+def I(): return int(sys.stdin.readline())
+def F(): return float(sys.stdin.readline())
+def S(): return input()
+def pf(s): return print(s, flush=True)
+
+class WarshallFloyd():
+    def __init__(self, e, n):
+        self.n = n
+        self.E = [[] for _ in range(n)]
+        for u, v, d in e:
+            self.E[u].append((v, d))
+            self.E[v].append((u, d))
+        self.d = [[inf] * n for _ in range(n)]
+        for i in range(n):
+            self.d[i][i] = 0
+        for i in range(n):
+            for j, d in self.E[i]:
+                self.d[i][j] = d
+
+    def search(self):
+        n = self.n
+        d = self.d
+        for k in range(n):
+            for i in range(n):
+                if d[i][k] == inf:
+                    continue
+                for j in range(n):
+                    if d[i][j] > d[i][k] + d[k][j]:
+                        d[i][j] = d[i][k] + d[k][j]
+        return d
+
+class Flow():
+    def __init__(self, e, N):
+        self.N = N
+        self.e = [[] for _ in range(N)]
+        for u, v, c in e:
+            self.e[u].append([v, c, len(self.e[v])])
+            self.e[v].append([u, 0, len(self.e[u]) - 1])
+
+    def max_flow(self, s, t):
+        N = self.N
+        e = self.e
+        flow = 0
+        while True:
+            prev_v = [-1] * N
+            min_c = [inf] * N
+            q = collections.deque()
+            q.append(s)
+            prev_v[s] = -2
+            while q:
+                v = q.popleft()
+                for i, (u, c, rev) in enumerate(e[v]):
+                    if prev_v[u] == -1 and c > 0:
+                        prev_v[u] = v
+                        min_c[u] = min(min_c[v], c)
+                        if u == t:
+                            q = collections.deque()
+                            break
+                        q.append(u)
+            if prev_v[t] == -1:
+                break
+            flow += min_c[t]
+            v = t
+            while v != s:
+                u = prev_v[v]
+                for i, (to, c, rev) in enumerate(e[u]):
+                    if to == v:
+                        e[u][i][1] -= min_c[t]
+                        e[v][rev][1] += min_c[t]
+                        break
+                v = u
+        return flow
+
+def main():
+    rr = []
+    while 1:
+        n, m, l = LI()
+        if n == 0:
+            break
+        ma = [LI() for _ in range(m)]
+        req = [LI() for _ in range(l)]
+        req.sort(key=lambda x: x[1])
+
+        wf = WarshallFloyd(ma, n)
+        dist = wf.search()
+
+        # Create a graph for requests
+        # Nodes: 0 to l-1 for requests, and source (l) and sink (l+1)
+        # Edge from source to request i: capacity 1
+        # Edge from request i to request j: capacity 1 if dist[req[i][0]][req[j][0]] <= req[j][1] - req[i][1]
+        # Edge from request i to sink: capacity 1
+        # The answer is l - max_flow
+
+        s = l
+        t = l + 1
+        edges = []
+        for i in range(l):
+            edges.append((s, i, 1))
+            edges.append((i, t, 1))
+            for j in range(i + 1, l):
+                p_i, t_i = req[i]
+                p_j, t_j = req[j]
+                if dist[p_i][p_j] <= t_j - t_i:
+                    edges.append((i, j, 1))
+
+        flow = Flow(edges, l + 2)
+        max_flow = flow.max_flow(s, t)
+        ans = l - max_flow
+        rr.append(ans)
+
+    return '\n'.join(map(str, rr))
+
+print(main())
+```

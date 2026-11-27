@@ -1,0 +1,48 @@
+Looking at the code, I need to understand what's happening:
+
+1. We have a board with pieces ('o'), empty squares ('.'), and obstacles ('#')
+2. We're modeling this as a min-cost flow problem
+3. Each egg (piece) gets a node from N*M to N*M+EGGNUM-1
+4. The `start` connects to each egg node
+5. Each non-obstacle square connects to `goal`
+
+The missing part should connect each egg node to the squares it can reach, and also set up the edges between adjacent squares (right and down movements).
+
+Looking at the cost function:
+- When going from an egg node (N*M+i) to a board square (y < N*M): cost is `3000 - (manhattan distance from egg's starting position to that square)`
+- This means we want to maximize the manhattan distance traveled
+
+The edges needed are:
+1. From each egg node (N*M+i) to the starting square of that egg (so the piece starts at its position)
+2. Between adjacent squares (right and down) for movement
+
+Wait, looking more carefully: the egg nodes connect to board squares, and board squares connect to `goal`. The flow goes: start → egg_node → board_square → goal.
+
+But pieces can move multiple steps. The cost from egg_node to board_square represents the total distance moved. So we need edges from each egg node to ALL reachable squares (not just adjacent ones).
+
+Actually, looking at the cost function again: `cost(egg_node, board_square) = 3000 - manhattan_distance`. Since we're doing shortest path (minimizing), we want to find the path that minimizes cost, which means maximizing manhattan distance.
+
+But pieces can only move right or down, so the reachable squares from (z0, w0) are all (z1, w1) where z1 >= z0 and w1 >= w0 (and no obstacles in between - but the flow model handles this differently).
+
+Actually, the model seems to connect egg nodes directly to board squares with the manhattan distance cost, and the flow/path-finding handles the routing. But we need edges between board squares too for the path to work.
+
+Wait - re-reading: the edges from egg_node go to board squares, and board squares connect to goal. But for multi-step movement, we need square-to-square edges.
+
+Looking at the structure: each egg node connects to its starting square, and squares connect to adjacent squares (right/down), and all squares connect to goal. The shortest path from egg_node through squares to goal would find the longest path (most moves).
+
+The missing code should:
+1. Add edges from each egg node to its starting square
+2. Add edges between adjacent non-obstacle squares (right and down)
+
+```python
+for i in range(EGGNUM):
+    ei,ej=EGGS[i]
+    EDGE[N*M+i].add(M*ei+ej)
+for i in range(N):
+    for j in range(M):
+        if MAP[i][j]!="#":
+            if j+1<M and MAP[i][j+1]!="#":
+                EDGE[M*i+j].add(M*i+j+1)
+            if i+1<N and MAP[i+1][j]!="#":
+                EDGE[M*i+j].add(M*(i+1)+j)
+```

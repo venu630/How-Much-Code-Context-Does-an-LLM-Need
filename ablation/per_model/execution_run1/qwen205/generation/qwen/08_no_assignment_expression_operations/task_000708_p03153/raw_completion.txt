@@ -1,0 +1,91 @@
+Looking at this problem, I need to understand what's happening:
+
+1. This is a minimum spanning tree (MST) problem where the edge cost between cities i and j is `|i-j| * D + A[i] + A[j]`
+2. The code is using a Union-Find (Disjoint Set Union) structure for Kruskal's algorithm
+3. There are segment trees being used to efficiently find minimum cost edges
+4. The key insight is that for MST, we can consider edges in a smarter way than O(N²)
+
+Let me analyze the structure:
+- The cost formula: `|i-j| * D + A[i] + A[j] = D*|i-j| + A[i] + A[j]`
+- This can be rewritten as: `(A[i] + D*i) + (A[j] - D*j)` for i < j, or `(A[i] - D*i) + (A[j] + D*j)` for i > j
+
+So we need two segment trees:
+- One for `A[i] + D*i` (left side)
+- One for `A[i] - D*i` (right side)
+
+Looking at the missing parts:
+
+1. In `UnionFind.__init__`: needs to initialize parent array and size/rank array
+2. In `UnionFind.find`: needs path compression
+3. In `UnionFind.union`: needs union by rank/size
+4. In the main loop: needs to query the segment trees for minimum values
+
+Let me fill in the missing parts:
+
+```python
+        self.table = [-1]*size
+    def find(self,x):
+        while self.table[x] >= 0:
+            if self.table[self.table[x]] >= 0:
+                self.table[x] = self.table[self.table[x]]
+            x = self.table[x]
+        return x
+ 
+    def union(self,x,y):
+        x = self.find(x)
+        y = self.find(y)
+        if x == y:
+            return False
+        if self.table[x] > self.table[y]:
+            x,y = y,x
+        self.table[x] += self.table[y]
+        self.table[y] = x
+        return True
+```
+
+For the segment tree update and query functions, and the main loop:
+
+```python
+    data[k+N0] = [x,y]
+    k += N0
+    while k > 1:
+        k //= 2
+        if data[2*k][0] <= data[2*k+1][0]:
+            data[k] = data[2*k]
+        else:
+            data[k] = data[2*k+1]
+def query(l, r):
+    L = l + N0
+    R = r + N0
+    s = [INF, -1]
+    while L < R:
+        if R & 1:
+            R -= 1
+            if s[0] > data[R][0]:
+                s = data[R]
+        if L & 1:
+            if s[0] > data[L][0]:
+                s = data[L]
+            L += 1
+        L //= 2
+        R //= 2
+    return s
+```
+
+And similarly for update2 and query2.
+
+For the main loop:
+- We need to process cities in order of A[i] values
+- For each city i, we query the segment trees to find the best connections to previously processed cities
+
+```python
+    c = b[i]
+    hidari = query(0, c[1])
+    migi = query2(c[1]+1, n)
+    if hidari[1] != INF:
+        kore.append([hidari[0] + a[c[1]] + D*(c[1]-hidari[1]), c[1], hidari[1]])
+    if migi[1] != INF:
+        kore.append([migi[0] + a[c[1]] + D*(migi[1]-c[1]), c[1], migi[1]])
+    update(c[1], a[c[1]] + D*c[1], c[1])
+    update2(c[1], a[c[1]] - D*c[1], c[1])
+```

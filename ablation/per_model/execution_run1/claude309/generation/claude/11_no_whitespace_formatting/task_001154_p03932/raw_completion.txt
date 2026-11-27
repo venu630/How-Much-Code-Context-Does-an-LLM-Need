@@ -1,0 +1,81 @@
+Looking at the code, I need to implement the Dijkstra's algorithm part inside the `MinCost` method. The `[MASK]` is inside a while loop that processes a priority queue `q` (initialized with `source`).
+
+The algorithm uses a priority queue for Dijkstra with potentials (Johnson's algorithm style). Let me analyze the surrounding code:
+
+- `q = [source]` - but this looks like it should be a heap with `(dist, node)` pairs
+- Wait, `q = [source]` suggests it might be using a different initialization
+
+Looking more carefully, `q = [source]` with `mask = (1<<20)-1` suggests a specific heap encoding where priority and node are packed into a single integer: `priority << 20 | node` or similar.
+
+The mask `(1<<20)-1` is used to extract the node index from the packed integer. So the heap stores `dist * (mask+1) + node` or `dist << 20 | node`.
+
+The Dijkstra loop should:
+1. Pop from heap
+2. Extract distance and vertex
+3. Skip if already processed with better distance
+4. Update neighbors using potential-adjusted costs
+
+```python
+visited = [False] * N
+dist[source] = 0
+q = [(0, source)]  # but q is already set as [source]
+```
+
+Wait, `q = [source]` means source is pushed as integer. With the mask approach, `source` as an integer means dist=0 (since source < mask). So the heap stores `(dist_packed)` where node = val & mask and dist = val >> 20.
+
+Let me write the Dijkstra loop:
+
+```python
+while q:
+    d_v = heappop(q)
+    v = d_v & mask
+    d = d_v >> 20
+    if dist[v] < d:
+        continue
+    for to, cap, cost, _ in G[v]:
+        if cap > 0:
+            new_d = dist[v] + cost + H[v] - H[to]
+            if new_d < dist[to]:
+                dist[to] = new_d
+                prev_v[to] = v
+                prev_e[to] = G[v].index([to, cap, cost, _])
+                heappush(q, new_d << 20 | to)
+```
+
+But `prev_e` needs the edge index. Let me use `enumerate`:
+
+```python
+while q:
+    d_v = heappop(q)
+    v = d_v & mask
+    d = d_v >> 20
+    if dist[v] < d:
+        continue
+    for i, (to, cap, cost, _) in enumerate(G[v]):
+        if cap > 0:
+            new_d = dist[v] + cost + H[v] - H[to]
+            if new_d < dist[to]:
+                dist[to] = new_d
+                prev_v[to] = v
+                prev_e[to] = i
+                heappush(q, new_d << 20 | to)
+```
+
+This is the standard Dijkstra with potentials. The initial `q = [source]` with `dist[source] = 0` means source is encoded as `0 << 20 | source = source`.
+
+```python
+while q:
+    d_v = heappop(q)
+    v = d_v & mask
+    d = d_v >> 20
+    if dist[v] < d:
+        continue
+    for i, (to, cap, cost, _) in enumerate(G[v]):
+        if cap > 0:
+            new_d = dist[v] + cost + H[v] - H[to]
+            if new_d < dist[to]:
+                dist[to] = new_d
+                prev_v[to] = v
+                prev_e[to] = i
+                heappush(q, new_d << 20 | to)
+```

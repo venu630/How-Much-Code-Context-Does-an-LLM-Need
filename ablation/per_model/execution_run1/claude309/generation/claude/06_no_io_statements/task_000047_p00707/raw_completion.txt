@@ -1,0 +1,64 @@
+Looking at this problem, I need to find the largest number that can be formed by moving right or down through digit cells in a matrix.
+
+The `bfs` function needs to traverse the matrix, building number strings by moving right (0,1) or down (1,0) from each digit cell. The `mmax` array tracks the maximum number found ending at each cell.
+
+Looking at the code structure:
+- The function starts at position (y,x) if it's a digit
+- It uses a deque as a queue
+- `dd = [(0,-1), (-1,0)]` seems wrong for the active code (those are left and up), but looking at the commented-out version, the correct directions should be `(0,1)` and `(1,0)` (right and down)
+- The `mmax` stores the maximum numeric value of sequences ending at each cell
+
+Wait, looking more carefully - the active code uses `dd = [(0,-1), (-1,0)]` which are left and up. But the problem says we move right or down. The commented code uses `(0,1), (1,0)`. The active bfs must be doing something different - perhaps it's working backwards (starting from end points and going backwards via left/up to find starting points)?
+
+Actually, looking at the iteration order `reversed(range(H))` and `reversed(range(W))` - it processes bottom-right first. The directions `(0,-1), (-1,0)` are left and up. So this seems to be building sequences by looking at predecessors.
+
+But the `mmax` should store the best number reachable FROM this cell going right/down. Let me re-examine: if we go in reverse order (bottom-right to top-left) and use directions left/up, we're finding what comes before current cell... 
+
+Actually I think the intent is: `mmax[y][x]` = largest number you can form starting from (y,x). Processing in reverse order means when we process (y,x), cells to the right (y,x+1) and below (y+1,x) are already computed.
+
+So the BFS should look at neighbors to the right and below, and `mmax[y][x]` = best number starting here = C[y][x] concatenated with best continuation.
+
+The directions should be `(0,1)` and `(1,0)` for right and down. The `dd = [(0,-1), (-1,0)]` in the active code seems like a bug that the mask should fix, but since I can only replace `[MASK]`, let me write the while loop:
+
+```python
+    dd2 = [(0,1), (1,0)]
+    while len(queue) != 0:
+        s, (uy,ux) = queue.pop()
+        extended = False
+        for dy,dx in dd2:
+            vy,vx = uy+dy, ux+dx
+            if not (0 <= vy < H and 0 <= vx < W):
+                continue
+            if C[vy][vx].isdigit():
+                n = int(s+C[vy][vx])
+                if mmax[vy][vx] < n:
+                    queue.appendleft((s+C[vy][vx], (vy,vx)))
+                    mmax[vy][vx] = n
+                extended = True
+        if not extended:
+            num = max(num, mmax[uy][ux])
+        else:
+            num = max(num, mmax[uy][ux])
+
+    return num
+```
+
+Wait, num should track the max across all paths. Let me simplify:
+
+```python
+    dd2 = [(0,1), (1,0)]
+    while len(queue) != 0:
+        s, (uy,ux) = queue.pop()
+        num = max(num, mmax[uy][ux])
+        for dy,dx in dd2:
+            vy,vx = uy+dy, ux+dx
+            if not (0 <= vy < H and 0 <= vx < W):
+                continue
+            if C[vy][vx].isdigit():
+                n = int(s+C[vy][vx])
+                if mmax[vy][vx] < n:
+                    queue.appendleft((s+C[vy][vx], (vy,vx)))
+                    mmax[vy][vx] = n
+
+    return num
+```

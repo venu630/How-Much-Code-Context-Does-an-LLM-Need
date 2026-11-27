@@ -1,0 +1,138 @@
+```python
+import heapq
+# v:頂点数, s:始点, path[i]:[[cost,to]...] i=fromの隣接リスト
+def dijkstra(v,s,path):
+    inf = float('inf')
+
+    # 距離をinfで初期化
+    d = [inf for i in range(v)]
+    d[s] = 0
+
+    # sへの距離は0
+    q = [[0,s]]
+    heapq.heapify(q)
+
+    # 距離が最小の頂点から更新していけば
+    # p[1]から行ける
+    while q:
+        u = heapq.heappop(q)
+        cost = u[0]
+        vertex = u[1]
+        if d[vertex] < cost:
+            continue
+        for i in range(len(path[vertex])):
+            if d[path[vertex][i][1]] > d[vertex] + path[vertex][i][0]:
+                d[path[vertex][i][1]] = d[vertex] + path[vertex][i][0]
+                heapq.heappush(q, [d[path[vertex][i][1]], path[vertex][i][1]])
+    return d
+
+def path_recovery(e,d,path):
+    # 経路
+    route = [e]
+    # 残りの距離
+    a = d[e]
+    while a!=0:
+        for i in range(len(path[e])):
+            if d[path[e][i][1]]+path[e][i][0]==a:
+                route.append(path[e][i][1])
+                a -= path[e][i][0]
+                e = path[e][i][1]
+                break
+    route.reverse()
+    return route
+
+class UnionFind:
+    # 初期化
+    def __init__(self, n):
+        # 根なら-size, 子なら親の頂点
+        self.par = [-1] * n
+        # 木の高さ
+        self.rank = [0] * n
+
+    # 検索
+    def find(self, x):
+        if self.par[x] < 0:
+            return x
+        else:
+            self.par[x] = self.find(self.par[x])
+            return self.par[x]
+
+    # 併合
+    def unite(self, x, y):
+        x = self.find(x)
+        y = self.find(y)
+        # 異なる集合に属する場合のみ併合
+        if x != y:
+            # 高い方をxとする。
+            if self.rank[x] < self.rank[y]:
+                x,y = y,x
+            # 同じ高さの時は高さ+1
+            if self.rank[x] == self.rank[y]:
+                self.rank[x] += 1
+            # yの親をxとし、xのサイズにyのサイズを加える
+            self.par[x] += self.par[y]
+            self.par[y] = x
+
+    # 同集合判定
+    def same(self, x, y):
+        return self.find(x) == self.find(y)
+
+    # 集合の大きさ
+    def size(self, x):
+        return -self.par[self.find(x)]
+
+n = int(input())
+l = [[] for _ in range(n)]
+
+for i in range(n-1):
+    a,b = map(int, input().split())
+    # dijkstraのlibraryに合わせるため、距離1を追加
+    l[a-1].append([1,b-1])
+    l[b-1].append([1,a-1])
+
+# Find the shortest path from 0 to n-1
+d = dijkstra(n, 0, l)
+mid = d[n-1] // 2
+
+# Find the vertex where the path from 0 and n-1 splits
+# We can use BFS from 0 and n-1 to find the splitting point
+# Or, we can use the dijkstra result to find the vertex at distance mid from 0
+# Let's find the vertex at distance mid from 0
+# If the distance from 0 to n-1 is even, then the splitting point is at mid
+# If the distance is odd, then the splitting point is at mid+1
+# But we need to find the vertex that is on the shortest path
+# So we can use path_recovery to get the path and then find the splitting point
+path = path_recovery(n-1, d, l)
+splitting_point = path[mid]
+
+# Now, we can use UnionFind to find the sizes of the two components
+# We remove the edge between splitting_point and path[mid-1] (or path[mid+1])
+# But we don't know which one is the parent, so we can just remove the edge
+# between splitting_point and its neighbor on the path
+# Let's find the neighbor of splitting_point on the path
+if mid > 0:
+    neighbor = path[mid-1]
+else:
+    neighbor = path[mid+1]
+
+# Remove the edge between splitting_point and neighbor
+for i in range(len(l[splitting_point])):
+    if l[splitting_point][i][1] == neighbor:
+        l[splitting_point].pop(i)
+        break
+for i in range(len(l[neighbor])):
+    if l[neighbor][i][1] == splitting_point:
+        l[neighbor].pop(i)
+        break
+
+# Now, use UnionFind to find the sizes of the two components
+u = UnionFind(n)
+for i in range(len(l)):
+    for j in range(len(l[i])):
+        u.unite(i, l[i][j][1])
+
+if u.size(0) > u.size(n-1):
+    print('Fennec')
+else:
+    print('Snuke')
+```

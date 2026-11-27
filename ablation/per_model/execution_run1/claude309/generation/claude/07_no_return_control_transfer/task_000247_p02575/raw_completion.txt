@@ -1,0 +1,79 @@
+Looking at this problem, I need to understand what's happening:
+
+1. We have a grid with H+1 rows and W columns
+2. We start at the top row and move right or down
+3. For row i, we cannot move down from columns A_i through B_i
+4. For each k, find minimum moves to reach row k+1
+
+The key insight: 
+- `destination` tracks which columns we can currently be at (reachable positions in current row)
+- `destination_to_cost` maps column → minimum cost to reach it
+- We need to find the minimum cost path that avoids the blocked downward moves
+
+For each row k with blocked range [A, B]:
+- We need to find positions outside [A, B] that are reachable
+- If a position is in [A, B], we need to move right to B+1 (if possible) or left to A-1
+
+The missing code block handles the logic of updating costs when we encounter the blocked range [A, B]:
+
+- For positions in [A, B], they cannot move down, so they need to move right to reach B+1 (cost increases by distance)
+- We need to update `destination_to_cost` and the heap
+
+Let me trace through: positions in [A, B] need to move right to B+1. The cost to reach B+1 from position p (where A <= p <= B) is `destination_to_cost[p] + (B+1 - p)`.
+
+We want the minimum such cost. Also, positions already at B+1 or beyond keep their costs.
+
+The code needs to:
+1. For each position in [A, B] that exists in destination, compute cost to move to B+1
+2. Update destination_to_cost[B+1] with the minimum
+3. Remove positions A through B from destination
+4. Update the heap
+
+```python
+    while point is not None and point <= B:
+        cost = destination_to_cost[point] + (B + 1 - point)
+        if B + 1 < W:
+            if B + 1 not in destination_to_cost or destination_to_cost[B + 1] > cost:
+                if B + 1 in destination_to_cost:
+                    to_delete.append(destination_to_cost[B + 1])
+                destination_to_cost[B + 1] = cost
+                heappush(min_heapq, cost)
+                if not destination.count(B + 1, B + 1):
+                    destination.add(B + 1)
+            elif destination_to_cost[B + 1] == cost:
+                pass
+        destination.pop(point)
+        del destination_to_cost[point]
+        to_delete.append(destination_to_cost.get(point, cost))
+        point = destination.lower_bound(point + 1) if point + 1 <= B else None
+        if point is not None and point > B:
+            point = None
+        point = destination.lower_bound(A) if change_dest_flg == False else point
+        change_dest_flg = True
+        point = destination.lower_bound(A)
+        if point is not None and point > B:
+            break
+        if point == start_point and not change_dest_flg:
+            change_dest_flg = True
+        point = destination.lower_bound(A) if not change_dest_flg else None
+```
+
+Let me reconsider with a cleaner approach:
+
+```python
+    while point is not None and point <= B:
+        cost = destination_to_cost[point] + (B + 1 - point)
+        if B + 1 < W:
+            if B + 1 not in destination_to_cost or destination_to_cost[B + 1] > cost:
+                if B + 1 in destination_to_cost:
+                    to_delete.append(destination_to_cost[B + 1])
+                else:
+                    destination.add(B + 1)
+                destination_to_cost[B + 1] = cost
+                heappush(min_heapq, cost)
+        destination.pop(point)
+        del destination_to_cost[point]
+        point = destination.lower_bound(A)
+        if point is not None and point > B:
+            point = None
+```

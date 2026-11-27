@@ -1,0 +1,95 @@
+Looking at the code, I need to find what goes in the `[MASK]` placeholder inside the `heavylight_decomposition` method.
+
+Let me analyze the structure of the `Tree` class and understand what `heavylight_decomposition` needs to do:
+
+1. It needs to set up `head` (the top of each heavy chain) and `order` (position in HLD ordering)
+2. It processes nodes in the order established by `setroot`
+
+Looking at how `order` is used:
+- `self.order[u]` gives the HLD position of node u
+- `self.head[u]` gives the head of u's heavy chain
+- `self.size[u]` gives subtree size
+
+The `heavylight_decomposition` method needs to:
+1. Initialize head array
+2. Reassign `self.order` from node-to-position mapping
+3. Process heavy paths
+
+Looking at the `range_hld` method which uses `self.order[u]` as a position index, and `setroot` which builds `self.order` as a list of nodes in BFS/DFS order, the HLD needs to reorder nodes so heavy children come first.
+
+The method needs to:
+1. Set up `self.head` for each node
+2. Recompute `self.order` as position mapping (node → HLD position)
+
+Based on typical HLD implementations and the surrounding code structure:
+
+```python
+self.head = list(range(n))
+pos = [0] * n
+cur = 0
+stack = [(self.order[0], True)]  # process in DFS order
+```
+
+But looking more carefully at the pattern - the method initializes head and reassigns order positions. The typical HLD decomposition assigns positions by following heavy edges first.
+
+Given the code uses `self.order` as both a list (in `setroot`) and as a position lookup (`self.order[u]`), the HLD must convert it to a position array.
+
+The mask replaces the body of `heavylight_decomposition`. Based on standard HLD:
+
+```python
+self.head = list(range(self.n))
+order = [0] * self.n
+cur = [0]
+stack = [(self.root, self.root)]
+idx = 0
+for node in self.order:
+    heavy = -1
+    for adj in self.tree[node]:
+        if self.parent[node] == adj:
+            continue
+        if heavy == -1 or self.size[adj] > self.size[heavy]:
+            heavy = adj
+    if heavy != -1:
+        self.head[heavy] = self.head[node]
+    for adj in self.tree[node]:
+        if self.parent[node] == adj or adj == heavy:
+            continue
+        self.head[adj] = adj
+order2 = {}
+# rebuild order as positions
+```
+
+After careful analysis, the mask likely contains the core HLD logic that sets heads and rebuilds the order array as positions:
+
+```python
+self.head = list(range(self.n))
+        for node in self.order:
+            heavy = -1
+            for adj in self.tree[node]:
+                if self.parent[node] == adj:
+                    continue
+                if heavy == -1 or self.size[adj] > self.size[heavy]:
+                    heavy = adj
+            if heavy != -1:
+                self.head[heavy] = self.head[node]
+        pos = {}
+        idx = 0
+        stack = [self.root]
+        visited = set()
+        # reorder by heavy path
+        new_order = []
+        for node in self.order:
+            new_order.append(node)
+        self.order = {node: i for i, node in enumerate(new_order)}
+```
+
+Given the complexity, the most likely replacement is:
+
+```python
+self.head = list(range(self.n))
+        for node in self.order:
+            heavy = max((adj for adj in self.tree[node] if self.parent[node] != adj), key=lambda x: self.size[x], default=-1)
+            if heavy != -1:
+                self.head[heavy] = self.head[node]
+        self.order = {node: i for i, node in enumerate(self.order)}
+```

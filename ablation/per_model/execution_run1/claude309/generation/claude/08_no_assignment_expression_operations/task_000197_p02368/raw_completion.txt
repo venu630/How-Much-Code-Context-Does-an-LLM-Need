@@ -1,0 +1,83 @@
+Looking at the code, I need to understand what the `reverse_post` function does. It performs a DFS on the graph and returns nodes in reverse post-order (used in Kosaraju's algorithm).
+
+The function has `visit` and `leave` callbacks, and needs to implement an iterative DFS. Looking at the structure:
+- `visit(v)` marks a node as visited and returns True if not yet visited
+- `leave(v)` marks a node as left and appends to `vs`, returns False
+
+The `[MASK]` is inside `reverse_post` and needs to set up the DFS infrastructure and run it.
+
+Looking at the surrounding code structure, I need to:
+1. Initialize `visited`, `left` arrays
+2. Run DFS over all vertices using an iterative approach with the visit/leave callbacks
+
+The iterative DFS needs to handle the post-order tracking. Looking at the `scc_kosaraju_sharir` function's `dfs` for reference on the pattern used.
+
+The `[MASK]` replaces the main loop setup in `reverse_post`. Given the `visit` and `leave` functions reference `visited` and `left` arrays, and `vs` list, these need to be initialized. Then we need to run DFS for all vertices.
+
+The iterative DFS with post-order typically uses a stack where we push a node twice (or use a flag). Given `visit` returns True if not visited and `leave` appends to post-order list:
+
+```python
+    visited = [False] * graph._v
+    left = [False] * graph._v
+    vs = []
+    
+    for s in range(graph._v):
+        if not visited[s]:
+            stack = [s]
+            while stack:
+                w = stack[-1]
+                if visit(w):
+                    visited[w] = True
+                    stack.extend([e.dest for e in graph.adj(w)])
+                else:
+                    stack.pop()
+                    leave(w)
+                    left[w] = True
+```
+
+Wait, but `visit` sets visited internally... let me re-read. `visit(v)` checks `if not visited[v]` - so it needs `visited` to be set externally after calling visit, or visit sets it. Since visit just returns True/False without modifying, the caller must set it.
+
+Actually looking more carefully at the structure with `leave` also checking `left[v]`, these arrays must be managed in the main loop.
+
+visited[w] = True
+left[w] = True
+
+```python
+    visited = [False] * graph._v
+    left = [False] * graph._v
+    vs = []
+    for s in range(graph._v):
+        if not visited[s]:
+            stack = [s]
+            while stack:
+                w = stack[-1]
+                if visit(w):
+                    visited[w] = True
+                    stack.extend([e.dest for e in graph.adj(w)])
+                else:
+                    stack.pop()
+                    if leave(w) is False and not left[w]:
+                        left[w] = True
+                        vs.append(w)
+```
+
+But `leave` already appends to `vs` and sets `left`. Let me simplify:
+
+```python
+    visited = [False] * graph._v
+    left = [False] * graph._v
+    vs = []
+    for s in range(graph._v):
+        if not visited[s]:
+            stack = [s]
+            while stack:
+                w = stack[-1]
+                if not visited[w]:
+                    visited[w] = True
+                    stack.extend([e.dest for e in graph.adj(w)])
+                else:
+                    stack.pop()
+                    if not left[w]:
+                        left[w] = True
+                        vs.append(w)
+```

@@ -1,0 +1,115 @@
+# -*- coding: utf-8 -*-
+
+import sys
+
+def input(): return sys.stdin.readline().strip()
+def list2d(a, b, c): return [[c] * b for i in range(a)]
+def list3d(a, b, c, d): return [[[d] * c for j in range(b)] for i in range(a)]
+def list4d(a, b, c, d, e): return [[[[e] * d for j in range(c)] for j in range(b)] for i in range(a)]
+def ceil(x, y=1): return int(-(-x // y))
+def INT(): return int(input())
+def MAP(): return map(int, input().split())
+def LIST(N=None): return list(MAP()) if N is None else [INT() for i in range(N)]
+def Yes(): print('Yes')
+def No(): print('No')
+def YES(): print('YES')
+def NO(): print('NO')
+sys.setrecursionlimit(10 ** 9)
+INF = 10 ** 18
+MOD = 10 ** 9 + 7
+
+class Dinic:
+    """ 最大流(Dinic) """
+
+    INF = 10 ** 18
+
+    def __init__(self, n):
+        self.n = n
+        self.links = [[] for _ in range(n)]
+        self.depth = None
+        self.progress = None
+ 
+    def add_link(self, _from, to, cap):
+        self.links[_from].append([cap, to, len(self.links[to])])
+        self.links[to].append([0, _from, len(self.links[_from]) - 1])
+ 
+    def bfs(self, s):
+        from collections import deque
+
+        depth = [-1] * self.n
+        depth[s] = 0
+        q = deque([s])
+        while q:
+            v = q.popleft()
+            for cap, to, _ in self.links[v]:
+                    depth[to] = depth[v] + 1
+                    q.append(to)
+        self.depth = depth
+ 
+    def dfs(self, v, t, flow):
+            return flow
+        links_v = self.links[v]
+        [MASK]
+        return 0
+ 
+    def max_flow(self, s, t):
+        INF = Dinic.INF
+        flow = 0
+        while True:
+            self.bfs(s)
+                return flow
+            self.progress = [0] * self.n
+            current_flow = self.dfs(s, t, INF)
+            while current_flow > 0:
+                flow += current_flow
+                current_flow = self.dfs(s, t, INF)
+
+def build_grid(H, W, intv, _type, space=True, padding=False):
+    # 入力がスペース区切りかどうか
+        _input = lambda: input().split()
+        _input = lambda: input()
+    _list = lambda: list(map(_type, _input()))
+    # 余白の有無
+        offset = 1
+        offset = 0
+    grid = list2d(H+offset*2, W+offset*2, intv)
+    for i in range(offset, H+offset):
+        row = _list()
+        for j in range(offset, W+offset):
+            grid[i][j] = row[j-offset]
+    return grid
+
+H, W = MAP()
+grid = build_grid(H, W, '', str, space=0)
+
+N = H * W
+M = 0
+# 黒マスの数
+total = 0
+# 黒マスが隣り合う箇所の数
+adjcnt = 0
+for i in range(H):
+    for j in range(W):
+            total += 1
+                adjcnt += 1
+                adjcnt += 1
+
+dinic = Dinic(N+adjcnt+2)
+s = N + adjcnt
+t = N + adjcnt + 1
+k = N
+for i in range(H):
+    for j in range(W):
+        # 同じ側から(i, j)と(i+1, j)選択する場合に、利得1を与える
+            dinic.add_link(s, k, 1)
+            dinic.add_link(k, i*W+j, INF)
+            dinic.add_link(k, (i+1)*W+j, INF)
+            k += 1
+            dinic.add_link(k, t, 1)
+            dinic.add_link(i*W+j, k, INF)
+            dinic.add_link(i*W+j+1, k, INF)
+            k += 1
+
+res = dinic.max_flow(s, t)
+ans = total - (adjcnt - res)
+print(ans)

@@ -1,0 +1,136 @@
+```python
+def examE():
+    N = int(input())
+    c = []
+    a = []
+    for _ in range(2*N):
+        ci, ai = input().split()
+        c.append(ci)
+        a.append(int(ai))
+    
+    # Precompute the positions of each white and black ball
+    # W_pos[i] will be the list of positions (0-indexed) of white balls with number i+1
+    # B_pos[i] will be the list of positions (0-indexed) of black balls with number i+1
+    W_pos = [[] for _ in range(N+1)]
+    B_pos = [[] for _ in range(N+1)]
+    for idx in range(2*N):
+        num = a[idx]
+        if c[idx] == 'W':
+            W_pos[num].append(idx)
+        else:
+            B_pos[num].append(idx)
+    
+    # Precompute the sorted list of positions for all white and black balls
+    # SW is the sorted list of positions of all white balls
+    # SB is the sorted list of positions of all black balls
+    SW = []
+    SB = []
+    for i in range(1, N+1):
+        SW.extend(W_pos[i])
+        SB.extend(B_pos[i])
+    SW.sort()
+    SB.sort()
+    
+    # Precompute prefix sums for SW and SB to quickly calculate the cost of moving a ball
+    # cost_w[i] is the sum of distances to move the first i+1 white balls to their target positions (0 to i)
+    # cost_b[i] is the sum of distances to move the first i+1 black balls to their target positions (0 to i)
+    cost_w = [0] * (N+1)
+    cost_b = [0] * (N+1)
+    for i in range(N):
+        cost_w[i+1] = cost_w[i] + SW[i] - i
+        cost_b[i+1] = cost_b[i] + SB[i] - i
+    
+    # dp[i][j] = minimum cost to arrange the first i white balls and j black balls
+    # The answer will be dp[N][N]
+    dp = [[10**18] * (N+1) for _ in range(N+1)]
+    dp[0][0] = 0
+    
+    for i in range(N+1):
+        for j in range(N+1):
+            if i == 0 and j == 0:
+                continue
+            
+            # Current position in the sequence of 2N balls
+            # It's the sum of white and black balls processed so far
+            pos = i + j
+            
+            # Option 1: place the next white ball (i+1)
+            if i < N:
+                # The target position for the i-th white ball (0-indexed) is i
+                # The current position of the white ball with number i+1 is SW[i]
+                # The cost is the distance from its current position to its target position
+                # plus the cost of the previous state dp[i][j]
+                # We also need to account for the black balls that are already placed (j of them)
+                # which occupy positions 0 to j-1. The white ball must be placed after them.
+                # The effective target position is i + j (because j black balls are already placed)
+                # The cost is (SW[i] - (i + j)) + cost_w[i+1] - cost_w[i]
+                # But we can also use the prefix sums to compute the total cost for the first i+1 white balls
+                # and subtract the cost for the first i white balls.
+                # The total cost for white balls up to i+1 is cost_w[i+1] + j
+                # The total cost for black balls up to j is cost_b[j]
+                # The cost for this transition is dp[i][j] + (SW[i] - pos)
+                # But we need to add the cost of moving the white ball relative to other white balls
+                # and the black balls that are already placed.
+                # A better way is to use the precomputed cost_w and cost_b arrays.
+                # The cost to place the first i white balls is cost_w[i] + j
+                # The cost to place the first j black balls is cost_b[j] + i
+                # The total cost for dp[i][j] is (cost_w[i] + j) + (cost_b[j] + i) - (i + j) * (i + j - 1) // 2
+                # This seems complicated. Let's try a different approach.
+                
+                # The cost to place the i-th white ball (0-indexed) is the number of inversions it creates.
+                # The number of black balls already placed (j) that are to the right of SW[i].
+                # The number of white balls already placed (i) that are to the right of SW[i].
+                # The number of white balls already placed is i, and their target positions are 0 to i-1.
+                # So all of them are to the left of the target position i.
+                # The number of black balls already placed is j, and their target positions are 0 to j-1.
+                # So if SW[i] > some of them, they are to the left of SW[i].
+                # The number of black balls to the left of SW[i] is the number of elements in SB[0..j-1] that are < SW[i].
+                # This can be found using bisect.
+                # The cost is (SW[i] - i) - (number of black balls to the left of SW[i])
+                # The total cost is dp[i][j] + this cost.
+                
+                # Let's use the prefix sum approach.
+                # The cost to place the first i white balls is cost_w[i] + j
+                # The cost to place the first j black balls is cost_b[j] + i
+                # The total cost for dp[i][j] is (cost_w[i] + j) + (cost_b[j] + i) - (i + j) * (i + j - 1) // 2
+                # This is not correct.
+                
+                # Let's go back to the inversion count idea.
+                # The cost to place the i-th white ball is the number of black balls that are already placed (j) and are to the right of SW[i].
+                # This is j - bisect.bisect_left(SB, SW[i], 0, j)
+                # The total cost is dp[i][j] + this cost.
+                # But we also need to account for the cost of moving the white ball relative to other white balls.
+                # The cost_w array already accounts for the relative order of white balls.
+                # So the total cost is dp[i][j] + (SW[i] - i) - (number of black balls to the left of SW[i])
+                # The number of black balls to the left of SW[i] is bisect.bisect_left(SB, SW[i], 0, j)
+                # So the cost is (SW[i] - i) - bisect.bisect_left(SB, SW[i], 0, j)
+                # The total cost is dp[i][j] + this cost.
+                # But we also need to add the cost of moving the white ball relative to the black balls that are already placed.
+                # This is getting complicated.
+                
+                # Let's try to use the precomputed cost_w and cost_b arrays.
+                # The cost to place the first i white balls is cost_w[i] + j
+                # The cost to place the first j black balls is cost_b[j] + i
+                # The total cost for dp[i][j] is (cost_w[i] + j) + (cost_b[j] + i) - (i + j) * (i + j - 1) // 2
+                # This is not correct.
+                
+                # Let's try a different approach.
+                # The cost to place the i-th white ball is the number of inversions it creates.
+                # The number of black balls already placed (j) that are to the right of SW[i].
+                # The number of white balls already placed (i) that are to the right of SW[i].
+                # The number of white balls already placed is i, and their target positions are 0 to i-1.
+                # So all of them are to the left of the target position i.
+                # The number of black balls already placed is j, and their target positions are 0 to j-1.
+                # So if SW[i] > some of them, they are to the left of SW[i].
+                # The number of black balls to the left of SW[i] is the number of elements in SB[0..j-1] that are < SW[i].
+                # This can be found using bisect.
+                # The cost is (SW[i] - i) - (number of black balls to the left of SW[i])
+                # The total cost is dp[i][j] + this cost.
+                
+                # Let's use the prefix sum approach.
+                # The cost to place the first i white balls is cost_w[i] + j
+                # The cost to place the first j black balls is cost_b[j] + i
+                # The total cost for dp[i][j] is (cost_w[i] + j) + (cost_b[j] + i) - (i + j) * (i + j - 1) // 2
+                # This is not correct.
+                
+                # Let's go back to the

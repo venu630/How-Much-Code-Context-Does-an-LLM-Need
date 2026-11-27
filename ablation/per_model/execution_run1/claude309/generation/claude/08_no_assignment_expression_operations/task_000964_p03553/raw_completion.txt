@@ -1,0 +1,53 @@
+Looking at this problem, I need to find the maximum yen by optionally smashing gems.
+
+Key insight: When we select x, we smash ALL multiples of x. So we can smash gem i by selecting x=i (which smashes i, 2i, 3i, ...). But we can also smash gem i by selecting x=1 (smashes everything).
+
+The operation is: select x, smash all multiples of x. We want to maximize the sum of remaining gems' values.
+
+This is a minimum cut / maximum flow problem. The key observation:
+- We want to keep gems with positive values and smash gems with negative values
+- But if we smash gem x, we must smash all multiples of x too (since selecting x smashes all multiples of x)
+- Wait, actually we smash gems by choosing x - so choosing x smashes x, 2x, 3x...
+- If we want to smash gem i (negative value), we pick x=i, but that also smashes 2i, 3i, etc.
+
+Actually the constraint is: if gem j is smashed and i divides j, then gem i might or might not be smashed (we could smash j by picking x=j directly). The real constraint is: if we pick x to smash multiples of x, then ALL multiples of x get smashed together.
+
+The constraint is: if gem i is kept, then for any x that divides i, x was not selected. But if x was not selected, other multiples of x might still be smashed by other operations.
+
+Actually: gem i is smashed if ANY selected x divides i. So gem i is kept iff NO selected x divides i.
+
+If gem i is kept and i divides j, gem j may or may not be kept.
+If gem j is kept, then no x dividing j was selected, which means no x dividing i was selected (since divisors of i are a subset... no that's wrong).
+
+The constraint: if gem i is smashed (some x divides i was selected), it doesn't force gem j (multiple of i) to be smashed necessarily... unless x=i was selected, then all multiples of i are smashed.
+
+Key constraint: if gem i is KEPT, and j is a multiple of i, can j be smashed? Yes, by selecting x=j.
+
+If gem j is KEPT, and i divides j, can i be smashed? Only if some x divides i. But if x divides i and i divides j, then x divides j, so j would also be smashed. Contradiction. So: **if j is kept, all divisors of j must be kept**.
+
+Equivalently: if i is smashed, all multiples of i are smashed.
+
+This is a closure/project selection problem! We want to select a subset S of gems to keep, where if j is in S and i divides j, then i must be in S. Maximize sum of a_i for i in S.
+
+This is the classic project selection / max weight closure problem solved with min-cut/max-flow.
+
+The answer is: sum of positive a_i - min_cut, where:
+- Source connects to each gem with positive a_i (capacity = a_i)
+- Each gem with negative a_i connects to sink (capacity = -a_i)  
+- For each pair where i divides j (i≠j): edge from j to i with capacity infinity (if we keep j, we must keep i)
+
+The [MASK] should be the BFS body that finds augmenting paths. Looking at the code structure, the mask is inside the BFS function after `q.append(s)`. The BFS needs to initialize and run:
+
+```python
+bfs_map = [-1]*(n)
+        bfs_map[s] = 0
+        while q:
+            y = q.popleft()
+            for x in v[y]:
+                if c[y][x] > 0 and bfs_map[x] == -1:
+                    bfs_map[x] = bfs_map[y]+1
+                    q.append(x)
+        path = [g]
+        m = float("inf")
+        y = g
+```

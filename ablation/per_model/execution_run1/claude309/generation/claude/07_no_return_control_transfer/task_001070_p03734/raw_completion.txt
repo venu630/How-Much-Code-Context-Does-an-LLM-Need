@@ -1,0 +1,87 @@
+Looking at this problem, I need to understand the key constraint: all weights are within a range of 4 values (w_1, w_1+1, w_1+2, w_1+3).
+
+The approach is to enumerate how many items we take from each weight group. Since N ≤ 100, each group has at most 100 items. But we need to be smarter.
+
+For each weight group, we sort values in descending order and use prefix sums to get the best value when taking k items from that group.
+
+We enumerate the number of items taken from each of the 4 weight groups (i, j, k, l items respectively), check if the total weight ≤ W, and maximize total value.
+
+Since N ≤ 100, each group has at most 100 items. Enumerating all combinations of (i, j, k, l) where each ranges 0..100 would be 100^4 = 10^8 which might be too slow.
+
+Better approach: enumerate i and j (items from first two groups), then for the remaining capacity, greedily take as many as possible from groups 3 and 4 combined optimally.
+
+Actually, let me think again. With N≤100 total items across 4 groups, each group has at most 100 items but total is 100. So the sizes are bounded by 100 total. We can enumerate counts for 3 groups and compute the 4th.
+
+Let me enumerate i (count from group wi), j (count from group wj), k (count from group wk), then compute max items from wl given remaining weight. Since total N=100, the nested loops are at most 100^3 in worst case but actually sum of group sizes ≤ 100, so it's more like O(N^3) where each dimension is bounded.
+
+Actually the sizes of each group sum to N=100. So iterating i from 0 to len(vl[wi]), j from 0 to len(vl[wj]), k from 0 to len(vl[wk]) - worst case is 100^3 if all in one group but that's fine since other groups would be 0.
+
+For the 4th group, given remaining weight, take floor(remaining/wl) items but capped at group size.
+
+I need prefix sums for values in each group.
+
+```python
+for i in range(len(vl[wi])):
+    for j in range(len(vl[wj])):
+        rem2 = W - wi * i - wj * j
+        if rem2 < 0:
+            break
+        for k in range(len(vl[wk])):
+            rem3 = rem2 - wk * k
+            if rem3 < 0:
+                break
+            # max items from wl group
+            if wl > 0:
+                max_l = min(rem3 // wl, len(vl[wl]) - 1)
+            else:
+                max_l = len(vl[wl]) - 1
+            total_v = vl[wi][i] + vl[wj][j] + vl[wk][k] + vl[wl][max_l]
+            if total_v > ans:
+                ans = total_v
+```
+
+Wait, `vl` values have prefix sums (with 0 inserted at front), so `vl[w][k]` = sum of top k values from weight group w.
+
+The mask replaces the main enumeration loop. Let me write it:
+
+```python
+    psum = {w: list(accumulate(v)) for w, v in vl.items()}
+    for w, ps in psum.items():
+        ps.insert(0, 0)
+    
+    for i in range(len(vl[wi])):
+        for j in range(len(vl[wj])):
+            rem2 = W - wi * i - wj * j
+            if rem2 < 0:
+                break
+            for k in range(len(vl[wk])):
+                rem3 = rem2 - wk * k
+                if rem3 < 0:
+                    break
+                max_l = min(rem3 // wl, len(vl[wl]) - 1)
+                total_v = vl[wi][i] + vl[wj][j] + vl[wk][k] + vl[wl][max_l]
+                if total_v > ans:
+                    ans = total_v
+    return ans
+```
+
+But `vl` already has prefix sums (sorted descending with 0 prepended). So `vl[w][i]` is the sum of top i items.
+
+The answer is:
+
+```python
+for i in range(len(vl[wi])):
+    for j in range(len(vl[wj])):
+        rem2 = W - wi * i - wj * j
+        if rem2 < 0:
+            break
+        for k in range(len(vl[wk])):
+            rem3 = rem2 - wk * k
+            if rem3 < 0:
+                break
+            max_l = min(rem3 // wl, len(vl[wl]) - 1)
+            total_v = vl[wi][i] + vl[wj][j] + vl[wk][k] + vl[wl][max_l]
+            if total_v > ans:
+                ans = total_v
+return ans
+```

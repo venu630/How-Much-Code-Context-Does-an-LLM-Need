@@ -1,0 +1,130 @@
+Looking at this problem, I need to understand what the code is trying to compute.
+
+The problem asks for the expected number of games until one player reaches N wins. Each game:
+- Takahashi wins with probability A/100
+- Aoki wins with probability B/100  
+- Draw with probability C/100
+
+Let me analyze the code structure:
+
+1. There's a `k_factor(M)` function that seems to compute some factor related to the expected value calculation
+2. There's a loop that iterates `for j in range(N):` and accumulates terms into `res`
+3. The code uses modular arithmetic with MOD = 10^9 + 7
+
+Looking at the mathematical approach for expected value in such problems:
+
+Let E(i,j) be the expected number of additional games needed when Takahashi has i wins and Aoki has j wins. We want E(0,0).
+
+The recurrence is:
+E(i,j) = 1 + (A/100)*E(i+1,j) + (B/100)*E(i,j+1) + (C/100)*E(i,j)
+
+When i = N or j = N, E(i,j) = 0.
+
+Solving: E(i,j) = 100/(A+B) + (A/(A+B))*E(i+1,j) + (B/(A+B))*E(i,j+1)
+
+But the code seems to use a different approach, likely summing over all possible paths where the game ends.
+
+Looking at the code more carefully:
+- It uses `fac`, `finv`, `inv` arrays (factorials and inverse factorials)
+- `k_factor(M)` seems to compute something like sum_{k=0}^{∞} (M+k choose k) * c^k for some c
+- The loop suggests summing over j from 0 to N-1
+
+The key insight: The game ends when either player reaches N wins. Suppose Takahashi wins the match (gets to N wins first). Then there must be some j < N wins for Aoki, and the last game must be a win for Takahashi. Before that, there were N-1 wins for Takahashi and j wins for Aoki, with some number of draws.
+
+The expected number of games can be computed by considering all possible final scores (N, j) for j=0..N-1 and (j, N) for j=0..N-1.
+
+For the case where Takahashi wins with final score (N, j):
+- Number of non-draw games: N + j
+- Number of draws before the final game: can be any number k ≥ 0
+- Probability of such a sequence: C(N+j-1, j) * (A/100)^(N-1) * (B/100)^j * (C/100)^k * (A/100)
+- Expected contribution to total games: (N + j + k) * probability
+
+Summing over k gives a geometric series.
+
+Looking at the `k_factor` function, it seems to compute the sum over k of (M+k choose k) * c^k, which is 1/(1-c)^(M+1) for |c| < 1, but in modular arithmetic.
+
+However, there's a bug in the code: `if C == 100-C:` should be `if A == B:` or similar, and `c` is not defined in the function scope.
+
+But the main issue is the missing code at [MASK]. Looking at the context:
+
+```python
+COMinit()
+      input()  # This line seems malformed - should be reading input
+
+def k_factor(M):
+    # ... implementation
+
+[MASK]
+print(res)
+
+for j in range(N):
+    tmp = mod_mul(mod_mul(N, finv[N]), finv[j])
+    tmp = mod_mul(tmp, bn)
+    tmp = mod_mul(tmp, pow(a, j, MOD))
+    tmp = mod_mul(tmp, k_factor(N+j))
+    res = mod_add(res, tmp)
+
+print(res)
+```
+
+The code reads input after `COMinit()` but before defining `k_factor`, and there's a malformed `input()` line. Also, variables `a`, `b`, `c`, `bn`, `res` are used but not defined.
+
+Given the sample inputs and outputs, and the structure, I believe the missing code should:
+1. Read the input values N, A, B, C
+2. Define MOD = 10^9 + 7
+3. Initialize variables for probabilities
+4. Set up the computation
+
+Looking at the loop structure, it seems to compute the expected value by summing over cases where Aoki has j wins when Takahashi reaches N wins.
+
+The missing code should be:
+
+```python
+MOD = 10**9 + 7
+MAX = 200010
+fac = [0] * MAX
+finv = [0] * MAX
+inv = [0] * MAX
+k_factor_memo = {}
+
+N, A, B, C = map(int, input().split())
+
+a = A * mod_inv(100) % MOD
+b = B * mod_inv(100) % MOD
+c = C * mod_inv(100) % MOD
+bn = mod_inv(B) if B != 0 else 0  # but B could be 0, so need to handle differently
+```
+
+Wait, looking more carefully at the loop: `tmp = mod_mul(mod_mul(N, finv[N]), finv[j])` - this is N * (1/N!) * (1/j!) = 1/((N-1)! * j!)
+
+Actually, `N * finv[N] = N * inv(N!) = inv((N-1)!)`
+
+So the term is: `inv((N-1)!) * inv(j!) * bn * a^j * k_factor(N+j)`
+
+This suggests bn should be related to B.
+
+Looking at the mathematical formula for expected value in such problems, the expected number of games is:
+
+E = sum_{j=0}^{N-1} [C(N-1+j, j) * (A^(N) * B^j) * (expected draws for this path)] + similar for Aoki winning
+
+But the code seems to only sum over one side (Takahashi winning), so there might be symmetry.
+
+Given the sample input "1 25 25 50" gives output 2, and "1 100 0 0" gives 1, the formula should work.
+
+The most likely missing code is the input reading and variable initialization:
+
+```python
+MOD = 10**9 + 7
+MAX = 200010
+fac = [0] * MAX
+finv = [0] * MAX
+inv = [0] * MAX
+k_factor_memo = {}
+
+N, A, B, C = map(int, input().split())
+
+a = A * mod_inv(100) % MOD
+b = B * mod_inv(100) % MOD
+c = C * mod_inv(100) % MOD
+res = 0
+```

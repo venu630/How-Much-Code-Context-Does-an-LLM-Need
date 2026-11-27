@@ -1,0 +1,116 @@
+```python
+# We are at station i (1-indexed) and want to compute the earliest time to reach station N.
+# We'll process from station i to station N, going through each intermediate station.
+# For each station j from i to N-1, we have to take the train from j to j+1.
+# The train from station j departs at times: S_j, S_j + F_j, S_j + 2*F_j, ...
+# If we arrive at station j at time t, we have to wait for the next train.
+# The waiting time at station j is:
+#   If t <= S_j: we wait until S_j.
+#   If t > S_j: we wait until the next multiple of F_j that is >= t.
+#     Since S_j is a multiple of F_j, the next departure time is: ((t + F_j - 1) // F_j) * F_j
+#     But note: if t is already a multiple of F_j, then we can take the train at t.
+#     So, the waiting time is: max(0, ((t + F_j - 1) // F_j) * F_j - t)
+# However, a simpler way is:
+#   If t <= S_j: waiting_time = S_j - t
+#   Else: waiting_time = (F_j - (t % F_j)) % F_j
+# But note: if t % F_j == 0, then waiting_time is 0.
+# Alternatively, we can compute the next departure time as:
+#   next_departure = S_j if t <= S_j else ((t - S_j + F_j - 1) // F_j) * F_j + S_j
+# But the problem states S_i % F_i == 0, so we can also do:
+#   next_departure = max(S_j, ((t + F_j - 1) // F_j) * F_j)
+# However, the sample input 1: station 1 to 2: S1=5, F1=1.
+#   If we arrive at station 1 at time 0 (ceremony start), next_departure = max(5, ((0+1-1)//1)*1) = max(5,0) = 5.
+#   Then we take the train and arrive at station 2 at 5 + C1 = 11.
+#   Then from station 2 to 3: S2=10, F2=1.
+#   We arrive at station 2 at 11. next_departure = max(10, ((11+1-1)//1)*1) = max(10,11) = 11.
+#   Then arrive at station 3 at 11 + C2 = 12.
+# This matches the sample.
+
+# We can compute the time for station i by simulating the journey from i to N.
+# We'll start at station i at time 0 (relative to the ceremony start).
+# Then for each station j from i to N-1:
+#   current_time = time we arrive at station j.
+#   Compute the next departure time from station j.
+#   Then the arrival time at station j+1 is next_departure + C_j.
+
+# We can do this for each i from 1 to N.
+# For i = N, the answer is 0.
+
+# Let's implement this logic.
+
+# Initialize ans as a list of zeros of length n.
+# For i from 0 to n-2 (0-indexed station i, which is station i+1):
+#   current_time = 0
+#   for j from i to n-2 (0-indexed, representing the segment from station j+1 to j+2):
+#       C, S, F = csf[j]
+#       if current_time <= S:
+#           wait = S - current_time
+#       else:
+#           # We need to find the smallest k such that S + k*F >= current_time.
+#           # k = ceil((current_time - S) / F)
+#           # Since S % F == 0, (current_time - S) is an integer.
+#           # k = (current_time - S + F - 1) // F
+#           # Then next_departure = S + k * F
+#           # But we can also compute: next_departure = ((current_time + F - 1) // F) * F
+#           # However, note that S is a multiple of F, so S = m*F.
+#           # The next departure after current_time is the smallest multiple of F that is >= current_time.
+#           # But the first train is at S. So if current_time > S, then the next train is at the next multiple of F after S.
+#           # Actually, the trains are at S, S+F, S+2F, ...
+#           # So the next train after current_time is: S + F * ceil((current_time - S) / F)
+#           # But ceil((current_time - S) / F) = (current_time - S + F - 1) // F
+#           # So next_departure = S + F * ((current_time - S + F - 1) // F)
+#           # Alternatively, we can compute the next_departure as the smallest multiple of F that is >= current_time, but not less than S.
+#           # But since S is a multiple of F, the next_departure is max(S, ((current_time + F - 1) // F) * F)
+#           # Let's test with sample input 1, station 2: current_time=11, S=10, F=1.
+#           #   max(10, ((11+1-1)//1)*1) = max(10,11) = 11. Correct.
+#           #   Using the other formula: S + F * ((11-10+1-1)//1) = 10 + 1 * (1//1) = 11. Correct.
+#           # So both formulas work.
+#           # We'll use: next_departure = max(S, ((current_time + F - 1) // F) * F)
+#           next_departure = ((current_time + F - 1) // F) * F
+#           if next_departure < S:
+#               next_departure = S
+#           # But since S is a multiple of F, and current_time > S, then ((current_time + F - 1) // F) * F is at least S.
+#           # Because current_time > S => current_time >= S+1 (since integers).
+#           # Then ((S+1 + F-1) // F) * F = ((S + F) // F) * F = (S//F + 1) * F = S + F >= S.
+#           # So the max is not necessary. We can just do:
+#           #   next_departure = ((current_time + F - 1) // F) * F
+#           # But wait, what if current_time is 0 and S is 5, F is 1? Then ((0+1-1)//1)*1 = 0, which is less than S.
+#           # So we must take the max with S.
+#           # So the correct formula is: next_departure = max(S, ((current_time + F - 1) // F) * F)
+#       arrival_time = next_departure + C
+#       current_time = arrival_time
+#   ans[i] = current_time
+
+# But note: the problem says we are at station i when the ceremony begins (time 0).
+# So for station i, we start at time 0.
+
+# Let's implement this.
+
+# We'll create an array 'ans' of size n.
+# For i in range(n):
+#   if i == n-1: ans[i] = 0
+#   else:
+#       current_time = 0
+#       for j in range(i, n-1):
+#           C, S, F = csf[j]
+#           if current_time <= S:
+#               next_departure = S
+#           else:
+#               next_departure = ((current_time + F - 1) // F) * F
+#           current_time = next_departure + C
+#       ans[i] = current_time
+
+# Let's test with sample input 1:
+#   n=3, csf = [[6,5,1], [1,10,1]]
+#   i=0 (station 1):
+#       j=0: C=6, S=5, F=1. current_time=0 <=5 -> next_departure=5. current_time=5+6=11.
+#       j=1: C=1, S=10, F=1. current_time=11 >10 -> next_departure = ((11+1-1)//1)*1 = 11. current_time=11+1=12.
+#       ans[0]=12.
+#   i=1 (station 2):
+#       j=1: C=1, S=10, F=1. current_time=0 <=10 -> next_departure=10. current_time=10+1=11.
+#       ans[1]=11.
+#   i=2 (station 3): ans[2]=0.
+#   Output: 12, 11, 0. Correct.
+
+# Sample input 2:
+#   n=4, csf = [[12,24,

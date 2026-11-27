@@ -1,0 +1,109 @@
+Looking at the problem, I need to find the maximum value of (A+B)/(C-D) where A, B, C, D are distinct numbers chosen from the input.
+
+To maximize (A+B)/(C-D):
+- A+B should be maximized → choose the two largest numbers
+- C-D should be minimized (but positive) → choose two consecutive numbers (after sorting) with the smallest difference
+
+Wait, but A, B, C, D must all be distinct. So I need to be careful.
+
+Actually, let me think more carefully. After sorting:
+- The two largest numbers give maximum A+B
+- The two numbers with minimum positive difference give minimum C-D
+
+But these sets might overlap. So I need to check combinations.
+
+Given N ≤ 1000, I can afford O(N²) or even O(N³) approaches.
+
+Strategy:
+- Sort the array
+- The top candidates for A+B are the largest elements (top few)
+- The top candidates for C-D being small are consecutive pairs with smallest differences
+
+Since N ≤ 1000, I can try:
+- For all pairs (C, D) where C > D (to keep denominator positive), compute C-D
+- For all pairs (A, B) where A ≠ C and B ≠ D and A ≠ D and B ≠ C, compute A+B
+- Find maximum (A+B)/(C-D)
+
+But O(N^4) is too slow for N=1000.
+
+Better approach: 
+- Sort the array
+- For each pair (C, D) with C > D (consecutive pairs likely give small differences), find the best A+B from remaining elements
+- The best A+B from remaining elements = sum of two largest elements not in {C, D}
+
+Since after sorting, the two largest are a[-1] and a[-2]. If neither C nor D is among them, use those two. Otherwise use the next best.
+
+So for each pair (i, j) where i > j (indices), compute:
+- denom = a[i] - a[j]
+- numer = best sum of two elements not at index i or j
+
+For numer: after sorting, try a[-1]+a[-2], but if i or j is N-1 or N-2, adjust.
+
+Actually with N=1000, O(N²) pairs and O(1) lookup for best numerator = O(N²) total which is fine.
+
+For each (C,D) pair, the best A+B uses the top 2 elements excluding C and D. I can precompute top 4 elements and pick the best valid pair.
+
+for i in range(n):
+    for j in range(i):  # a[i] > a[j], so C=a[i], D=a[j]
+        denom = a[i] - a[j]
+        if denom == 0: continue
+        # find best A+B from elements not at index i or j
+        # try top candidates
+        best_num = -float("inf")
+        for p in range(n-1, -1, -1):
+            if p == i or p == j: continue
+            for q in range(p-1, -1, -1):
+                if q == i or q == j: continue
+                best_num = a[p] + a[q]
+                break
+            if best_num > -float("inf"):
+                break
+        ans = max(ans, best_num / denom)
+
+This is O(N²) with small constant. Let me simplify the inner part by precomputing top 4 indices.
+
+for i in range(n-1, -1, -1):
+    for j in range(i-1, -1, -1):
+        denom = a[i] - a[j]
+        # find best two from remaining
+        count = 0
+        s = 0
+        chosen = []
+        for k in range(n-1, -1, -1):
+            if k != i and k != j:
+                chosen.append(k)
+                if len(chosen) == 2:
+                    break
+        best_num = a[chosen[0]] + a[chosen[1]]
+        ans = max(ans, best_num / denom)
+
+This is O(N³) worst case. For N=1000 that's 10^9 - too slow.
+
+Let me just precompute top 4 values/indices:
+
+top4 = sorted indices of 4 largest elements
+
+for i in range(n-1, -1, -1):
+    for j in range(i-1, -1, -1):
+        denom = a[i] - a[j]
+        best_num = find best pair from top4 not using i,j
+        ans = max(ans, best_num/denom)
+
+This is O(N²) with O(1) inner loop.
+
+for i in range(n-1, -1, -1):
+    for j in range(i-1, -1, -1):
+        denom = a[i] - a[j]
+        chosen = [k for k in range(n-1,-1,-1) if k!=i and k!=j]
+        best_num = a[chosen[0]]+a[chosen[1]]
+        ans = max(ans, best_num/denom)
+
+The answer to replace [MASK]:
+
+for i in range(n-1, -1, -1):
+        for j in range(i-1, -1, -1):
+            denom = a[i] - a[j]
+            chosen = [k for k in range(n-1, -1, -1) if k != i and k != j]
+            best_num = a[chosen[0]] + a[chosen[1]]
+            ans = max(ans, best_num / denom)
+    print("%.5f" % ans)

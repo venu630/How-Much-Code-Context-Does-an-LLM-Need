@@ -1,0 +1,61 @@
+Looking at the problem, I need to find the maximum satisfaction by choosing K pieces of sushi.
+
+The key insight is: we want to try different values of x (number of distinct toppings, from 1 to K). For each x, we:
+1. Pick the best (highest deliciousness) piece from x different toppings
+2. Fill remaining K-x slots with the highest deliciousness pieces available
+
+The `sol` function starts with the greedy top-K by deliciousness, then needs to iterate over possible variety counts.
+
+Let me think about the approach for the mask:
+
+For each possible number of distinct toppings x (from 1 to min(K, number of distinct toppings)):
+- Take the best sushi from x different toppings (one per topping)
+- Fill remaining K-x spots with highest deliciousness remaining sushi
+- Calculate satisfaction and track maximum
+
+Here's the algorithm:
+1. Sort all sushi by deliciousness descending
+2. For each x from 1 to min(K, distinct_toppings):
+   - Select the best piece from x distinct toppings
+   - Fill K-x remaining slots with best remaining pieces
+   - Compute satisfaction
+
+The mask replaces the loop that tries different variety values:
+
+```python
+    # Try each possible number of distinct toppings x from 1 to min(K, total distinct)
+    all_toppings = list(set([t for t, d in S]))
+    max_x = min(k, len(all_toppings))
+    
+    # best per topping: sorted by best deliciousness desc
+    best_per_topping = []
+    topping_best = {}
+    for t, d in S:
+        if t not in topping_best or d > topping_best[t]:
+            topping_best[t] = d
+    # sort toppings by their best deliciousness desc
+    sorted_toppings = sorted(topping_best.items(), key=lambda x: x[1], reverse=True)
+    
+    # prefix sum of top x topping bests
+    top_topping_prefix = [0] * (max_x + 1)
+    for i in range(max_x):
+        top_topping_prefix[i+1] = top_topping_prefix[i] + sorted_toppings[i][1]
+    
+    # For remaining slots: all sushi sorted desc, but excluding the chosen topping bests
+    # We need: after picking best from x toppings, pick best K-x from remaining
+    # Use a sorted list of all d values, then subtract chosen ones
+    
+    all_d_sorted = sorted([d for t, d in S], reverse=True)
+    
+    for x in range(1, max_x + 1):
+        chosen_tops = {sorted_toppings[i][0]: sorted_toppings[i][1] for i in range(x)}
+        # remaining deliciousness values after removing one best per chosen topping
+        remaining = all_d_sorted[:]
+        for t, d in chosen_tops.items():
+            remaining.remove(d)
+        # take top K-x from remaining
+        fill = k - x
+        base = top_topping_prefix[x] + sum(remaining[:fill])
+        sat = base + x * x
+        maxi = max(maxi, sat)
+```

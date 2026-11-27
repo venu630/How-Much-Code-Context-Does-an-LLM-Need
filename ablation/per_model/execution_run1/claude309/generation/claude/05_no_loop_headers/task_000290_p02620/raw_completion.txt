@@ -1,0 +1,73 @@
+Looking at the `scores` function, I need to compute the total dissatisfaction score from the schedule.
+
+The dissatisfaction for each contest type is calculated based on the gaps between consecutive days that contest type is held. For each contest type `i`, if the last time it was held was day `last[i]`, then for each subsequent day `d`, the dissatisfaction increases by `c[i] * (d - last[i])`.
+
+Looking at the structure:
+- `t_score` accumulates dissatisfaction values
+- `last` tracks the last day each contest type was held
+- The final score is `s_score - sum(t_score)`
+
+The dissatisfaction formula: for each day d (1-indexed), for each contest type i, the dissatisfaction contribution is `c[i] * (d - last[i])` where `last[i]` is the last day contest type i was held (0 if never held).
+
+Looking at the `t_days` structure and the delta calculations in main, the penalty for a gap of length `delta` between consecutive occurrences is `c[i] * delta * (delta + 1) / 2`.
+
+So the total penalty for contest type `i` is `c[i] * sum(gap*(gap+1)/2)` for each gap.
+
+The `scores` function should compute this. Let me look at what `t_days` contains - it has sentinel values 0 at start and D+1 at end, with actual days in between.
+
+For the `scores` function, I need to iterate over days and accumulate dissatisfaction. The simpler approach: for each day d (0-indexed), the dissatisfaction for contest type `t[d]` is `c[t[d]] * (d+1 - last[t[d]])`, then update `last[t[d]] = d+1`.
+
+    for d in range(D):
+        i = t[d]
+        t_score.append(c[i] * (d + 1 - last[i]))
+        last[i] = d + 1
+
+Wait, but the final dissatisfaction also includes days after the last contest. Let me check with the sample.
+
+Actually looking at the delta calculation in main which uses `days_bq[bqi+1] - days_bq[bqi-1]` patterns with the D+1 sentinel, the penalty includes the gap from last occurrence to D+1 (end).
+
+So the full penalty for type i = sum over consecutive pairs in t_days[i] of gap*(gap+1)//2 * c[i].
+
+For `scores`, iterating day by day:
+
+    for d in range(D):
+        i = t[d]
+        gap = d + 1 - last[i]  # 1-indexed day minus last day
+        t_score.append(c[i] * gap)
+        last[i] = d + 1
+    # After all days, add penalty for remaining gaps to D
+    for i in range(26):
+        gap = D - last[i]
+        t_score.append(c[i] * gap)
+
+Hmm, but that doesn't match the gap*(gap+1)//2 formula. Let me reconsider - the dissatisfaction accumulates each day, so for a gap of length g, the total is c[i]*(1+2+...+g) = c[i]*g*(g+1)/2.
+
+The per-day accumulation: on day d, dissatisfaction for type i increases by c[i]*(d - last[i]) where last[i] is last held day (1-indexed). This naturally gives the triangular sum.
+
+    for d in range(D):
+        i = t[d]
+        t_score.append(c[i] * (d + 1 - last[i]))
+        last[i] = d + 1
+    for i in range(26):
+        gap = D - last[i]
+        t_score.append(c[i] * gap * (gap + 1) // 2)
+
+Wait, but the per-day accumulation already handles the within-schedule gaps correctly. The remaining gap after last occurrence needs the triangular formula.
+
+Actually the per-day approach: each day d contributes c[i]*(d+1-last[i]) which sums to c[i]*g*(g+1)/2 over a gap g. So I just need to add the tail:
+
+    for d in range(D):
+        i = t[d]
+        t_score.append(c[i] * (d + 1 - last[i]))
+        last[i] = d + 1
+    for i in range(26):
+        gap = D - last[i]
+        t_score.append(c[i] * gap * (gap + 1) // 2)
+
+for d in range(D):
+        i = t[d]
+        t_score.append(c[i] * (d + 1 - last[i]))
+        last[i] = d + 1
+    for i in range(26):
+        gap = D - last[i]
+        t_score.append(c[i] * gap * (gap + 1) // 2)

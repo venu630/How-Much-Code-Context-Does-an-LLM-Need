@@ -1,0 +1,52 @@
+Looking at the problem, I need to find coefficients of a polynomial f(x) such that f(i) ≡ a_i (mod p).
+
+The key insight from the comment in the code:
+- f(x) = 1 - (x - j)^(P-1) equals 1 when x == j, and 0 otherwise (by Fermat's little theorem, since (x-j)^(P-1) ≡ 1 mod p when x ≠ j, and 0^(P-1) = 0 when x = j)
+
+So f(x) = sum over j where A[j]==1 of [1 - (x-j)^(P-1)]
+
+I need to expand (x - j)^(P-1) using binomial theorem:
+(x - j)^(P-1) = sum_{k=0}^{P-1} C(P-1, k) * x^k * (-j)^(P-1-k)
+
+So the contribution to coefficient of x^k from term j is:
+-C(P-1, k) * (-j)^(P-1-k)
+
+And the constant term (k=0) also gets +1 from the "1 -" part.
+
+Let me think about B array. B is indexed 0 to P-1 where B[i] is the coefficient of x^i. But the code prints `B[::-1]`, so B[0] is the highest degree coefficient... wait, let me re-read.
+
+The code does `print(*B[::-1])`, and we need to print b_0, b_1, ..., b_{p-1}. So B[0] should be b_{p-1} (highest degree) and B[P-1] should be b_0 (constant term). Actually B[::-1] reverses it, so if B[i] = coefficient of x^(P-1-i), then B[::-1][i] = B[P-1-i] = coefficient of x^i = b_i. That works.
+
+So B[k] = coefficient of x^(P-1-k).
+
+For each j where A[j] == 1:
+- Add 1 to the constant term: constant term is B[P-1], so B[P-1] += 1
+- Subtract (x-j)^(P-1): coefficient of x^m in (x-j)^(P-1) is C(P-1, m) * (-j)^(P-1-m)
+  - B[P-1-m] -= C(P-1, m) * (-j)^(P-1-m)
+
+Let me rewrite with k = P-1-m (so m = P-1-k, B[k] -= C(P-1, P-1-k) * (-j)^k = ncr[P-1-k] * (-j)^k):
+
+Actually ncr[i] = C(P-1, i), so C(P-1, m) = ncr[m] = ncr[P-1-k].
+
+Note C(P-1, k) = C(P-1, P-1-k), so ncr[P-1-k] = ncr[k].
+
+So B[k] -= ncr[k] * (-j)^k for the subtraction of (x-j)^(P-1).
+And B[P-1] += 1 for the constant 1.
+
+```python
+for j in range(P):
+    if A[j] == 1:
+        B[P-1] = (B[P-1] + 1) % P
+        for k in range(P):
+            B[k] = (B[k] - ncr[k] * pow(-j, k, P)) % P
+```
+
+Wait, but when k=P-1 (constant term of B which is highest degree... no). Let me just trust the math and implement:
+
+```python
+for j in range(P):
+    if A[j] == 1:
+        B[P - 1] = (B[P - 1] + 1) % P
+        for k in range(P):
+            B[k] = (B[k] - ncr[k] * pow(-j, k, P)) % P
+```

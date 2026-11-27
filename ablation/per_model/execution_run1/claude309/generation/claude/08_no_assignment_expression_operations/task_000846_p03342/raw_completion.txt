@@ -1,0 +1,70 @@
+I need to find pairs (l, r) where XOR equals SUM of the subarray.
+
+Key insight: XOR equals SUM if and only if there are no carries in binary addition, which means no two elements share a common bit (i.e., for every bit position, at most one element has that bit set). This is equivalent to XOR == SUM.
+
+The approach uses a sliding window (two pointers): maintain a window [left, right] where XOR == SUM. When we extend right, if XOR != SUM, we need to shrink from the left.
+
+Let me think about the two-pointer approach:
+- For each right, find the smallest left such that xor[left..right] == sum[left..right]
+- All pairs (l, r) with l in [left, right] are valid
+
+When XOR != SUM for window [left, right], we need to move left forward.
+
+The condition XOR == SUM means no two numbers in the range share a bit. Once a conflict appears, we need to shrink the window.
+
+Two pointer logic:
+- Maintain current window [left, right] with running xor and total (sum)
+- For each new right element, add it to xor and total
+- While xor != total, move left pointer forward (remove a[left] from xor and total)
+- Count valid pairs: ans += (right - left + 1) for each right
+
+Wait, but we need to be careful. When xor != total after adding a[right], we shrink left. The number of valid pairs ending at right is (right - left + 1).
+
+But we already counted ans=1 for the first element and started with left=0, right=0. Let me redo:
+
+Starting fresh with the sliding window:
+
+```python
+left=0
+right=0
+total = a[0]
+xor = a[0]
+ans=1
+```
+
+The mask should continue the sliding window for right from 1 to n-1:
+
+```python
+for right in range(1, n):
+    total += a[right]
+    xor ^= a[right]
+    while xor != total:
+        total -= a[left]
+        xor ^= a[left]
+        left += 1
+    ans += right - left + 1
+```
+
+This counts for each right, the number of valid left positions (from left to right), which is (right - left + 1).
+
+Let me verify with a simple example: a = [1, 2, 3]
+- right=0: xor=1, total=1, ans=1
+- right=1: xor=3, total=3, ans=1+2=3 (pairs: (0,0),(1,1),(0,1))
+- right=2: xor=0, total=6, xor!=total, remove a[0]=1: xor=2,total=5, still !=, remove a[1]=2: xor=0... wait xor=3^1=2, total=5; xor=2^2=0, total=3; xor=0^3=3... 
+
+Hmm let me redo: after right=2, xor=3^3=0 (from previous xor=3), total=3+3=6. 0!=6, so remove a[left=0]=1: xor=0^1=1, total=6-1=5. 1!=5, remove a[left=1]=2: xor=1^2=3, total=5-2=3. 3==3, left=2. ans += 2-2+1=1. ans=4.
+
+Valid pairs: (0,0)=1, (1,1)=2, (0,1): xor=3,sum=3 yes, (2,2)=3. That's 4 pairs. Correct!
+
+So the mask is:
+
+```python
+for right in range(1, n):
+    total += a[right]
+    xor ^= a[right]
+    while xor != total:
+        total -= a[left]
+        xor ^= a[left]
+        left += 1
+    ans += right - left + 1
+```

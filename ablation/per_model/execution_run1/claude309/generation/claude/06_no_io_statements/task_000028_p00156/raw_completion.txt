@@ -1,0 +1,52 @@
+Looking at the BFS function, I need to understand what it does:
+- It performs BFS from a starting position
+- It should return `True` (found the exit/outside) or `False` (blocked by moat)
+- It collects moat positions that border the current reachable area
+- It uses a distance array `d`
+
+The BFS should:
+1. Process nodes from the queue
+2. For each neighbor: if it's ground/castle (`.` or `&`), add to queue with distance+1
+3. If it's a moat (`#`), add to `moats` set (these are the moat cells we'd need to cross)
+4. If we reach the boundary of the map (outside), return `True`
+
+Looking at the overall algorithm:
+- Start from `&`, BFS on non-moat cells
+- When blocked by moat, collect moat cells, fill them (mark as `^`), increment climb count
+- Repeat until we can reach outside (boundary)
+
+The BFS needs to detect if we've reached the outside (boundary of the grid or beyond). Actually, looking more carefully - the ninja starts inside and wants to get outside. So reaching the edge of the map means success.
+
+Wait, re-reading: the ninja goes from **outside** to the **castle tower** (`&`). But the BFS starts from `&`. So we need to reach the outside boundary.
+
+The BFS should:
+- Expand through `.` and `&` cells
+- When hitting `#`, add to moats (don't traverse)
+- If we reach a cell at the boundary of the grid, we've found a path outside → return `True`
+
+Actually, reaching the boundary itself might mean outside. Let me check: if a `.` cell is at the edge, the ninja can go outside from there.
+
+The mask replaces the main BFS loop body:
+
+```python
+    while Q:
+        cx, cy = Q.popleft()
+        # Check if we're at the boundary (can escape outside)
+        if cx == 0 or cy == 0 or cx == X - 1 or cy == Y - 1:
+            # Check neighbors outside the grid
+            for i in range(4):
+                nx = cx + dx[i]
+                ny = cy + dy[i]
+                if not (0 <= nx < X and 0 <= ny < Y):
+                    return True, moats, d
+        for i in range(4):
+            nx = cx + dx[i]
+            ny = cy + dy[i]
+            if not (0 <= nx < X and 0 <= ny < Y):
+                return True, moats, d
+            if field[ny][nx] == '#':
+                moats.add((nx, ny))
+            elif d[ny][nx] == float('inf'):
+                d[ny][nx] = d[cy][cx] + 1
+                Q.append((nx, ny))
+```

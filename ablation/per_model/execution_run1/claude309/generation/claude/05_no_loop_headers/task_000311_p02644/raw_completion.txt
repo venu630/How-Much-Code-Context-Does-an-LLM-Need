@@ -1,0 +1,93 @@
+Looking at the problem, I need to implement a BFS for a grid where Snuke can move 1 to K squares in one stroke (like a BFS with "0-1 BFS" or deque-based BFS optimization).
+
+The key insight is that moving K squares in one direction costs 1 stroke, but we need to handle the fact that we can move 1 to K squares. A naive BFS would be O(H*W*K) which is too slow.
+
+The efficient approach uses a deque-based BFS where:
+- When we move to an adjacent cell in the same direction we're already traveling, we can use cost 0 (since it's part of the same stroke)
+- When we start a new stroke (change direction or start fresh), cost is 1
+
+This is the "0-1 BFS" trick: we treat each step within a stroke as cost 0, and starting a new stroke as cost 1.
+
+Actually, the standard approach for this type of problem is to use a modified BFS where:
+- Moving to an adjacent square continuing in the same direction costs 0 (still same stroke)
+- Starting a new direction costs 1
+
+We track state as (row, col, direction, steps_remaining) but that's complex.
+
+A cleaner approach: Use 0-1 BFS where the state is (row, col) and we use a deque. For each cell, we try all 4 directions, moving 1 to K steps. But to avoid O(K) per cell, we use the trick of adding intermediate cells with cost 0 when continuing in the same direction.
+
+The standard solution: treat moving one step in a direction as cost 0 if continuing, cost 1 if starting. So we push (cost+1, next) for starting a new stroke and (cost, next) for continuing - but this requires direction in state.
+
+Let me implement the 0-1 BFS with direction state:
+
+State: (row, col, direction) where direction is 0-3 or -1 (just arrived)
+- From state (r, c, d): move one more step in direction d costs 0 (same stroke), or start new direction costs 1
+
+```python
+while queue:
+    r, c = queue.popleft()
+    d = distance[r][c]
+    for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+        # Try moving 1..K steps in this direction, but use 0-1 BFS
+        # Each step in same direction is free after first
+        nr, nc = r + dr, c + dc
+        if 0 <= nr < h and 0 <= nc < w and maze[nr][nc] != '@':
+            if distance[nr][nc] > d + 1:
+                distance[nr][nc] = d + 1
+                queue.append((nr, nc))
+            # Continue further - but need to propagate 0-cost moves
+```
+
+The proper 0-1 BFS approach needs direction in state. Let me implement it:
+
+```python
+while queue:
+    r, c = queue.popleft()
+    cur_d = distance[r][c]
+    for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+        nr, nc = r + dr, c + dc
+        steps = 1
+        while 0 <= nr < h and 0 <= nc < w and maze[nr][nc] != '@' and steps <= K:
+            if distance[nr][nc] > cur_d + 1:
+                distance[nr][nc] = cur_d + 1
+                queue.append((nr, nc))
+            elif distance[nr][nc] == cur_d + 1:
+                pass
+            else:
+                break
+            nr += dr
+            nc += dc
+            steps += 1
+```
+
+This is still O(HWK). The correct O(HW) solution uses 0-1 BFS with direction tracking where continuing same direction is 0-cost:
+
+```python
+while queue:
+    r, c = queue.popleft()
+    cur_d = distance[r][c]
+    for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+        nr, nc = r + dr, c + dc
+        if 0 <= nr < h and 0 <= nc < w and maze[nr][nc] != '@':
+            if distance[nr][nc] > cur_d + 1:
+                distance[nr][nc] = cur_d + 1
+                queue.append((nr, nc))
+```
+
+But this only handles K=1. For general K, the 0-1 BFS with direction in state is needed. Given constraints and the structure, here's the replacement:
+
+```python
+while queue:
+    r, c = queue.popleft()
+    cur_d = distance[r][c]
+    for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+        nr, nc = r + dr, c + dc
+        steps = 0
+        while steps < K and 0 <= nr < h and 0 <= nc < w and maze[nr][nc] != '@':
+            steps += 1
+            if distance[nr][nc] > cur_d + 1:
+                distance[nr][nc] = cur_d + 1
+                queue.append((nr, nc))
+            nr += dr
+            nc += dc
+```

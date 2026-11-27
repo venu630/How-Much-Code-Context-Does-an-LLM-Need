@@ -1,0 +1,27 @@
+Looking at the `scores` function, I need to compute the initial score. The score consists of:
+1. `s_score`: sum of s values for the chosen contest type on each day (already computed)
+2. `t_score`: penalties based on how long since each contest type was last held
+
+The penalty for contest type `i` on day `d` is `c[i] * (days since last held)`, and the total penalty contribution involves the gaps between consecutive occurrences.
+
+Looking at the incremental update logic, I can see that `c[q] // 2 * gap * (gap+1)` style calculations are used. The penalty for a gap of length `g` between consecutive occurrences of contest type `i` is `c[i] * (1 + 2 + ... + g) = c[i] * g*(g+1)/2`.
+
+For the initial score computation, I need to iterate through `t_days` for each contest type and compute the sum of penalties for each gap.
+
+The `t_days` structure has sentinel values: `0` at the start and `D+1` at the end. For each contest type `i`, the gaps between consecutive entries in `t_days[i]` (excluding the last sentinel `D+1`) contribute penalties.
+
+Wait, looking more carefully: the penalty accumulates day by day. For days after the last occurrence of type `i` up to day D, the penalty also accumulates. So the gap from the last occurrence to `D` (not `D+1`) matters.
+
+For each gap between `t_days[i][j]` and `t_days[i][j+1]`, the days in between accumulate increasing penalties. The contribution is `c[i] * sum(1..gap) = c[i] * gap*(gap+1)/2` where `gap = t_days[i][j+1] - t_days[i][j] - 1`, but the last gap should use `D` not `D+1`.
+
+Actually looking at the delta calculation: `da = days_bq[bqi+1] - days_bq[bqi-1] - 1` and uses `bqp * c[bq] // 2`. The formula `gap*(gap+1)` divided by 2 gives triangular numbers.
+
+For initial computation, for each pair of consecutive days in `t_days[i]` (treating the last sentinel as `D+1`), the gap `g = t_days[i][j+1] - t_days[i][j] - 1` contributes `c[i] * g*(g+1)//2` to the penalty.
+
+```python
+    for i in range(26):
+        days = t_days[i]
+        for j in range(len(days)-1):
+            g = days[j+1] - days[j] - 1
+            t_score.append(c[i] * g * (g+1) // 2)
+```

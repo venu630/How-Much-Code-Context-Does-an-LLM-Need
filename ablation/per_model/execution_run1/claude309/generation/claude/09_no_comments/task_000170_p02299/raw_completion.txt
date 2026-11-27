@@ -1,0 +1,67 @@
+Looking at the code, I need to implement the ray casting algorithm to count intersections of a ray from point A (now at origin after translation) in direction `u` with the polygon edges.
+
+The ray goes from origin in direction `u = min_v + Vec(1, 0)`. I need to count how many polygon edges the ray crosses, and also check if the point is on an edge.
+
+Let me analyze the approach:
+- `P` has been translated so A is at origin
+- `u` is the ray direction
+- For each edge from `P[i]` to `P[i+1]`, check if the ray from origin in direction `u` intersects it
+- Count intersections; if odd → inside
+
+The ray casting: ray is `t * u` for `t >= 0`. Edge is `P[i] + s * (P[i+1] - P[i])` for `s in [0,1]`.
+
+For intersection: `t * u = P[i] + s * (P[i+1] - P[i])`
+
+Using cross products:
+- `t * u.cross(d) = P[i].cross(d)` where `d = P[i+1] - P[i]`  → wait, let me redo
+- `t * u - s * d = P[i]`
+- Cross with `d`: `t * u.cross(d) = P[i].cross(d)` → `t = P[i].cross(d) / u.cross(d)`
+- Cross with `u`: `-s * d.cross(u) = P[i].cross(u)` → `s = -P[i].cross(u) / d.cross(u) = P[i].cross(u) / u.cross(d)`
+
+For intersection: `t >= 0` and `0 <= s <= 1`.
+
+If point is on edge: `s in [0,1]` and `t == 0` → return ON_EDGE.
+
+Using `Fraction` for exact arithmetic to avoid floating point issues.
+
+```python
+for i in range(N):
+        p1 = P[i]
+        p2 = P[(i + 1) % N]
+        d = p2 - p1
+        denom = u.cross(d)
+        if denom == 0:
+            # Ray parallel to edge
+            # Check if origin is on the edge segment
+            # p1 + s*d = 0 => s*d = -p1
+            # cross product of d and p1 should be 0
+            if d.cross(p1) == 0:
+                # collinear, check if origin between p1 and p2
+                if d.abs2() > 0:
+                    dot_p1 = d.dot(p1)
+                    dot_p2 = d.dot(p2)
+                    if min(dot_p1, dot_p2) <= 0 <= max(dot_p1, dot_p2):
+                        return ON_EDGE
+            continue
+        
+        t_num = p1.cross(d)  # t = t_num / denom, need t >= 0
+        s_num = p1.cross(u)  # s = s_num / denom, need 0 <= s <= 1
+        
+        # t >= 0: t_num / denom >= 0
+        if denom > 0:
+            if t_num < 0:
+                continue
+            if s_num < 0 or s_num > denom:
+                continue
+        else:
+            if t_num > 0:
+                continue
+            if s_num > 0 or s_num < denom:
+                continue
+        
+        # Check if on edge (t == 0)
+        if t_num == 0:
+            return ON_EDGE
+        
+        neg_count += 1
+```

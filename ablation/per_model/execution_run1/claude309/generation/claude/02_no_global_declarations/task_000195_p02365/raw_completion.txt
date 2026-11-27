@@ -1,0 +1,48 @@
+Looking at the `contract` function, I need to understand what it does:
+
+1. It contracts a cycle `vs` into a single node (the new node gets index `c`, since non-cycle vertices are numbered 0 to c-1)
+2. `vvs` maps old vertex indices to new vertex indices
+3. For edges not in the cycle, we need to add them to the new graph with adjusted weights
+
+The key insight of Chu-Liu/Edmonds algorithm during contraction:
+- Edges between non-cycle vertices: add as-is (with remapped vertices)
+- Edges from cycle to non-cycle: add as-is (with remapped vertices)  
+- Edges from non-cycle to cycle vertex `w`: the effective weight is `e.weight - edges[w].weight` (since if we pick this edge to enter the cycle at `w`, we save the cost of `edges[w]` which was the selected edge entering `w`)
+- Edges within the cycle: skip (they're contracted)
+
+The `edges` variable in `contract` refers to `es` parameter (the selected edges). Wait, looking at the code - `contract(edges, cycle)` is called with `es=edges` and `vs=cycle`.
+
+For edges entering the cycle node (new vertex `c`), the weight adjustment is `e.weight - es[e.dest].weight` where `e.dest` is in the cycle.
+
+Let me write the contraction loop:
+
+```python
+for e in graph.edges():
+    src_new = vvs[e.src]
+    dest_new = vvs[e.dest]
+    if src_new == dest_new:
+        continue  # skip edges within the cycle (or self-loops)
+    if dest_new == c:
+        # edge entering the cycle: adjust weight
+        new_weight = e.weight - es[e.dest].weight
+        g.add(WeightedEdge(src_new, dest_new, new_weight))
+    else:
+        g.add(WeightedEdge(src_new, dest_new, e.weight))
+```
+
+But wait, I need to check what `WeightedEdge` is - it's referenced in `run()` but not defined in the shown code. It must be a namedtuple. Looking at the usage: `WeightedEdge(s, t, w)` and `e.src`, `e.dest`, `e.weight`. So it has fields `src`, `dest`, `weight`.
+
+The answer is:
+
+```python
+        for e in graph.edges():
+            src_new = vvs[e.src]
+            dest_new = vvs[e.dest]
+            if src_new == dest_new:
+                continue
+            if dest_new == c:
+                new_weight = e.weight - es[e.dest].weight
+                g.add(WeightedEdge(src_new, dest_new, new_weight))
+            else:
+                g.add(WeightedEdge(src_new, dest_new, e.weight))
+```

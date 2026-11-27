@@ -1,0 +1,81 @@
+Looking at the code, I need to fill in the `[MASK]` placeholder inside the `parse` function's main loop that processes tokens from the formula string.
+
+The loop iterates over tokens in the split string `S`. I need to build up `V` (values/nodes) and `O` (operators with their rank/position info).
+
+Looking at the context:
+- `V` stores node values (variables, T, F, operators)
+- `O` stores operators sorted by precedence and rank
+- `rank` tracks parenthesis depth
+- `op` maps operators to precedence values
+
+The loop needs to:
+1. Handle `(` - increase rank
+2. Handle `)` - decrease rank
+3. Handle operators (`-`, `+`, `*`, `@`) - add to V and O with rank info
+4. Handle variables and constants (T, F) - add to V
+
+Looking at how `O` is used later: `for _, _, i in O:` suggests O contains tuples of `(rank, precedence, index)` or similar, sorted so higher rank/precedence operators are processed first (building the tree bottom-up).
+
+The `G` array represents a graph/tree where each node has children. `V` stores the node type.
+
+For the operator ordering, we want to process operators in order of their binding strength (innermost parentheses first, then by operator precedence). So O should store `(-rank, op_precedence, index)` or `(rank, op_precedence, index)` - since `sorted(O)` is called, and we want higher rank first, we'd use negative rank.
+
+Wait, looking at `get_pair` and the tree building - operators at higher rank (deeper nesting) should be processed first. So O should be sorted with higher rank first → use `-rank`.
+
+For `-` (unary NOT), it's special - it only has one child (right side).
+
+Let me construct the loop body:
+
+```python
+        if s == '(':
+            rank += 10
+        elif s == ')':
+            rank -= 10
+        elif s in op:
+            V.append(s)
+            O.append((-rank - op[s], len(V)-1))
+        elif s in variables:
+            V.append(s)
+        elif s == 'T':
+            V.append('T')
+        elif s == 'F':
+            V.append('F')
+```
+
+But `O` is used as `for _, _, i in O:` which needs 3 elements. Let me reconsider - maybe `O.append((rank, op[s], len(V)-1))` and sorted in reverse, or `O.append((-rank, op[s], len(V)-1))`.
+
+Since `for _, _, i in O` unpacks 3 values, O needs 3-tuples:
+
+```python
+        if s == '(':
+            rank += 10
+        elif s == ')':
+            rank -= 10
+        elif s in op:
+            V.append(s)
+            O.append((-rank, op[s], len(V)-1))
+        elif s in variables:
+            V.append(s)
+        elif s == 'T':
+            V.append('T')
+        elif s == 'F':
+            V.append('F')
+```
+
+This makes sense - operators deeper in parentheses (higher rank) get more negative first element, so they sort first (processed first when building tree).
+
+```python
+        if s == '(':
+            rank += 10
+        elif s == ')':
+            rank -= 10
+        elif s in op:
+            V.append(s)
+            O.append((-rank, op[s], len(V)-1))
+        elif s in variables:
+            V.append(s)
+        elif s == 'T':
+            V.append('T')
+        elif s == 'F':
+            V.append('F')
+```

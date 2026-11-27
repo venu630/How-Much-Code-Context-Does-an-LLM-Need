@@ -1,0 +1,51 @@
+Looking at the `max_flow_del` function, I need to understand what happens when an edge is deleted.
+
+When we remove edge (u,v) from the network:
+1. We remove it from `ee` (the original edge set)
+2. We need to check if this edge was being used in the current flow
+
+The edge (u,v) could be used in flow in two directions:
+- u→v (meaning v is in e[u], but u is NOT in e[u] since capacity is 1 and it's used)
+- v→u (meaning u is in e[v], but v is NOT in e[v])
+
+Wait, let me think about the flow representation. In this max-flow implementation, `e` represents residual capacities. For an undirected edge with capacity 1 between u and v:
+- Initially both u→v and v→u are in e
+- When flow goes u→v: remove u→v from e[u], add u to e[v] (but u was already in e[v]... hmm)
+
+Actually looking more carefully: for undirected edges, both directions start in e. When flow is sent u→v, we remove v from e[u] and remove u from e[v] (since both directions are consumed for undirected capacity-1 edges).
+
+So if edge (u,v) is being used in the flow:
+- Either v is NOT in e[u] and u is NOT in e[v] (flow going u→v or v→u, both directions removed)
+
+Actually for undirected capacity-1: if flow goes u→v, then e[u] loses v, e[v] loses u, but e[v] gains u as reverse... 
+
+Let me re-read the flow function. In `f(c)`: when flow goes c→i, it does `e[c].remove(i)` and `e[i].add(c)`. So for undirected edge u-v initially both in each other's sets. If flow u→v: remove v from e[u], add u to e[v] (u was already there, so no change effectively... but set so it's fine).
+
+So if edge u-v carries flow: v not in e[u], u in e[v] (or vice versa).
+If edge u-v is unused: both v in e[u] and u in e[v].
+
+When deleting edge u-v:
+- If unused: just remove from e (both directions)
+- If carrying flow (say u→v): need to reroute or reduce flow by 1, then remove
+
+The `del_path_st` function handles the case where flow is being rerouted when an edge carrying flow is removed.
+
+So the mask should check if the edge is currently carrying flow and handle accordingly:
+
+If v not in e[u] (flow going u→v) → del_path_st(u, v, s, t)
+If u not in e[v] (flow going v→u) → del_path_st(v, u, s, t)  
+Otherwise → just remove from e
+
+```python
+        if v not in e[u]:
+            e[u].discard(v)
+            e[v].discard(u)
+            self.del_path_st(u, v, s, t)
+        elif u not in e[v]:
+            e[u].discard(v)
+            e[v].discard(u)
+            self.del_path_st(v, u, s, t)
+        else:
+            e[u].discard(v)
+            e[v].discard(u)
+```

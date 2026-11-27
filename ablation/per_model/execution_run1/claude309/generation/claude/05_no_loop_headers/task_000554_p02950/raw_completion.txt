@@ -1,0 +1,55 @@
+Looking at the problem, I need to find coefficients B of a polynomial f(x) such that f(i) ≡ a_i (mod p).
+
+The key insight from the comment is:
+- `f(x) = 1 - (x - j)^(P-1)` equals 1 when x == j, and 0 otherwise (by Fermat's little theorem, since (x-j)^(P-1) ≡ 1 mod p when x ≠ j, and 0^(P-1) = 0 when x = j)
+
+So we sum this basis polynomial for each j where A[j] == 1.
+
+We need to expand `(x - j)^(P-1)` using the binomial theorem:
+`(x - j)^(P-1) = sum_{k=0}^{P-1} C(P-1, k) * x^k * (-j)^(P-1-k)`
+
+So the coefficient of x^k in `(x - j)^(P-1)` is `C(P-1, k) * (-j)^(P-1-k)`.
+
+The contribution to B[k] from basis polynomial at j (when A[j] == 1) is:
+- For k < P-1: `-(C(P-1, k) * (-j)^(P-1-k))` (negating because we have `1 - (x-j)^(P-1)`)
+- For k = P-1: `1 - C(P-1, P-1) * (-j)^0 = 1 - 1 = 0`... wait, but we also add the constant 1 for each j.
+
+Actually, `1 - (x-j)^(P-1)`:
+- Constant term (k=0): `1 - C(P-1,0)*(-j)^(P-1)`
+- For k > 0: `-C(P-1,k)*(-j)^(P-1-k)`
+
+So for each j where A[j] == 1, we add to B[k]:
+- `(1 - ncr[0] * (-j)^(P-1)) % P` for k=0
+- `(-ncr[k] * (-j)^(P-1-k)) % P` for k > 0
+
+Let me write this:
+
+```python
+for j in range(P):
+    if A[j] == 1:
+        for k in range(P):
+            contrib = (-ncr[k] * pow(-j, P - 1 - k, P)) % P
+            if k == 0:
+                contrib = (1 + contrib) % P
+            B[k] = (B[k] + contrib) % P
+```
+
+Wait, B is stored with B[0] being the constant term, B[1] being coefficient of x, etc. And the output is `print(*B[::-1])` which prints from highest to lowest degree... actually wait, the problem says print b_0, b_1, ..., b_{p-1}, but the code does `B[::-1]`. Let me re-check.
+
+The code prints `B[::-1]`, so B[P-1] is b_0 (constant), B[0] is b_{P-1}. So B is stored in reverse order (B[k] is coefficient of x^(P-1-k)).
+
+Let me adjust: B[k] corresponds to coefficient of x^(P-1-k).
+
+So for the expansion, coefficient of x^(P-1-k) from `-(x-j)^(P-1)` is `-ncr[P-1-k] * (-j)^k`.
+
+```python
+for j in range(P):
+    if A[j] == 1:
+        for k in range(P):
+            # B[k] is coefficient of x^(P-1-k)
+            deg = P - 1 - k
+            contrib = (-ncr[deg] * pow(-j, k, P)) % P
+            if deg == 0:  # constant term, add 1
+                contrib = (1 + contrib) % P
+            B[k] = (B[k] + contrib) % P
+```

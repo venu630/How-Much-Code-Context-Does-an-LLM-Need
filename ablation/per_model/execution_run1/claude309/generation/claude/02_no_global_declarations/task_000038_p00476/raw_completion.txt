@@ -1,0 +1,65 @@
+Looking at the code, I need to understand the algorithm:
+
+1. We're on floor `floor` with stamina `H`, trying to reach floor `N`
+2. We use a priority queue to greedily choose the best spring to use
+3. The key insight: we simulate moving forward, adding springs to a heap as we pass them, and when we can't proceed (H <= 0 after consuming costs), we pick the best spring we've passed
+
+Let me trace through the logic:
+
+- `floor` starts at 1
+- We need to go from `floor` to `N`, consuming `costs[i]` stamina at each step
+- When `H <= 0` (or would become <= 0), we need to use a spring
+- We want to use the spring with maximum healing (greedy)
+
+The heap `pq` should store springs we've encountered. The algorithm seems to:
+1. Walk forward from current `floor`, consuming stamina
+2. Add springs to the heap as we pass floors
+3. When stamina runs out, pop the best spring (max healing)
+
+Looking at the `heappop` result: `replenish, replenish_orig, f, orig_H` - this suggests the heap stores `(-healing, healing, floor, H_at_that_point)` or similar.
+
+The code after the mask:
+- Pops `replenish, replenish_orig, f, orig_H`
+- Sets `H = min(orig_H - replenish, MAX_H)` - so `replenish` is negative (min-heap used as max-heap), and `orig_H - replenish` = `orig_H + |replenish|`
+- `floor = f` - goes back to that floor conceptually (re-simulates from there)
+
+So the mask should: walk from `floor` to `N`, consuming costs, pushing springs onto heap, and stop when `H <= 0` or reach `N`.
+
+The heap entries are `(-hi, -hi, floor_index, H_before_using_spring)` where we store negative healing for max-heap behavior.
+
+The loop should advance floor by floor, subtracting costs and pushing springs:
+
+```python
+while floor < N:
+    H -= costs[floor - 1]
+    heappush(pq, (-wells[floor - 1], -wells[floor - 1], floor, H + costs[floor - 1]))  # H before cost
+    floor += 1
+    if H <= 0:
+        break
+```
+
+Wait, looking more carefully: `orig_H - replenish` where replenish is negative gives `orig_H + healing`. This should be the new H after healing, capped at MAX_H. And `orig_H` is H at that floor before healing.
+
+The mask replaces the inner loop that walks forward and builds the heap:
+
+```python
+while floor < N:
+    heappush(pq, (-wells[floor - 1], -wells[floor - 1], floor, H))
+    H -= costs[floor - 1]
+    floor += 1
+    if H <= 0:
+        break
+```
+
+This pushes the spring at current floor (with current H before moving), then subtracts cost to go down, increments floor, breaks if dead.
+
+Then after the mask, if `H > 0` we've reached N and return. Otherwise we pop the best spring, heal, and reset floor to re-simulate from there.
+
+```python
+while floor < N:
+    heappush(pq, (-wells[floor - 1], -wells[floor - 1], floor, H))
+    H -= costs[floor - 1]
+    floor += 1
+    if H <= 0:
+        break
+```

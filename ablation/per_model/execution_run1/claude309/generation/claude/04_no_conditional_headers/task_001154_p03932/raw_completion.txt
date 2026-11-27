@@ -1,0 +1,54 @@
+Looking at the code, I need to understand what the `[MASK]` placeholder replaces in the `MinCostFlow.MinCost` method.
+
+The method uses a priority queue (heap) for Dijkstra's algorithm with potentials. Let me analyze the surrounding code:
+
+1. `q = [source]` - initializes a heap with source
+2. The `[MASK]` section should be the Dijkstra loop that processes the heap
+3. After the loop, it checks if `dist[sink] == INF` (raises exception if no flow)
+4. Then it does path reconstruction using `prev_v` and `prev_e`
+
+The Dijkstra loop needs to:
+- Pop from heap
+- Skip if already processed with better distance
+- For each neighbor, relax edges using potentials
+- Track previous vertex and edge for path reconstruction
+
+Also, looking at the `if d < cap:` block that follows (with `d = cap`), there's a missing `if` condition before it. And the `raise ValueError` at the start of `MinCost` seems misplaced (it would always raise).
+
+The `[MASK]` should replace the Dijkstra loop. The `mask = (1 << 20) - 1` suggests encoding (cost, vertex) in a single integer for the heap.
+
+Here's the Dijkstra loop that fits:
+
+```python
+            while q:
+                v = heappop(q)
+                d = v >> 20; v = v & mask
+                if dist[v] < d:
+                    continue
+                for i,(to,cap,cost,_) in enumerate(G[v]):
+                    if cap > 0 and dist[v] + cost + H[v] - H[to] < dist[to]:
+                        dist[to] = dist[v] + cost + H[v] - H[to]
+                        prev_v[to] = v; prev_e[to] = i
+                        heappush(q, (dist[to] << 20) | to)
+            if dist[sink] == INF:
+```
+
+Wait, looking more carefully at the heap usage - `q = [source]` puts just the integer `source` (not a tuple). With `mask = (1<<20)-1`, it seems the encoding is `(dist << 20) | vertex`. Source has dist=0, so `source` as integer works if source < 2^20.
+
+Also the `if d < cap: d = cap` line - it should be `if d > cap: d = cap` for finding minimum capacity. That seems like a bug in the original but I shouldn't fix it.
+
+The `raise ValueError` before the method body also seems wrong but the `[MASK]` is what I need to fill.
+
+```python
+            while q:
+                v = heappop(q)
+                d = v >> 20; v = v & mask
+                if dist[v] < d:
+                    continue
+                for i,(to,cap,cost,_) in enumerate(G[v]):
+                    if cap > 0 and dist[v] + cost + H[v] - H[to] < dist[to]:
+                        dist[to] = dist[v] + cost + H[v] - H[to]
+                        prev_v[to] = v; prev_e[to] = i
+                        heappush(q, (dist[to] << 20) | to)
+            if dist[sink] == INF:
+```

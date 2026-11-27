@@ -1,0 +1,84 @@
+Looking at this problem, I need to find the maximum satisfaction by choosing K pieces of sushi.
+
+The key insight is: we want to try all possible values of x (number of distinct toppings, from 1 to K). For each x, we:
+1. Pick the best (highest deliciousness) piece from x different toppings
+2. Fill the remaining K-x slots with the highest remaining deliciousness pieces
+3. Calculate satisfaction = sum of deliciousness + x*x
+
+The `[MASK]` is inside the `sol` function after initializing with the greedy top-K approach. The loop should iterate over possible numbers of distinct toppings.
+
+Looking at the structure: Sa starts as top K by deliciousness. We need to try swapping to get more variety. The approach should be:
+
+For each possible x from 1 to min(K, number of unique toppings):
+- Take the best sushi from x different toppings
+- Fill remaining K-x with best remaining sushi
+- Compute satisfaction and track maximum
+
+Let me implement this loop:
+
+```python
+    for x in range(1, min(k, n) + 1):
+        # Try having exactly x different toppings
+        # Pick best from each of x toppings, then fill rest
+        # Group by topping, take best of each
+        by_topping = defaultdict(list)
+        for t, d in S:
+            by_topping[t].append(d)
+        
+        tops = []  # best from each topping
+        rest = []  # remaining
+        for t, ds in by_topping.items():
+            sorted_ds = sorted(ds, reverse=True)
+            tops.append((t, sorted_ds[0]))
+            for d in sorted_ds[1:]:
+                rest.append((t, d))
+        
+        tops_sorted = sorted(tops, key=lambda z: z[1], reverse=True)
+        rest_sorted = sorted(rest, key=lambda z: z[1], reverse=True)
+        
+        if x > len(tops_sorted):
+            break
+        
+        chosen_tops = tops_sorted[:x]
+        remaining_needed = k - x
+        chosen_rest = rest_sorted[:remaining_needed]
+        
+        if len(chosen_tops) + len(chosen_rest) < k:
+            # not enough pieces
+            break
+        
+        total = sum(d for t, d in chosen_tops) + sum(d for t, d in chosen_rest) + x * x
+        maxi = max(maxi, total)
+```
+
+But this is O(K * N) which might be too slow for N=10^5. However, let me check: K ≤ N ≤ 10^5, so worst case O(N^2) = 10^10 which is too slow.
+
+Better approach: precompute once, then iterate over x efficiently.
+
+The replacement for `[MASK]`:
+
+```python
+    by_topping = defaultdict(list)
+    for t, d in S:
+        by_topping[t].append(d)
+    tops = sorted([max(ds) for ds in by_topping.values()], reverse=True)
+    rest = []
+    for t, ds in by_topping.items():
+        sorted_ds = sorted(ds, reverse=True)
+        for d in sorted_ds[1:]:
+            rest.append(d)
+    rest.sort(reverse=True)
+    # prefix sums
+    tops_prefix = [0] * (len(tops) + 1)
+    for i, d in enumerate(tops):
+        tops_prefix[i+1] = tops_prefix[i] + d
+    rest_prefix = [0] * (len(rest) + 1)
+    for i, d in enumerate(rest):
+        rest_prefix[i+1] = rest_prefix[i] + d
+    for x in range(1, min(k, len(tops)) + 1):
+        remaining = k - x
+        if remaining > len(rest):
+            continue
+        total = tops_prefix[x] + rest_prefix[remaining] + x * x
+        maxi = max(maxi, total)
+```

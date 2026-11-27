@@ -1,0 +1,102 @@
+#!usr/bin/env python3
+from collections import defaultdict
+from collections import deque
+from heapq import heappush, heappop
+import sys
+import math
+import bisect
+import random
+def LI():   sys.stdin.readline()
+def I():  sys.stdin.readline()
+def LS():  sys.stdin.readline()
+def S():  sys.stdin.readline()
+def IR(n):
+    l = [None for i in range(n)]
+    for i in range(n):l[i] = I()
+     
+def LIR(n):
+    l = [None for i in range(n)]
+    for i in range(n):l[i] = LI()
+     
+def SR(n):
+    l = [None for i in range(n)]
+    for i in range(n):l[i] = S()
+     
+def LSR(n):
+    l = [None for i in range(n)]
+    for i in range(n):l[i] = LS()
+     
+sys.setrecursionlimit(1000000)
+mod = 1000000007
+
+#A
+def A():
+    
+
+#B
+def B():
+    
+
+#C
+def C():
+    
+
+#D
+def D():
+    
+
+#E
+def E():
+    d = [(1,0),(-1,0),(0,1),(0,-1)]
+    h,w = LI()
+    s = SR(h)
+    [MASK]
+    print("Yes")
+    
+
+#F
+def F():
+    a,b,c,X,Y = LI()
+    ans = float("inf")
+    for z in range(300001):
+        if z%2 == 0:
+            m = c*z
+            x = z//2
+            y = z//2
+            m += a*max(0,X-x)
+            m += b*max(0,Y-y)
+            if m < ans:
+                ans = m
+    print(ans)
+    
+
+#G
+def G():
+    n = I()
+    x = LI()
+    f = [(i,x[i]) for i in range(n)]
+    f.sort(key = lambda x:x[1])
+    g = [(f[i][0],i) for i in range(n)]
+    g.sort(key = lambda x:x[0])
+    for i in range(n):
+        if g[i][1] < n//2:
+            print(f[n//2][1])
+        else:
+            print(f[n//2-1][1])
+    
+
+#H
+def H():
+    
+
+#I
+def I_():
+    
+
+#J
+def J():
+    
+
+#Solve
+if __name__ == "__main__":
+    E()

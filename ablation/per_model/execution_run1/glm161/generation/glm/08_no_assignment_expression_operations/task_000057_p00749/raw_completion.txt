@@ -1,0 +1,165 @@
+```python
+import math,string,itertools,fractions,heapq,collections,re,array,bisect,sys,random,time,copy,functools
+
+sys.setrecursionlimit()
+inf = 10**20
+eps = 1.0 / 10**13
+mod = 10**9+7
+dd = [(-1,0),(0,1),(1,0),(0,-1)]
+ddn = [(-1,0),(-1,1),(0,1),(1,1),(1,0),(1,-1),(0,-1),(-1,-1)]
+
+def LI(): return [int(x) for x in sys.stdin.readline().split()]
+def LI_(): return [int(x)-1 for x in sys.stdin.readline().split()]
+def LF(): return [float(x) for x in sys.stdin.readline().split()]
+def LS(): return sys.stdin.readline().split()
+def I(): return int(sys.stdin.readline())
+def F(): return float(sys.stdin.readline())
+def S(): return input()
+def pf(s): return print(s, flush=True)
+
+eps = 1e-4
+def bsa(f, mi, ma):
+      
+    while ma > mi + eps:
+            
+        mm = (mi + ma) / 2
+        if f(mm):
+            mi = mm
+        else:
+            ma = mm
+              
+    if f(mm):
+        return mm + eps
+    return mm
+
+def main():
+    rr = []
+    while 1:
+        n, m = LI()
+        if n == 0 and m == 0:
+            break
+        grid = [list(S().strip()) for _ in range(m)]
+        # Pad grid with '.' for easier processing
+        sf = [[None]*(n+2) for _ in range(m+2)]
+        a = [[None]*(n+2) for _ in range(m+2)]
+        for i in range(m):
+            for j in range(n):
+                sf[i+1][j+1] = grid[i][j]
+                a[i+1][j+1] = grid[i][j]
+
+        # Find connected components (pieces)
+        visited = [[False]*(n+2) for _ in range(m+2)]
+        pieces = []
+        piece_id_map = [[None]*(n+2) for _ in range(m+2)]
+        for i in range(1, m+1):
+            for j in range(1, n+1):
+                if a[i][j] != '.' and not visited[i][j]:
+                    q = collections.deque()
+                    q.append((i,j))
+                    visited[i][j] = True
+                    current_piece = []
+                    while q:
+                        y, x = q.popleft()
+                        current_piece.append((y,x))
+                        for dy, dx in dd:
+                            ny, nx = y+dy, x+dx
+                            if 1 <= ny <= m and 1 <= nx <= n and a[ny][nx] == a[i][j] and not visited[ny][nx]:
+                                visited[ny][nx] = True
+                                q.append((ny,nx))
+                    pieces.append(current_piece)
+                    for y, x in current_piece:
+                        piece_id_map[y][x] = len(pieces) - 1
+
+        # Build parent-child relationships
+        children = [[] for _ in range(len(pieces))]
+        parent = [-1] * len(pieces)
+        # Find the root (piece touching the ground)
+        root = -1
+        for i, piece in enumerate(pieces):
+            for y, x in piece:
+                if y == 1: # touches ground
+                    root = i
+                    break
+            if root != -1:
+                break
+        
+        # For each piece, find the piece it's sitting on (its parent)
+        for i, piece in enumerate(pieces):
+            if i == root:
+                continue
+            support_piece_id = None
+            support_y = -1
+            for y, x in piece:
+                # Check block below (y-1, x)
+                if y > 1 and a[y-1][x] != '.':
+                    below_piece_id = piece_id_map[y-1][x]
+                    if below_piece_id != i:
+                        support_piece_id = below_piece_id
+                        support_y = y-1
+                        break
+            if support_piece_id is not None:
+                parent[i] = support_piece_id
+                children[support_piece_id].append(i)
+
+        # Calculate total mass and center of mass for each subtree
+        total_mass = [0] * len(pieces)
+        com_x = [0.0] * len(pieces) # center of mass x-coordinate
+
+        # Process pieces in reverse order (from top to bottom)
+        # We need to process children before parents
+        # So we do a post-order traversal
+        order = []
+        stack = [(root, False)]
+        while stack:
+            node, processed = stack.pop()
+            if not processed:
+                stack.append((node, True))
+                # Push children in reverse order to process them in order
+                for child in reversed(children[node]):
+                    stack.append((child, False))
+            else:
+                order.append(node)
+
+        for i in order:
+            # Start with the piece itself
+            mass = 0
+            cx = 0.0
+            for y, x in pieces[i]:
+                mass += 1
+                cx += x + 0.5 # center of block at (x,y) is (x+0.5, y+0.5)
+            cx /= mass
+
+            # Add children's mass and com
+            for child in children[i]:
+                mass += total_mass[child]
+                cx = (cx * (total_mass[child] if total_mass[child] > 0 else 1) + com_x[child] * total_mass[child]) / mass
+            
+            total_mass[i] = mass
+            com_x[i] = cx
+
+        # Check stability for each piece
+        is_stable = True
+        for i in range(len(pieces)):
+            piece = pieces[i]
+            # Find xL and xR
+            x_coords = [x for y, x in piece]
+            xL = min(x_coords)
+            xR = max(x_coords) + 1.0 # rightmost coordinate of the rightmost block
+
+            # Find M (center of mass of the subtree)
+            M = com_x[i]
+
+            # Check condition xL < M < xR
+            if not (xL < M < xR):
+                is_stable = False
+                break
+        
+        if is_stable:
+            rr.append('STABLE')
+        else:
+            rr.append('UNSTABLE')
+
+    return '\n'.join(map(str, rr))
+
+print(main())
+```

@@ -1,0 +1,81 @@
+Looking at this problem, I need to find the maximum value from items where weights are all within a range of 4 values (w1, w1+1, w1+2, w1+3).
+
+The key insight is that since weights only take 4 possible values, I can enumerate how many items of each weight I take. But N can be up to 100, so I need to be smart.
+
+For each weight category, items are sorted in descending order of value. I should take the top-k items from each category.
+
+Let me think about the approach:
+- For each weight w_i, items are sorted descending by value with a 0 prepended (so index 0 = take 0 items, index 1 = take 1 item, etc.)
+- I need to enumerate how many items to take from each of the 4 weight categories
+- The constraint is: count_i * w_i + count_j * w_j + count_k * w_k + count_l * w_l <= W
+
+Since N <= 100, each category has at most 100 items. Enumerating all combinations of 4 categories each with up to 100 items would be 100^4 = 10^8 which might be too slow.
+
+But we can use prefix sums for values. Let `pv[w]` be the prefix sum of values for weight w.
+
+We can iterate over counts for 3 categories and binary search or compute the 4th. Actually, let's iterate over 3 categories and compute max items for the 4th.
+
+Let me iterate over counts for wi, wj, wk (3 nested loops), compute remaining weight, then take as many wl items as possible.
+
+With N=100, each category has at most 100 items, so 100^3 = 10^6 iterations which is fine.
+
+Let me compute prefix sums for each weight category:
+
+```python
+for i in range(len(vl[wi])):
+    for j in range(len(vl[wj])):
+        for k in range(len(vl[wk])):
+            rem = W - wi*i - wj*j - wk*k
+            if rem < 0:
+                break
+            # max items from wl
+            max_l = min(len(vl[wl])-1, rem // wl)
+            # get prefix sum values
+            total = pv[wi][i] + pv[wj][j] + pv[wk][k] + pv[wl][max_l]
+            ans = max(ans, total)
+```
+
+I need prefix sums. Let me build them:
+
+```python
+pv = {}
+for w, v in vl.items():
+    pv[w] = list(accumulate(v))  # v[0]=0, so pv[w][0]=0, pv[w][1]=v[1], etc.
+
+wi, wj, wk, wl = vl.keys()
+ans = 0
+for i in range(len(vl[wi])):
+    if wi * i > W:
+        break
+    for j in range(len(vl[wj])):
+        if wi * i + wj * j > W:
+            break
+        for k in range(len(vl[wk])):
+            rem = W - wi * i - wj * j - wk * k
+            if rem < 0:
+                break
+            max_l = min(len(vl[wl]) - 1, rem // wl)
+            total = pv[wi][i] + pv[wj][j] + pv[wk][k] + pv[wl][max_l]
+            ans = max(ans, total)
+```
+
+This is the mask replacement:
+
+```python
+pv = {}
+    for w, v in vl.items():
+        pv[w] = list(accumulate(v))
+    for i in range(len(vl[wi])):
+        if wi * i > W:
+            break
+        for j in range(len(vl[wj])):
+            if wi * i + wj * j > W:
+                break
+            for k in range(len(vl[wk])):
+                rem = W - wi * i - wj * j - wk * k
+                if rem < 0:
+                    break
+                max_l = min(len(vl[wl]) - 1, rem // wl)
+                total = pv[wi][i] + pv[wj][j] + pv[wk][k] + pv[wl][max_l]
+                ans = max(ans, total)
+```

@@ -1,0 +1,40 @@
+Looking at the `max_flow_del` method, I need to understand what happens when an edge (u, v) is deleted:
+
+1. Remove the edge from `ee` (the original edge set)
+2. Check if the edge (u, v) or (v, u) is being used in the current flow
+3. If the edge is used in the flow (i.e., one direction is in `e` but not the other, meaning it's a flow edge), we need to reroute or reduce flow
+
+The key logic: after removing from `ee`, we need to check if the deleted edge was part of the current flow. In the flow network, if edge u→v is in the flow, then `v` is in `e[u]` but `u` is NOT in `e[v]` (because the reverse edge was added). Wait, let me reconsider.
+
+In this flow implementation:
+- Initially both directions are in `e`
+- When flow goes through u→v: `e[u].remove(v)` and `e[v].add(u)` (if not already there... actually it checks `if c in e[i]`)
+
+So if flow goes u→v: v is removed from e[u], and u remains in e[v] (or gets added back).
+
+For the deleted edge (u,v): if the edge is carrying flow, then either:
+- v not in e[u] and u in e[v] (flow goes u→v)
+- u not in e[v] and v in e[u] (flow goes v→u)
+
+If the edge is NOT carrying flow, both u∈e[v] and v∈e[u].
+
+When we delete edge (u,v):
+- If it's not in the flow path, just remove it from e as well, no flow change
+- If it IS in the flow path, we need to call `del_path_st` to reroute/reduce flow
+
+The mask replaces the logic that handles the deletion from `e` and potentially calls `del_path_st`.
+
+Looking at the structure: after removing from `ee`, we need to:
+- If v in e[u] and u in e[v]: edge not used in flow, just remove from e
+- If v not in e[u]: flow goes u→v, call del_path_st(u, v, s, t) ... but also remove u from e[v]
+- If u not in e[v]: flow goes v→u, call del_path_st(v, u, s, t) ... but also remove v from e[u]
+
+        if v in e[u] and u in e[v]:
+            e[u].discard(v)
+            e[v].discard(u)
+        elif v not in e[u]:
+            e[v].discard(u)
+            self.del_path_st(u, v, s, t)
+        else:
+            e[u].discard(v)
+            self.del_path_st(v, u, s, t)

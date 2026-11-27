@@ -1,0 +1,58 @@
+Looking at the `solve` function, I need to understand its structure:
+
+```python
+def solve(values: List[int], nb: int) -> int:
+    for i, (v, p) in enumerate(s_values, start=1):
+        [MASK]
+    return max(dp[i][nb - i] for i in range(nb + 1))
+```
+
+The function uses `s_values` and `dp` which must be defined before the loop. The return statement uses `dp[i][nb - i]`, suggesting a 2D DP table.
+
+The key insight for this problem: Sort children by activeness. The optimal arrangement splits children into two groups - those who move left and those who move right. If we sort by activeness, the top-k most active children should be placed at the extremes (first k positions or last k positions).
+
+The DP approach: Sort values, then `dp[i][j]` represents the maximum happiness when we've assigned `i` children to the left side and `j` children to the right side. The positions from left are 1..i and from right are nb, nb-1, ..., nb-j+1.
+
+When we place the next child (sorted by activeness) at position `i` from left or position `nb-j+1` from right, we need their original position `p`.
+
+The contribution when placing at left position `i`: `v * |p - i|`
+The contribution when placing at right position `nb-j`: `v * |p - (nb-j)|`
+
+So the mask should initialize `s_values` and `dp`, then fill in the DP transition:
+
+```python
+    s_values = sorted(zip(values, range(1, nb+1)))
+    dp = [[-float('inf')] * (nb + 1) for _ in range(nb + 1)]
+    dp[0][0] = 0
+    for i, (v, p) in enumerate(s_values, start=1):
+        [MASK]
+    return max(dp[i][nb - i] for i in range(nb + 1))
+```
+
+The mask needs to update dp for placing child i either on the left (position i from left) or right (position nb-j from right):
+
+```python
+        for left in range(i, -1, -1):
+            right = i - left
+            if dp[left][right] == -float('inf'):
+                continue
+            # place at left position left+1
+            new_left = left + 1
+            dp[new_left][right] = max(dp[new_left][right], dp[left][right] + v * abs(p - new_left))
+            # place at right position nb - right
+            new_right = right + 1
+            dp[left][new_right] = max(dp[left][new_right], dp[left][right] + v * abs(p - (nb - right)))
+```
+
+The [MASK] replacement:
+
+```python
+        for left in range(i - 1, -1, -1):
+            right = i - 1 - left
+            if dp[left][right] == -float('inf'):
+                continue
+            new_left = left + 1
+            dp[new_left][right] = max(dp[new_left][right], dp[left][right] + v * abs(p - new_left))
+            new_right = right + 1
+            dp[left][new_right] = max(dp[left][new_right], dp[left][right] + v * abs(p - (nb - right)))
+```
