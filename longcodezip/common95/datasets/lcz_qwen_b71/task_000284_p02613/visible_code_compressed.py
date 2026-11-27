@@ -1,0 +1,82 @@
+"""
+    こんにちは。これはクシャルです
+    
+    Author : thekushalghosh (クシャル)
+    Team   : CodeDiggers
+ 
+    I prefer Python language over the C++ language :p :D
+        
+    Visit my website : thekushalghosh.github.io
+"""
+import sys,math,cmath,time,heapq
+start_time = time.time()
+##########################################################################
+################# ---- THE ACTUAL CODE STARTS BELOW ---- #################
+
+
+
+def solve():
+    n = inp()
+    q,w,qq,ww = 0,0,0,0
+    [MASK]
+    print("AC x",q)
+    print("WA x",w)
+    print("TLE x",qq)
+    print("RE x",ww)
+    
+################## ---- THE ACTUAL CODE ENDS ABOVE ---- ##################
+##########################################################################
+
+
+ 
+def main():
+    global tt
+    if not ONLINE_JUDGE:
+        sys.stdin = open("input.txt","r")
+        sys.stdout = open("output.txt","w")
+    t = 1
+    for tt in range(t):
+        solve()
+    if not ONLINE_JUDGE:
+        print("Time Elapsed :",time.time() - start_time,"seconds")
+        sys.stdout.close()
+    
+#---------------------- USER DEFINED INPUT FUNCTIONS ----------------------#
+
+# ... 
+
+
+def inlt():
+    return(list(map(int,input().split())))
+
+# ... 
+
+
+def invr():
+    return(map(int,input().split()))
+ 
+#------------------ USER DEFINED PROGRAMMING FUNCTIONS ------------------#
+
+# ... 
+
+
+
+
+
+
+
+def transpose(a):
+    b = [[0] * len(a) for i in range(len(a))]
+    for i in range(len(a)): 
+        for j in range(len(a)): 
+            b[i][j] = a[j][i]
+    return(b)
+
+#-----------------------------------------------------------------------#
+        
+ONLINE_JUDGE = __debug__
+if ONLINE_JUDGE:
+    input = sys.stdin.readline
+    
+    
+main()

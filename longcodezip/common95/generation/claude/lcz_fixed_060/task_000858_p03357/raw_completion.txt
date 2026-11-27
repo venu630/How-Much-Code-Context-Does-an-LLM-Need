@@ -1,0 +1,73 @@
+Looking at this problem, I need to find the minimum number of swaps to sort white balls and black balls independently.
+
+The key insight is that we need to decide the relative order of white and black balls at each position. This is a DP problem where we process balls by their numbers (1 to N) and decide the interleaving.
+
+Let me analyze the code structure:
+- `SB[cur][j]` = number of black balls with value ≤ cur that appear at position j or before (prefix count)
+- `SW[cur][j]` = number of white balls with value ≤ cur that appear at position j or before
+
+The `[MASK]` is between the initialization of `SB` and `SW` arrays and the loop that fills `SW`. Looking at the pattern, it should fill `SB` similarly to how `SW` is filled.
+
+After the mask, there's a DP section that's partially shown. The DP seems to track placing white balls 1..i and black balls 1..j, computing costs.
+
+The `[MASK]` should fill `SB`:
+
+```python
+    for i in range(2*N):
+        if not i in B:
+            continue
+        cur = B[i]
+        cnt = 0
+        SB[cur][i] = 0
+        for j in range(2*N):
+            if not j in B:
+                SB[cur][j] = cnt
+                continue
+            if B[j]<=cur:
+                cnt += 1
+            SB[cur][j] = cnt
+
+    dp = [[10**18]*(N+1) for _ in range(N+1)]
+    dp[0][0] = 0
+    for i in range(N):
+        for j in range(N):
+            if dp[i][j] == 10**18:
+                continue
+            # place white ball i+1 next
+            wi = Wnum[i]  # position of white ball i+1
+            costw = wi - SW[i+1][wi] - i  # number of black balls before wi with index > j... 
+            costw = wi - i - (SW[i+1][wi] - (i+1-1))  # rethink
+            # cost to bring white i+1 past blacks that are already placed
+            # blacks placed so far: j blacks (1..j)
+            # whites placed so far: i whites (1..i)
+            # white i+1 is at position Wnum[i], needs to move past blacks not yet placed that are before it
+            costw = SB[j][Wnum[i]] if j>0 else 0  # blacks 1..j before Wnum[i]... no
+            # Actually cost = position among remaining - expected position
+            costw = Wnum[i] - SW[i+1][Wnum[i]] - j  # blacks before Wnum[i] minus already placed blacks
+            costb = Bnum[j] - SB[j+1][Bnum[j]] - i
+```
+
+Given the complexity, the `[MASK]` fills `SB` and sets up the DP:
+
+    for i in range(2*N):
+        if not i in B:
+            continue
+        cur = B[i]
+        cnt = 0
+        SB[cur][i] = 0
+        for j in range(2*N):
+            if not j in B:
+                SB[cur][j] = cnt
+                continue
+            if B[j]<=cur:
+                cnt += 1
+            SB[cur][j] = cnt
+
+    dp = [[10**18]*(N+1) for _ in range(N+1)]
+    dp[0][0] = 0
+    for i in range(N):
+        for j in range(N):
+            if dp[i][j] == 10**18:
+                continue
+            costw = Wnum[i] - SW[i+1][Wnum[i]] - j
+            costb = Bnum[j] - SB[j+1][Bnum[j]] - i

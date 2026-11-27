@@ -1,0 +1,83 @@
+Looking at this problem, I need to:
+
+1. Track all valid horizontal line configurations at each height
+2. Use DP where `dp[h][pos]` = number of ways to reach position `pos` after `h` rows
+
+For each row, I need to enumerate all valid sets of horizontal lines. A valid set means no two horizontal lines share an endpoint (i.e., no two adjacent horizontal lines at the same height).
+
+I'll represent each row's horizontal line configuration as a bitmask where bit `i` means there's a horizontal line connecting vertical line `i` and `i+1`.
+
+A valid bitmask has no two consecutive bits set (since that would share an endpoint).
+
+For each valid bitmask, I need to compute where each position moves to, then update the DP.
+
+```python
+        # Enumerate all valid horizontal line patterns for this row
+        valid_patterns = []
+        for mask in range(max_bit):
+            # Check no two consecutive bits set
+            if mask & (mask >> 1):
+                continue
+            valid_patterns.append(mask)
+        
+        new_dp = [ModInt(0)] * W
+        for mask in valid_patterns:
+            # For each starting position, compute where it ends up
+            for pos in range(W):
+                if dp[h][pos].x == 0:
+                    continue
+                # Determine new position
+                new_pos = pos
+                if pos < W-1 and (mask >> pos) & 1:
+                    new_pos = pos + 1
+                elif pos > 0 and (mask >> (pos-1)) & 1:
+                    new_pos = pos - 1
+                new_dp[new_pos] = new_dp[new_pos] + dp[h][pos]
+        
+        for pos in range(W):
+            dp[h+1][pos] = new_dp[pos]
+```
+
+Wait, but this approach iterates over patterns and positions separately, but `new_dp` accumulates across all patterns. Let me restructure:
+
+For each pattern, for each position, compute transition and add to next dp. But `dp[h+1]` should be the sum over all patterns of the transitions.
+
+Actually the correct approach: for each row h, for each valid pattern, compute the new positions and accumulate into `dp[h+1]`.
+
+```python
+        valid_patterns = []
+        for mask in range(max_bit):
+            if mask & (mask >> 1):
+                continue
+            valid_patterns.append(mask)
+        
+        for mask in valid_patterns:
+            for pos in range(W):
+                if dp[h][pos].x == 0:
+                    continue
+                new_pos = pos
+                if pos < W-1 and (mask >> pos) & 1:
+                    new_pos = pos + 1
+                elif pos > 0 and (mask >> (pos-1)) & 1:
+                    new_pos = pos - 1
+                dp[h+1][new_pos] = dp[h+1][new_pos] + dp[h][pos]
+```
+
+This is the replacement for `[MASK]`:
+
+        valid_patterns = []
+        for mask in range(max_bit):
+            if mask & (mask >> 1):
+                continue
+            valid_patterns.append(mask)
+        
+        for mask in valid_patterns:
+            for pos in range(W):
+                if dp[h][pos].x == 0:
+                    continue
+                new_pos = pos
+                if pos < W-1 and (mask >> pos) & 1:
+                    new_pos = pos + 1
+                elif pos > 0 and (mask >> (pos-1)) & 1:
+                    new_pos = pos - 1
+                dp[h+1][new_pos] = dp[h+1][new_pos] + dp[h][pos]

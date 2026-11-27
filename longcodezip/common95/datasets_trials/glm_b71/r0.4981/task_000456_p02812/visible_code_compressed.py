@@ -1,0 +1,177 @@
+from collections import defaultdict, deque
+from heapq import heappush, heappop
+from bisect import bisect_left, bisect_right
+import sys
+import random
+import itertools
+import math
+sys.setrecursionlimit(10**5)
+input = sys.stdin.readline
+sqrt = math.sqrt
+
+
+
+
+def LI(): return list(map(int, input().split()))
+
+# ... 
+
+
+
+
+def LI_(): return list(map(lambda x: int(x)-1, input().split()))
+
+# ... 
+
+
+
+
+
+def LS(): return list(map(list, input().split()))
+
+
+
+
+def S(): return list(input().rstrip())
+
+# ... 
+
+
+
+
+
+
+
+
+
+
+
+
+def sosu(x):
+    for i in range(2, int(sqrt(x)+1)):
+        if x % i == 0:
+            return False
+    return True
+
+
+mod = 1000000007
+inf = float('INF')
+
+
+
+
+def A():
+    K, X= LI()
+
+    if (500*K>=X):
+        print('Yes')
+    else:
+        print('No')
+
+
+    return
+
+# B
+
+
+
+
+def B():
+    N=II()
+    S=input().rstrip()
+    ans=0
+    [MASK]
+    print(ans)
+
+
+
+    return
+
+# C
+
+# ... 
+
+
+
+
+def D():
+
+    N, K = LI()
+    R, S, P = LI()
+    T=list(input().rstrip())
+
+    # ... 
+
+
+ 
+
+def Dsyakutori():
+
+    # ... 
+
+        for j in range(N):
+            Temp = Temp-A[c]
+            if (Temp >= K):
+                ans += 1
+ 
+
+            elif(c < ckeep and i >= 0):
+                ans += i
+                ckeep = c
+                break
+            else:
+                ckeep = c
+                break
+            c -= 1
+        if i < 0:
+            break
+        T = T+A[i]
+    print(ans)
+ 
+
+    return
+ 
+# E
+
+
+
+
+def E():
+    N, M= LI()
+    A = LI()
+    A.sort(reverse=True)
+    B=[0]*(N+1)
+    for i in range(1,N+1):
+        B[i]=B[i-1]+A[i-1]
+    D=[0]*(2*10**5+1)
+    for i in range(N):
+        D[A[i]]+=1
+    for i in range(len(D)-1,0,-1):
+        D[i-1]+=D[i]
+    l=-1
+    r=2*10**5+1
+    while r-l>1:
+        m=(l+r)//2
+        s=0
+        for i in range(N):
+            s+=D[max(1,m-A[i])]
+        if s>=M:
+            l=m
+        else:
+            r=m
+    ans=0
+    s=0
+    for i in range(N):
+        v=max(0,r-A[i])
+        t=max(0,min(D[v],M-s))
+        ans+=B[t]+t*A[i]
+        s+=t
+    ans+=l*(M-s)
+    print(ans)
+
+    
+    return
+
+# F
+
+# ... 

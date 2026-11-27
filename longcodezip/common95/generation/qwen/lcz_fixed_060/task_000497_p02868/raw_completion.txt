@@ -1,0 +1,90 @@
+Looking at this problem, I need to understand what's happening:
+
+1. We have N points in a line (1 to N)
+2. For each operation (L_i, R_i, C_i), we add edges of length C_i between EVERY pair (s,t) where L_i ≤ s < t ≤ R_i
+3. This means for each operation, we're adding edges between all pairs in the range [L_i, R_i], not just consecutive points
+
+The issue with the current code is that it only reads each operation as a single edge (u,v,a), but actually each operation adds O((R_i-L_i)^2) edges. With N and M up to 10^5, we can't explicitly create all these edges (that could be O(N^2) edges).
+
+We need a more efficient approach. The key insight is that for a complete graph on vertices in [L,R] with edge weight C, we don't need all the edges. We can use the fact that if we have edges between consecutive vertices with weight C, then the shortest path between any two vertices in the range will be at most C*(distance between them), but actually since all edges have the same weight C, the direct edge between any two vertices has weight C, which is better than going through intermediate vertices (which would be C*k for k>1 steps).
+
+Wait, that's important: if we have edges of weight C between every pair in [L,R], then for any s,t in [L,R], the direct edge has weight C, which is better than any path through other vertices (which would be at least 2C).
+
+So for each operation (L,R,C), we only need to add edges from L to every other vertex in [L+1,R] with weight C, OR we can use a more efficient technique.
+
+Actually, a better approach is to use the fact that for a complete graph with uniform edge weight C, we can represent it efficiently by connecting each vertex to a "virtual" node, but that might be overcomplicating.
+
+Let me think differently. The most efficient way is to note that for each operation (L,R,C), we only need to add edges from L to L+1, L+1 to L+2, ..., R-1 to R, but with weight C. But wait, that's not correct because the operation adds edges between ALL pairs, not just consecutive ones.
+
+However, for shortest paths, if we have edges of weight C between every pair in [L,R], then the shortest path between any two vertices in this range is just C (using the direct edge). So we don't need all the edges - we can just keep one edge per operation that connects the range efficiently.
+
+Actually, the standard approach for this type of problem is to use the fact that for a complete graph with uniform edge weight, we can use a segment tree or sparse table to reduce the number of edges, but there's a simpler approach.
+
+Looking at the constraints and the fact that we need to run Dijkstra, we need to avoid O(N^2) edges. The key insight is:
+
+For each operation (L,R,C), instead of adding edges between all pairs, we can add edges from each vertex in [L,R-1] to vertex R with weight C, OR from L to each vertex in [L+1,R] with weight C. But actually, since all pairs have weight C, we can just add edges from L to every vertex in [L+1,R] with weight C, but that's still O(N) per operation, which could be O(N*M) = 10^10 edges.
+
+A better approach is to use the following: for each operation (L,R,C), we only need to add edges between consecutive vertices in the range, but with weight C. However, this is not equivalent because the shortest path between L and R would be C*(R-L) instead of C.
+
+Wait, I think I misunderstood. Let me re-read: "add an edge of length C_i between Vertex s and Vertex t" for every pair (s,t) with L_i ≤ s < t ≤ R_i. So it's a complete graph on the vertices in [L_i, R_i] with all edges having weight C_i.
+
+The key insight for efficiency is that for shortest paths, we don't need all these edges. We can use the following trick:
+
+For each operation (L,R,C), we can add edges from L to L+1, L+1 to L+2, ..., R-1 to R, but with weight C. But as I noted, this gives path length C*(R-L) for going from L to R, while the actual graph has direct edge of weight C.
+
+So that's not equivalent.
+
+The correct efficient approach is to use the fact that in a complete graph with uniform edge weight C, the shortest path between any two vertices is C (using the direct edge). So for each operation, we only need to ensure that there's a way to get from any vertex to any other vertex in the range with cost C.
+
+One standard technique is to use a "virtual node" for each operation, but that would require M virtual nodes and 2M edges per operation, which is too many.
+
+Another technique is to use the fact that we only need edges from each vertex to the next one in some ordering, but with weight C. Actually, the most efficient approach is to use the following:
+
+For each operation (L,R,C), we can add edges from L to every vertex in [L+1,R] with weight C, but that's still O(N) per operation.
+
+Wait, let me think about what the problem is really asking. We need the shortest path from 1 to N. The operations add edges that can jump across ranges.
+
+The key insight is that for each operation (L,R,C), we can represent it efficiently by adding edges from L to R with weight C, and also from L to L+1 with weight C, but that's not sufficient.
+
+Actually, the standard solution for this problem is to use the following approach:
+
+1. For each operation (L,R,C), we add edges from each vertex i in [L,R-1] to vertex i+1 with weight C. But as I said, this gives path length C*(R-L) for L to R, while the actual graph has direct edge of weight C.
+
+But wait, in the actual graph, we have all pairs, so we have edges of weight C between L and L+1, L and L+2, ..., L and R, L+1 and L+2, etc. So the edge between L and L+1 has weight C, between L+1 and L+2 has weight C, etc. So if we just keep the consecutive edges with weight C, then the path L -> L+1 -> ... -> R has length C*(R-L), but we also have the direct edge L->R with weight C, which is better.
+
+So to capture the direct edge, we need to add edges that allow us to jump.
+
+The efficient solution is to use the following: for each operation (L,R,C), we only need to add edges from L to every vertex in [L+1,R] with weight C. But that's O(N) per operation.
+
+However, there's a better way using the fact that we can use a segment tree or a sparse table to reduce the number of edges to O(log N) per operation, but that's complex.
+
+Actually, looking at the sample inputs, let's analyze:
+
+Sample 1: 
+- Operation 1: (1,3,2) adds edges (1,2)=2, (1,3)=2, (2,3)=2
+- Operation 2: (2,4,3) adds edges (2,3)=3, (2,4)=3, (3,4)=3
+- Operation 3: (1,4,6) adds edges (1,2)=6, (1,3)=6, (1,4)=6, (2,3)=6, (2,4)=6, (3,4)=6
+
+But since we want shortest paths, for each pair, we take the minimum weight among all operations that cover that pair.
+
+So for (1,2): min(2,6) = 2
+For (2,4): min(3,6) = 3
+So path 1->2->4 has length 2+3=5.
+
+The key insight is that for each pair of vertices (i,j) with i<j, the edge weight is the minimum C_k over all operations k where L_k ≤ i < j ≤ R_k.
+
+So we need to compute for each pair (i,j) the minimum C_k that covers it, but there are O(N^2) pairs.
+
+The efficient solution is to use a different approach: instead of building the graph explicitly, we can use the following idea:
+
+For each vertex i, we want to know what's the minimum cost to jump to any vertex j > i. For each operation (L,R,C) that covers i (i.e., L ≤ i < R), we can jump from i to any vertex in [i+1, R] with cost C.
+
+So for vertex i, the best jump is to the farthest vertex we can reach with the minimum cost.
+
+This suggests using a Dijkstra-like approach where for each vertex i, we consider all operations that include i as the left endpoint or cover i, and then update distances to vertices in the range.
+
+But with M and N up to 10^5, we need an efficient way to process this.
+
+The standard solution for this problem is to use a segment tree or a priority queue to efficiently process the operations.
+
+Actually, I recall that this problem is known and the

@@ -1,0 +1,137 @@
+```python
+    def Find_Root(self, x):
+        if self.root[x] < 0:
+            return x
+        else:
+            self.root[x] = self.Find_Root(self.root[x])
+            return self.root[x]
+
+    def isSameGroup(self, x, y):
+        return self.Find_Root(x) == self.Find_Root(y)
+
+    def Unite(self, x, y):
+        # 入力ノードのrootノードを見つける
+        x = self.Find_Root(x)
+        y = self.Find_Root(y)
+        # すでに同じ木に属していた場合
+        if x == y:
+            return
+        # ランクを考慮してくっつける
+        if self.rnk[x] < self.rnk[y]:
+            self.root[y] += self.root[x]
+            self.root[x] = y
+        else:
+            self.root[x] += self.root[y]
+            self.root[y] = x
+            if self.rnk[x] == self.rnk[y]:
+                self.rnk[x] += 1
+
+    def Count(self, x):
+        return -self.root[self.Find_Root(x)]
+```
+
+```python
+if __name__ == "__main__":
+    W, H = map(int, input().split())
+    p = [int(input()) for _ in range(W)]
+    q = [int(input()) for _ in range(H)]
+    
+    uf = UnionFind(H + W + 2)
+    edges = []
+    
+    # Add horizontal edges (p_i): connect (i,j) and (i+1,j) for all j
+    # Represent node (i,j) as i*(H+1) + j, but we'll use a different approach
+    # Instead, we'll use the trick: treat each column as a node and each row as a node
+    # Actually, standard approach: create a graph with W+1 vertical lines (x=0..W) and H+1 horizontal lines (y=0..H)
+    # But the standard solution is to consider each house as a node, but that's too many (10^10 nodes)
+    # Instead, use the trick: think of it as a graph where we have W+1 columns and H+1 rows
+    # Actually, the standard solution is to use the fact that we need to connect all (W+1)*(H+1) houses
+    
+    # Better approach: create a graph with (W+1)*(H+1) nodes, but that's too big (10^10)
+    # Instead, use the trick: consider that we need to connect all houses, and roads are between adjacent houses
+    # We can use Kruskal's algorithm on the grid graph, but with W,H up to 10^5, we have ~2*10^10 edges
+    
+    # The standard solution: 
+    # Think of it as having W+1 columns (x=0 to x=W) and H+1 rows (y=0 to y=H)
+    # Each column is a "super node" and each row is a "super node", but actually:
+    # We need to connect all houses. The key insight is to consider that we can model this as:
+    # - We have W+1 vertical lines (x=0, x=1, ..., x=W) and H+1 horizontal lines (y=0, y=1, ..., y=H)
+    # - Each house is at the intersection of a vertical and horizontal line
+    # - To connect all houses, we need to connect all vertical lines and all horizontal lines in a spanning tree fashion
+    
+    # Actually, the standard solution is:
+    # Create a graph with (W+1) + (H+1) nodes: 
+    #   nodes 0 to W represent the vertical lines (x=0 to x=W)
+    #   nodes W+1 to W+H+1 represent the horizontal lines (y=0 to y=H)
+    # But wait, the common solution is:
+    #   We have (W+1)*(H+1) houses. We need to connect them all.
+    #   Instead, we can think: we need to connect all columns and rows.
+    #   The minimum spanning tree on the grid can be found by:
+    #   - Consider each horizontal road (between (i,j) and (i+1,j)) as an edge with cost p_i
+    #   - Consider each vertical road (between (i,j) and (i,j+1)) as an edge with cost q_j
+    #   - But there are too many edges.
+    
+    # The trick: 
+    #   We can use the fact that all horizontal roads in the same column have the same cost.
+    #   So for horizontal roads, we only need to consider one representative per column gap (i.e., per p_i)
+    #   Similarly for vertical roads.
+    #   But actually, we need to connect all houses, so we need to decide for each column gap how many horizontal roads to use.
+    
+    # The standard solution is to use the following:
+    #   Total houses = (W+1) * (H+1)
+    #   We need (W+1)*(H+1) - 1 edges in the MST.
+    #   But we can use Kruskal's algorithm by sorting all edges by cost, but there are W*H*2 edges which is too many.
+    
+    # The efficient solution:
+    #   Sort the horizontal road costs (p_i) and vertical road costs (q_j).
+    #   Then, use a greedy approach:
+    #   - Start with no roads paved.
+    #   - Consider the cheapest road available (either horizontal or vertical).
+    #   - If we choose a horizontal road (cost p_i), it will connect two columns for all rows, but actually it only connects two houses in one row.
+    #   - Actually, the key insight is: 
+    #       When we add a horizontal road (cost p_i), it connects two houses in the same row, so it can connect two components that are in the same row but different columns.
+    #       But since all rows are symmetric, the number of components it connects depends on how many rows are already connected between these two columns.
+    
+    # The standard solution (known from similar problems like JOI 2010/2011):
+    #   We model the problem as having (W+1) columns and (H+1) rows.
+    #   We need to connect all (W+1)*(H+1) houses.
+    #   We can think of it as: we have a bipartite graph between columns and rows, but actually:
+    #   - Each house is at (column i, row j).
+    #   - A horizontal road between (i,j) and (i+1,j) can be seen as connecting column i and column i+1 for row j.
+    #   - A vertical road between (i,j) and (i,j+1) can be seen as connecting row j and row j+1 for column i.
+    #
+    #   The minimum spanning tree can be found by:
+    #       Sort all horizontal road costs (p_i) and vertical road costs (q_j).
+    #       Let ans = 0
+    #       Let h_count = 0  # number of horizontal roads added
+    #       Let v_count = 0  # number of vertical roads added
+    #       But actually, we need to track how many components we have.
+    #
+    #   Actually, the known solution:
+    #       We start with (W+1)*(H+1) components (each house is separate).
+    #       When we add a horizontal road (cost p_i), it reduces the number of components by 1, but only if the two houses are in different components.
+    #       However, because of the grid structure, if we have already added some vertical roads, then multiple houses in the same column are connected, so adding one horizontal road might connect multiple components? No, each road connects exactly two houses.
+    #
+    #   But note: the problem is that the grid is connected, and we need a spanning tree on (W+1)*(H+1) nodes, so we need exactly (W+1)*(H+1)-1 edges.
+    #
+    #   The efficient way is to use the following greedy:
+    #       Sort all horizontal road costs (p_i) and vertical road costs (q_j).
+    #       Let i = 0, j = 0
+    #       ans = 0
+    #       horizontal_used = 0
+    #       vertical_used = 0
+    #       while horizontal_used + vertical_used < (W+1)*(H+1) - 1:
+    #           if (j >= H or (i < W and p[i] <= q[j])):
+    #               # use a horizontal road
+    #               ans += p[i]
+    #               horizontal_used += 1
+    #               i += 1
+    #           else:
+    #               ans += q[j]
+    #               vertical_used += 1
+    #               j += 1
+    #       But this is wrong because one horizontal road only connects two houses, but we have H+1 rows, so we need to use each horizontal road type multiple times?
+    #
+    #   Actually, the correct insight:
+    #       For horizontal roads: there are W * (H+1) horizontal roads (W gaps between columns, and H+1 rows)
+    #       For vertical roads: there are H * (W+1) vertical

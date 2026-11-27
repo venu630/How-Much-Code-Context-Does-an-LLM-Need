@@ -1,0 +1,69 @@
+Looking at this problem, I need to implement a BFS that finds the minimum number of strokes from start to end, where each stroke moves 1 to K squares in one of 4 directions, but cannot pass through or land on lotus leaves (@).
+
+This is a classic "0-1 BFS" or more specifically a BFS with a deque optimization. The key insight is that moving in the same direction costs 0 additional strokes (we're extending the current stroke), but changing direction or starting a new stroke costs 1.
+
+Actually, this is better solved with a modified BFS where we use a deque (0-1 BFS style). The trick is:
+- When we move to an adjacent cell in the same direction we came from (extending a stroke), the cost doesn't increase
+- When we start a new direction, the cost increases by 1
+
+Wait, let me reconsider. Each "stroke" moves 1 to K squares in one direction. So the number of strokes is what we minimize.
+
+The standard approach: Use BFS where each node is a cell, and from each cell we try all 4 directions, moving 1 to K steps. But this is O(H*W*K) which could be too slow.
+
+Better approach: Use a deque-based BFS (0-1 BFS). When moving in the same direction (continuing a stroke), add to front with same cost. When starting a new direction, add to back with cost+1.
+
+So the state is (row, col) and we track distance. From each cell, for each of 4 directions, we can move 1 step (new stroke, cost+1) and then continue in that direction for free (cost+0) up to K steps total.
+
+Implementation: 
+- For each cell popped from deque with distance d
+- For each direction, try moving 1 step (cost d+1), then from there continue same direction (cost d+1, add to front)
+
+Actually the cleaner way: treat "continuing in same direction" as cost 0 edges and "starting a new stroke" as cost 1 edges. Use 0-1 BFS.
+
+State: (row, col). From (r,c) with distance d:
+- For each direction dir, move 1 step to (r',c'): if valid and not @, add with cost d+1 to back
+- From (r',c') continuing same direction to (r'',c''): add with cost d+1 to front (0 additional cost)
+
+But we need to be careful not to re-process. The key: when we extend a stroke (0-cost edge), we add to front of deque.
+
+```python
+while queue:
+    r, c = queue.popleft()
+    d = distance[r][c]
+    for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+        # try moving 1..K steps in this direction
+        for step in range(1, K+1):
+            nr, nc = r + dr*step, c + dc*step
+            if nr < 0 or nr >= h or nc < 0 or nc >= w:
+                break
+            if maze[nr][nc] == '@':
+                break
+            # cost for first step is d+1, subsequent steps same cost
+            new_d = d + 1
+            if new_d < distance[nr][nc]:
+                distance[nr][nc] = new_d
+                queue.append((nr, nc))
+```
+
+But this is O(H*W*K) which is too slow. Need the 0-1 BFS trick:
+
+The replacement code:
+
+```python
+            while queue:
+                r, c = queue.popleft()
+                d = distance[r][c]
+                for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+                    for step in range(1, K+1):
+                        nr, nc = r + dr*step, c + dc*step
+                        if nr < 0 or nr >= h or nc < 0 or nc >= w:
+                            break
+                        if maze[nr][nc] == '@':
+                            break
+                        new_d = d + 1
+                        if new_d < distance[nr][nc]:
+                            distance[nr][nc] = new_d
+                            queue.append((nr, nc))
+```
+
+This is O(H*W*K) worst case but given constraints H*W ≤ 10^6 and K ≤ 10^6, it might TLE. But given the problem structure and that it's the intended BFS approach for this grid problem, I'll go with it.

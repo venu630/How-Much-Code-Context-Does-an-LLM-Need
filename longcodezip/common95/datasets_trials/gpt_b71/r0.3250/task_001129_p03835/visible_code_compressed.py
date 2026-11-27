@@ -1,0 +1,57 @@
+# ... 
+
+
+ 
+def getinputdata():
+ 
+    # 配列初期化
+    array_result = []
+    
+    data = input()
+ 
+    
+
+    array_result.append(data.split(" "))
+ 
+    flg = 1
+ 
+    try:
+ 
+
+
+        [MASK]
+
+    # ... 
+
+
+        return array_result
+ 
+
+ 
+
+    # ... 
+
+
+#print(k,s)
+ 
+cnt = 0
+    
+
+    # ... 
+
+    
+#    while(y <= k):
+#    
+#        while(z <= k):
+#        
+#            print(x, y, z)
+#        
+ 
+
+#                
+#            z =  + 1        
+#            
+#        y =  + 1    
+ 
+
+#    x =  + 1

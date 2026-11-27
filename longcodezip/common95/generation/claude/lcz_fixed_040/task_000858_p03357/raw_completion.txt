@@ -1,0 +1,67 @@
+Looking at this problem, I need to find the minimum number of adjacent swaps to sort both white and black balls by their numbers.
+
+The key insight is that we need to try all possible "interleavings" of the final sorted white and black sequences. The final arrangement must have white balls in order 1..N and black balls in order 1..N, but we can choose any interleaving of white and black positions.
+
+For a given interleaving (which positions are white, which are black), the cost is:
+- Cost to move white balls to their target positions (in sorted order)
+- Cost to move black balls to their target positions (in sorted order)
+
+But trying all 2^(2N) interleavings is too expensive. 
+
+The standard approach for this type of problem uses DP. Let `dp[i][j]` = minimum swaps when we've placed `i` white balls and `j` black balls in their final positions.
+
+Actually, let me think about the BIT/Fenwick tree approach for counting inversions.
+
+The key observation: We need to count, for each possible assignment of positions to white/black balls, the number of inversions. We can use prefix sums.
+
+`SB[k][i]` = number of black balls among the first `i` positions that have value ≤ k
+`SW[k][i]` = number of white balls among the first `i` positions that have value ≤ k
+
+Then we do DP where `dp[i][j]` = min cost when i white balls and j black balls have been "processed" (assigned to their sorted slots).
+
+The transition: when we add the next white ball (number i+1, at position `Wnum[i]`) or next black ball (number j+1, at position `Bnum[j]`), we compute the cost of swaps needed.
+
+The number of swaps to bring white ball i+1 into position after i whites and j blacks are placed = number of balls to its left that haven't been placed yet = `Wnum[i] - i - j` ... 
+
+Let me reconsider. The cost when placing white ball `i+1` (0-indexed: `i`) at step where we've placed `i` whites and `j` blacks: it needs to move past all unplaced balls to its left. The number of already-placed balls to its left = (number of whites ≤ i placed) + (number of blacks ≤ j placed) among positions < Wnum[i]. So cost = Wnum[i] - (i) - (j) ... using prefix sums SW and SB.
+
+The swaps needed = position of ball - number of already-settled balls before it = `Wnum[i] - SW[i][Wnum[i]] - SB[j][Wnum[i]]`
+
+where SW[i][p] = number of white balls with value ≤ i+1 at positions < p (already placed whites before p), and SB[j][p] = blacks with value ≤ j+1 at positions < p.
+
+```python
+for k in range(N):
+    for i in range(2*N):
+        SW[k+1][i+1] = SW[k+1][i] + (1 if (i in W and W[i]==k+1) else 0)
+        SW[k+1][i+1] = SW[k][i+1] if SW[k+1][i+1] == SW[k+1][i] else SW[k+1][i+1]
+```
+
+Let me just write the prefix sum filling and DP:
+
+```python
+for k in range(N):
+    for i in range(2*N):
+        SW[k+1][i+1] = SW[k+1][i] + (1 if (i in W and W[i] == k+1) else 0)
+    for i in range(2*N):
+        SB[k+1][i+1] = SB[k+1][i] + (1 if (i in B and B[i] == k+1) else 0)
+for k in range(1, N+1):
+    for i in range(2*N+1):
+        SW[k][i] += SW[k-1][i]
+        SB[k][i] += SB[k-1][i]
+
+INF = float('inf')
+dp = [[INF]*(N+1) for _ in range(N+1)]
+dp[0][0] = 0
+for i in range(N+1):
+    for j in range(N+1):
+        if dp[i][j] == INF: continue
+        if i < N:
+            p = Wnum[i]
+            cost = p - SW[i][p] - SB[j][p]
+            dp[i+1][j] = min(dp[i+1][j], dp[i][j] + cost)
+        if j < N:
+            p = Bnum[j]
+            cost = p - SW[i][p] - SB[j][p]
+            dp[i][j+1] = min(dp[i][j+1], dp[i][j] + cost)
+print(dp[N][N])
+```

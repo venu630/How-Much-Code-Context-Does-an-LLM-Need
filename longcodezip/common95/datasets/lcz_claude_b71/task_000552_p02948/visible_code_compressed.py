@@ -1,0 +1,78 @@
+# ... 
+
+
+
+def input(): return sys.stdin.readline().strip()
+
+# ... 
+
+
+
+
+
+
+
+
+
+
+
+
+class SegTreeIndex:
+    """
+    以下のクエリを処理する
+    1.update:  i番目の値をxに更新する
+    2.query: 区間[l, r)の値とindex(同値があった場合は一番左)を得る
+    """
+
+# ... 
+
+
+
+    def update(self, i, x):
+        """
+        i番目の値をxに更新
+        :param i: index(0-indexed)
+        :param x: update value
+        """
+        i += self.n2
+        self.tree[i] = x
+        while i > 1:
+            left, right = min(i, i^1), max(i, i^1)
+            if self.func(self.tree[left], self.tree[right]) == self.tree[left]:
+                self.tree[i >> 1] = self.tree[left]
+                self.index[i >> 1] = self.index[left]
+            else:
+                self.tree[i >> 1] = self.tree[right]
+                self.index[i >> 1] = self.index[right]
+            i >>= 1
+
+
+ 
+    def query(self, a, b):
+        """
+        [a, b)の値を得る
+        :param a: index(0-indexed)
+        :param b: index(0-indexed)
+        """
+
+        l = a + self.n2
+        r = b + self.n2
+        s = (self.init, -1)
+        [MASK]
+
+        return s
+ 
+
+    # ... 
+
+# indexに日数、値に報酬の値を入れるセグ木
+sti = SegTreeIndex(10**5+1, max, -INF)
+for i in range(10**5+1):
+    # 報酬の値をソート
+    days[i].sort()
+    if len(days[i]):
+        # その日数での最大値でセグ木を更新
+        sti.update(i, days[i][-1])
+ 
+
+    # ... 

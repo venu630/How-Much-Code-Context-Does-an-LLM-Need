@@ -1,0 +1,163 @@
+```python
+def wantB(m):
+    ret = 0
+    # Count pairs with product <= m
+    # Handle positive, negative, and zero separately
+    # Sort the array
+    A.sort()
+    
+    # Split into negatives, zeros, positives
+    Mi = [x for x in A if x < 0]
+    Ze = [x for x in A if x == 0]
+    Pl = [x for x in A if x > 0]
+    
+    # Count pairs involving zeros
+    if m >= 0:
+        ret += len(Ze) * (len(A) - len(Ze)) + len(Ze) * (len(Ze) - 1) // 2
+    
+    # Count pairs of negatives (product positive)
+    neg_neg = 0
+    if len(Mi) >= 2:
+        # Mi is sorted ascending (most negative first)
+        # For product <= m (positive m), we need pairs where product <= m
+        # Since Mi[i] * Mi[j] = |Mi[i]| * |Mi[j]|, and Mi is sorted ascending,
+        # |Mi| is sorted descending
+        pos_Mi = [-x for x in Mi]
+        pos_Mi.sort()  # Now ascending
+        # Count pairs with product <= m in pos_Mi
+        j = len(pos_Mi) - 1
+        for i in range(len(pos_Mi)):
+            while j > i and pos_Mi[i] * pos_Mi[j] > m:
+                j -= 1
+            if j > i:
+                neg_neg += j - i
+            else:
+                break
+        ret += neg_neg
+    
+    # Count pairs of positives (product positive)
+    pos_pos = 0
+    if len(Pl) >= 2:
+        j = len(Pl) - 1
+        for i in range(len(Pl)):
+            while j > i and Pl[i] * Pl[j] > m:
+                j -= 1
+            if j > i:
+                pos_pos += j - i
+            else:
+                break
+        ret += pos_pos
+    
+    # Count mixed pairs (negative * positive = negative)
+    # Only count if m >= 0 (since negative products are always <= non-negative m)
+    if m >= 0:
+        # For each negative, count positives such that neg * pos <= m
+        # Since neg < 0, this is equivalent to pos >= m / neg (inequality flips)
+        # But easier: iterate through negatives and positives with two pointers
+        # Mi is ascending (most negative first), Pl is ascending
+        # For fixed neg (negative), neg * Pl[j] <= m  =>  Pl[j] >= m / neg (since neg < 0)
+        # We want count of Pl[j] such that Pl[j] >= ceil(m / neg) if m/neg not integer, etc.
+        # Instead, use two pointers: for each negative, find how many positives satisfy
+        # Since negatives are sorted ascending (more negative first), m/neg is increasing
+        j = 0
+        for i in range(len(Mi)):
+            # For Mi[i] (negative), we need Pl[j] >= ceil(m / Mi[i])
+            # But since we're dealing with integers and floor division issues, better to use:
+            # Mi[i] * Pl[j] <= m  =>  Pl[j] >= m / Mi[i] (because Mi[i] < 0)
+            # We want the first j such that Mi[i] * Pl[j] <= m
+            # Since Pl is ascending and Mi[i] < 0, Mi[i] * Pl[j] is descending in j
+            # So as i increases (Mi[i] becomes less negative), the threshold increases
+            while j < len(Pl) and Mi[i] * Pl[j] > m:
+                j += 1
+            ret += len(Pl) - j
+    else:
+        # m < 0: only count mixed pairs with product <= m (more negative)
+        # For each negative, count positives such that neg * pos <= m
+        # Since neg < 0, this is pos >= ceil(m / neg) (inequality flips)
+        # Use two pointers: for each negative, find how many positives satisfy
+        j = 0
+        for i in range(len(Mi)):
+            # Mi[i] * Pl[j] <= m
+            # As i increases (Mi[i] increases), m / Mi[i] decreases (becomes less negative)
+            # So the threshold for Pl[j] decreases
+            while j < len(Pl) and Mi[i] * Pl[j] > m:
+                j += 1
+            ret += len(Pl) - j
+    
+    return ret
+
+N,K = map(int,input().split())
+A = list(map(int,input().split()))
+
+# Split into negatives, zeros, positives
+Mi = [x for x in A if x < 0]
+Ze = [x for x in A if x == 0]
+Pl = [x for x in A if x > 0]
+
+# Sort the lists
+Mi.sort()  # ascending: most negative first
+Pl.sort()  # ascending
+
+if len(Mi) * len(Pl) >= K:
+    # K-th smallest is negative (from mixed pairs)
+    # Sort Mi in ascending order (most negative first)
+    # Sort Pl in ascending order
+    # The products Mi[i] * Pl[j] will be negative
+    # To get the K-th smallest (most negative first), we want the K-th smallest negative product
+    # Since all products are negative, smallest = most negative = most negative value
+    
+    # The largest (least negative) mixed product is Mi[0] * Pl[0] (most negative * smallest positive)
+    # The smallest (most negative) mixed product is Mi[-1] * Pl[-1] (least negative * largest positive)
+    
+    # We want the K-th smallest (so K=1 is most negative)
+    # But the code comment says: "小さい方からMi*Pl-K+1番目を求める"
+    # which means: find the (len(Mi)*len(Pl) - K + 1)-th largest (since we're going to negate)
+    
+    # Actually, the mixed products are all negative. Let's consider their absolute values.
+    # If we sort mixed products in ascending order: most negative first.
+    # The K-th smallest = the K-th in ascending order.
+    # The largest mixed product (least negative) is Mi[0]*Pl[0]
+    # The smallest mixed product (most negative) is Mi[-1]*Pl[-1]
+    
+    # To find the K-th smallest, we can binary search on the value.
+    # But the code structure suggests: convert to finding the (len(Mi)*len(Pl)-K+1)-th largest in absolute value.
+    
+    # Since all products are negative, let B = [-x for x in Mi] (so B is positive, sorted descending)
+    # and C = Pl (positive, sorted ascending)
+    # Then Mi[i]*Pl[j] = -B[i]*C[j]
+    # So the mixed products sorted ascending correspond to B[i]*C[j] sorted descending.
+    # The K-th smallest mixed product = - (the (len(Mi)*len(Pl) - K + 1)-th largest B[i]*C[j])
+    
+    # So we want to find the (len(Mi)*len(Pl) - K + 1)-th largest product of B and C.
+    # Which is equivalent to finding the K'-th smallest product where K' = len(Mi)*len(Pl) - K + 1,
+    # but for the array B sorted ascending (so reverse Mi to get B ascending).
+    
+    # The code comment says: "小さい方からMi*Pl-K+1番目を求める"
+    # and then sets K = len(Mi)*len(Pl) - K + 1, and then uses wantB(m) which counts <= m.
+    
+    # So we want the K'-th smallest product of B and C, where B = [-x for x in reversed(Mi)] (so ascending)
+    # and C = Pl (ascending). Then the product B[i]*C[j] is positive.
+    
+    # Convert Mi to positive array sorted ascending: B = sorted([-x for x in Mi], reverse=True) won't work.
+    # Actually: Mi is ascending (most negative first), so -Mi is descending (largest positive first).
+    # We want B ascending, so B = sorted([-x for x in Mi]) = [-x for x in reversed(Mi)]
+    
+    B = sorted([-x for x in Mi])  # ascending positive numbers
+    C = Pl  # ascending positive numbers
+    
+    # Now find the K-th smallest product in B*C, where K = len(Mi)*len(Pl) - K + 1
+    K_mixed = len(Mi) * len(Pl) - K + 1
+    
+    # Binary search for the K_mixed-th smallest product
+    l = B[0] * C[0] - 1
+    r = B[-1] * C[-1]
+    
+    while r - l > 1:
+        m = (l + r) // 2
+        # Count pairs with product <= m
+        cnt = 0
+        j = len(C) - 1
+        for i in range(len(B)):
+            while j >= 0 and B[i] * C[j] > m:
+                j -= 1
+            cnt += j +

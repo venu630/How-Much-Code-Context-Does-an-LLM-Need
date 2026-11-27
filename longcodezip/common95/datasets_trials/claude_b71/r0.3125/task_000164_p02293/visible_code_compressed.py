@@ -1,0 +1,90 @@
+# ... 
+
+
+def inp(): return int(input())
+
+
+def inpl(): return list(map(int, input().split()))
+
+
+def inpl_str(): return list(input().split())
+
+###########################
+#          幾何
+###########################
+
+# ... 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    def arg(self,p):
+        return math.atan2(y,x)
+
+# 点の進行方向 a -> b -> c
+
+
+def iSP(a,b,c):
+    tmp = sgn((b-a).det(c-a))
+    if tmp > 0:   return 1   # 左に曲がる場合
+    elif tmp < 0: return -1  # 右に曲がる場合
+    else: # まっすぐ
+        if sgn((b-a).dot(c-a)) < 0: return -2 # c-a-b の順
+        if sgn((a-b).dot(c-b)) < 0: return  2 # a-b-c の順
+        return 0 # a-c-bの順
+
+# ab,cd の直線交差
+
+# ... 
+
+
+def isToleranceSegline(a,b,c,d):
+    return sgn(iSP(a,b,c)*iSP(a,b,d))<=0 and sgn(iSP(c,d,a)*iSP(c,d,b)) <= 0
+
+# 直線ab と 直線cd の交点 (存在する前提)
+
+# ... 
+
+
+
+def DistanceSeglineToPoint(a,b,c):
+    if sgn((b-a).dot(c-a)) < 0: # <cab が鈍角
+        return (c-a).abs()
+    if sgn((a-b).dot(c-b)) < 0: # <cba が鈍角
+        return (c-b).abs()
+    return DistanceLineToPoint(a,b,c)
+
+# 直線ab への 点c からの垂線の足
+
+# ... 
+
+
+
+
+def ConvexHull(Plist):
+
+    # ... 
+
+    qd.pop()
+    qu.popleft()
+    hidari = list(qd) + list(reversed(qu)) # 左端開始，左回りPlist
+
+    return hidari
+ 
+N = int(input())
+[MASK]

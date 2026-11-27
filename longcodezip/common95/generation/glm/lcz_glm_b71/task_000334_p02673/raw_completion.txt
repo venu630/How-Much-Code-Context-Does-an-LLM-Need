@@ -1,0 +1,170 @@
+```python
+        while i <= j:
+            if i % 2 == 1:
+                res = min(res, self.tree[i])
+                i += 1
+            if j % 2 == 0:
+                res = min(res, self.tree[j])
+                j -= 1
+            i //= 2
+            j //= 2
+        return res
+
+    def update(self, k, x):
+        k += self.num_max
+        self.tree[k] = x
+        while k > 1:
+            k //= 2
+            self.tree[k] = min(self.tree[2*k], self.tree[2*k+1])
+
+    def __init__(self, a):
+        self.n = len(a)
+        self.num_max = 1 << (self.n-1).bit_length()
+        self.tree = [self.ide_ele_min] * (2*self.num_max)
+        for i in range(self.n):
+            self.tree[self.num_max + i] = a[i]
+        for i in range(self.num_max-1, 0, -1):
+            self.tree[i] = min(self.tree[2*i], self.tree[2*i+1])
+
+class Seg_max():
+
+    ide_ele_max = -10**18
+
+    def query(self,i,j):
+        res = self.ide_ele_max
+        if i>=j:
+            return res
+        i += self.num_max
+        j += self.num_max -1
+        while i <= j:
+            if i % 2 == 1:
+                res = max(res, self.tree[i])
+                i += 1
+            if j % 2 == 0:
+                res = max(res, self.tree[j])
+                j -= 1
+            i //= 2
+            j //= 2
+        return res
+
+    def update(self, k, x):
+        k += self.num_max
+        self.tree[k] = x
+        while k > 1:
+            k //= 2
+            self.tree[k] = max(self.tree[2*k], self.tree[2*k+1])
+
+    def __init__(self, a):
+        self.n = len(a)
+        self.num_max = 1 << (self.n-1).bit_length()
+        self.tree = [self.ide_ele_max] * (2*self.num_max)
+        for i in range(self.n):
+            self.tree[self.num_max + i] = a[i]
+        for i in range(self.num_max-1, 0, -1):
+            self.tree[i] = max(self.tree[2*i], self.tree[2*i+1])
+
+import sys
+import math
+
+def main():
+    data = sys.stdin.read().split()
+    n = int(data[0])
+    a = list(map(int, data[1:1+n]))
+    b = list(map(int, data[1+n:1+2*n]))
+
+    # aの最大値のindexを取得
+    max_ind = 0
+    max_num = -1
+    for ind,i in enumerate(a):
+        if(i > max_num):
+            max_ind = ind
+            max_num = i
+
+    # max_ind が先頭になるように順番を変更
+    a = a[max_ind:] + a[:max_ind]
+    b = b[max_ind:] + b[:max_ind]
+
+    # Aiが大きい順に探索する。その順番を取得しておく。
+    order = [(i,ind) for ind,i in enumerate(a)]
+    order.sort(reverse=True)
+
+    # 累積和を作る。
+    # cs1は普通のBiの累積和
+    # cs2はi*Biの累積和
+    cs1_l = [0] * (n)
+    cs2_l = [0] * (n)
+    cs1_r = [0] * (n+1)
+    cs2_r = [0] * (n+1)
+
+    for i in range(1, n):
+        cs1_l[i] = cs1_l[i-1] + b[i-1]
+        cs2_l[i] = cs2_l[i-1] + (i-1)*b[i-1]
+
+    for i in range(n-1, -1, -1):
+        cs1_r[i] = cs1_r[i+1] + b[i]
+        cs2_r[i] = cs2_r[i+1] + i*b[i]
+
+    # ゲームを終了する位置を記録・取得するためにセグ木を使う
+    seg_left = Seg_max( [0]*(n+1) )
+    seg_right = Seg_min( [n]*(n+1) )
+
+    # すべての点について、終了するかしないかを記録しておく。
+    end = [0] * (n+1)
+    end[0] = 1
+    end[-1] = 1
+
+    # 終了しない場合の期待値計算の関数
+    def calc_ex(ind):
+        # ind-left
+        left = seg_left.query(0, ind)
+        wid_l = ind - left
+        base = (ind-1)*cs1_l[ind] - cs2_l[ind] - (ind-1)*cs1_l[left] + cs2_l[left]
+        ex_l = base*2 * wid_l
+
+        # ind-right
+        right = seg_right.query(ind+1, n)
+        wid_r = right - ind
+        base = cs2_r[ind] - cs2_r[right] - (cs1_r[ind] - cs1_r[right])*(n-right)
+        ex_r = base*2 * wid_r
+
+        ex = -ex_l - ex_r + b[ind]*wid_l*wid_r*2 + a[left]*wid_r + a[right]*wid_l
+        div = wid_l*wid_r*2
+
+        return ex,div
+
+    # Aiが大きい順に期待値計算をして、終了するかどうか判断。
+    # A0は絶対に終了すべきなのでskip
+    for ai,ind in order:
+        if ind == 0:
+            continue
+
+        # この点で終了するか、続けるかを判断
+        # 続ける場合の期待値を計算
+        ex, div = calc_ex(ind)
+        ex_val = ex / div
+
+        # 終了する場合の価値はa[ind]
+        if a[ind] >= ex_val:
+            end[ind] = 1
+            # 終了区間を更新
+            seg_left.update(ind, ind)
+            seg_right.update(ind, ind)
+
+    # 終了すべきポイントがわかったので期待値合計を計算
+    ans_num = 0
+    lcm = 1
+    for ind in range(n):
+        if end[ind] == 1:
+            ans_num += a[ind]
+        else:
+            ex, div = calc_ex(ind)
+            # lcm = lcm * div // math.gcd(lcm, div)
+            # ans_num = ans_num * div + ex * (lcm // div)
+            ans_num += ex / div
+
+    # print(ans_num/lcm)
+    print(ans_num)
+
+if __name__ == '__main__':
+    main()
+```

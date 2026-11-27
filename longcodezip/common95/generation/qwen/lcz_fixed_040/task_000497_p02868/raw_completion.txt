@@ -1,0 +1,77 @@
+Looking at the problem, I need to understand what's happening:
+
+1. We have N points in a line (vertices 1 to N)
+2. For each operation (L_i, R_i, C_i), we add edges of length C_i between every pair (s, t) where L_i ≤ s < t ≤ R_i
+3. We need to find the shortest path from vertex 1 to vertex N
+
+The issue with the current code is that it's only reading each operation as a single edge (u,v,a), but the problem states that each operation adds edges between ALL pairs in the range [L_i, R_i]. This would create O(N²) edges per operation, which is too many for N, M up to 10^5.
+
+However, I notice the code structure suggests using Dijkstra's algorithm. The key insight is that we don't need to explicitly create all the edges. Instead, we can use a technique where we only keep the most cost-effective edges between adjacent vertices.
+
+For any range [L, R] with cost C, the most efficient way to traverse from any point in [L, R] to any other point in [L, R] is to use edges of cost C between consecutive vertices. This is because if we have edges (i,i+1) with cost C and (i+1,i+2) with cost C, then the path from i to i+2 costs 2C, which is the same as the direct edge (i,i+2) with cost C only if C=0, but since C>0, we actually want to keep the direct edges.
+
+Wait, that's not right. Actually, for the shortest path, if we have a complete graph on [L,R] with all edges cost C, then the shortest path between any two points i<j in [L,R] is simply C (using the direct edge), not (j-i)*C.
+
+But we can't store all O(N²) edges. The key insight is that we only need to keep the minimum cost edge between any two vertices. However, even storing all pairs is O(N²).
+
+A better approach: For each vertex i, we only need to remember the minimum cost to reach vertex i+1 from i, considering all operations that cover both i and i+1. But that's not sufficient because sometimes jumping multiple steps might be cheaper.
+
+Actually, the standard solution for this problem is to use the fact that for any operation (L,R,C), we only need to add edges between consecutive vertices (i, i+1) with cost C for i from L to R-1, but only if this gives a better (smaller) cost than what we already have for that consecutive edge.
+
+Why is this sufficient? Because if we have edges (i,i+1) with cost C for all i in [L,R-1], then the path from any s to t (s<t) in [L,R] will have cost C*(t-s). But the problem says we have a direct edge of cost C. So using consecutive edges would be more expensive unless C=0.
+
+Wait, I need to reconsider. The problem says: "add an edge of length C_i between Vertex s and Vertex t" for every pair s<t in [L_i,R_i]. So we have direct edges of cost C_i between any two vertices in the range.
+
+The key insight is that for shortest paths, we don't need all these edges. We can use the following optimization:
+
+For each operation (L,R,C), instead of adding all O((R-L)²) edges, we only need to add edges between consecutive vertices (i, i+1) with cost C, but only if this gives a better cost than existing edges for that consecutive pair.
+
+But actually, that's not sufficient either. Consider if we have two operations: (1,3,2) and (2,4,3). The direct edge (1,4) with cost 6 is worse than the path 1-2-4 with cost 2+3=5.
+
+The standard solution for this problem is to use a segment tree or a similar data structure to efficiently add edges, but given the code structure, I think the intended solution is to use the fact that we only need to keep the minimum cost edge between any two vertices, and for consecutive vertices, we can use the minimum cost among all operations that cover that consecutive pair.
+
+Actually, the correct insight is: For the shortest path from 1 to N, we only need edges between consecutive vertices. Why? Because if we have a direct edge from i to j (j>i+1) with cost C, then for any k where i<k<j, we have edges (i,k) and (k,j) with cost C, so the path i->k->j costs 2C, which is worse than the direct edge i->j with cost C. So direct edges are better.
+
+But we can't store all O(N²) edges. The trick is to use the following: For each operation (L,R,C), we only need to add edges (L,R) with cost C, but that's still O(M) edges, which is acceptable.
+
+Wait, no. The problem says we add edges for every pair (s,t) with L≤s<t≤R. So for operation (1,3,2), we add edges (1,2), (1,3), (2,3) all with cost 2.
+
+The key insight for efficiency is that for any operation (L,R,C), we only need to keep the edge (L,R) with cost C, because for any s,t in [L,R], the direct edge (s,t) with cost C is at most as good as any path through other vertices in [L,R] (since any path through intermediate vertices would cost at least C per edge, and you'd need multiple edges).
+
+Actually, that's not true. If we have two operations with different costs, a path through vertices from different operations might be cheaper.
+
+The standard solution for this problem is to use a technique where for each operation (L,R,C), we add edges (i,i+1) with cost C for i from L to R-1, but only if this cost is better than what we already have for that consecutive edge. Then run Dijkstra on the resulting graph with only O(N) edges.
+
+Why is this sufficient? Because for any operation (L,R,C), if we have consecutive edges (i,i+1) with cost C for i in [L,R-1], then the path from L to R costs C*(R-L). But the problem says we have a direct edge of cost C. So if R-L > 1, then C*(R-L) > C, so the direct edge is better.
+
+This means we can't just use consecutive edges. We need to keep the direct edges.
+
+But there's a better approach: For each operation (L,R,C), we only need to keep the edge (L,R) with cost C. Why? Because for any s,t in [L,R], the direct edge (s,t) with cost C is the best way to go from s to t within this operation. And for paths that go through multiple operations, we only need the endpoints.
+
+Actually, the correct approach is to use the following: For each operation (L,R,C), we add edges (L,R) with cost C. Then run Dijkstra. But this might not be sufficient because we might need intermediate vertices.
+
+The standard solution for this problem (which is known as "Shortest Path" in AtCoder) is to use a segment tree to optimize the edge addition, but given the code structure, I think the intended solution is simpler.
+
+Looking at the sample: 
+- Operation 1: (1,3,2) adds edges (1,2), (1,3), (2,3) with cost 2
+- Operation 2: (2,4,3) adds edges (2,3), (2,4), (3,4) with cost 3
+- Operation 3: (1,4,6) adds edges (1,2), (1,3), (1,4), (2,3), (2,4), (3,4) with cost 6
+
+The shortest path is 1->2->4 with cost 2+3=5.
+
+So we need edges (1,2) with cost min(2,6)=2, (2,4) with cost min(3,6)=3.
+
+The key insight is that for each consecutive pair (i, i+1), we only need the minimum cost among all operations that cover both i and i+1. But is that sufficient?
+
+In the sample, consecutive pairs:
+- (1,2): covered by operations 1 and 3, min cost = 2
+- (2,3): covered by operations 1, 2, 3, min cost = 2
+- (3,4): covered by operations 2 and 3, min cost = 3
+
+Then the path 1->2->3->4 would cost 2+2+3=7, but the actual shortest path is 1->2->4 with cost 2+3=5.
+
+So we also need non-consecutive edges. But we can't store all pairs.
+
+The correct approach is to use the following: For each operation (L,R,C), we add edges (L,R) with cost C. Then run Dijkstra. But this might not be sufficient because we might need to go through intermediate vertices.
+
+Actually, the known solution for this problem is to use a technique where for each operation (L,R,C), we add edges (i,i+1) with cost C for i from L to R-1, but only

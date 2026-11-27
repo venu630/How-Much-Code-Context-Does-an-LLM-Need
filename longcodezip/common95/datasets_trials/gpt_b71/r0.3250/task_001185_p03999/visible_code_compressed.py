@@ -1,0 +1,65 @@
+# -*- coding: utf-8 -*-
+import sys
+import math
+import os
+import itertools
+import string
+import heapq
+import _collections
+from collections import Counter
+from collections import defaultdict
+from functools import lru_cache
+import bisect
+import re
+import queue
+from decimal import *
+
+# ... 
+
+
+    def int():
+        return int(sys.stdin.readline().rstrip())
+
+    @staticmethod
+
+# ... 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+def pop_count(x):
+    x = x - ((x >> 1) & 0x5555555555555555)
+    x = (x & 0x3333333333333333) + ((x >> 2) & 0x3333333333333333)
+    x = (x + (x >> 4)) & 0x0f0f0f0f0f0f0f0f
+    x = x + (x >> 8)
+    x = x + (x >> 16)
+    x = x + (x >> 32)
+    return x & 0x0000007f
+
+
+MOD = int(1e09) + 7
+INF = int(1e15)
+
+
+ 
+
+def main():
+
+    # sys.stdin = open("sample.txt")
+    S = Scanner.string()
+
+    n = len(S) - 1
+    ans = 0
+    [MASK]
+
+    # ... 

@@ -1,0 +1,72 @@
+def main():
+  n = int(input())
+  ar = list(map(int,input().split(' ')))
+  ans , mod = 0 , int(1e9+7)
+
+  [MASK]
+  
+  print(ans%mod)
+
+######## Python 2 and 3 footer by Pajenegod and c1729
+
+# Note because cf runs old PyPy3 version which doesn't have the sped up
+# unicode strings, PyPy3 strings will many times be slower than pypy2.
+# There is a way to get around this by using binary strings in PyPy3
+# but its syntax is different which makes it kind of a mess to use.
+
+# So on cf, use PyPy2 for best string performance.
+
+py2 = round(0.5)
+if py2:
+    from future_builtins import ascii, filter, hex, map, oct, zip
+    range = xrange
+
+import os, sys
+from io import IOBase, BytesIO
+
+BUFSIZE = 8192
+
+# ... 
+
+
+
+
+
+    def read(self):
+        while self._fill(): pass
+        return super(FastIO,self).read()
+
+
+
+    def readline(self):
+        while self.newlines == 0:
+            s = self._fill(); self.newlines = s.count(b"\n") + (not s)
+        self.newlines -= 1
+        return super(FastIO, self).readline()
+
+# ... 
+
+
+
+    def __init__(self, file):
+        self.buffer = FastIO(file)
+        self.flush = self.buffer.flush
+        self.writable = self.buffer.writable
+        if py2:
+            self.write = self.buffer.write
+            self.read = self.buffer.read
+            self.readline = self.buffer.readline
+        else:
+            self.write = lambda s:self.buffer.write(s.encode('ascii'))
+            self.read = lambda:self.buffer.read().decode('ascii')
+            self.readline = lambda:self.buffer.readline().decode('ascii')
+
+
+sys.stdin, sys.stdout = IOWrapper(sys.stdin), IOWrapper(sys.stdout)
+input = lambda: sys.stdin.readline().rstrip('\r\n')
+
+# Cout implemented in Python
+import sys
+
+# ... 
+

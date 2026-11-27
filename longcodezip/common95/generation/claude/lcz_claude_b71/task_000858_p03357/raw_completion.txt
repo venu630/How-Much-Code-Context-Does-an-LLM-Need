@@ -1,0 +1,58 @@
+Looking at this problem, I need to find the minimum number of adjacent swaps to sort both white and black balls by their numbers.
+
+The key insight is that we need to consider all possible "merged" orderings of white and black balls. The relative order within white balls must be 1,2,...,N and within black balls must be 1,2,...,N. We need to find the arrangement that minimizes total swaps.
+
+The approach:
+1. For each possible "split" - how many of the first k positions are white vs black - we can compute the cost.
+2. Actually, we need to consider all 2^N possible interleavings, but that's too many.
+
+The standard approach for this type of problem: We enumerate over all possible ways to interleave the sorted white and black sequences. The minimum swaps needed is the number of inversions in the current arrangement relative to the target.
+
+For a given target interleaving (which positions get white balls 1..N and which get black balls 1..N), the cost is the number of swaps to achieve it.
+
+The key observation: We can use DP. Let `dp[i][j]` = minimum swaps when we've placed the first `i` white balls and first `j` black balls. At each step, we either place the next white ball or the next black ball.
+
+When placing white ball `i+1` (0-indexed: `i`), it needs to go to position `i+j` (0-indexed). The cost is the number of balls currently to the left of `Wnum[i]` that should be to the right, plus adjustments.
+
+Actually, the cost of placing white ball `i` at position `i+j` from current position `Wnum[i]` in the original array: we need to count how many already-placed balls are to the right of `Wnum[i]` in original... 
+
+Let me think differently. `SB[i][p]` = number of black balls among first `i` black balls (values 1..i) that appear at positions < p in original array. Similarly `SW[i][p]`.
+
+`dp[i][j]` = min swaps having placed white 1..i and black 1..j. They occupy positions 0..i+j-1.
+
+Transition: place white ball i+1 (at original position `Wnum[i]`):
+- Cost = number of white balls i+2..N to the left of Wnum[i] + number of black balls j+1..N to the left of Wnum[i]
+- = (i - SW[i+1][Wnum[i]]) ... 
+
+Let me define `SW[i][p]` = count of white balls with value ≤ i at original positions < p.
+
+The cost to place next white ball (value i+1, position Wnum[i]) given i white and j black already placed:
+= (number of remaining white balls to left of Wnum[i]) + (number of remaining black balls to left of Wnum[i])
+= (SW[N][Wnum[i]] - SW[i+1][Wnum[i]]) + (SB[N][Wnum[i]] - SB[j][Wnum[i]])
+
+Wait, SW[i+1][Wnum[i]] counts white balls ≤ i+1 at positions < Wnum[i], but Wnum[i] itself is white ball i+1, so it's SW[i][Wnum[i]] whites with value ≤ i to the left.
+
+```python
+for i in range(N+1):
+    for p in range(2*N):
+        sw = SW[i][p] + (1 if i > 0 and Wnum[i-1] < p else 0)
+        sb = SB[i][p] + (1 if i > 0 and Bnum[i-1] < p else 0)
+        SW[i+1][p+1] = sw if i < N else 0
+        SB[i+1][p+1] = sb if i < N else 0
+
+    INF = float('inf')
+    dp = [[INF]*(N+1) for _ in range(N+1)]
+    dp[0][0] = 0
+    for i in range(N+1):
+        for j in range(N+1):
+            if dp[i][j] == INF: continue
+            if i < N:
+                p = Wnum[i]
+                cost = (SW[N][p+1] - SW[i+1][p+1]) + (SB[N][p+1] - SB[j][p+1])
+                dp[i+1][j] = min(dp[i+1][j], dp[i][j] + cost)
+            if j < N:
+                p = Bnum[j]
+                cost = (SB[N][p+1] - SB[j+1][p+1]) + (SW[N][p+1] - SW[i][p+1])
+                dp[i][j+1] = min(dp[i][j+1], dp[i][j] + cost)
+    print(dp[N][N])
+```

@@ -1,0 +1,143 @@
+
+"""                         
+
+    # ... 
+
+ // Author : raj1307 - Raj Singh
+ // Date   : 19.05.19
+ 
+"""
+ 
+
+from __future__ import division, print_function
+import os,sys
+from io import BytesIO, IOBase
+ 
+
+    # ... 
+
+
+
+def ii(): return int(input())
+
+
+def si(): return input()
+
+
+def mi(): return map(int,input().strip().split(" "))
+
+
+def li(): return list(mi())
+
+
+
+def dmain():
+    sys.setrecursionlimit(100000000)
+    threading.stack_size(40960000)
+    thread = threading.Thread(target=main)
+    thread.start()
+    
+#from collections import deque, Counter, OrderedDict,defaultdict
+#from heapq import nsmallest, nlargest, heapify,heappop ,heappush, heapreplace
+#from math import ceil,floor,log,sqrt,factorial,pow,pi
+#from bisect import bisect_left,bisect_right
+#from decimal import *,threading
+
+abc='abcdefghijklmnopqrstuvwxyz'
+abd={'a': 0, 'b': 1, 'c': 2, 'd': 3, 'e': 4, 'f': 5, 'g': 6, 'h': 7, 'i': 8, 'j': 9, 'k': 10, 'l': 11, 'm': 12, 'n': 13, 'o': 14, 'p': 15, 'q': 16, 'r': 17, 's': 18, 't': 19, 'u': 20, 'v': 21, 'w': 22, 'x': 23, 'y': 24, 'z': 25}
+mod,MOD=1000000007,998244353
+vow=['a','e','i','o','u']
+dx,dy=[-1,1,0,0],[0,0,1,-1]
+
+# ... 
+
+
+
+
+def isPowerOfTwo (x): return (x and (not(x & (x - 1))) )
+
+# ... 
+
+
+def ntl(n):return [int(i) for i in str(n)]
+
+# ... 
+
+
+
+    
+def isPrime(n) : # Check Prime Number or not 
+
+    if (n <= 1) : return False
+    if (n <= 3) : return True
+    if (n % 2 == 0 or n % 3 == 0) : return False
+    i = 5
+    while(i * i <= n) : 
+        if (n % i == 0 or n % (i + 2) == 0) : 
+            return False
+        i = i + 6
+    return True
+ 
+
+
+# For getting input from input.txt file 
+
+#sys.stdin = open('input.txt', 'r')  
+  
+
+# Printing the Output to output.txt file 
+#sys.stdout = open('output.txt', 'w') 
+
+
+
+def main():
+    
+    
+    s=si()
+    a=s[0]+s[1]
+    a=int(a)
+    b=s[2]+s[3]
+    b=int(b)
+    
+   
+    
+    [MASK]
+
+
+
+
+# region fastio
+
+BUFSIZE = 8192
+
+# ... 
+
+
+
+
+
+
+
+
+def print(*args, **kwargs):
+    """Prints the values to a stream, or to sys.stdout by default."""
+    sep, file = kwargs.pop("sep", b" "), kwargs.pop("file", sys.stdout)
+    at_start = True
+    for x in args:
+        if not at_start:
+            file.write(sep)
+        file.write(str(x))
+        at_start = False
+    file.write(kwargs.pop("end", b"\n"))
+    if kwargs.pop("flush", False):
+        file.flush()
+
+
+sys.stdin, sys.stdout = FastIO(sys.stdin), FastIO(sys.stdout)
+input = lambda: sys.stdin.readline().rstrip(b"\r\n")
+
+# endregion
+
+if __name__ == "__main__":
+    main()
+    #dmain()

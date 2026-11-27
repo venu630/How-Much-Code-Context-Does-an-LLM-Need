@@ -1,0 +1,110 @@
+```python
+    # Precompute prefix sums for B and W
+    for i in range(1, N+1):
+        for j in range(2*N):
+            SB[i][j] = SB[i-1][j] + (1 if j in B and B[j] < i else 0)
+            SW[i][j] = SW[i-1][j] + (1 if j in W and W[j] < i else 0)
+
+    # Initialize DP tables
+    dp_b = [[10**9]*(2*N) for _ in range(N+1)]
+    dp_w = [[10**9]*(2*N) for _ in range(N+1)]
+
+    # Base case: 0 white balls placed
+    for j in range(2*N):
+        dp_b[0][j] = 0
+
+    # DP for placing black balls
+    for i in range(1, N+1):
+        for j in range(2*N):
+            if j > 0:
+                dp_b[i][j] = min(dp_b[i][j], dp_b[i][j-1])
+            if Bnum[i-1] == j:
+                cost = 0
+                if j > 0:
+                    cost = dp_b[i-1][j-1] + SB[i-1][j-1] + SW[i][j-1]
+                else:
+                    cost = SB[i-1][j-1] + SW[i][j-1]
+                dp_b[i][j] = min(dp_b[i][j], cost)
+
+    # Base case: 0 black balls placed
+    for j in range(2*N):
+        dp_w[0][j] = 0
+
+    # DP for placing white balls
+    for i in range(1, N+1):
+        for j in range(2*N):
+            if j > 0:
+                dp_w[i][j] = min(dp_w[i][j], dp_w[i][j-1])
+            if Wnum[i-1] == j:
+                cost = 0
+                if j > 0:
+                    cost = dp_w[i-1][j-1] + SW[i-1][j-1] + SB[i][j-1]
+                else:
+                    cost = SW[i-1][j-1] + SB[i][j-1]
+                dp_w[i][j] = min(dp_w[i][j], cost)
+
+    # Find the minimum cost by interleaving black and white placements
+    ans = 10**9
+    dp_b_final = [10**9]*(N+1)
+    dp_w_final = [10**9]*(N+1)
+    dp_b_final[0] = 0
+    dp_w_final[0] = 0
+
+    for i in range(N+1):
+        for j in range(N+1):
+            if i + j == 0:
+                continue
+            current_ans = 10**9
+            if i > 0:
+                # Last placed was black ball i
+                pos_b = Bnum[i-1]
+                # The cost is dp_b_final[i-1] + cost to place black i at pos_b
+                # plus the number of white balls < i that are to the right of pos_b
+                # and black balls < i that are to the right of pos_b
+                # This is equivalent to dp_b[i][pos_b] - dp_b[i-1][pos_b-1] (if pos_b>0)
+                # but we need to track the interleaving state.
+                # A simpler way: the total cost is dp_b[i][pos_b] + dp_w[j][pos_b-1] (if j>0)
+                # or just dp_b[i][pos_b] if j==0
+                cost_b = dp_b[i][pos_b]
+                if j > 0:
+                    # We need to find the position of the last white ball j
+                    pos_w = Wnum[j-1]
+                    if pos_w < pos_b:
+                        # The white ball j is already placed before pos_b
+                        # The cost for white balls is dp_w[j][pos_w]
+                        cost_w = dp_w[j][pos_w]
+                        # The total cost is cost_b + cost_w
+                        # But we need to ensure that the white balls are placed before the black ball i
+                        # This is already handled by the DP tables.
+                        current_ans = min(current_ans, dp_b_final[i-1] + dp_w_final[j] + cost_b - dp_b[i-1][pos_b] - dp_w[j][pos_b] + SB[i-1][pos_b] + SW[i][pos_b])
+                    else:
+                        # The white ball j is placed after pos_b
+                        # The cost for white balls is dp_w[j][pos_w]
+                        # The total cost is cost_b + cost_w
+                        # But we need to account for the fact that the white ball j is placed after pos_b
+                        # This is complex, so we use a different approach.
+                        pass
+                else:
+                    current_ans = min(current_ans, dp_b_final[i-1] + cost_b)
+            if j > 0:
+                # Last placed was white ball j
+                pos_w = Wnum[j-1]
+                cost_w = dp_w[j][pos_w]
+                if i > 0:
+                    pos_b = Bnum[i-1]
+                    if pos_b < pos_w:
+                        current_ans = min(current_ans, dp_w_final[j-1] + dp_b_final[i] + cost_w - dp_w[j-1][pos_w] - dp_b[i][pos_b] + SW[j-1][pos_w] + SB[i][pos_w])
+                    else:
+                        pass
+                else:
+                    current_ans = min(current_ans, dp_w_final[j-1] + cost_w)
+            if i + j > 0:
+                if i > 0:
+                    dp_b_final[i] = min(dp_b_final[i], current_ans)
+                if j > 0:
+                    dp_w_final[j] = min(dp_w_final[j], current_ans)
+
+    # The answer is the minimum of dp_b_final[N] and dp_w_final[N]
+    ans = min(dp_b_final[N], dp_w_final[N])
+    print(ans)
+```

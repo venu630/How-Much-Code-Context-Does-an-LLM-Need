@@ -1,0 +1,91 @@
+#     # n must be odd at this point 
+#     # so a skip of 2 ( i = i + 2) can be used 
+#     for i in range(3,int(sqrt(n))+1,2): 
+          
+
+#         # while i divides n , print i ad divide n 
+#         while n % i== 0: 
+#             ans.append(i)
+#             n = n / i 
+              
+
+#     # Condition if n is a prime 
+#     # number greater than 2 
+#     if n > 2: 
+#         ans.append(int(n))
+ 
+
+#     return ans 
+
+
+
+def main():
+    k = int(input())
+    [MASK]
+
+        
+
+        
+
+
+        
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+# region fastio
+BUFSIZE = 8192
+
+# ... 
+
+
+
+
+
+
+
+    def __init__(self, file):
+        self.buffer = FastIO(file)
+        self.flush = self.buffer.flush
+        self.writable = self.buffer.writable
+        self.write = lambda s: self.buffer.write(s.encode("ascii"))
+        self.read = lambda: self.buffer.read().decode("ascii")
+        self.readline = lambda: self.buffer.readline().decode("ascii")
+sys.stdin, sys.stdout = IOWrapper(sys.stdin), IOWrapper(sys.stdout)
+input = lambda: sys.stdin.readline().rstrip("\r\n")
+# endregion
+ 
+if __name__ == "__main__":
+    main()

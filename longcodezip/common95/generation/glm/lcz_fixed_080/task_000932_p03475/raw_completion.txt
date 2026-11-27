@@ -1,0 +1,73 @@
+```python
+    # We are at station i (1-indexed) and want to reach station N.
+    # We'll compute the answer for each station from N-1 down to 1.
+    # The answer for station N is 0.
+    # For station i, we need to take a train from i to i+1, then from i+1 to i+2, and so on.
+    # The time to reach station N from station i is the sum of the travel times for each segment,
+    # but the waiting time for a train at each station depends on the arrival time at that station.
+
+    # Initialize the answer for station N as 0.
+    res = [0] * n
+
+    # We'll process stations from N-1 down to 0 (0-indexed).
+    # For station i (0-indexed), the next station is i+1.
+    # The segment information is csf[i] = [C_i, S_i, F_i].
+    for i in range(n-2, -1, -1):
+        c, s, f = csf[i]
+        # We are at station i at time 0 (relative to the ceremony start).
+        # We need to find the earliest time we can depart from station i.
+        # The first train departs at S_i. Subsequent trains depart every F_i seconds.
+        # The arrival time at station i+1 is (departure time from i) + c.
+        # The departure time from i is the smallest t >= current_time such that t % F_i == 0 or t < S_i.
+        # If current_time <= S_i, we can take the first train at S_i.
+        # If current_time > S_i, we need to wait for the next train.
+        # The next train time is S_i + k * F_i, where k is the smallest integer such that S_i + k * F_i >= current_time.
+        # This is equivalent to: if current_time <= S_i, wait_time = S_i - current_time.
+        # else, wait_time = (F_i - (current_time - S_i) % F_i) % F_i.
+        # Or more simply: wait_time = max(0, s - current_time) + (0 if current_time <= s else ((current_time - s + f - 1) // f) * f)
+        # A simpler way: if current_time <= s, departure_time = s.
+        # else, departure_time = ((current_time - s + f - 1) // f) * f + s.
+        # But since s is a multiple of f, we can simplify.
+        # Let current_time be the time we arrive at station i.
+        # For station i, we start at time 0.
+        # For station i+1, we start at time res[i+1].
+        # So for station i, the time we arrive at station i is 0.
+        # The time we arrive at station i+1 is the departure time from i + c.
+        # The departure time from i is:
+        #   if 0 <= s: take the first train at s.
+        #   else: (not possible as s >= 1)
+        # So departure_time = s if 0 <= s.
+        # Then arrival at i+1 is s + c.
+        # Then from i+1, the time to reach N is res[i+1], but this res[i+1] is the time from the start of the ceremony.
+        # So the time we arrive at i+1 is s + c. We then need to wait for a train from i+1.
+        # The time to reach N from i+1 is res[i+1], which is the total time from ceremony start.
+        # So the time we spend at i+1 is max(0, s_{i+1} - (s+c)) + ... if s+c > s_{i+1}.
+        # This means the recurrence is:
+        # res[i] = min_departure_time_from_i + c + res[i+1_adjusted]
+        # where res[i+1_adjusted] is the time to go from i+1 to N, starting at the arrival time at i+1.
+        # This is not a simple addition. We need to simulate the journey from i to N.
+
+        # Let's re-calculate the journey from station i to N.
+        current_time = 0
+        for j in range(i, n-1):
+            c_j, s_j, f_j = csf[j]
+            # We are at station j at time 'current_time'.
+            # We need to find the earliest train departure time from j.
+            if current_time <= s_j:
+                # Wait for the first train at s_j.
+                departure_time = s_j
+            else:
+                # We've missed the first train. Find the next one.
+                # The next train is at s_j + k * f_j, where k is the smallest integer such that s_j + k * f_j >= current_time.
+                # k = ceil((current_time - s_j) / f_j)
+                # Since s_j is a multiple of f_j, (current_time - s_j) % f_j gives the remainder.
+                # If remainder is 0, k = (current_time - s_j) // f_j.
+                # Else, k = (current_time - s_j) // f_j + 1.
+                # So departure_time = s_j + ((current_time - s_j + f_j - 1) // f_j) * f_j
+                departure_time = s_j + ((current_time - s_j + f_j - 1) // f_j) * f_j
+            # Travel to station j+1.
+            current_time = departure_time + c_j
+        res[i] = current_time
+
+    ans = res
+```

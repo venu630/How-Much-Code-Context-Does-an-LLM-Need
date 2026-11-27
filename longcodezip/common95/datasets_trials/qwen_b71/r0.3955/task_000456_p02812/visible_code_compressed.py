@@ -1,0 +1,131 @@
+# ... 
+
+
+
+
+def LI(): return list(map(int, input().split()))
+
+# ... 
+
+
+
+
+def LI_(): return list(map(lambda x: int(x)-1, input().split()))
+
+# ... 
+
+
+
+
+
+
+def S(): return list(input().rstrip())
+
+# ... 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+def B():
+    N=II()
+    S=input().rstrip()
+    ans=0
+    [MASK]
+    print(ans)
+
+
+
+    return
+
+# C
+
+# ... 
+
+
+
+
+def D():
+
+    N, K = LI()
+    R, S, P = LI()
+    T=list(input().rstrip())
+
+    # ... 
+
+
+ 
+
+def Dsyakutori():
+
+    # ... 
+
+            elif(c < ckeep and i >= 0):
+                ans += i
+                ckeep = c
+                break
+            else:
+                ckeep = c
+                break
+            c -= 1
+        if i < 0:
+            break
+        T = T+A[i]
+    print(ans)
+ 
+
+    return
+ 
+# E
+
+
+
+
+def E():
+    N, M= LI()
+    A = LI()
+    A.sort(reverse=True)
+    B=[0]*(N+1)
+    for i in range(1,N+1):
+        B[i]=B[i-1]+A[i-1]
+    D=[0]*(2*10**5+1)
+    for i in range(N):
+        D[A[i]]+=1
+    for i in range(len(D)-1,0,-1):
+        D[i-1]+=D[i]
+    l=-1
+    r=2*10**5+1
+    while r-l>1:
+        m=(l+r)//2
+        s=0
+        for i in range(N):
+            s+=D[max(1,m-A[i])]
+        if s>=M:
+            l=m
+        else:
+            r=m
+    ans=0
+    s=0
+    for i in range(N):
+        v=max(0,r-A[i])
+        t=max(0,min(D[v],M-s))
+        ans+=B[t]+t*A[i]
+        s+=t
+    ans+=l*(M-s)
+    print(ans)
+
+    
+    return
+
+# F
+
+# ... 

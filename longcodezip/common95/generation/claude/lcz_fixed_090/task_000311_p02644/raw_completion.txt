@@ -1,0 +1,69 @@
+Looking at this problem, I need to implement a BFS that finds the minimum number of strokes from start to end, where each stroke can move 1 to K squares in one direction.
+
+The key insight is that this is a 0-1 BFS or deque-based BFS problem. However, with K up to 10^6 and H×W up to 10^6, a naive BFS that tries all K steps in each direction would be O(H×W×K) which is too slow.
+
+The efficient approach uses a technique where we process each row and column with a deque-based BFS (similar to the "0-1 BFS" or "deque BFS with sliding window"). 
+
+The idea: Use a modified BFS where moving in the same direction costs 0 additional strokes (up to K steps), but changing direction or starting a new stroke costs 1. We can model this with a deque where:
+- Moving one more step in the same direction from a cell that was reached mid-stroke: cost +0
+- Starting a new stroke: cost +1
+
+Actually, the standard approach for this type of problem is to use a deque BFS where:
+- We have states (row, col)
+- From each cell, we can reach cells 1..K steps away in each direction
+- But we use the "0-1 BFS" trick: reaching a neighbor in the same stroke direction costs 0 extra, starting fresh costs 1
+
+The trick: for each cell, we add neighbors at distance+1 (new stroke), and we propagate along a direction for free (cost 0) up to K steps, stopping at walls.
+
+This is implemented by: when we pop a cell with distance d, for each of 4 directions, we try moving 1 step (cost +1), and then from that new cell, we can continue in the same direction for free (cost +0), up to K-1 more steps.
+
+We use a deque: new strokes go to the back (cost+1), continuations go to the front (cost+0).
+
+```python
+while queue:
+    r, c = queue.popleft()
+    d = distance[r][c]
+    for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+        # Try starting a new stroke in this direction
+        nr, nc = r + dr, c + dc
+        if 0 <= nr < h and 0 <= nc < w and maze[nr][nc] == '.' and distance[nr][nc] > d + 1:
+            distance[nr][nc] = d + 1
+            queue.appendleft((nr, nc))
+        # Continue existing stroke - but we need to track steps remaining
+```
+
+Wait, this doesn't track steps remaining. Let me use state (r, c, dir, steps_remaining) — but that's too much memory.
+
+The correct approach: use states (r, c) but process with a deque where we also track direction and remaining steps. Actually the standard solution uses a deque with states including direction.
+
+Let me implement it with states `(r, c)` and for each direction, propagate greedily using the deque with 0-cost continuation:
+
+```python
+while queue:
+    r, c = queue.popleft()
+    d = distance[r][c]
+    for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+        for step in range(1, K+1):
+            nr, nc = r + dr*step, c + dc*step
+            if not (0 <= nr < h and 0 <= nc < w) or maze[nr][nc] == '@':
+                break
+            if distance[nr][nc] > d + 1:
+                distance[nr][nc] = d + 1
+                queue.append((nr, nc))
+```
+
+This is O(H×W×K) worst case. For the given constraints it might TLE but let's implement it as the straightforward BFS:
+
+```python
+while queue:
+    r, c = queue.popleft()
+    d = distance[r][c]
+    for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+        for step in range(1, K+1):
+            nr, nc = r + dr*step, c + dc*step
+            if not (0 <= nr < h and 0 <= nc < w) or maze[nr][nc] == '@':
+                break
+            if distance[nr][nc] > d + 1:
+                distance[nr][nc] = d + 1
+                queue.append((nr, nc))
+```

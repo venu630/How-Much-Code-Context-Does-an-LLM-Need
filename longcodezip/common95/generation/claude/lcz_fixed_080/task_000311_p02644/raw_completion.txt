@@ -1,0 +1,84 @@
+Looking at this problem, I need to implement a BFS that finds the minimum number of strokes from start to end, where each stroke can move 1 to K squares in one of 4 directions.
+
+This is a classic "0-1 BFS" or more specifically a BFS with a deque optimization. The key insight is that moving in the same direction costs 0 additional strokes (we're extending the current stroke), but changing direction or starting a new stroke costs 1.
+
+Actually, the standard approach for this type of problem (move 1 to K steps in one direction per stroke) uses a modified BFS where:
+- We use a deque
+- Moving to an adjacent cell in the same direction costs 0 (we're continuing the stroke)
+- Starting a new stroke (changing direction or first move) costs 1
+
+This is the "0-1 BFS" approach where we model states as (row, col, direction) and transitions:
+- Continue in same direction: cost 0
+- Start new direction: cost 1
+
+The state space is H*W*4, and we use a deque for 0-1 BFS.
+
+Let me implement this:
+
+```python
+while queue:
+    dist, r, c, d = heappop(queue)  # or deque for 0-1 BFS
+```
+
+For 0-1 BFS with deque:
+- State: (row, col, direction) where direction is 0,1,2,3
+- From state (r,c,dir): move one step in `dir` direction (cost 0 if same dir, cost 1 if new dir)
+- Actually: from (r,c), try all 4 directions as new strokes (cost 1), then extend in same direction (cost 0)
+
+The replacement for `[MASK]` should be the main BFS loop body:
+
+```python
+            dirs = [(-1,0),(1,0),(0,-1),(0,1)]
+            # Use 0-1 BFS with states (row, col, dir)
+            # dist_d[r][c][d] = min strokes
+            dist_d = [[[inf]*4 for _ in range(w)] for _ in range(h)]
+            dq = deque()
+            for d in range(4):
+                dist_d[s[0]][s[1]][d] = 0
+                dq.append((s[0], s[1], d))
+            while dq:
+                r, c, d = dq.popleft()
+                cur = dist_d[r][c][d]
+                if cur > distance[r][c]:
+                    continue
+                distance[r][c] = min(distance[r][c], cur)
+                dr, dc = dirs[d]
+                nr, nc = r+dr, c+dc
+                if 0<=nr<h and 0<=nc<w and maze[nr][nc]!=('@'):
+                    # continue same direction: cost 0
+                    if cur < dist_d[nr][nc][d]:
+                        dist_d[nr][nc][d] = cur
+                        dq.appendleft((nr, nc, d))
+                        distance[nr][nc] = min(distance[nr][nc], cur)
+                # start new direction from current cell: cost 1
+                for nd in range(4):
+                    if nd != d:
+                        if cur+1 < dist_d[r][c][nd]:
+                            dist_d[r][c][nd] = cur+1
+                            dq.append((r, c, nd))
+```
+
+The answer is:
+
+```python
+            dirs = [(-1,0),(1,0),(0,-1),(0,1)]
+            dist_d = [[[inf]*4 for _ in range(w)] for _ in range(h)]
+            dq = deque()
+            for d in range(4):
+                dist_d[s[0]][s[1]][d] = 0
+                dq.append((s[0], s[1], d))
+            while dq:
+                r, c, d = dq.popleft()
+                cur = dist_d[r][c][d]
+                distance[r][c] = min(distance[r][c], cur)
+                dr, dc = dirs[d]
+                nr, nc = r+dr, c+dc
+                if 0<=nr<h and 0<=nc<w and maze[nr][nc]!='@' and cur < dist_d[nr][nc][d]:
+                    dist_d[nr][nc][d] = cur
+                    dq.appendleft((nr, nc, d))
+                    distance[nr][nc] = min(distance[nr][nc], cur)
+                for nd in range(4):
+                    if nd != d and cur+1 < dist_d[r][c][nd]:
+                        dist_d[r][c][nd] = cur+1
+                        dq.append((r, c, nd))
+```

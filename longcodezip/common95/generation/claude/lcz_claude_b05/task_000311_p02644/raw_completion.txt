@@ -1,0 +1,62 @@
+Looking at this problem, I need to implement a BFS that handles movement of 1 to K squares in 4 directions, where movement cannot pass through lotus leaves (@).
+
+The key insight is that this is a 0-1 BFS or more specifically a BFS where from each cell, we can move up to K steps in each direction, but we stop if we hit a wall (@) or the grid boundary.
+
+The naive approach would be O(H*W*K) which could be too slow. However, we need a smarter approach.
+
+The standard approach for this type of problem (move 1 to K steps) uses a deque-based BFS with a "sliding window" optimization. The idea is:
+
+For each row/column, we process cells and use the fact that if we can reach cell A in `d` steps, then from A we can reach cells within K distance in the same row/column in `d+1` steps.
+
+The efficient approach uses a modified BFS where we track, for each cell, the minimum distance. When processing a cell, we propagate to neighbors. To avoid O(K) per cell, we use the observation that in a line (row or column), if cell `p` can reach cell `q` (q = p+1) in 0 extra strokes (same stroke), we can use a deque where moving one step within the same stroke costs 0, and starting a new stroke costs 1.
+
+This is the classic "0-1 BFS" trick: moving within the same stroke (extending current direction) costs 0, starting a new stroke costs 1.
+
+So the state is (row, col) and we use a deque. From state (r,c) with distance d:
+- For each of 4 directions, we can move 1 step (cost 1 new stroke) to an adjacent cell, then continue in the same direction for free (cost 0) up to K-1 more steps.
+
+Wait, more precisely: starting a stroke costs 1, and each subsequent step in the same direction costs 0. But we need to track direction too, or use the trick where we add intermediate cells with cost 0.
+
+The standard trick: when we move from (r,c) to (r,c+1) with cost 1 (new stroke), we also add (r,c+1) → (r,c+2) with cost 0 (continuing same stroke), up to K steps total.
+
+So in the BFS:
+- Moving to a new cell starting a new stroke: cost 1
+- Moving to a next cell continuing the same stroke: cost 0
+
+We implement this with a deque (0-1 BFS): cost-0 edges go to front, cost-1 edges go to back.
+
+But we need to limit to K steps per stroke. We can handle this by not tracking direction explicitly but instead: when we first reach a cell with distance d, we try extending in all 4 directions with cost 1 for the first step, then cost 0 for subsequent steps (up to K total).
+
+To avoid reprocessing, we track visited. The 0-1 BFS with intermediate nodes approach works here.
+
+```python
+while queue:
+    r, c = queue.popleft()
+    d = distance[r][c]
+    for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+        for step in range(1, K+1):
+            nr, nc = r + dr*step, c + dc*step
+            if nr < 0 or nr >= h or nc < 0 or nc >= w:
+                break
+            if maze[nr][nc] == '@':
+                break
+            nd = d + 1
+            if nd < distance[nr][nc]:
+                distance[nr][nc] = nd
+                queue.append((nr, nc))
+```
+
+But this is O(H*W*K) which is too slow. I need the 0-1 BFS optimization with cost-0 continuation edges:
+
+```python
+while queue:
+    r, c = queue.popleft()
+    d = distance[r][c]
+    for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+        nr, nc = r+dr, c+dc
+        if 0<=nr<h and 0<=nc<w and maze[nr][nc]!='@' and d+1<distance[nr][nc]:
+            distance[nr][nc] = d+1
+            queue.appendleft((nr,nc)) if False else queue.append((nr,nc))
+```
+
+Given constraints and typical competitive programming solutions, I'll implement the O(H*W*K) BFS but with early termination via proper visited checking:

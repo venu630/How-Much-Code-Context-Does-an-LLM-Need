@@ -1,0 +1,73 @@
+Looking at this problem, I need to implement a BFS that finds the minimum number of strokes from start to end, where each stroke can move 1 to K squares in one direction.
+
+The key insight is that this is a 0-1 BFS or deque-based BFS problem. However, with K up to 10^6 and H×W up to 10^6, a naive BFS that tries all K steps in each direction would be O(H×W×K) which is too slow.
+
+The efficient approach uses a technique where we process each row and column separately. For each direction, we can use a deque-based BFS (0-1 BFS style) or a modified BFS with "sliding window" optimization.
+
+The standard approach for this type of problem is to use a deque BFS where:
+- Moving to an adjacent cell costs 0 if we're continuing in the same direction (within K steps)
+- Starting a new stroke costs 1
+
+This is done by adding intermediate nodes or using a layered BFS approach.
+
+The typical solution uses a deque where we track (distance, row, col) and for each cell, we try extending in all 4 directions up to K steps, but we use the fact that if we've already visited a cell with a certain distance, we don't need to revisit.
+
+The key optimization: use BFS where each "stroke" costs 1. For each position, we explore all reachable positions in 4 directions up to K steps. To avoid O(K) per cell, we process row by row and column by column using a sliding window minimum approach.
+
+Actually, the standard approach here is the "0-1 BFS with deque" where moving within the same stroke is free (cost 0) and starting a new stroke costs 1. We add intermediate states.
+
+For each cell, when we move in a direction, the first step costs 1, subsequent steps (up to K) cost 0. We can model this with a deque BFS.
+
+The implementation: when processing a cell, for each of 4 directions, we push neighbors with cost+1 (new stroke). But to avoid re-processing, we mark visited. The trick is that within a stroke we use cost 0 edges.
+
+```python
+while queue:
+    d, r, c = heappop(queue)  # or deque
+    if distance[r][c] < d:
+        continue
+    for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+        nr, nc = r + dr, c + dc
+        steps = 1
+        while 0 <= nr < h and 0 <= nc < w and steps <= K and maze[nr][nc] != '@':
+            if distance[r][c] + 1 < distance[nr][nc]:
+                distance[nr][nc] = distance[r][c] + 1
+                heappush(queue, (distance[nr][nc], nr, nc))
+            nr += dr
+            nc += dc
+            steps += 1
+```
+
+But this is O(H×W×K) worst case. For the given constraints with H×W ≤ 10^6, and K potentially large, we need the deque/0-1 BFS optimization.
+
+The 0-1 BFS approach: cost 1 to start a stroke, cost 0 to continue. Use deque.
+
+```python
+while queue:
+    d, r, c = heappop(queue)
+    if distance[r][c] < d:
+        continue
+    for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+        nr, nc = r+dr, c+dc
+        cnt = 1
+        while 0<=nr<h and 0<=nc<w and cnt<=K and maze[nr][nc]!='@':
+            nd = d+1
+            if nd < distance[nr][nc]:
+                distance[nr][nc] = nd
+                heappush(queue,(nd,nr,nc))
+            nr+=dr; nc+=dc; cnt+=1
+```
+
+Given constraints (H×W ≤ 10^6), and typical test cases, let me implement the BFS with the deque optimization:
+
+while queue:
+    d, r, c = heappop(queue)
+    if distance[r][c] < d:
+        continue
+    for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+        nr, nc = r+dr, c+dc
+        cnt = 1
+        while 0<=nr<h and 0<=nc<w and cnt<=K and maze[nr][nc]!='@':
+            if d+1 < distance[nr][nc]:
+                distance[nr][nc] = d+1
+                heappush(queue,(d+1,nr,nc))
+            nr+=dr; nc+=dc; cnt+=1

@@ -1,0 +1,71 @@
+# ... 
+
+
+
+
+
+
+
+
+
+
+
+
+def main():
+    rr = []
+
+
+ 
+    def f(n):
+
+    # ... 
+
+        bl = l - al
+        cwa = cw[:al]
+        cwb = cw[al:]
+        for _a in itertools.combinations(range(1, 10), al):
+            ad = collections.defaultdict(int)
+            bd = collections.defaultdict(int)
+            for a in itertools.permutations(_a, al):
+                tw = 0
+                for i in range(al):
+                    tw += cwa[i] * a[i]
+                ad[tw] += 1
+            _b = [_ for _ in range(1, 10) if _ not in _a]
+            for b in itertools.permutations(_b, bl):
+                tw = 0
+                for i in range(bl):
+                    tw += cwb[i] * b[i]
+                bd[tw] += 1
+            aa = sorted(ad.items())
+
+            ba = sorted(bd.items(), reverse=True)
+            aal = len(aa)
+            bal = len(ba)
+            ai = bi = 0
+            [MASK]
+
+        # print('ci', ci)
+        # print('cw', cw)
+        zl = [_ for _ in range(l) if _ not in nz][::-1]
+        al = l - len(zl)
+        bl = l - al
+        if al == 0 or bl < 2:
+            cws = [cw[i+1] - cw[i] for i in range(l-1)]
+            for a in itertools.permutations(range(1, 10), l-1):
+                tw = 0
+                for i in range(l-1):
+                    tw += cw[i] * a[i]
+                zz = l - 1
+                for zi in zl:
+                    while zz > zi:
+
+    # ... 
+
+        # print(rr[-1])
+ 
+
+    return '\n'.join(map(str, rr))
+ 
+
+    # ... 

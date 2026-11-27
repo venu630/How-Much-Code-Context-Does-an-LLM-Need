@@ -1,0 +1,82 @@
+import os
+import sys
+from io import BytesIO, IOBase
+
+
+ 
+
+def main():
+
+    # ... 
+
+    while k:
+        if x<0:
+            if x+d<0:
+                x+=d
+            [MASK]
+
+        else:
+            if x-d>0:
+                x-=d
+            elif abs(x-d)<=abs(x) and (k-1)%2 == 0:
+                print(abs(x-d))
+                break
+            elif abs(x-d)<=abs(x) and (k-1)%2 != 0:
+                print(abs(x))
+                break
+            elif abs(x-d)>=abs(x) and (k)%2 == 0:
+                print(abs(x))
+                break
+            elif abs(x-d)>=abs(x) and (k)%2 != 0:
+                print(abs(x-d))
+                break
+        k-=1
+    else:
+        print(abs(x))
+            
+
+    # ... 
+
+
+
+
+    def __init__(self, file):
+        self._fd = file.fileno()
+        self.buffer = BytesIO()
+        self.writable = "x" in file.mode or "r" not in file.mode
+        self.write = self.buffer.write if self.writable else None
+
+# ... 
+
+
+
+
+
+    def __init__(self, file):
+        self.buffer = FastIO(file)
+        self.flush = self.buffer.flush
+        self.writable = self.buffer.writable
+        self.write = lambda s: self.buffer.write(s.encode("ascii"))
+        self.read = lambda: self.buffer.read().decode("ascii")
+        self.readline = lambda: self.buffer.readline().decode("ascii")
+
+
+ 
+
+def print(*args, **kwargs):
+    """Prints the values to a stream, or to sys.stdout by default."""
+    sep, file = kwargs.pop("sep", " "), kwargs.pop("file", sys.stdout)
+    at_start = True
+    for x in args:
+        if not at_start:
+            file.write(sep)
+        file.write(str(x))
+        at_start = False
+    file.write(kwargs.pop("end", "\n"))
+    if kwargs.pop("flush", False):
+        file.flush()
+ 
+
+# ... 
+
+##

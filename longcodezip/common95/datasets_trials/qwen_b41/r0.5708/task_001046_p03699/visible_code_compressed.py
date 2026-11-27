@@ -1,0 +1,69 @@
+# ... 
+
+
+ 
+def getinputdata():
+ 
+    # 配列初期化
+    array_result = []
+    
+    data = input()
+ 
+    
+
+    array_result.append(data.split(" "))
+ 
+    flg = 1
+ 
+    try:
+ 
+
+
+        [MASK]
+
+    # ... 
+
+
+        return array_result
+ 
+
+ 
+
+    # ... 
+
+
+#for v in arr_result_desc:
+#
+##    print(mysum,v,ngsum)
+#    if (mysum + v + ngsum) % 10 != 0:
+#        
+#        
+##        print("true")
+#        mysum += v 
+#        mysum+=ngsum
+#        ngsum=0
+#        
+#    else:
+#        
+#        
+#        ngsum += v
+    
+
+    # ... 
+
+#    print(cnt)
+    
+
+    # ... 
+
+        break
+        
+
+    # ... 
+
+
+#            print(mysum)
+            if mysum%10!=0:
+ 
+
+    # ... 

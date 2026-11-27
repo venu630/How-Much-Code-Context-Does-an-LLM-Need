@@ -1,0 +1,70 @@
+Looking at this problem, I need to implement a BFS that finds the minimum number of strokes from start to end, where each stroke can move 1 to K squares in one direction.
+
+The key insight is that this is a 0-1 BFS or a modified BFS problem. A naive BFS would be O(H*W*K) which could be too slow. Instead, we can use a deque-based BFS with a "0-cost continuation" trick:
+
+- When we move in a direction, the first step costs 1 stroke
+- Continuing in the same direction (up to K steps) costs 0 additional strokes
+
+This is the classic "0-1 BFS" approach where we use a deque. When we extend a move in the same direction (cost 0), we add to the front; when we start a new direction (cost 1), we add to the back.
+
+Actually, the standard approach for this type of problem is to use a modified BFS where we track direction and remaining steps. Each "new direction" costs 1, and continuing in the same direction costs 0. This gives us a 0-1 BFS.
+
+State: (row, col, direction, steps_remaining) - but this might be complex.
+
+Simpler: State is just (row, col). From each cell, we can reach up to K cells in each of 4 directions. But we need to avoid lotus leaves.
+
+The efficient approach: Use BFS with deque. For each cell, when we "start" moving in a direction, cost +1. We can continue up to K steps for free (cost 0). So we push continuations to front of deque.
+
+The [MASK] should be the main BFS loop body inside `bfsg()`:
+
+```python
+while queue:
+    r, c = queue.popleft()
+    for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+        for step in range(1, K+1):
+            nr, nc = r + dr*step, c + dc*step
+            if 0 <= nr < h and 0 <= nc < w and maze[nr][nc] != '@':
+                if distance[r][c] + 1 < distance[nr][nc]:
+                    distance[nr][nc] = distance[r][c] + 1
+                    queue.append((nr, nc))
+            else:
+                break
+```
+
+But this is O(H*W*K) which is too slow. The 0-1 BFS trick:
+
+State includes direction. Cost 1 to start new direction, cost 0 to continue.
+
+```python
+while queue:
+    dist, r, c = queue.popleft()
+    if dist > distance[r][c]:
+        continue
+    for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+        nr, nc = r + dr, c + dc
+        if 0 <= nr < h and 0 <= nc < w and maze[nr][nc] != '@':
+            nd = distance[r][c] + 1
+            if nd < distance[nr][nc]:
+                distance[nr][nc] = nd
+                queue.appendleft((nd, nr, nc))
+        # continue direction handled by... 
+```
+
+This doesn't handle K steps. Let me use the proper 0-1 BFS with direction state stored separately using a `steps` array.
+
+The correct [MASK] replacement:
+
+```python
+            while queue:
+                r, c = queue.popleft()
+                d = distance[r][c]
+                for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+                    for step in range(1, K+1):
+                        nr, nc = r + dr*step, c + dc*step
+                        if 0 <= nr < h and 0 <= nc < w and maze[nr][nc] != '@':
+                            if d + 1 < distance[nr][nc]:
+                                distance[nr][nc] = d + 1
+                                queue.append((nr, nc))
+                        else:
+                            break
+```
