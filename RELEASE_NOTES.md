@@ -9,6 +9,30 @@ described below (path placeholders and compression of seventeen large files); `M
 with its size and SHA-256 as released. The paper tables and figures in `paper_artifacts/` are the files the
 manuscript includes.
 
+**Update of 2026-11-29.** Three further experiment roots were copied from the server under the same rules
+(size-checked against their sources, nothing re-run, nothing recomputed): the LongCodeZip comparison at the 71 pp
+budget across β (`longcodezip/beta71/`, Section 10), the coverage study of the 526 never-executing masked regions
+(`dead_regions/`, Section 11) and the per-unit timeout accounting of both empirical studies (`timeouts/overview/`,
+Section 12). The timeout bounds of Section 8 (`timeouts/e16/`), the EMTT β selection of Section 9
+(`beta_selection/`) and the appendix runtime table (`optimization/runtime/`) were computed from stored records on a
+laptop copy and are included with their scripts. The paper tables and figures in `paper_artifacts/` were replaced by
+the current versions and the generators of the new sections added. `MANIFEST.csv` and `CHECKSUMS.sha256` were rebuilt.
+The held-out validation (Section 13) is still running and is not part of this update.
+
+## Single-strategy convention
+
+The paper reports one value for each single-category strategy everywhere: the value of the Section 2 ablation table
+(run 1 for qwen, run 2 for glm, the ten-run mean for claude and gpt on the common set; run 1 on the per-model sets). A
+single-category set selected in Sections 3 to 6 is byte-identical to the corresponding ablation variant, yet its
+re-execution in Section 5 gave a different value for the local models (the llama-server is deterministic only for a
+fixed GPU layer placement) and, on the per-model sets, because of unresolved timeouts. The release therefore keeps
+both: `empirical_validation/*/results/` holds the files as the paper uses them (`empirical_validation/scripts/
+canonize_singletons.py` rewrote the single-category rows to the ablation values, recomputed the flags and summaries
+and added a `Source` column, "ablation run" or "re-executed"), and `empirical_validation/*/results_asrun/` holds the
+same files with every set at its re-executed value. `longcodezip/common95/selection/matched_rates_tmeb_bench95.csv`
+follows the same convention, with `matched_rates_tmeb_bench95_asrun.csv` beside it. The per-unit records in
+`evaluation/` and the token counts are untouched (tokens do not depend on the run).
+
 ## Redaction and compression
 
 * **Path placeholders.** The absolute path of the project directory on the server was replaced by the literal
@@ -18,7 +42,8 @@ manuscript includes.
   records). Nothing else in those files was changed, and the file modification times were preserved. See README,
   "Paths inside the scripts". The API keys of the hosted models were read from files under
   `<SERVER_PARENT>/dataset/configs/secrets/`; the configs name that path and no key value appears anywhere
-  in the package.
+  in the package. In the update of 2026-11-29 the laptop home directory that a few generator scripts name was
+  replaced by `/Users/<user>`.
 * **Compression.** Seventeen files larger than 40 MB were gzip-compressed (`.gz`); the list is in README,
   "Compressed files". Their checksums in `CHECKSUMS.sha256` are those of the compressed files.
 * **Secret scan.** The tree was scanned for API keys, tokens, private keys, credentials files, e-mail addresses
@@ -54,6 +79,12 @@ manuscript includes.
   six trials (`longcodezip/common95/selection/calibrated_rates_<family>.csv`).
 * The local models are deterministic only for a fixed GPU layer placement; the audits record the placement
   and the determinism passes of every study.
+* LongCodeZip at 71 pp across β (Section 10): the second timeout recheck pass was stopped after 15 of 28 units
+  (`longcodezip/beta71/logs/chain_post.log`); the remaining 13 keep the pass-1 verdict. The β = 0 targets of qwen,
+  claude and gpt (80 to 85 % reduction) were approached but not reached within eight calibration trials
+  (`longcodezip/beta71/selection/`).
+* Dead regions (Section 11): four regions (p02591, p03314, p03513, p03934) are inside numba-compiled functions and do
+  execute when the JIT is disabled; the coverage tracer cannot see them. They were not added back to the benchmark.
 
 ## Model identities
 

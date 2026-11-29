@@ -101,7 +101,10 @@ for f in FAM:
 misses = [(f, E) for f in FAM for E in BUD if chosen[f][E]["emp_within_budget"] != "yes"]
 single_misses = [(f, E) for f, E in misses if chosen[f][E]["|S|"] == "1"]
 singles = [r for f in FAM for r in S[f]["ret_exceed"] if r["|S|"] == "1"]; multis = [(f, r) for f in FAM for r in S[f]["ret_exceed"] if r["|S|"] != "1"]
-exceed_sentence = ("%d of them are single-category selections at the 5, 7 and 11~pp budgets whose measured error differs from the Table~\\ref{tab:ablation95-error-vs-tokens} value by one to three problems (the run-to-run variation of Section~\\ref{sec:emp95-common})" % len(singles)) + (("; the remaining %s %s" % ("one is" if len(multis) == 1 else "%d are" % len(multis), lst(["%s at %d~pp with $\\beta=%s$ (%s, measured %.2f~pp)" % (LAB[f], int(float(r["budget"])), bstr(r["beta"]), setstr(r["S"]), fl(r["empirical_error"])) for f, r in multis]))) if multis else "")
+_parts = []
+if singles: _parts.append("%d of them are single-category selections at the 5, 7 and 11~pp budgets whose measured error differs from the Table~\\ref{tab:ablation95-error-vs-tokens} value by one to three problems (the run-to-run variation of Section~\\ref{sec:emp95-common})" % len(singles))
+if multis: _parts.append(("the remaining %s %s" % ("one is" if len(multis) == 1 else "%d are" % len(multis), lst(["%s at %d~pp with $\\beta=%s$ (%s, measured %.2f~pp)" % (LAB[f], int(float(r["budget"])), bstr(r["beta"]), setstr(r["S"]), fl(r["empirical_error"])) for f, r in multis]))) if singles else ("%s %s" % ("it is" if len(multis) == 1 else "they are", lst(["%s at %d~pp with $\\beta=%s$ (%s, measured %.2f~pp)" % (LAB[f], int(float(r["budget"])), bstr(r["beta"]), setstr(r["S"]), fl(r["empirical_error"])) for f, r in multis]))))
+exceed_sentence = ("%d retained candidate%s exceed%s %s budget when measured" % (tot_ret_exceed, "s" if tot_ret_exceed != 1 else "", "" if tot_ret_exceed != 1 else "s", "their" if tot_ret_exceed != 1 else "its")) + ("; " + "; ".join(_parts) if _parts else "")
 gain_hi = {f: S[f]["gains"][71] for f in FAM}; gain_mid = {f: S[f]["gains"][41] for f in FAM}
 text = r"""\section{Budget-aware selection of $\beta$}
 \label{sec:betasel}
@@ -145,7 +148,7 @@ Table~\ref{tab:betasel-chosen} collects the chosen configuration of every model 
 """ + "\n\n".join(para(f) for f in FAM) + r"""
 
 \paragraph{Across the four models.}
-Of the 120 candidates, %d are discarded by the estimate: %d of the discards are confirmed by the measurement and %d are conservative. %d retained candidates exceed their budget when measured; %s. The chosen $\beta^\ast$ is %s. %d of the 24 chosen selections stay within their budget when executed; %s. The gain over the fixed choice $\beta=1$ grows with the budget: at 41~pp the chosen sets remove %s points more of the prompt for the four models, and at 71~pp %s points more, while $\beta=0$ exceeds its budget in %d of its 24 candidates. The chosen sets, with their measured token reductions, are the reference points of the comparison with LongCodeZip (Section~\ref{sec:lcz95}).
+Of the 120 candidates, %d are discarded by the estimate: %d of the discards are confirmed by the measurement and %d are conservative. %s. The chosen $\beta^\ast$ is %s. %d of the 24 chosen selections stay within their budget when executed; %s. The gain over the fixed choice $\beta=1$ grows with the budget: at 41~pp the chosen sets remove %s points more of the prompt for the four models, and at 71~pp %s points more, while $\beta=0$ exceeds its budget in %d of its 24 candidates. The chosen sets, with their measured token reductions, are the reference points of the comparison with LongCodeZip (Section~\ref{sec:lcz95}).
 
 \input{tab_betasel_cands_qwen}
 \input{tab_betasel_cands_claude}
@@ -155,11 +158,11 @@ Of the 120 candidates, %d are discarded by the estimate: %d of the discards are 
 \paragraph{Files.}
 \sloppy The selection is computed offline from the artefacts of Sections~\ref{sec:ablation95}, \ref{sec:heur95-common} and \ref{sec:emp95-common} by \texttt{beta\_selection\_bench95/scripts/beta\_selection\_bench95\_tmeb.py}; its outputs (\texttt{candidates\_paper\_grid.csv}, \texttt{chosen\_paper\_grid.csv}, the per-run failure sets and a fine-grid variant with $\beta$ in steps of 0.1) are in \texttt{beta\_selection\_bench95/results/<model>/}. No model was called and no program was executed for this section.
 """ % (
-    tot_disc, tot_conf, tot_cons, tot_ret_exceed,
+    tot_disc, tot_conf, tot_cons,
     exceed_sentence,
     lst([r"$%s$ in %d cases" % (b, n) for b, n in sorted(beta_counts.items(), key=lambda x: -float(x[0]))]),
     tot_within,
-    ("the %d exceedances are %s" % (len(misses), lst(["%s at %d~pp (%s, %.2f~pp)" % (LAB[f], E, setstr(chosen[f][E]["S_star"]), fl(chosen[f][E]["empirical_error"])) for f, E in misses]))) if misses else "none exceeds",
+    (("the %d exceedances are %s" % (len(misses), lst(["%s at %d~pp (%s, %.2f~pp)" % (LAB[f], E, setstr(chosen[f][E]["S_star"]), fl(chosen[f][E]["empirical_error"])) for f, E in misses]))) if len(misses) > 1 else ("the one exceedance is %s" % lst(["%s at %d~pp (%s, %.2f~pp)" % (LAB[f], E, setstr(chosen[f][E]["S_star"]), fl(chosen[f][E]["empirical_error"])) for f, E in misses]))) if misses else "none exceeds",
     lst(["%.1f" % gain_mid[f] for f in FAM]), lst(["%.1f" % gain_hi[f] for f in FAM]), sum(S[f]["b0_exceed"] for f in FAM))
 (OUT / "section_beta_selection.tex").write_text(text)
 print("written; discards", tot_disc, "confirmed", tot_conf, "conservative", tot_cons, "retained-exceed", tot_ret_exceed, "within", tot_within, "beta counts", beta_counts, "misses", misses)

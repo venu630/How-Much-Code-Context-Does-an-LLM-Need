@@ -16,10 +16,12 @@ traced to a file here.
 |---|---|---|
 | `benchmark/` | 1 | The 1,212-program pool, the 588-problem benchmark, input generators, kept inputs with expected outputs, mutants and mutation scores, oracle tiers, the four models' completions and per-task verdicts. |
 | `ablation/` | 2 | The eleven-category ownership maps and atomic ablation datasets, run 1 on the 95 common-solved problems (`common95/`) and on each model's own solved set (`per_model/`), the 13 repetition runs, token counts, audits. |
-| `optimization/` | 3, 4 | TMEB and EMTT heuristics, the HiGHS MILP comparison, the exhaustive 2,048-subset frontiers and the budget-selection rule, for the common set and per model. |
-| `empirical_validation/` | 5 | The 240 (common) and 200 (per model) executed configurations: combined ablation datasets, completions, per-task verdicts, token counts, audits. |
-| `beta_selection/` | 6 | Budget-aware selection of β from the stored runs (no model calls). |
-| `longcodezip/` | 7 | The LongCodeZip library patches, calibrated retention rates, compressed programs, completions and verdicts. |
+| `optimization/` | 3, 4, Appendix | TMEB and EMTT heuristics, the HiGHS MILP comparison, the exhaustive 2,048-subset frontiers and the budget-selection rule, for the common set and per model; `runtime/` holds the MILP-versus-heuristic timing of the appendix. |
+| `empirical_validation/` | 5 | The 240 (common) and 200 (per model) executed configurations: combined ablation datasets, completions, per-task verdicts, token counts, audits. `results/` carries the single-strategy convention of the paper, `results_asrun/` the values as executed (see RELEASE_NOTES, "Single-strategy convention"). |
+| `beta_selection/` | 6, 9 | Budget-aware selection of β from the stored runs, for TMEB (Section 6) and EMTT (Section 9); no model calls. |
+| `longcodezip/` | 7, 10 | The LongCodeZip library patches, calibrated retention rates, compressed programs, completions and verdicts (`common95/`), and the 71 pp comparison across β (`beta71/`). |
+| `timeouts/` | 8, 12 | The unresolved-timeout bounds behind the 16 pp exceedances (`e16/`) and the per-unit timeout accounting of both empirical studies (`overview/`); derived from stored records, no model calls. |
+| `dead_regions/` | 11 | Coverage runs and classification of the 526 masked regions that never execute, dead-code prevalence in the benchmark, AST-exact proxy. |
 | `paper_artifacts/` | all | Every table (`.tex`) and figure (`.pdf`) of the paper as generated, and the scripts that generated them. |
 | `MANIFEST.csv`, `CHECKSUMS.sha256` | | Path, size, SHA-256 and group of every file; verify with `sha256sum -c CHECKSUMS.sha256`. |
 | `RELEASE_NOTES.md` | | Provenance, what was intentionally left out and why, model identities. |
@@ -150,12 +152,20 @@ empirical_validation/
                        generation/<family>/<set>/<task>/ (raw completion + metadata)
                        evaluation/<family>/<set>/results.jsonl (one record per unit, per-input outcomes) and summary.json
                        results/ (empirical_error_per_configuration.csv, empirical_error_per_subset.csv,
-                                 <family>_final_results_{tmeb,emtt}.csv, summary_final_tables.json)
+                                 <family>_final_results_{tmeb,emtt}.csv, summary_final_tables.json; single-strategy
+                                 convention, with a Source column: "ablation run" or "re-executed")
+                       results_asrun/ (the same files with every set at its re-executed value)
                        token_counts/, audits/, logs/ (generation and evaluation chains, timeout triage and recheck lists),
                        scripts/, figures/, tables/
   per_model/<famN>/    the same layout; results/first_pass_*.csv and logs/first_pass_final_counts.txt keep the verdicts
                        before the timeout recheck, logs/recheck_*.log the per-unit rechecks
+  scripts/             canonize_singletons.py: rewrites results_asrun/ into results/ (a single-category set takes the
+                       value of the Section 2 ablation table; multi-category sets keep their measured value)
 ```
+
+A single-category set is byte-identical to the corresponding ablation variant, so the paper reports one value for it
+everywhere (the Section 2 ablation value); the re-executed value of the same set is kept in `results_asrun/` and the
+difference (GPU layer placement for the local models, unresolved timeouts in the per-model study) is discussed in the paper.
 
 Timeouts were handled in three steps everywhere: units with no passing input are probed on their first input
 on the idle machine; units with a partial timeout are fully re-evaluated with fewer parallel evaluators; the
@@ -165,7 +175,9 @@ remaining timeouts keep their verdict, so every empirical error is an upper boun
 
 `scripts/beta_selection_bench95_tmeb.py <family>` reads the Section 2, 3 and 5 artefacts and writes
 `results/<family>/{candidates,chosen}_paper_grid.csv`, the fine-grid variant (β in steps of 0.1),
-`failure_sets.csv` and `summary.json`. No model was called for this section.
+`failure_sets.csv` and `summary.json`. `scripts/beta_selection_bench95_emtt.py <family>` does the same for EMTT
+(Section 9) and writes `results/<family>/emtt_{candidates,chosen}_{paper,fine}_grid.csv` and `emtt_summary.json`.
+No model was called for these sections.
 
 ## 7. `longcodezip/` — comparison with LongCodeZip
 
@@ -180,9 +192,42 @@ longcodezip/
                      datasets_trials/ (every calibration trial), manifests/, configs/, generation/, evaluation/ (results.jsonl,
                      summary.json per family and configuration), results/ (lcz_error_per_configuration.csv,
                      lcz_error_by_mask_type.csv, lcz_tokens_per_configuration.csv, lcz_tokens_long.csv), audits/, logs/, scripts/
+  beta71/            Section 10: the same layout for the sixteen configurations lcz_<family>_b71_beta<00|06|08|10>
+                     (one per model and β at the 71 pp budget; the β = 0.4 pairs are those of common95/). selection/
+                     holds the sixteen targets, compression/ the calibration trials, results/ the error and token tables,
+                     analysis/lcz71_beta_pairs.csv the twenty pairs of the paper, scripts/ the port and the table generator.
 ```
 
 The scorer is Qwen2.5-Coder-7B-Instruct (not included; downloaded from Hugging Face by the library).
+
+## 8 and 12. `timeouts/` — execution timeouts
+
+```
+timeouts/
+  e16/        Section 8: scripts/timeout_bounds_e16.py reads the per-model results and recheck lists and writes
+              analysis/timeout_bounds_e16.{csv,json} (lower and upper bounds of the sixteen 16 pp configurations)
+  overview/   Section 12: scripts/extract_units.py (run on the server) writes server/results/units_{common95,permodel}.csv,
+              one row per evaluated unit with its timeout history (first-input probe, pass 1, pass 2);
+              scripts/timeouts_overview.py aggregates them into analysis/timeouts_overview.{json,csv}
+```
+
+## 11. `dead_regions/` — the 526 masked regions that never execute
+
+```
+dead_regions/
+  scripts/    run_w7.sh (driver), draw_inputs.py and run_cov.py (inputs and line coverage of the original programs),
+              classify_dead_regions.py, refine.py, compare_sets.py, dead_code_prevalence.py, ast_exact_proxy.py,
+              write_section_w7.py (table generator)
+  cov/<pid>/  inputs.json and coverage.json of every program whose masked region never executed
+  results/    dead_regions.csv (one row per region with its cause), refinements.{csv,json}, set_comparison.json,
+              dead_code_prevalence.{csv,json}, ast_exact_<family>.csv and ast_exact_summary.json
+  logs/
+```
+
+## Appendix. `optimization/runtime/`
+
+`time_milp_vs_heuristic.py` timed the HiGHS MILP against the two heuristics on the Section 3 instances
+(`runtime_milp_vs_heuristic.csv`, environment in `runtime_env.json`); `make_runtime_table.py` writes the appendix table.
 
 ## `paper_artifacts/`
 
@@ -225,6 +270,12 @@ Scripts that read these files expect the uncompressed name.
 * Section 5: `empirical_validation/*/results/`.
 * Section 6: `beta_selection/results/<family>/chosen_paper_grid.csv`.
 * Section 7: `longcodezip/common95/results/`.
+* Section 8: `timeouts/e16/analysis/timeout_bounds_e16.csv`.
+* Section 9: `beta_selection/results/<family>/emtt_chosen_paper_grid.csv`.
+* Section 10: `longcodezip/beta71/analysis/lcz71_beta_pairs.csv` and `longcodezip/beta71/results/`.
+* Section 11: `dead_regions/results/dead_regions_summary.json`, `dead_code_prevalence.json`, `ast_exact_summary.json`.
+* Section 12: `timeouts/overview/analysis/timeouts_overview.json`.
+* Appendix: `optimization/runtime/runtime_milp_vs_heuristic.csv`.
 * Every table of the paper, as a `.tex` file: `paper_artifacts/tables/`.
 
 ### Re-evaluate a stored completion

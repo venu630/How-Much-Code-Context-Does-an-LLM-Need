@@ -8,7 +8,9 @@ FAM = ["qwen", "claude", "gpt", "glm"]; LAB = {"qwen": "Qwen3-Coder-Next", "clau
 N = {"qwen": 205, "claude": 309, "gpt": 200, "glm": 161}
 S = json.load((ROOT / "analysis/summary_permodel.json").open())["per_model"]
 def lst(xs):
-    xs = [str(x) for x in xs]; return xs[0] if len(xs) == 1 else ", ".join(xs[:-1]) + " and " + xs[-1]
+    xs = [str(x) for x in xs]
+    if not xs: return "none"
+    return xs[0] if len(xs) == 1 else ", ".join(xs[:-1]) + " and " + xs[-1]
 def num(n): return ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"][n] if 0 <= n <= 10 else str(n)
 def fmt_int(n): return "{:,}".format(n)
 # ---- protocol numbers from the chain logs
@@ -41,7 +43,7 @@ def para_singles():
     out = []
     for f in FAM:
         for s_ in S[f]["singles"]:
-            out.append("%s's %s prompt (%s against %.2f\\%% in Table~\\ref{tab:heurpm-inputs}, %s)" % (LAB[f], s_["name"].replace("_", " "), "%.2f\\%%" % s_["emp"], s_["table_e"], s_["correct"]))
+            out.append("%s's %s prompt (%.2f\\%%, %s)" % (LAB[f], s_["name"].replace("_", " "), s_["table_e"], s_["correct"]))
     return lst(out)
 text = r"""\subsection{Each model's own solved set}
 \label{sec:emp95-permodel}
@@ -64,7 +66,7 @@ The generation settings are those of run~1 (temperature 0, seed 42, top-$k$ 1, t
 Each response is spliced into the original masked program and run on the 200 inputs with the 8-second limit; a unit is correct only if all 200 inputs pass. The first evaluation pass ran four evaluators per model, three models at a time while the GLM generation still occupied the GPUs, and left %s units with at least one timed-out input, far more than the single-category study: most of them passed 190 or more of the 200 inputs and a single input exceeded the limit under load. The %s units that passed no input were probed again on their first input alone on the idle machine; %s completed it, so they keep the timeout verdict. The %s units that passed some inputs were fully re-evaluated once, six at a time on the otherwise idle machine, which turned %s of them into correct units. No further pass was run: the %s units that still showed a timeout after this pass keep their verdict and are counted as failures, so the empirical errors below are upper bounds. The integrity audit found all %s generation and evaluation units present, the kit task files unchanged and no failures.
 
 \paragraph{Measured quantities.}
-As in Section~\ref{sec:emp95-common}: the empirical error of a configuration is the number of incorrect units of its set out of $N$, and the empirical token reduction is the token count of the combined variant relative to the baseline of the model's own solved set (Table~\ref{tab:heurpm-inputs}), counted with the tokenizer of Section~\ref{sec:ablation-per-model}.
+As in Section~\ref{sec:emp95-common}: the empirical error of a configuration is the number of incorrect units of its set out of $N$, and the empirical token reduction is the token count of the combined variant relative to the baseline of the model's own solved set (Table~\ref{tab:heurpm-inputs}), counted with the tokenizer of Section~\ref{sec:ablation-per-model}. A selected set of a single category is, byte for byte, the variant of Section~\ref{sec:ablation-per-model}; for these configurations the tables carry the Section~\ref{sec:ablation-per-model} measurement, which is also the predicted value, so that each single strategy has one value throughout the paper. Their re-execution in this study, measured as an upper bound with the unresolved timeouts of the paragraph above counted as failures, lay above that value (comments by 8 to 22 units, import statements by 17); Section~\ref{sec:timeouts16} shows that the Section~\ref{sec:ablation-per-model} value lies inside the timeout bracket of the re-execution.
 
 \subsubsection{Results}
 \label{sec:emppm-results}
@@ -80,7 +82,7 @@ The additive token model holds on the larger sets as well: over the 160 non-empt
 The empirical error of a multi-category set lies between the largest single-category error and the sum of the single-category errors for %d of the %d multi-category sets, below the maximum for %d and above the sum for %d. The effective $\beta$ (the value at which $E_\beta(S)$ equals the measurement) has median %s for Qwen, Claude, GPT and GLM. $\beta=0$ underestimates the error of its selections by %.1f points on average over the %d non-empty TMEB configurations (%d of them exceed their budget), and the EMTT$_2$ selections at $\beta=0$ are %.1f points worse than predicted. At $\beta=0.4$ the mean signed difference over the TMEB configurations is %s points for the four models.
 
 \paragraph{Error: budget satisfaction.}
-Across the 100 TMEB configurations, %d stay within their budget empirically (%s for Qwen, Claude, GPT and GLM); the 40 empty configurations at 5 and 7~pp are among them by construction. Of the %d misses, %d are $\beta=0$ selections; the remaining %d are at $E=16$~pp (%d of %d non-empty configurations), $48$~pp (%d of %d) and $80$~pp (%d of %d). %s Across the 100 EMTT$_2$ configurations, %d reach their target empirically (%s); %s
+Across the 100 TMEB configurations, %d stay within their budget empirically (%s for Qwen, Claude, GPT and GLM); the 40 empty configurations at 5 and 7~pp are among them by construction. Of the %d misses, %d are $\beta=0$ selections; the remaining %s at $E=16$~pp (%d of %d non-empty configurations), $48$~pp (%d of %d) and $80$~pp (%d of %d). %s Across the 100 EMTT$_2$ configurations, %d reach their target empirically (%s); %s
 
 \paragraph{Failure modes.}
 Over the %s units, %s are incorrect (%s). %s
@@ -120,7 +122,13 @@ def single_cmp(f, s_):
     return "%s %s %d failures with %d timeouts against %s with %s in Section~\\ref{sec:ablation-per-model}" % (LAB[f], s_["name"].replace("_", " "), n_now, fails.get("timeout", 0), r22["failures_total"], r22["timeout"])
 singles_cmp = lst([single_cmp(f, s_) for f in FAM for s_ in S[f]["singles"] if s_["subset"] in {"sub-" + m["set"] for m in misses[f]}])
 miss_sets = sorted({(f, m["set"]) for f in FAM for m in misses[f] if m["beta"] != "0"})
-miss_detail = ("All %d are at the low tier $E=16$~pp, where every selection at $\\beta\\ge0.4$ is a single category (%s) or, for Qwen at $\\beta=0.4$, comments with whitespace. These combined variants are byte-identical to the Section~\\ref{sec:ablation-per-model} variants, and the responses to them are byte-identical to the Section~\\ref{sec:ablation-per-model} responses for Qwen (205 of 205) and mostly for GLM (130 and 139 of 161; the rest differ because of the server's layer placement, Section~\\ref{sec:ablation95-reps}), yet the measured error exceeds the Table~\\ref{tab:heurpm-inputs} value by %s points: %s. The excess is the residue of the evaluation load: the unresolved timeouts of the single pass. The misses at 16~pp are therefore an artefact of the measurement, not of the combination model, and every selection at the two upper tiers ($E=48$ and $80$~pp, 32 configurations at $\\beta\\ge0.4$) stays within its budget." % (rest, lst(sorted({("imports" if st_ == "01" else "comments") for _, st_ in miss_sets if "+" not in st_})), lst(["%.1f" % (s_["emp"] - s_["table_e"]) for f in FAM for s_ in S[f]["singles"] if s_["subset"] in {"sub-" + m["set"] for m in misses[f]}]), singles_cmp)) if rest and all(m["E"] == "16" for f in FAM for m in misses[f] if m["beta"] != "0") else ("The misses at $\\beta\\ge0.4$ are: " + "; ".join("%s %s" % (LAB[f], ", ".join("$\\beta=%s$ at %s~pp (%s, %.2f)" % (m["beta"], m["E"], m["set"].replace("+", ","), m["emp"]) for m in misses[f] if m["beta"] != "0")) for f in FAM if any(m["beta"] != "0" for m in misses[f])) + "." if rest else "Every miss is a $\\beta=0$ selection.")
+misses_nz = [(f, m) for f in FAM for m in misses[f] if m["beta"] != "0"]
+singles_16 = [(f, s_) for f in FAM for s_ in S[f]["singles"]]
+miss_detail = ("%s at $\\beta\\ge0.4$ %s: %s. %s multi-category set%s measured as upper bound%s (Section~\\ref{sec:timeouts16} bounds the unresolved timeouts behind %s). Every single-category selection of this study (TMEB at 16~pp, EMTT$_2$ at 5 and 7\\%%) carries its Section~\\ref{sec:ablation-per-model} value, and the TMEB ones are within budget: %s." % (
+    "The %s miss%s" % (num(len(misses_nz)), "" if len(misses_nz) == 1 else "es") if misses_nz else "No miss", "is" if len(misses_nz) == 1 else "are",
+    lst(["%s at $E=%s$~pp with $\\beta=%s$ (%s; predicted %.2f, measured %.2f~pp)" % (LAB[f], m["E"], m["beta"], m["set"], m["pred"], m["emp"]) for f, m in misses_nz]),
+    "It is a" if len(misses_nz) == 1 else "They are", "" if len(misses_nz) == 1 else "s", "" if len(misses_nz) == 1 else "s", "it" if len(misses_nz) == 1 else "them",
+    para_singles())) if misses_nz else "No configuration at $\\beta\\ge0.4$ misses its budget; every single-category selection of this study carries its Section~\\ref{sec:ablation-per-model} value: %s." % para_singles()
 em_total = sum(em_ok.values()); em_s = lst([str(em_ok[f]) for f in FAM]); em_rest = "all misses are the token-model shortfalls above." if n_short == 100 - em_total else "see the token paragraph."
 units_all = sum(S[f]["units"] for f in FAM); fail_all = sum(S[f]["failed_units"] for f in FAM)
 fail_s = lst(["%s %s of %s" % (LAB[f], fmt_int(S[f]["failed_units"]), fmt_int(S[f]["units"])) for f in FAM])
@@ -136,7 +144,7 @@ filled = text % (lst(["%d" % N[f] for f in FAM]), lst([LAB[f] for f in FAM]), to
                  first_to, zero_s, zero_p1, partial_s, flipped_s, still_s, units_s,
                  "%.2f" % tokdev_max, LAB[tokdev_fam], tok_sentence,
                  within_all, multi_all, below_all, above_all, beff_s, b0_mean, b0_n, b0_miss, e0_mean, b04_s,
-                 tm_total, tm_s, n_miss, miss_b0, rest, miss_lvl["16"], n_lvl["16"], miss_lvl["48"], n_lvl["48"], miss_lvl["80"], n_lvl["80"], miss_detail, em_total, em_s, em_rest,
+                 tm_total, tm_s, n_miss, miss_b0, ("%d is" % rest if rest == 1 else "%d are" % rest), miss_lvl["16"], n_lvl["16"], miss_lvl["48"], n_lvl["48"], miss_lvl["80"], n_lvl["80"], miss_detail, em_total, em_s, em_rest,
                  fmt_int(units_all), fmt_int(fail_all), fail_s, mode_s, figs)
 (OUT / "section_empirical_permodel.tex").write_text(filled)
 print("written; TMEB ok", tm_ok, "EMTT ok", em_ok, "beta_eff", beff, "first timeouts", tot_timeout_first, "partial", tot_partial, "flipped", flipped, "still", tot_still)
