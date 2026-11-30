@@ -51,7 +51,7 @@ follows the same convention, with `matched_rates_tmeb_bench95_asrun.csv` beside 
   CodeNet submission (problem p03175, `benchmark/tasks/task_000727_p03175/` and its mutants and judge records)
   carries its original author's e-mail address in a source comment; it is part of the public CodeNet dataset and
   was left unchanged so that the benchmark programs stay byte-identical to the originals.
-* **Build caches and backups.** A `.hypothesis/` example cache and a `.bak_run0/` backup folder under `benchmark/` were dropped.
+* **Build caches and backups.** A `.hypothesis/` example cache and a `.bak_run0/` backup folder under `benchmark/` were dropped; in the update of 2026-11-29 the `.hypothesis/` cache under `dead_regions/` and the per-unit evaluation directories of `longcodezip/beta71/` (same reason as below) likewise.
 
 ## What was intentionally left out
 
