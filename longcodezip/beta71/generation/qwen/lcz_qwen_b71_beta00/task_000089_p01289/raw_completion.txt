@@ -1,0 +1,217 @@
+```python
+def gauss_jordan(A, b):
+    n = len(A)
+    B = [A[i][:] for i in range(n)]
+    for i in range(n):
+        B[i].append(b[i])
+
+    for i in range(n):
+        # Find pivot row
+        max_row = i
+        for k in range(i+1, n):
+            if abs(B[k][i]) > abs(B[max_row][i]):
+                max_row = k
+        B[i], B[max_row] = B[max_row], B[i]
+        
+        # Make all rows below this one 0 in current column
+        for k in range(i+1, n):
+            if B[i][i] != 0:
+                c = B[k][i] / B[i][i]
+                for j in range(i, n+1):
+                    B[k][j] -= c * B[i][j]
+    
+    # Back substitution
+    x = [0.0] * n
+    for i in range(n-1, -1, -1):
+        if B[i][i] == 0:
+            x[i] = 0.0
+        else:
+            x[i] = B[i][n]
+            for j in range(i+1, n):
+                x[i] -= B[i][j] * x[j]
+            x[i] /= B[i][i]
+    
+    return x
+
+# ... 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+def main():
+    import collections
+    import sys
+    
+    def LI():
+        return list(map(int, sys.stdin.readline().split()))
+    
+    def JA(arr, sep=" "):
+        return sep.join(map(str, arr))
+    
+    datasets = []
+    while True:
+        n, s, t = LI()
+        if n == 0 and s == 0 and t == 0:
+            break
+        datasets.append((n, s, t))
+    
+    results = []
+    
+    for dataset in datasets:
+        n, s, t = dataset
+        if n < 1:
+            results.append("impossible")
+            continue
+
+        s -= 1
+        t -= 1
+        p = LI()
+        aa = [LI() for _ in range(n)]
+
+        e = collections.defaultdict(list)
+        for i in range(n):
+            ai = aa[i]
+            for j in range(n):
+                if ai[j] == 0:
+                    continue
+                e[i].append((j, ai[j]))
+
+        # If start is same as target
+        if s == t:
+            results.append("0.00000000")
+            continue
+
+        # Build system of linear equations for expected distances
+        # Let E[i] = expected distance from node i to target t
+        # E[t] = 0
+        # For other nodes:
+        # If node i has sign (p[i] == 1):
+        #   Find all neighbors j that minimize distance to t (i.e., minimize dist(i,j) + E[j])
+        #   But since we don't know E[j] yet, we need to use shortest path distances first
+        # Actually, the problem says: on intersections with signs, they enter the road for the shortest route.
+        # This means: they choose the neighbor that minimizes the total distance to t (i.e., shortest path)
+        # But since they don't know the map, this is ambiguous. However, looking at sample:
+        # The sample input has signs at positions 0 and 2 (0-indexed: 0 and 2), and the answer is 8.5
+        
+        # Re-reading: "On intersections with signs, Alice and Bob will enter the road for the shortest route."
+        # This likely means: they know the shortest path to the destination (like they have some innate knowledge)
+        # So at a signed intersection, they choose the neighbor that lies on a shortest path to t
+        
+        # So first compute shortest path distances from t to all nodes using Dijkstra
+        
+        import heapq
+        
+        dist = [float('inf')] * n
+        dist[t] = 0
+        pq = [(0, t)]
+        while pq:
+            d, u = heapq.heappop(pq)
+            if d > dist[u]:
+                continue
+            for v, w in e[u]:
+                if dist[v] > dist[u] + w:
+                    dist[v] = dist[u] + w
+                    heapq.heappush(pq, (dist[v], v))
+        
+        # If start is unreachable
+        if dist[s] == float('inf'):
+            results.append("impossible")
+            continue
+        
+        # Build equations for E[i] (expected distance from i to t)
+        # E[t] = 0
+        # For i != t:
+        #   If p[i] == 1 (has sign): they choose a neighbor j that minimizes dist[j] (since dist[j] = dist[i] - w_ij for shortest path)
+        #   Actually, they choose neighbors j such that dist[j] + w_ij = dist[i] (i.e., j is on a shortest path)
+        #   Among all such j, they choose uniformly at random
+        #   So: E[i] = (1/k) * sum_{j in best_neighbors} (w_ij + E[j])
+        #   => E[i] - (1/k) * sum_{j in best_neighbors} E[j] = (1/k) * sum_{j in best_neighbors} w_ij
+        
+        #   If p[i] == 0 (no sign): they choose uniformly at random among all neighbors
+        #   So: E[i] = (1/deg(i)) * sum_{j in neighbors} (w_ij + E[j])
+        #   => E[i] - (1/deg(i)) * sum_{j in neighbors} E[j] = (1/deg(i)) * sum_{j in neighbors} w_ij
+        
+        # But note: they can go back to the road they just came from, so all neighbors are considered
+        
+        # Build matrix A and vector b for Ax = b, where x[i] = E[i]
+        A = [[0.0] * n for _ in range(n)]
+        b = [0.0] * n
+        
+        for i in range(n):
+            if i == t:
+                A[i][i] = 1.0
+                b[i] = 0.0
+                continue
+            
+            neighbors = e[i]
+            if not neighbors:
+                # No neighbors, unreachable
+                A[i][i] = 1.0
+                b[i] = float('inf')
+                continue
+            
+            if p[i] == 1:
+                # Find neighbors that are on shortest path: dist[j] + w_ij == dist[i]
+                best_neighbors = []
+                total_weight = 0.0
+                for j, w in neighbors:
+                    if dist[j] + w == dist[i]:
+                        best_neighbors.append((j, w))
+                        total_weight += w
+                
+                k = len(best_neighbors)
+                if k == 0:
+                    # No neighbor on shortest path? Then they might get stuck
+                    # But since dist[i] is finite and there's a path, there should be at least one
+                    # If not, treat as no sign? Or impossible?
+                    # According to problem, if no route, output impossible
+                    # But we already computed dist[i] finite, so there must be a path
+                    # So this case shouldn't happen
+                    # Let's treat as random choice
+                    k = len(neighbors)
+                    for j, w in neighbors:
+                        A[i][j] -= 1.0 / k
+                        b[i] += w / k
+                    A[i][i] = 1.0
+                else:
+                    for j, w in best_neighbors:
+                        A[i][j] -= 1.0 / k
+                        b[i] += w / k
+                    A[i][i] = 1.0
+            else:
+                # No sign: random choice among all neighbors
+                k = len(neighbors)
+                for j, w in neighbors:
+                    A[i][j] -= 1.0 / k
+                    b[i] += w / k
+                A[i][i] = 1.0
+        
+        # Solve the system using Gauss-Jordan elimination
+        try:
+            x = gauss_jordan(A, b)
+        except:
+            results.append("impossible")
+            continue
+        
+        # Check for infinity or NaN
+        if any(abs(val) > 1e15 for val in x) or any(str(val) == 'nan' for val in x):
+            results.append("impossible")
+        else:
+            r = x[s]
+            if r > 1e15 or r < -1e15:
+                results.append("impossible")
+            else:
+                results.append("{:.9f}".format(r))
+    
+    return "\n".join(results)
+```

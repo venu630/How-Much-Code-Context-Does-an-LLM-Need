@@ -1,0 +1,73 @@
+# ... 
+
+
+
+
+class Treap:
+    MAX_KEY = 2000000000
+    MAX_PRIORITY = 2000000000
+
+# ... 
+
+
+
+
+
+    def delete(self, key):
+
+
+        def _delete(node):
+            if node is None:
+                return None
+            [MASK]
+            assert(self._bst_invariant(node))
+            assert(self._heap_invariant(node))
+            return node
+
+        self.root = _delete(self.root)
+
+# ... 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+def run():
+    input()
+    tree = Treap()
+
+    for line in sys.stdin:
+        if line.startswith('insert'):
+            key, priority = [int(i) for i in line[7:].split()]
+            tree.insert(key, priority)
+        elif line.startswith('find'):
+            if tree.find(int(line[5:])):
+                print("yes")
+            else:
+                print("no")
+        elif line.startswith('delete'):
+            tree.delete(int(line[7:]))
+        elif line.startswith('print'):
+            print(' {}'.format(' '.join([str(n.key) for n
+                                         in tree.inorder()])))
+            print(' {}'.format(' '.join([str(n.key) for n
+                                         in tree.preorder()])))
+        else:
+            raise ValueError('invalid command')
+        # print(tree)
+
+
+if __name__ == '__main__':
+    run()

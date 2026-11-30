@@ -1,0 +1,102 @@
+#!/usr/bin/env python
+from __future__ import division, print_function
+
+import os
+import sys
+import decimal
+from io import BytesIO, IOBase
+
+if sys.version_info[0] < 3:
+    from __builtin__ import xrange as range
+    from future_builtins import ascii, filter, hex, map, oct, zip
+
+
+ 
+
+def main():
+
+    n = int(input())
+ 
+
+    # ... 
+
+    for _ in range(n):
+        x, y = map(int, input().split())
+ 
+
+        if y <= 0:
+            b[0] += x
+            b[1] += y
+        if y >= 0:
+            t[0] += x
+            t[1] += y
+ 
+        [MASK]
+
+        if x >= 0:
+            r[0] += x
+            r[1] += y
+ 
+
+            if y >= 0:
+                tr[0] += x
+                tr[1] += y
+            if y <= 0:
+                br[0] += x
+                br[1] += y
+ 
+
+    # ... 
+
+    print(max(dist(tl), dist(tr), dist(bl), dist(br), dist(t), dist(b), dist(l), dist(r)))
+ 
+
+
+# region fastio
+ 
+
+    # ... 
+
+
+
+
+
+
+
+
+    def __init__(self, file):
+        self.buffer = FastIO(file)
+        self.flush = self.buffer.flush
+        self.writable = self.buffer.writable
+        self.write = lambda s: self.buffer.write(s.encode("ascii"))
+        self.read = lambda: self.buffer.read().decode("ascii")
+        self.readline = lambda: self.buffer.readline().decode("ascii")
+
+
+
+
+def print(*args, **kwargs):
+    """Prints the values to a stream, or to sys.stdout by default."""
+    sep, file = kwargs.pop("sep", " "), kwargs.pop("file", sys.stdout)
+    at_start = True
+    for x in args:
+        if not at_start:
+            file.write(sep)
+        file.write(str(x))
+        at_start = False
+    file.write(kwargs.pop("end", "\n"))
+    if kwargs.pop("flush", False):
+        file.flush()
+
+
+if sys.version_info[0] < 3:
+    sys.stdin, sys.stdout = FastIO(sys.stdin), FastIO(sys.stdout)
+else:
+    sys.stdin, sys.stdout = IOWrapper(sys.stdin), IOWrapper(sys.stdout)
+
+input = lambda: sys.stdin.readline().rstrip("\r\n")
+
+# endregion
+
+if __name__ == "__main__":
+    main()

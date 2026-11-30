@@ -1,0 +1,81 @@
+# ... 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+def ccw(p0, p1, p2) :
+    a = p1 - p0
+    b = p2 - p0
+    if (cross(a, b) > EPS):
+        return COUNTER_CLOCKWISE
+    if (cross(a, b) < -EPS):
+        return CLOCKWISE
+    if (dot(a, b) < -EPS):
+        return ONLINE_BACK
+    if (norm(a) < norm(b)):
+        return ONLINE_FRONT
+    
+    return ON_SEGMENT;
+
+# ... 
+
+
+
+
+
+def getDistanceSG(s1, s2) :
+    # 相交
+    if (intersectSG(s1, s2)):
+        return 0.0
+    return min(getDistanceSP(s1, s2.p1), getDistanceSP(s1, s2.p2),\
+        getDistanceSP(s2, s1.p1), getDistanceSP(s2, s1.p2))
+
+
+
+
+s= [int(x) for x in input().split()]
+p0=Point(s[0],s[1])
+p1=Point(s[2],s[3])
+
+q=int(input())
+[MASK]

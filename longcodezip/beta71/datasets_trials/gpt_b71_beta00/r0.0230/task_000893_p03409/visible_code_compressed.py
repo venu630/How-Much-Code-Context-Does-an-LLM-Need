@@ -1,0 +1,90 @@
+# ... 
+
+
+ 
+
+def dfs(now, visited, matches):
+
+ 
+    # 辺を網羅していく
+
+    for next in graphs[now]:
+ 
+
+        # 到達済みの点の場合、何もせず終了
+        if str(next) in visited:
+            continue
+ 
+
+        # 到達フラグを立てる
+        visited.append(str(next))
+ 
+
+    # ... 
+
+        # 自点と次点が繋がっている場合
+        if matches[now] == next:
+            # 次点の先にどこにも繋がっていない点が存在する場合
+            work = [False, False]
+            for next2 in graphs[next]:
+                if matches[next2] == -1:
+                    work[0] = True
+                    break
+            # 自点の前にどこにも繋がっていない点が存在する場合
+            for before in graphs[now]:
+                if matches[before] == -1:
+                    work[1] = True
+                    break
+ 
+
+            # 増幅路を発見
+            [MASK]
+
+ 
+        # 自点と次点がどこにもつながっていない場合
+        if matches[now] == matches[next] == -1:
+            # 次点と自点をマッチングする
+            matches[now] = next
+            matches[next] = now
+            return
+ 
+    return False
+
+# ... 
+
+
+
+
+
+    def test_入力例_1(self):
+        input = """3
+2 0
+3 1
+1 3
+4 2
+0 4
+5 5"""
+        output = """2"""
+        self.assertIO(input, output)
+
+# ... 
+
+
+
+
+    def test_入力例_4(self):
+        input = """5
+0 0
+7 3
+2 2
+4 8
+1 6
+8 5
+6 9
+5 4
+9 1
+3 7"""
+        output = """5"""
+        self.assertIO(input, output)
+
+# ... 

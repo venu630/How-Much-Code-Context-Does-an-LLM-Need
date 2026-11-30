@@ -1,0 +1,63 @@
+# ... 
+
+
+ 
+def getinputdata():
+ 
+    # 配列初期化
+    array_result = []
+    
+    data = input()
+ 
+    
+
+    array_result.append(data.split(" "))
+ 
+    flg = 1
+ 
+    try:
+ 
+
+
+        [MASK]
+
+    # ... 
+
+
+        return array_result
+ 
+
+ 
+
+    # ... 
+
+#print(hash01)  
+ 
+menseki01=None
+
+    # ... 
+
+    
+#        print("--chk01")
+        a=k
+        
+
+    # ... 
+
+#        print("--chk02")
+        b=k
+        menseki02=a*b
+    
+
+    # ... 
+
+#print(menseki01,menseki02,a,b)        
+if menseki01 is None and menseki02 is None:
+     
+
+    # ... 
+
+        print(menseki02)
+        
+
+    # ... 

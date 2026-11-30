@@ -1,0 +1,142 @@
+```python
+def wantB(m):
+    ret = 0
+    # Count pairs (i, j) where i <= j and A[i] * A[j] <= m
+    # Handle negative, zero, positive separately
+    Ne = sorted([x for x in A if x < 0])
+    Ze = [x for x in A if x == 0]
+    Pl = sorted([x for x in A if x > 0])
+    Mi = sorted([x for x in A if x < 0], reverse=True)  # descending order for negatives
+    
+    # Count pairs involving zeros
+    if m >= 0:
+        ret += len(Ze) * (len(A) - len(Ze)) + len(Ze) * (len(Ze) - 1) // 2
+    
+    # Count pairs of two negatives (product positive)
+    if len(Ne) >= 2:
+        ind = len(Ne) - 1
+        for i in Ne:
+            while ind > 0 and Ne[ind] * i > m:
+                ind -= 1
+            if ind > 0:
+                ret += ind
+            else:
+                break
+    
+    # Count pairs of two positives (product positive)
+    if len(Pl) >= 2:
+        ind = len(Pl) - 1
+        for i in Pl:
+            while ind > 0 and Pl[ind] * i > m:
+                ind -= 1
+            if ind > 0:
+                ret += ind
+            else:
+                break
+    
+    # Count pairs of negative and positive (product negative)
+    if m < 0:
+        ind = 0
+        for i in Ne:
+            while ind < len(Pl) and Pl[ind] * i <= m:
+                ind += 1
+            ret += ind
+    
+    return ret
+
+N,K = map(int,input().split())
+A = list(map(int,input().split()))
+
+Ne = [x for x in A if x < 0]
+Ze = [x for x in A if x == 0]
+Pl = [x for x in A if x > 0]
+Mi = sorted([x for x in A if x < 0], reverse=True)
+
+if len(Mi) * len(Pl) >= K:
+    # K-th largest negative product (since negative products are Mi * Pl)
+    # We want the K-th smallest overall, which corresponds to the (len(Mi)*len(Pl) - K + 1)-th largest negative product
+    K = len(Mi) * len(Pl) - K + 1
+    
+    l = Mi[0] * Pl[0] - 1
+    r = Mi[-1] * Pl[-1]
+    
+    while r - l > 1:
+        m = (l + r) // 2
+        cnt = 0
+        for i in Mi:
+            # Count how many Pl[j] satisfy i * Pl[j] <= m
+            # Since Mi is descending and Pl is ascending, i is negative, so inequality flips
+            # i * Pl[j] <= m => Pl[j] >= m / i (because i < 0)
+            # We need to count Pl[j] >= ceil(m / i)
+            # Use binary search
+            lo, hi = 0, len(Pl)
+            while hi - lo > 1:
+                mid = (lo + hi) // 2
+                if Pl[mid] * i <= m:
+                    lo = mid
+                else:
+                    hi = mid
+            cnt += lo + 1
+        if cnt >= K:
+            r = m
+        else:
+            l = m
+    
+    print(-1 * r)
+    sys.exit()
+
+# Count non-negative products (zero and positive products)
+non_neg_count = len(Ze) * (len(A) - len(Ze)) + len(Ze) * (len(Ze) - 1) // 2
+# Pairs of two negatives (positive products)
+neg_neg_count = len(Ne) * (len(Ne) - 1) // 2
+# Pairs of two positives (positive products)
+pos_pos_count = len(Pl) * (len(Pl) - 1) // 2
+
+total_non_neg = non_neg_count + neg_neg_count + pos_pos_count
+
+if K <= total_non_neg:
+    # K-th smallest is non-negative
+    # Collect all non-negative products
+    products = []
+    # Zero products
+    if len(Ze) > 0:
+        products.extend([0] * (len(Ze) * (len(A) - len(Ze)) + len(Ze) * (len(Ze) - 1) // 2))
+    # Negative pairs (positive products)
+    for i in range(len(Ne)):
+        for j in range(i+1, len(Ne)):
+            products.append(Ne[i] * Ne[j])
+    # Positive pairs (positive products)
+    for i in range(len(Pl)):
+        for j in range(i+1, len(Pl)):
+            products.append(Pl[i] * Pl[j])
+    products.sort()
+    print(products[K-1])
+else:
+    # K-th smallest is negative (must be from Mi * Pl pairs)
+    K = K - total_non_neg
+    l = Mi[0] * Pl[0] - 1
+    r = Mi[-1] * Pl[-1]
+    
+    def count_le(m):
+        cnt = 0
+        for i in Mi:
+            lo, hi = 0, len(Pl)
+            while hi - lo > 1:
+                mid = (lo + hi) // 2
+                if Pl[mid] * i <= m:
+                    lo = mid
+                else:
+                    hi = mid
+            cnt += lo + 1
+        return cnt
+    
+    while r - l > 1:
+        m = (l + r) // 2
+        num = count_le(m)
+        if num >= K:
+            r = m
+        else:
+            l = m
+    
+    print(r)
+```

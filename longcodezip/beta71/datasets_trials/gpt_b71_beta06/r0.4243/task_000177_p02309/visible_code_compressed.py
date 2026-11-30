@@ -1,0 +1,198 @@
+import math
+EPS = 10**(-9)
+
+
+def is_equal(a,b):
+    return abs(a-b) < EPS
+
+# ... 
+
+
+
+class Vector(list):
+    """
+    ベクトルクラス
+    対応演算子
+    +  : ベクトル和 
+    -  : ベクトル差
+    *  : スカラー倍、または内積
+    /  : スカラー除法
+    ** : 外積
+    += : ベクトル和
+    -= : ベクトル差
+    *= : スカラー倍
+    /= : スカラー除法
+
+    メソッド
+    self.norm(i) : L{i}ノルムを計算
+    """
+
+
+    def __add__(self,other):
+        n = len(self)
+        ret = [0]*n
+        for i in range(n):
+            ret[i] = super().__getitem__(i) + other.__getitem__(i)
+        return self.__class__(ret)
+
+# ... 
+
+
+
+
+    def __sub__(self,others):
+        n = len(self) 
+        ret = [0]*n
+        for i in range(n):
+            ret[i] = super().__getitem__(i) - others.__getitem__(i)
+        return self.__class__(ret)
+
+# ... 
+
+
+
+
+
+    def __rmul__(self,other):
+        n = len(self)
+        [MASK]
+
+# ... 
+
+
+
+
+    def angle(self):
+        if len(self) != 2:
+            return False
+        else:
+            if is_equal(super().__getitem__(0), 0) and is_equal(super().__getitem__(1), 0):
+                return False
+            elif is_equal(super().__getitem__(0), 0):
+                if super().__getitem__(1) > 0:
+                    return math.pi/2
+                elif super().__getitem__(1) < 0:
+                    return -math.pi/2
+            else:
+                if super().__getitem__(0) > 0:
+                    return math.atan(super().__getitem__(1)/super().__getitem__(0))
+                elif super().__getitem__(0) < 0:
+                    return math.atan(super().__getitem__(1)/super().__getitem__(0)) + math.pi
+
+
+
+
+class Segment:
+    """
+    線分クラス
+
+    methods
+    length()                 :
+    get_unit_vec()           : 
+    projection(vector)       :
+    is_vertical(segment)     :
+    is_horizontal(segment)   :
+    reflection()             :
+    include()                :
+    distance()               :
+    ccw()                    :
+    intersect()              :
+    intersect_point          :
+    """
+
+# ... 
+
+
+
+
+
+    
+    def is_vertical(self,other):
+        #線分の直交判定
+        return is_equal(0,self.get_unit_vec()*other.get_unit_vec())
+
+
+    
+    def is_horizontal(self,other):
+        #線分の平行判定
+        return is_equal(0,self.get_unit_vec()**other.get_unit_vec())
+
+# ... 
+
+
+
+
+
+    def ccw(self,vector):
+        """
+        線分に対して点が反時計回りの位置にある(1)か時計回りの位置にある(-1)か線分上にある(0)か
+        ただし、直線上にはあるが線分上にはない場合は反時計回りの位置にあると判定して1を返す。
+        """
+        direction = self.v2 - self.v1
+        v = vector - self.v1
+        if self.include(vector):
+            return 0
+        else:
+            cross = direction**v
+            if cross[2] <= 0:
+                return 1
+            else:
+                return -1
+
+
+    
+    def intersect(self,segment):
+        """
+        線分の交差判定
+        """
+        ccw12 = self.ccw(segment.v1)
+        ccw13 = self.ccw(segment.v2)
+        ccw20 = segment.ccw(self.v1)
+        ccw21 = segment.ccw(self.v2)
+
+        if ccw12*ccw13*ccw20*ccw21 == 0:
+            return True
+        else:
+            if ccw12*ccw13 < 0 and ccw20*ccw21 < 0:
+                return True
+            else:
+                return False
+
+# ... 
+
+
+    
+    def angle(self):
+        if is_equal(self.v2[0] - self.v1[0], 0):
+            return math.pi/2
+        else:
+            return math.atan((self.v2[1] - self.v1[1])/(self.v2[0] - self.v1[0]))
+
+# ... 
+
+
+
+
+
+
+    
+    def intersect_point(self,other):
+
+    # ... 
+
+                t = (self.r**2 - d**2)**0.5
+                return proj + t*unit_v, proj - t*unit_v
+ 
+
+    # ... 
+
+x1,y1,r1 = list(map(int,input().split()))
+x2,y2,r2 = list(map(int,input().split()))
+circle1 = Circle(Vector([x1,y1]), r1)
+circle2 = Circle(Vector([x2,y2]), r2)
+p1,p2 = circle1.intersect_point(circle2)
+if p2[0] < p1[0]:
+    p1,p2 = p2,p1
+elif p2[0] == p1[0]:
+    p1,p2 = p2,p1
+print("{:.7f} {:.7f} {:.7f} {:.7f}".format(*p1,*p2))

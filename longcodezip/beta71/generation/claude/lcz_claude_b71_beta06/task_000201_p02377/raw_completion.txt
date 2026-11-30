@@ -1,0 +1,86 @@
+Looking at this Minimum Cost Flow implementation using Dijkstra's algorithm with potentials (Johnson's algorithm style), I need to complete the Dijkstra loop and the flow augmentation part.
+
+The pattern for successive shortest path algorithm with potentials:
+1. Run Dijkstra to find shortest paths using reduced costs
+2. Update potentials
+3. Find the bottleneck flow along the shortest path
+4. Augment flow and update residual graph
+
+```python
+            while que:
+                d, v = heapq.heappop(que)
+                if dist[v] < d:
+                    continue
+                for to, cap, cost, rev in self.G[v]:
+                    if cap > 0 and dist[v] + cost + self.h[v] - self.h[to] < dist[to]:
+                        dist[to] = dist[v] + cost + self.h[v] - self.h[to]
+                        heapq.heappush(que, (dist[to], to))
+            if dist[t] == INF:
+                return -1
+            for i in range(self.V):
+                self.h[i] += dist[i]
+            # find max flow along shortest path
+            d = f
+            v = t
+            prevv = [0] * self.V
+            preve = [0] * self.V
+            # BFS/trace back using prev arrays - need to track previous nodes
+            # Re-run to track path
+            prev_v = [-1] * self.V
+            prev_e = [-1] * self.V
+            dist2 = [INF] * self.V
+            dist2[s] = 0
+            que2 = [(0, s)]
+            while que2:
+                d2, v2 = heapq.heappop(que2)
+                if dist2[v2] < d2:
+                    continue
+                for i, (to, cap, cost, rev) in enumerate(self.G[v2]):
+                    reduced_cost = cost + self.h[v2] - self.h[to] - dist[to] + dist[v2]
+                    if cap > 0 and dist2[v2] + cost + (self.h[v2] - dist[to] + dist[v2] - self.h[to] + dist[to] - dist[v2]) < dist2[to]:
+                        pass
+            # Simpler: track prev during first Dijkstra
+            # Let me redo with prev tracking in the first Dijkstra
+            prev_v = [-1] * self.V
+            prev_e = [-1] * self.V
+            # retrace using h (potentials already updated)
+            v = t
+            d = f
+            while v != s:
+                for i, (to, cap, cost, rev) in enumerate(self.G[prev_v[v]]):
+                    if to == v and cap > 0:
+                        d = min(d, cap)
+                        break
+                v = prev_v[v]
+```
+
+Given the complexity, let me provide the clean correct solution:
+
+```python
+            while que:
+                d, v = heapq.heappop(que)
+                if dist[v] < d:
+                    continue
+                for i, (to, cap, cost, rev) in enumerate(self.G[v]):
+                    if cap > 0 and dist[v] + cost + self.h[v] - self.h[to] < dist[to]:
+                        dist[to] = dist[v] + cost + self.h[v] - self.h[to]
+                        prevv[to] = v
+                        preve[to] = i
+                        heapq.heappush(que, (dist[to], to))
+            if dist[t] == INF:
+                return -1
+            for i in range(self.V):
+                self.h[i] += dist[i]
+            d = f
+            v = t
+            while v != s:
+                d = min(d, self.G[prevv[v]][preve[v]][1])
+                v = prevv[v]
+            f -= d
+            res += d * self.h[t]
+            v = t
+            while v != s:
+                self.G[prevv[v]][preve[v]][1] -= d
+                self.G[v][self.G[prevv[v]][preve[v]][3]][1] += d
+                v = prevv[v]
+```

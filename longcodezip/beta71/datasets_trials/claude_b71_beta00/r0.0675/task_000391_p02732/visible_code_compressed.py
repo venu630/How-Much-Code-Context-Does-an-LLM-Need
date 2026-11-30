@@ -1,0 +1,60 @@
+# ... 
+
+
+
+
+def resolve():
+    # S = [x for x in sys.stdin.readline().split()][0]  # 文字列 一つ
+    N = [int(x) for x in sys.stdin.readline().split()][0]  # int 一つ
+    # N, D = [int(x) for x in sys.stdin.readline().split()]  # 複数int
+    a_list = [int(x) for x in sys.stdin.readline().split()]  # 複数int
+
+    # grid = [list(sys.stdin.readline().split()[0]) for _ in range(N)]  # 文字列grid
+    # v_list = [int(sys.stdin.readline().split()[0]) for _ in range(N)]
+    # grid = [[int(x) for x in sys.stdin.readline().split()]
+    #         for _ in range(N)]  # int grid
+
+    logger.debug('{}'.format([]))
+
+
+ 
+    def cmb(n, r, mod):
+
+    # ... 
+
+    d = dict()
+    [MASK]
+
+    # ... 
+
+
+
+
+
+    def test_入力例_1(self):
+        input = """5
+1 1 2 1 2"""
+        output = """2
+2
+3
+2
+3"""
+        self.assertIO(input, output)
+
+# ... 
+
+
+
+
+    def test_入力例_4(self):
+        input = """8
+1 2 1 4 2 1 4 1"""
+        output = """5
+7
+5
+7
+7
+5
+7
+5"""
+        self.assertIO(input, output)

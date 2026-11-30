@@ -1,0 +1,119 @@
+Looking at this problem, I need to understand the approach:
+
+1. Santa lands at some intersection (x, y)
+2. For each house, he travels from landing point to house and back (except the last trip where he doesn't return)
+3. Total time = sum of 2 * manhattan_distance(landing, house_i) - min(manhattan_distance(landing, house_i))
+4. We need to minimize this over all possible landing points
+
+The total cost for landing at (x, y) is:
+`2 * sum(|x - xi| + |y - yi|) - max(|x - xi| + |y - yi|)`
+
+Wait, actually it's `2 * sum(distances) - max(distance)` because the last delivery doesn't require returning.
+
+So we want to minimize: `2 * (sum_x(x) + sum_y(y)) - max_i(|x-xi| + |y-yi|)`
+
+The x and y components are separable for the sum part, but the max part couples them.
+
+For the sum part: `2 * sum|x-xi|` is minimized at the median of x coordinates, similarly for y.
+
+For the max part, we need to consider all N houses as candidates for the "last house" (the farthest one). For each candidate house k, we want to minimize:
+`2*(sum|x-xi| + sum|y-yi|) - (|x-xk| + |y-yk|)`
+
+The optimal x for fixed k minimizes `2*sum|x-xi| - |x-xk|`, and similarly for y independently.
+
+Let me implement this:
+
+For each house k as the "last" house, find optimal x and y independently, compute the cost, track minimum.
+
+For x-coordinate: minimize `f(x) = 2*sum|x-xi| - |x-xk|`
+This is a piecewise linear function. The optimal x is at one of the xi values (or xk).
+
+Given sorted x coordinates with prefix sums, we can evaluate f(x) at any point efficiently.
+
+The key insight: for each candidate last house k, the optimal landing x is at one of the house x-coordinates (since f(x) is piecewise linear with breakpoints at xi values).
+
+With N up to 1e5, and checking all N candidates × N breakpoints = O(N²) which might be too slow, but let's try with binary search optimization.
+
+```python
+from bisect import bisect_left as bl
+INF = 10 ** 20
+w, h = map(int, input().split())
+n = int(input())
+xlst = []
+ylst = []
+for i in range(n):
+    x, y = map(int, input().split())
+    xlst.append(x)
+    ylst.append(y)
+
+sx = sorted(xlst)
+sy = sorted(ylst)
+cx = [0] * (n + 1)
+cy = [0] * (n + 1)
+for i in range(n):
+    cx[i+1] = cx[i] + sx[i]
+    cy[i+1] = cy[i] + sy[i]
+accx = cx
+accy = cy
+
+def sum_dist_x(x):
+    pos = bl(sx, x)
+    left = pos * x - cx[pos]
+    right = (cx[n] - cx[pos]) - (n - pos) * x
+    return left + right
+
+def sum_dist_y(y):
+    pos = bl(sy, y)
+    left = pos * y - cy[pos]
+    right = (cy[n] - cy[pos]) - (n - pos) * y
+    return left + right
+
+def make_leny(avy, yi):
+    best_val = INF
+    best_y = INF
+    for y in sy + [yi]:
+        val = 2 * sum_dist_y(y) - abs(y - yi)
+        if val < best_val or (val == best_val and y < best_y):
+            best_val = val
+            best_y = y
+    return best_val, best_y
+
+ans = INF
+ansx = 10 ** 10
+ansy = 10 ** 10
+
+for i in range(n):
+    xi = xlst[i]
+    yi = ylst[i]
+    leny, best_y = make_leny(accy, yi)
+    for x in sx + [xi]:
+        lenx = 2 * sum_dist_x(x) - abs(x - xi)
+        lent = lenx + leny
+        if lent <= ans:
+            if lent < ans or x < ansx or (x == ansx and best_y < ansy):
+                if lent < ans or x < ansx or (x == ansx and best_y < ansy):
+                    ans = lent
+                    ansx = x
+                    ansy = best_y
+
+print(ans)
+print(ansx, ansy)
+```
+
+The placeholder should be:
+
+```
+if lent < ans or (lent == ans and (x < ansx or (x == ansx and best_y < ansy))):
+                    ans = lent
+                    ansx = x
+                    ansy = best_y
+```
+
+Given the structure, the mask replaces the tie-breaking update logic:
+
+```python
+if lent < ans or x < ansx or (x == ansx and best_y < ansy):
+                    ans = lent
+                    ansx = x
+                    ansy = best_y
+```

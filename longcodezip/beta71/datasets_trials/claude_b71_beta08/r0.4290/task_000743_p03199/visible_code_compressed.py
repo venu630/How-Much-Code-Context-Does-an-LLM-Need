@@ -1,0 +1,56 @@
+class UnionFindVerSize():
+
+# ... 
+
+
+
+
+    def unite(self, x, y):
+        gx = self.find_root(x)
+        gy = self.find_root(y)
+        if gx == gy: return
+
+        [MASK]
+
+# ... 
+
+
+
+
+
+
+
+ 
+    def calc_group_num(self):
+        N = len(self._parent)
+        ans = 0
+        for i in range(N):
+            if self.find_root(i) == i:
+                ans += 1
+        return ans
+ 
+
+import sys
+ 
+
+input=sys.stdin.buffer.readline
+ 
+
+N,M=map(int,input().split())
+free=(N-3)*(N-2)//2
+co=N-1
+t=N-2
+connect=[-1]*(N+1)
+decide=[-1]*(N+1)
+freedic={}
+
+    # ... 
+
+diag=set([])
+for i in range(N):
+    r=uf.find_root(i)
+    if uf.get_bit(r)==-1:
+        diag.add(uf.find_root(i))
+ 
+
+    # ... 

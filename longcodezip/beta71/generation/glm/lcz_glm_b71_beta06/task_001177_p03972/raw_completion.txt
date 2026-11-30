@@ -1,0 +1,182 @@
+```python
+        if x == y:
+            return
+        # 木の高さを比較し、低い方に高い方の木をくっつける
+        if self.rnk[x] < self.rnk[y]:
+            self.root[x] = y
+            self.root[y] += self.root[x]
+        else:
+            self.root[y] = x
+            self.root[x] += self.root[y]
+            if self.rnk[x] == self.rnk[y]:
+                self.rnk[x] += 1
+
+    # xとyが同じグループに属するか判断
+    def isSameGroup(self, x, y):
+        return self.Find_Root(x) == self.Find_Root(y)
+
+    # ノードxのrootノードを見つける
+    def Find_Root(self, x):
+        if self.root[x] < 0:
+            return x
+        else:
+            self.root[x] = self.Find_Root(self.root[x])
+            return self.root[x]
+
+    # ノードxが属する木のサイズを返す
+    def Count(self, x):
+        return -self.root[self.Find_Root(x)]
+
+"""
+実装例
+ABC126E 1or2
+ 
+#E問題
+#UnionFind(normal) 
+UFコードは省略
+    
+
+if __name__ == "__main__":
+  
+
+    N,M = map(int,input().split())
+    uf = UnionFind(N+1)
+    for i in range(M):
+        X,Y,Z = map(int,input().split())
+        if not uf.isSameGroup(X,Y):
+            uf.Unite(X,Y)
+    ans=0
+    for j in uf.root[1:N+1]:
+        if j < 0:
+            ans+=1
+    print(ans)
+"""
+ 
+
+import heapq
+ 
+W, H = map(int, input().split())
+p = [int(input()) for _ in range(W)]
+q = [int(input()) for _ in range(H)]
+ 
+# We need to select (W+1)*(H+1) - 1 edges to connect all nodes.
+# The total number of edges is W*(H+1) + H*(W+1) = 2*W*H + W + H.
+# We need to select (W+1)*(H+1) - 1 edges.
+# The number of edges to select is (W+1)*(H+1) - 1 = W*H + W + H.
+# The number of edges not selected is (2*W*H + W + H) - (W*H + W + H) = W*H.
+# This is equivalent to selecting W*H edges to *not* pave.
+# To minimize the cost of paved roads, we maximize the cost of *unpaved* roads.
+# However, a more direct approach is to use Kruskal's algorithm.
+# We have two types of edges: horizontal (p_i) and vertical (q_j).
+# We can think of the grid as having (W+1) vertical lines and (H+1) horizontal lines.
+# The nodes are the intersections. We have (W+1) * (H+1) nodes.
+# The edges are:
+#   - Horizontal edges: between (i, j) and (i+1, j) for 0<=i<W, 0<=j<=H. Cost is p_i.
+#   - Vertical edges: between (i, j) and (i, j+1) for 0<=i<=W, 0<=j<H. Cost is q_j.
+# We need to connect (W+1)*(H+1) nodes. We need (W+1)*(H+1) - 1 edges.
+ 
+# We can use a greedy approach (Kruskal's algorithm).
+# Sort all edges by cost in descending order and add them to the MST if they connect two different components.
+# However, W and H can be up to 10^5, so the total number of edges is ~2*10^10, which is too many to store.
+# We need a smarter way.
+ 
+# Let's consider the problem as selecting edges to form a spanning tree.
+# The total number of nodes is N = (W+1) * (H+1).
+# The total number of edges is E = W*(H+1) + H*(W+1) = 2*W*H + W + H.
+# We need to select N-1 = W*H + W + H edges.
+ 
+# We can think of the problem as having two sets of edges: p's and q's.
+# We have W edges of type p (each repeated H+1 times) and H edges of type q (each repeated W+1 times).
+# To find the MST, we should pick the cheapest edges first.
+ 
+# Let's sort all unique edge costs.
+# We have W p_i's and H q_j's. Total unique costs is W+H.
+# We can sort these W+H costs.
+ 
+# Let's sort p and q.
+p.sort()
+q.sort()
+ 
+# We will use a two-pointer technique to simulate Kruskal's algorithm.
+# We need to select (W+1)*(H+1) - 1 edges.
+# The MST will consist of some horizontal and some vertical edges.
+ 
+# Let's think about the structure of the MST.
+# We start with (W+1)*(H+1) disconnected nodes.
+# We need to add edges until we have one component.
+ 
+# Let's consider the edges in sorted order (from cheapest to most expensive).
+# We will use a Union-Find data structure to manage the connected components.
+ 
+# The total number of nodes is (W+1) * (H+1).
+# We can flatten the grid: node (i, j) has index i*(H+1) + j.
+# But this is not necessary for the logic.
+ 
+# The key insight is that we can process the edges in sorted order without explicitly listing them all.
+# We have two sorted lists: p (horizontal edges) and q (vertical edges).
+ 
+# We will iterate through the sorted list of all edge costs.
+# For each cost, we will add as many edges of that cost as possible without forming a cycle.
+ 
+# Let's use two pointers, i for p and j for q.
+# We will also keep track of the number of connected components.
+# Initially, there are (W+1)*(H+1) components.
+# Each edge we add reduces the number of components by 1.
+# We need to add (W+1)*(H+1) - 1 edges.
+ 
+# Let's use a Union-Find structure.
+uf = UnionFind((W+1)*(H+1))
+ 
+# We will use a min-heap to process edges in increasing order of cost.
+# But since p and q are already sorted, we can use a two-pointer approach.
+ 
+# Let's merge the two sorted lists p and q.
+# We can use heapq.merge, but for clarity, we'll use two pointers.
+ 
+i = 0  # pointer for p
+j = 0  # pointer for q
+total_edges_needed = (W+1)*(H+1) - 1
+edges_added = 0
+total_cost = 0
+ 
+# We need to process edges in sorted order.
+# Let's create a combined list of (cost, type, count) where type is 'p' or 'q'.
+# But this is not efficient. Instead, we can compare p[i] and q[j].
+ 
+while edges_added < total_edges_needed:
+    if i < W and (j >= H or p[i] <= q[j]):
+        # Process a horizontal edge of cost p[i]
+        # How many such edges can we add?
+        # A horizontal edge connects (i, k) and (i+1, k) for some k.
+        # It connects two components in the same column k.
+        # The number of such edges we can add is equal to the number of "vertical connections" we have made so far.
+        # This is tricky. Let's think differently.
+ 
+        # The number of horizontal edges of cost p[i] is (H+1).
+        # The number of vertical edges of cost q[j] is (W+1).
+ 
+        # When we add an edge, it connects two components.
+        # The number of edges of a given type that we can add is limited by the structure of the components.
+ 
+        # Let's consider the grid as a graph.
+        # The number of connected components is C.
+        # The number of edges we can add is C - 1.
+ 
+        # The number of horizontal edges of cost p[i] that we can add is (H+1) - (number of vertical edges already added that cross this horizontal line).
+        # This is getting complicated.
+ 
+        # Let's go back to the standard Kruskal's algorithm.
+        # We have a list of edges. We sort them. We add them one by one.
+        # The problem is the size of the list.
+ 
+        # Alternative approach:
+        # The MST will consist of (W+1) + (H+1) - 1 = W + H + 1 "lines" of edges.
+        # This is not directly helpful.
+ 
+        # Let's think about the problem as a graph on a grid.
+        # The MST will be a spanning tree of this grid graph.
+        # The total cost is the sum of the selected edges.
+ 
+        # We can use the following greedy strategy:
+        # 1. Sort all horizontal edges (p_i) and vertical edges (q_j).
+        # 2. Use a Union-Find

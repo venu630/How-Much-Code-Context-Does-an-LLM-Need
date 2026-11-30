@@ -1,0 +1,125 @@
+```python
+        coinacumdictli = [[] for i in range(h+w)]
+        for i in range(1, h+w):
+            tmp = 0
+            tt = (i % 2) - 1
+            for j in range(jmin+tt, 303, 2):
+                if j in coinsetli[i]:
+                    tmp += 1
+                coinacumdictli[i].append(tmp)
+
+        coinlili = [[] for i in range(len(coinsetli))]
+        for i in range(len(coinsetli)):
+            tt = (i % 2) - 1
+
+            def rescale(x):
+                return (x-jmin2-tt)//2
+            coinlili[i] = sorted(list(map(rescale, coinsetli[i])))
+
+        ansdouble = 0
+        for i in range(1, h+w):
+            coinlist = coinlili[i]
+            n = len(coinlist)
+            if n < 3:
+                continue
+            # Count the number of pairs (j, k) with j < k
+            # This is C(n, 2) = n*(n-1)//2
+            ansdouble += n*(n-1)//2
+            # Now subtract the number of pairs (j, k) that are not equidistant
+            # from any other point in the list.
+            # We can use the prefix sums to count these.
+            # For a pair (j, k), the number of points l such that
+            # coinlist[l] = coinlist[j] + (coinlist[k]-coinlist[j])/2
+            # is the number of points that would form an equidistant triple.
+            # We need to count the number of pairs (j, k) for which this count is 0.
+            # The total number of such pairs is the number of pairs minus the
+            # number of pairs that are part of at least one equidistant triple.
+            # The number of pairs that are part of at least one equidistant triple
+            # is the sum over all l of C(c_l, 2), where c_l is the count of points
+            # that are the midpoint of some pair.
+            # However, a more efficient way is to iterate through the list and
+            # for each pair (j, k), check if the midpoint exists.
+            # But this is O(n^2), which is too slow for n=300.
+            # Instead, we can use the prefix sums to count the number of pairs
+            # that have a midpoint in the list.
+            # The midpoint of j and k is m = (coinlist[j] + coinlist[k]) / 2.
+            # Since coinlist contains integers, m must be an integer or a half-integer.
+            # But because of the way we rescaled, coinlist contains integers.
+            # So m must be an integer.
+            # So (coinlist[j] + coinlist[k]) must be even.
+            # Let d = coinlist[k] - coinlist[j].
+            # Then m = coinlist[j] + d/2.
+            # We can iterate over j and k, but this is O(n^2).
+            # Instead, we can iterate over d and j.
+            # For a fixed d, the number of pairs (j, k) with coinlist[k] = coinlist[j] + d
+            # is the number of j such that j and j+d are in the list.
+            # We can use a frequency array to count this.
+            # But we also need to check if the midpoint m = coinlist[j] + d/2 is in the list.
+            # This is still O(n^2) in the worst case.
+            # Another idea: for each j, the number of k > j such that the midpoint exists
+            # is the number of k > j such that (coinlist[j] + coinlist[k]) is even and
+            # (coinlist[j] + coinlist[k]) / 2 is in the list.
+            # We can use a hash set to store the coinlist for O(1) lookups.
+            coinset = set(coinlist)
+            # We also need to count the number of pairs (j, k) with j < k and
+            # (coinlist[j] + coinlist[k]) is even.
+            # This is the same as the number of pairs with the same parity.
+            # Let even be the number of even elements, odd be the number of odd elements.
+            # Then the number of pairs with the same parity is C(even, 2) + C(odd, 2).
+            even = 0
+            odd = 0
+            for x in coinlist:
+                if x % 2 == 0:
+                    even += 1
+                else:
+                    odd += 1
+            same_parity_pairs = even*(even-1)//2 + odd*(odd-1)//2
+            # Now, for each such pair, we need to check if the midpoint exists.
+            # We can iterate through the list and for each j, count the number of k > j
+            # such that (coinlist[j] + coinlist[k]) is even and (coinlist[j] + coinlist[k]) / 2 is in the set.
+            # This is O(n^2) in the worst case, but with n=300, it's 300^2 = 90000, which is acceptable.
+            # But we can do better.
+            # For each j, the number of k > j such that coinlist[k] = 2*m - coinlist[j] for some m in the set.
+            # We can precompute a frequency map for the coinlist.
+            from collections import defaultdict
+            freq = defaultdict(int)
+            for x in coinlist:
+                freq[x] += 1
+            # Now, for each j, the number of k > j such that coinlist[k] = 2*m - coinlist[j] for some m in the set.
+            # But we need to count the number of pairs (j, k) with j < k and (coinlist[j] + coinlist[k]) is even and (coinlist[j] + coinlist[k]) / 2 is in the set.
+            # This is the same as the number of pairs (j, k) with j < k and coinlist[k] = 2*m - coinlist[j] for some m in the set.
+            # We can iterate over m in the set, and for each m, count the number of pairs (j, k) such that coinlist[j] + coinlist[k] = 2*m.
+            # This is the same as the number of pairs (j, k) such that coinlist[j] = x and coinlist[k] = 2*m - x for some x.
+            # We can use the frequency map to count this.
+            # For each m, the number of pairs is sum over x of freq[x] * freq[2*m - x].
+            # But this counts pairs (j, k) where j and k can be the same if x = m.
+            # We need to subtract the cases where j = k.
+            # Also, this counts pairs (j, k) and (k, j) separately.
+            # We only want pairs with j < k.
+            # So for each m, the number of pairs is (sum over x of freq[x] * freq[2*m - x] - freq[m]) // 2.
+            # But we also need to ensure that j and k are distinct.
+            # So the total number of pairs is sum over m of (sum over x of freq[x] * freq[2*m - x] - freq[m]) // 2.
+            # But this is still O(n^2) in the worst case.
+            # Another idea: for each j, the number of k > j such that (coinlist[j] + coinlist[k]) is even and (coinlist[j] + coinlist[k]) / 2 is in the set.
+            # We can iterate over j and k, but this is O(n^2).
+            # Given the constraints, this is acceptable.
+            # Let's implement this.
+            count = 0
+            for j in range(n):
+                for k in range(j+1, n):
+                    if (coinlist[j] + coinlist[k]) % 2 == 0:
+                        m = (coinlist[j] + coinlist[k]) // 2
+                        if m in coinset:
+                            count += 1
+            # The number of pairs that are part of at least one equidistant triple is count.
+            # The number of pairs that are not part of any equidistant triple is same_parity_pairs - count.
+            # The number of triples is the number of pairs minus the number of pairs that are not part of any equidistant triple.
+            # Wait, no. The number of triples is the number of pairs that are part of at least one equidistant triple.
+            # Because each such pair (j, k) with midpoint m forms a triple (j, m, k).
+            # So the number of triples is count.
+            # But the problem asks for the number of triples of different coins.
+            # Each triple is counted once, regardless of the order.
+            # So the number of triples is count.
+            # But the sample input 1 has 3 triples, and the code should output 3.
+            # Let's check the sample input 1.
+            # The coins are at (1,1), (1,3), (2,2), (3,1), (

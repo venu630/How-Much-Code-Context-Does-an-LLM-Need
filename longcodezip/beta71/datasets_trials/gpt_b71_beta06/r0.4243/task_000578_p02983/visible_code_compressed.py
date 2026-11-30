@@ -1,0 +1,81 @@
+# ... 
+
+
+
+
+
+
+
+def gcd(a, b): #最大公約数
+  while b:
+    a, b = b, a % b
+  return a
+
+
+
+def lcm(a, b): #最小公倍数
+  return a * b // gcd (a, b)
+
+# ... 
+
+
+
+
+def divisor(n): #nの約数を全て求める
+  i = 1
+  table = []
+  while i * i <= n:
+    if n%i == 0:
+      table.append(i)
+      table.append(n//i)
+    i += 1
+  table = list(set(table))
+  return table
+
+# ... 
+
+
+ 
+def is_prime(n):
+  for i in range(2, n + 1):
+    if i * i > n:
+      break
+    if n % i == 0:
+      return False
+  return n != 1
+ 
+#input stock
+"""
+
+n = int(input())
+ 
+
+#list
+a = list(map(int, input().split()))
+a,b = map(int, input().split())
+ 
+d=[]
+
+# ... 
+
+
+#math
+"""
+#切り捨て
+math.floor()
+# 切り上げ
+math.ceil()
+"""
+ 
+#######################################
+
+p = 2019
+ 
+
+l,r = map(int, input().split())
+n = r-l+1
+ 
+[MASK]
+
+ 
+print(mini)

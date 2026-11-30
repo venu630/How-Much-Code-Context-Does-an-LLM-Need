@@ -1,0 +1,110 @@
+#
+# 　　  ⋀_⋀　 
+
+#　　  (･ω･)  
+# .／ Ｕ ∽ Ｕ＼
+
+#  │＊　合　＊│
+#  │＊　格　＊│ 
+#  │＊　祈　＊│ 
+#  │＊　願　＊│ 
+#  │＊　　　＊│ 
+#      ￣
+
+#
+import sys
+
+# ... 
+
+
+def pprint(*A): 
+    for a in A:     print(*a,sep='\n')
+
+
+def INT_(n): return int(n)-1
+
+
+def MI(): return map(int,input().split())
+
+
+def MF(): return map(float, input().split())
+
+
+def MI_(): return map(INT_,input().split())
+
+
+def LI(): return list(MI())
+
+
+def LI_(): return [int(x) - 1 for x in input().split()]
+
+
+def LF(): return list(MF())
+
+
+def LIN(n:int): return [I() for _ in range(n)]
+
+
+def LLIN(n: int): return [LI() for _ in range(n)]
+
+
+def LLIN_(n: int): return [LI_() for _ in range(n)]
+
+
+def LLI(): return [list(map(int, l.split() )) for l in input()]
+
+
+def I(): return int(input())
+
+
+def F(): return float(input())
+
+
+def ST(): return input().replace('\n', '')
+#mint
+
+# ... 
+
+
+
+
+
+
+
+
+
+
+            
+
+    def __pow__(self, other):
+        if isinstance(other, ModInt):
+            return ModInt(pow(self.x, other.x, mod))
+        else:
+            return ModInt(pow(self.x, other, mod))
+
+
+            
+
+    def __rpow__(self, other):
+        if isinstance(other, ModInt):
+            return ModInt(pow(other.x, self.x, mod))
+        else:
+            return ModInt(pow(other, self.x, mod))
+
+
+
+def main():
+    H,W,K = MI()
+    K-=1
+
+    dp = [[ModInt(0)]*W for _ in range(H+1)]
+    dp[0][0] = ModInt(1)
+
+    max_bit = 1<<(W-1)
+    for h in range(H):
+        [MASK]
+    print(dp[-1][K])
+
+
+if __name__ == '__main__':
+    main()

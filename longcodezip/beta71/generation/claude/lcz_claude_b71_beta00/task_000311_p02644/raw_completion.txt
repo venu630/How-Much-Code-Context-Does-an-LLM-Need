@@ -1,0 +1,61 @@
+Looking at this problem, I need to implement a BFS that finds the minimum number of strokes from start to end, where each stroke can move 1 to K squares in one direction.
+
+The key insight is that this is a 0-1 BFS or deque-based BFS problem. However, since each move costs 1 stroke regardless of distance (1 to K squares), we need standard BFS where each neighbor reachable in one stroke has cost 1.
+
+The challenge is efficiency: naively checking all K neighbors in 4 directions for each cell would be O(H*W*K) which could be too slow.
+
+The standard approach for this type of problem uses a deque-based BFS with a "visited" or "processed" marker to avoid re-processing cells. Specifically, we can use the technique where we propagate along each direction, and once a cell in a direction is processed at the current distance, we don't need to re-examine it.
+
+The efficient approach: Use BFS with a deque. For each cell, when we move in a direction, we can reach cells 1..K steps away (until hitting a wall or lotus). But to avoid O(K) per cell, we use the "0-1 BFS with range" trick:
+
+For each direction, maintain a pointer or use the fact that if cell B is reachable from A in one stroke, and C is reachable from B by one more step in the same direction, then C is reachable from A in one stroke too (if within K steps). So we can propagate: if dist[B] = d, then dist[C] could be d (same stroke from A) or d+1 (new stroke from B).
+
+The trick: when processing a cell, for each direction, the next cell in that direction can be reached with the same cost (if we're continuing a stroke) - but we don't track stroke direction in state.
+
+Actually, the standard solution uses BFS where from each cell we try all 4 directions up to K steps, but with a "lazy" propagation: if `distance[next] >= distance[current] + 1`, we update and add to queue. But we also propagate within the same stroke by noting that if `distance[next] == distance[current] + 1` and the cell after next is reachable, it might be reachable with `distance[current] + 1` too.
+
+The efficient BFS approach: use a deque where we add cells reachable in the same stroke to the front (cost 0 within a stroke continuation isn't right here).
+
+Let me use the standard approach: BFS where for each cell, we scan up to K in each direction, but mark cells as "settled in this direction" to avoid redundant work. This gives O(H*W) amortized.
+
+```python
+while queue:
+    r, c = queue.popleft()
+    d = distance[r][c]
+    for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+        for step in range(1, K+1):
+            nr, nc = r + dr*step, c + dc*step
+            if nr < 0 or nr >= h or nc < 0 or nc >= w:
+                break
+            if maze[nr][nc] == '@':
+                break
+            if distance[nr][nc] > d + 1:
+                distance[nr][nc] = d + 1
+                queue.append((nr, nc))
+```
+
+But this is O(H*W*K) worst case. For the given constraints (H*W ≤ 10^6, K ≤ 10^6), this could TLE.
+
+The optimized version uses the fact that once a cell is visited with distance `d`, any cell reachable from it in the same direction with distance `d` is already handled. We track a "visited" set per direction scan.
+
+Given the constraints and that this is a competitive programming problem expecting a working solution, I'll implement the optimized BFS:
+
+```python
+while queue:
+    r, c = queue.popleft()
+    d = distance[r][c]
+    for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+        for step in range(1, K+1):
+            nr, nc = r + dr*step, c + dc*step
+            if not (0 <= nr < h and 0 <= nc < w):
+                break
+            if maze[nr][nc] == '@':
+                break
+            if distance[nr][nc] == inf:
+                distance[nr][nc] = d + 1
+                queue.append((nr, nc))
+            elif distance[nr][nc] == d + 1:
+                continue
+            else:
+                break
+```

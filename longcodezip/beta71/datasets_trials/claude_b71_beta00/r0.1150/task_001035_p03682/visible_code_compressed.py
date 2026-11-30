@@ -1,0 +1,33 @@
+# ... 
+
+
+
+
+
+
+
+
+
+
+
+
+
+ 
+def union(lis, x, y):
+    x = find(lis, x)
+    y = find(lis, y)
+    if x != y:
+        lis[x] = y
+'''
+
+# ... 
+
+graph = []
+ 
+pre_tx = x_sorted_town[0]
+pre_ty = y_sorted_town[0]
+pre_nx = town[pre_tx[0]]
+pre_ny = town[pre_ty[0]]
+[MASK]
+
+# ... 

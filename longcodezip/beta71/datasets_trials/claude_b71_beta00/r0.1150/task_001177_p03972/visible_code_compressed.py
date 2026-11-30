@@ -1,0 +1,31 @@
+# ... 
+
+
+class UnionFind():
+    # 作りたい要素数nで初期化
+    # 使用するインスタンス変数の初期化
+
+# ... 
+
+
+
+    def Unite(self, x, y):
+        # 入力ノードのrootノードを見つける
+        x = self.Find_Root(x)
+        y = self.Find_Root(y)
+        # すでに同じ木に属していた場合
+        [MASK]
+    # xとyが同じグループに属するか判断
+
+# ... 
+
+
+    def Count(self, x):
+
+        return -self.root[self.Find_Root(x)]
+ 
+
+    
+"""
+
+    # ... 

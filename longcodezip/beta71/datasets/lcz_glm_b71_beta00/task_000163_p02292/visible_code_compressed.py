@@ -1,0 +1,149 @@
+import math
+EPS=1e-10
+
+#点类
+
+# ... 
+
+
+
+
+
+
+
+
+
+
+            
+    def __eq__(self, other):    
+        return abs(self.x-other.x)<EPS and  abs(self.y-other.y)<EPS
+
+
+# 线段类
+
+# ... 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+def dot(a, b) :
+    return a.x * b.x + a.y * b.y
+
+
+
+# =============================================================================
+# # 向量的（叉）外积 cross(a,b)=|a||b|*sin(a,b) (从a,到b的角)由a,b构成的平行四边的面积
+# r=cross(a,b),得到向量a和向量b的叉积  
+# r>0：b在矢量a的逆时针方向；  
+# r=0：a,b 平行共线；  
+# r<0：b在向量a的顺时针方向 
+# =============================================================================
+
+
+def cross( a, b) :
+    return a.x * b.y - a.y * b.x
+
+# 点p在线段s上的投影
+
+# ... 
+
+
+
+
+
+def isOrthogonalSG(s1, s2) :
+    return abs(dot(s1.p2 - s1.p1, s2.p2 - s2.p1))<EPS
+
+
+# 线段s1，s2是否平行 <==> 叉积为0
+
+
+def isParallelLN(s1,s2) :
+    return abs(cross(s1.p2 - s1.p1, s2.p2 - s2.p1))<0
+
+
+
+
+# 逆时针方向ccw（Counter-Clockwise）
+COUNTER_CLOCKWISE = 1;
+CLOCKWISE = -1;
+ONLINE_BACK = -2;
+ONLINE_FRONT = 2;
+ON_SEGMENT = 0;
+
+
+
+def ccw(p0, p1, p2) :
+    a = p1 - p0
+    b = p2 - p0
+    if (cross(a, b) > EPS):
+        return COUNTER_CLOCKWISE
+    if (cross(a, b) < -EPS):
+        return CLOCKWISE
+    if (dot(a, b) < -EPS):
+        return ONLINE_BACK
+    if (norm(a) < norm(b)):
+        return ONLINE_FRONT
+    
+    return ON_SEGMENT;
+
+
+
+
+def toleft(p0,p1,p2):
+    a = p1 - p0
+    b = p2 - p0  
+    tmp=cross(a,b)
+    if tmp > EPS:
+        return 1
+    elif abs(tmp)<EPS and norm(a)<=norm(b):
+        return 2  #共线，p2在p0p1的右延长线上
+    elif abs(tmp)<EPS and norm(a)>norm(b):
+        return -2  #共线，p2在p0p1的left延长线上    
+    else:
+        return -1
+
+
+#以线段s为对称轴与点p成线对称的点
+
+# ... 
+
+
+
+
+def getDistanceSG(s1, s2) :
+    # 相交
+    if (intersectSG(s1, s2)):
+        return 0.0
+    return min(getDistanceSP(s1, s2.p1), getDistanceSP(s1, s2.p2),\
+        getDistanceSP(s2, s1.p1), getDistanceSP(s2, s1.p2))
+
+
+
+
+s= [int(x) for x in input().split()]
+p0=Point(s[0],s[1])
+p1=Point(s[2],s[3])
+
+q=int(input())
+[MASK]

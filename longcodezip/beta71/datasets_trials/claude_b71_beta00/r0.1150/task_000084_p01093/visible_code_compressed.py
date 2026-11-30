@@ -1,0 +1,67 @@
+# coding=utf-8
+
+###
+### for python program
+###
+
+import sys
+import math
+
+# math class
+
+# ... 
+
+
+    def pnum_eratosthenes(self, n):
+        ptable = [0 for i in range(n+1)]
+        plist = []
+
+        for i in range(2, n+1):
+            if ptable[i]==0:
+                plist.append(i)
+                for j in range(i+i, n+1, i):
+                    ptable[j] = 1
+        return plist
+
+# ... 
+
+
+
+    def lcm(self, a, b):
+        return (a*b)//self.gcd(a,b)
+
+    ### Mat Multiplication
+
+# ... 
+
+
+    def is_integer(self, n):
+        try:
+            float(n)
+        except ValueError:
+            return False
+        else:
+            return float(n).is_integer()
+
+    ### 幾何学問題用
+
+# ... 
+
+
+
+
+
+
+
+def get_input():
+    N = []
+    while True:
+        try:
+            N.append(input())
+            #N.append(int(input()))
+            #N.append(float(input()))
+        except EOFError:
+            break
+    return N
+
+[MASK]

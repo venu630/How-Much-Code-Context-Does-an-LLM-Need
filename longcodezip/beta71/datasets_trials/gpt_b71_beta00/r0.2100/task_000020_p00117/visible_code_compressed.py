@@ -1,0 +1,75 @@
+# Aizu Problem 0117: A reward for a Carpenter
+#
+import sys, math, os
+
+# read input:
+PYDEV = os.environ.get('PYDEV')
+if PYDEV=="True":
+    sys.stdin = open("sample-input.txt", "rt")
+
+# -----------------------------------------------------------------------
+# Defining directed graph class: 
+# -----------------------------------------------------------------------
+
+# ... 
+
+
+
+
+
+
+
+        
+
+    def GetNextUnexploredNeighbor(self, node):
+        """ Get a neighbor node which is still unexplored. If none exists,
+            return -1 """
+        for neighbor in self.GetNeighbors(node):
+            if( not self.GetExplored(neighbor) ):
+                return neighbor
+        return -1
+
+# ... 
+
+
+
+
+
+
+
+
+
+
+
+def dijkstra(graph, s):
+    """ Implement 'naive' Dijktstra's algorithm (no heaps) for graph 'graph'
+        and start vertex s """
+    n = len(graph.GetNodes())
+    #print "Dijkstra: # nodes =", n
+    X = [s]      # vertices processed so far
+    A = {}      # computed shortest path distances
+    A[s] = 0    # distance of start vertex to itself
+
+    # main loop:
+    [MASK]
+    # set default distances for unvisited nodes:
+    for node in graph.GetNodes():
+        if( node not in A.keys() ):
+            A[node] = 1000000
+    return A                
+
+G = DirectedGraph()
+n = int(input())
+for city in range(1, n + 1):
+    G.AddNode(city)
+m = int(input())
+for road in range(m):
+    city1, city2, cost1, cost2 = [int(_) for _ in input().split(',')]
+    G.AddEdge(city1, city2, cost1)
+    G.AddEdge(city2, city1, cost2)
+source, target, money, price = [int(_) for _ in input().split(',')]
+d = dijkstra(G, source)
+cost1 = d[target]
+d = dijkstra(G, target)
+cost2 = d[source]
+print(money - price - cost1 - cost2)

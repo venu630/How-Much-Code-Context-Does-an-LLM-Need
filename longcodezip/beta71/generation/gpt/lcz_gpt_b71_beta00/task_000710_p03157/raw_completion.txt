@@ -1,0 +1,79 @@
+import sys
+from collections import defaultdict
+import itertools
+import operator
+
+input = sys.stdin.readline
+
+H, W = map(int, input().split())
+S = [input().strip() for _ in range(H)]
+
+class UnionFind:
+    def __init__(self):
+        self.parent = {}
+
+    def find(self, x):
+        if x not in self.parent:
+            self.parent[x] = x
+            return x
+        if self.parent[x] != x:
+            self.parent[x] = self.find(self.parent[x])
+        return self.parent[x]
+
+    def union(self, x, y):
+        x = self.find(x)
+        y = self.find(y)
+        if x != y:
+            self.parent[y] = x
+
+    def grouper(self):
+        roots = [(x, self.find(x_par)) for x, x_par in self.parent.items()]
+        root = operator.itemgetter(1)
+        for _, group in itertools.groupby(sorted(roots, key=root), root):
+            yield [x for x, _ in group]
+
+uf = UnionFind()
+
+for i in range(H):
+    for j in range(W):
+        if S[i][j] == '#':
+            if i + 1 < H and S[i + 1][j] == '#':
+                uf.union((i, j), (i + 1, j))
+            if j + 1 < W and S[i][j + 1] == '#':
+                uf.union((i, j), (i, j + 1))
+
+black = 0
+white = 0
+for group in uf.grouper():
+    cnt_b = 0
+    cnt_w = 0
+    for i, j in group:
+        if S[i][j] == '#':
+            cnt_b += 1
+        else:
+            cnt_w += 1
+    black += cnt_b
+    white += cnt_w
+
+# Count adjacent opposite-color pairs across connected components via bipartite graph on components
+# For each connected component of black cells, all adjacent white cells are reachable.
+# We count pairs by summing, for each black component, the number of white cells adjacent to it.
+comp_id = {}
+cid = 0
+for group in uf.grouper():
+    for x in group:
+        comp_id[x] = cid
+    cid += 1
+
+adj_white = [set() for _ in range(cid)]
+for i in range(H):
+    for j in range(W):
+        if S[i][j] == '#':
+            c = comp_id[(i, j)]
+            for di, dj in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                ni, nj = i + di, j + dj
+                if 0 <= ni < H and 0 <= nj < W and S[ni][nj] == '.':
+                    adj_white[c].add((ni, nj))
+
+ans = sum(len(s) for s in adj_white)
+print(ans)

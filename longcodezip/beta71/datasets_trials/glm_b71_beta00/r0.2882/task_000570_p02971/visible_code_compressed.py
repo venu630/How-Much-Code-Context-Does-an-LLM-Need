@@ -1,0 +1,79 @@
+"""長さNの整数A1,A2,...,ANが与えられる。1以上N以下の各整数iに対し、数列中のAiを除くN-1個の要素のうち、最大の値を求める
+ 
+    N (int): 数列の個数
+        Nは整数
+        2≦N≦200000
+    Ai...N list(int): 数列中の各整数
+        整数
+        1≦Ai≦200000
+ 
+
+    # ... 
+
+
+
+
+
+
+
+
+
+
+    def _max_value(self, idx: int) -> int:
+        """指定されたインデックスの値を除く、数列中の最大値を求める
+
+        Args:
+            idx (int): 指定されたインデックス
+        """
+        if idx == self.first_largest_num_info.index:
+            return self.second_largest_num_info.value
+        else:
+            return self.first_largest_num_info.value
+
+
+
+    def all_max_value(self) -> Iterable[int]:
+        """数列全てのインデックスに対して、インデックスの値を除く、数列中の最大値を求める
+        """
+        for i in range(self.sequence_length):
+            yield self._max_value(i)
+
+
+
+
+def _validate_sequence_length(s: str):
+    """入力値（数列の個数）が制約通りか検証する
+
+    Args:
+        s (str): 数列の個数が制約通りか検証する文字列
+            制約1. 整数であること
+            制約2. 2以上200000以下であること
+    Raises:
+        ValueError: 制約外の値が渡された場合
+   """
+    if not s.isdigit():
+        raise ValueError("数列の個数の入力値が整数ではありません")
+    r = int(s)
+    if not SEQUENCE_LEN_MIN <= r <= SEQUENCE_LEN_MAX:
+        raise ValueError(
+            f"数列の個数は{SEQUENCE_LEN_MIN}から"
+            f"{SEQUENCE_LEN_MAX}の間で指定してください")
+
+# ... 
+
+
+
+ 
+
+def get_sequence_from_stdin(length: int) -> List[int]:
+    """標準入力から数列を作成する
+ 
+
+    # ... 
+
+    result = []
+    [MASK]
+
+    return result
+
+# ... 

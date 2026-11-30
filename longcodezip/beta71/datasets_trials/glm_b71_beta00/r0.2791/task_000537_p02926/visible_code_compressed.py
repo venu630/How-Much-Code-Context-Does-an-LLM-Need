@@ -1,0 +1,70 @@
+# ... 
+
+
+ 
+
+def main():
+
+    # ... 
+
+    for _ in range(n):
+        x, y = map(int, input().split())
+ 
+
+        if y <= 0:
+            b[0] += x
+            b[1] += y
+        if y >= 0:
+            t[0] += x
+            t[1] += y
+ 
+        [MASK]
+
+        if x >= 0:
+            r[0] += x
+            r[1] += y
+ 
+
+    # ... 
+
+
+# region fastio
+ 
+
+    # ... 
+
+
+
+
+
+
+
+
+
+
+
+def print(*args, **kwargs):
+    """Prints the values to a stream, or to sys.stdout by default."""
+    sep, file = kwargs.pop("sep", " "), kwargs.pop("file", sys.stdout)
+    at_start = True
+    for x in args:
+        if not at_start:
+            file.write(sep)
+        file.write(str(x))
+        at_start = False
+    file.write(kwargs.pop("end", "\n"))
+    if kwargs.pop("flush", False):
+        file.flush()
+
+
+if sys.version_info[0] < 3:
+    sys.stdin, sys.stdout = FastIO(sys.stdin), FastIO(sys.stdout)
+else:
+    sys.stdin, sys.stdout = IOWrapper(sys.stdin), IOWrapper(sys.stdout)
+
+input = lambda: sys.stdin.readline().rstrip("\r\n")
+
+# endregion
+
+if __name__ == "__main__":
+    main()

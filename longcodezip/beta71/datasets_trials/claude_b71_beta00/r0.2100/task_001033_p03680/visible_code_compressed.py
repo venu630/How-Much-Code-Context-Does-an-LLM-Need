@@ -1,0 +1,84 @@
+# -*- coding: utf-8 -*-
+ 
+
+#############
+# Libraries #
+#############
+ 
+
+# ... 
+
+
+#############
+# Constants #
+#############
+ 
+
+# ... 
+
+
+
+
+
+
+
+
+
+
+
+
+
+def kaijo(n):
+  if(len(kaijo_memo) > n):
+    return kaijo_memo[n]
+  if(len(kaijo_memo) == 0):
+    kaijo_memo.append(1)
+  while(len(kaijo_memo) <= n):
+    kaijo_memo.append(kaijo_memo[-1] * len(kaijo_memo) % MOD)
+  return kaijo_memo[n]
+
+gyaku_kaijo_memo = []
+
+# ... 
+
+
+
+def nCr(n,r):
+  if(n == r):
+    return 1
+  if(n < r or r < 0):
+    return 0
+  ret = 1
+  ret = ret * kaijo(n) % MOD
+  ret = ret * gyaku_kaijo(r) % MOD
+  ret = ret * gyaku_kaijo(n-r) % MOD
+  return ret
+
+######Factorization######
+
+# ... 
+
+
+
+
+
+
+
+def int_log(n, a):
+  count = 0
+  while n>=a:
+    n //= a
+    count += 1
+  return count
+
+#############
+# Main Code #
+#############
+
+N = inputI()
+a = [0]+inputILs(N)
+
+now = 1
+ans = 0
+flag = [0 for i in range(N+1)]
+[MASK]

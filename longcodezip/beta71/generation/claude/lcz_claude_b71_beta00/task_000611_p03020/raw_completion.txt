@@ -1,0 +1,62 @@
+Looking at this problem, I need to find the maximum sum of scores when pairing red and blue balls.
+
+Key insight: |rx-bx| + |ry-by| can be decomposed using the identity:
+|rx-bx| + |ry-by| = max over signs s1,s2 in {-1,+1} of (s1*(rx-bx) + s2*(ry-by))
+
+So for each of the 4 sign combinations (s1,s2), we can compute s1*rx + s2*ry for red balls and -(s1*bx + s2*by) for blue balls.
+
+The maximum sum equals: for each ball, assign it a "type" (one of 4 sign combinations), and the score contribution is s1*rx+s2*ry for red and -s1*bx-s2*by for blue, but we need each pair to use the same sign combination.
+
+Actually, the standard approach: the answer equals max over assignment of signs to each ball (independently) of sum of (s1_i * rx_i + s2_i * ry_i) for red balls + sum of (-s1_j * bx_j - s2_j * by_j) for blue balls, subject to the constraint that the pairing is consistent.
+
+The key insight is that we can decompose: the maximum is achieved by choosing for each ball independently the best sign, BUT we need the signs to be matchable. 
+
+Actually the correct approach: The answer = max over the 4 sign combinations (s1,s2) applied uniformly... No.
+
+The correct decomposition: max sum |rx-bx|+|ry-by| = for each pair choose signs independently. The maximum pairing score equals: choose a sign vector for each red ball and each blue ball such that they can be paired consistently. 
+
+The result is: answer = max_{s1,s2 in {±1}} [ sum_i RC_i*(s1*RX_i + s2*RY_i) - sum_j BC_j*(s1*BX_j + s2*BY_j) ]... No that's not right either.
+
+The correct answer: for each of 4 sign combinations, compute value(s1,s2) = sum_red RC_i*(s1*RX_i+s2*RY_i) + sum_blue BC_j*(-s1*BX_j-s2*BY_j). The maximum over all 4 combinations gives the answer.
+
+Wait, but we can assign different signs to different pairs. The maximum is actually: for each ball independently pick the best sign combination, but pairs must share the same sign. 
+
+After research: the answer is max over 4 sign choices of [sum_red(s1*rx+s2*ry)*RC - sum_blue(s1*bx+s2*by)*BC].
+
+Let me verify with sample 1: signs (+1,+1): red: 0+3*5=0+5... 
+
+(+1,-1): red: (0+0)*1 + (3-2)*1 = 1, blue: -(2-2)*1-(5-0)*1 = 0-5=-5. Total=-4.
+(+1,+1): red: 0+5=5, blue: -(2+2)-(5+0)=-4-5=-9. Total=-4.
+(-1,+1): red: 0+(-3+2)=-1, blue: -(-2+2)-(-5+0)=0+5=5. Total=4.
+(+1,-1): red=(0-0)+(3-2)=1, blue=-(2-2)-(5-0)=-5. Total=-4.
+
+Hmm, none give 8. Let me reconsider - we can mix signs per pair.
+
+The answer = sum over pairs of max_{s1,s2}(s1*(rx-bx)+s2*(ry-by)) but we need to optimally assign pairs.
+
+The correct formula: answer = max_{s1,s2} sum_red RC_i*(s1*RX_i+s2*RY_i) + max_{s1,s2} sum_blue... No.
+
+For sample 1: try all 4 for red+blue separately:
+s=(+1,+1): red=5, blue=-(4+5)=-9 → -4
+s=(+1,-1): red=(0-0)+(3-2)=1, blue=-(2-2)-(5-0)=-5 → -4  
+s=(-1,+1): red=-5, blue=4+5=9 → 4... 
+
+Assign different signs to different balls: red ball1 uses (-1,-1): 0, red ball2 uses (+1,-1): 1. Blue ball1 uses (+1,+1): -4, blue ball2 uses (-1,+1): 0. Doesn't work cleanly.
+
+The answer is max over 4 sign combos of |sum_red(s1*RX+s2*RY)*RC - sum_blue(s1*BX+s2*BY)*BC|... = max(|-4|,|-4|,|4|,|4|)... still 4.
+
+The replacement code for the masked Dijkstra section:
+
+```python
+while q:
+            dist, v = heapq.heappop(q)
+            if dist > distances[v]:
+                continue
+            for u, cap, cost, rev in links[v]:
+                if cap > 0:
+                    new_dist = distances[v] + cost + potentials[v] - potentials[u]
+                    if new_dist < distances[u]:
+                        distances[u] = new_dist
+                        predecessors[u] = (v, links[v].index((u, cap, cost, rev)))
+                        heapq.heappush(q, (new_dist, u))
+```

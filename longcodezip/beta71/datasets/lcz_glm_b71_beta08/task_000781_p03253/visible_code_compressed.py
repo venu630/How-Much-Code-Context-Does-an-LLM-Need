@@ -1,0 +1,97 @@
+# ... 
+
+
+
+def primesbelow(N):
+    # http://stackoverflow.com/questions/2068372/fastest-way-to-list-all-primes-below-n-in-python/3035188#3035188
+    #""" Input N>=6, Returns a list of primes, 2 <= p < N """
+    correction = N % 6 > 1
+    N = {0:N, 1:N-1, 2:N+4, 3:N+3, 4:N+2, 5:N+1}[N%6]
+    sieve = [True] * (N // 3)
+    sieve[0] = False
+    for i in range(int(N ** .5) // 3 + 1):
+        if sieve[i]:
+            k = (3 * i + 1) | 1
+            sieve[k*k // 3::2*k] = [False] * ((N//6 - (k*k)//6 - 1)//k + 1)
+            sieve[(k*k + 4*k - 2*k*(i%2)) // 3::2*k] = [False] * ((N // 6 - (k*k + 4*k - 2*k*(i%2))//6 - 1) // k + 1)
+    return [2, 3] + [(3 * i + 1) | 1 for i in range(1, N//3 - correction) if sieve[i]]
+
+smallprimeset = set(primesbelow(100000))
+_smallprimeset = 100000
+
+
+def isprime(n, precision=7):
+
+    # http://en.wikipedia.org/wiki/Miller-Rabin_primality_test#Algorithm_and_running_time
+    if n < 1:
+        raise ValueError("Out of bounds, first argument must be > 0")
+    elif n <= 3:
+        return n >= 2
+    elif n % 2 == 0:
+        return False
+    elif n < _smallprimeset:
+
+        return n in smallprimeset
+ 
+
+    # ... 
+
+    [MASK]
+ 
+    return True
+ 
+# https://comeoncodeon.wordpress.com/2010/09/18/pollard-rho-brent-integer-factorization/
+
+# ... 
+
+
+def primefactors(n, sort=False):
+
+    # ... 
+
+    if n < 2: return factors
+ 
+
+    # ... 
+
+    return factors
+
+
+
+def factorization(n):
+    factors = {}
+    for p1 in primefactors(n):
+        try:
+            factors[p1] += 1
+        except KeyError:
+            factors[p1] = 1
+    return factors
+
+
+
+def gcd(a, b):
+    if a == b: return a
+    while b > 0: a, b = b, a % b
+    return a
+
+N=1000000007
+
+
+def c(n,r):
+    a=1
+    b=1
+    for i in range(n,n-r,-1):
+        a=(a*i)%N
+    for i in range(1,r+1):
+        b=(b*i)%N
+    binv=pow(b,N-2,N)
+    return (a*binv)%N
+
+
+n,m=map(int,input().strip().split(" "))
+d=factorization(m)
+ans=1
+for i in d.values():
+    ans=(ans*c(i+n-1,n-1))%N
+
+print(ans)

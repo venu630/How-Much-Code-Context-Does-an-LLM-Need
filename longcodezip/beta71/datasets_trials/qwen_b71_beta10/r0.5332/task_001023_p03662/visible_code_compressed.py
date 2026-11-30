@@ -1,0 +1,93 @@
+import heapq
+# v:頂点数, s:始点, path[i]:[[cost,to]...] i=fromの隣接リスト
+
+
+def dijkstra(v,s,path):
+    inf = float('inf')
+
+    # 距離をinfで初期化
+    d = [inf for i in range(v)]
+    d[s] = 0
+
+    # sへの距離は0
+    q = [[0,s]]
+    heapq.heapify(q)
+
+    # 距離が最小の頂点から更新していけば
+    # p[1]から行ける
+    [MASK]
+    return d
+
+# ... 
+
+
+
+
+    def find(self, x):
+        if self.par[x] < 0:
+            return x
+        else:
+            self.par[x] = self.find(self.par[x])
+            return self.par[x]
+
+    # 併合
+
+
+    def unite(self, x, y):
+        x = self.find(x)
+        y = self.find(y)
+        # 異なる集合に属する場合のみ併合
+        if x != y:
+            # 高い方をxとする。
+            if self.rank[x] < self.rank[y]:
+                x,y = y,x
+            # 同じ高さの時は高さ+1
+            if self.rank[x] == self.rank[y]:
+                self.rank[x] += 1
+            # yの親をxとし、xのサイズにyのサイズを加える
+            self.par[x] += self.par[y]
+            self.par[y] = x
+
+    # 同集合判定
+
+# ... 
+
+
+    def size(self, x):
+
+        return -self.par[self.find(x)]
+ 
+
+n = int(input())
+ 
+
+l = [[] for i in range(n)]
+for i in range(n-1):
+    a,b = map(int, input().split())
+    # dijkstraのlibraryに合わせるため、距離1を追加
+
+    l[a-1].append([1,b-1])
+    l[b-1].append([1,a-1])
+ 
+
+d = dijkstra(n,0,l)
+ 
+
+p = path_recovery(n-1,d,l)
+ 
+
+    # ... 
+
+u = UnionFind(n)
+ 
+
+for i in range(len(l)):
+    for j in range(len(l[i])):
+        u.unite(i,l[i][j][1])
+ 
+
+
+if u.size(0)>u.size(n-1):
+    print('Fennec')
+else:
+    print('Snuke')

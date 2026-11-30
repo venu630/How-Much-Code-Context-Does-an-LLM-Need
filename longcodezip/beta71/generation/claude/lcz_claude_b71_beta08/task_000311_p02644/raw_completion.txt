@@ -1,0 +1,69 @@
+Looking at this problem, I need to implement a BFS that finds the minimum number of strokes from start to end, where each stroke can move 1 to K squares in one direction.
+
+The key insight is that this is a 0-1 BFS or a modified BFS problem. A naive BFS would be O(H*W*K) which could be too slow. Instead, we can use a deque-based BFS with a trick: when we move in a direction, we can use the fact that if we've already visited a cell with distance d, we don't need to explore further from it in the same direction.
+
+The efficient approach uses a modified BFS where for each direction, we propagate using a "sliding window" technique. Specifically, we can use a deque where:
+- Moving to an adjacent cell in the same stroke costs 0 additional strokes (we're extending the current stroke)
+- Starting a new stroke costs 1
+
+This is essentially a 0-1 BFS where:
+- Moving one step further in the same direction = cost 0 (add to front of deque)
+- Starting a new stroke in any direction = cost 1 (add to back of deque)
+
+But we need to track not just position but also remaining steps in current stroke. Actually, the cleaner way: use BFS with states (row, col) and use the "0-1 BFS" trick where we add intermediate cells with the same distance.
+
+The approach: For each cell at distance d, we can reach cells 1..K steps away in each direction with distance d+1. To avoid O(K) per cell, we note that if cell B is reachable from A in one stroke, and C is one step further from B in the same direction, then C is also reachable from A in the same stroke. So we can propagate: when we visit B with distance d+1 (as part of a stroke from some cell), we add C with distance d+1 to the front of the deque (0 cost to extend), but we need to limit to K steps.
+
+The standard trick: use a deque, and for each position, track how many steps remain. Or alternatively, use BFS layers and for each direction sweep.
+
+Let me implement the 0-1 BFS approach where extending a stroke is free (cost 0) and starting a new stroke costs 1:
+
+```python
+while queue:
+    r, c = queue.popleft()
+    d = distance[r][c]
+    for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+        # Try extending up to K steps in this direction
+        nr, nc = r + dr, c + dc
+        steps = 1
+        while steps <= K and 0 <= nr < h and 0 <= nc < w and maze[nr][nc] == '.':
+            if distance[nr][nc] > d + 1:
+                distance[nr][nc] = d + 1
+                queue.append((nr, nc))
+            elif distance[nr][nc] == d + 1:
+                pass  # already queued with same distance, but we might still extend
+            nr += dr
+            nc += dc
+            steps += 1
+```
+
+But this is O(H*W*K) worst case. The proper solution uses the 0-1 BFS with cost-0 edges for continuation. Let me implement it properly:
+
+```python
+while queue:
+    r, c = queue.popleft()
+    d = distance[r][c]
+    for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+        nr, nc = r + dr, c + dc
+        if 0 <= nr < h and 0 <= nc < w and maze[nr][nc] == '.' and distance[nr][nc] > d + 1:
+            distance[nr][nc] = d + 1
+            queue.append((nr, nc))
+```
+
+This doesn't handle K>1. For K>1, I need to track remaining moves. Let me use state (r, c, remaining_in_stroke) with 0-1 BFS where continuing same direction costs 0, new direction costs 1.
+
+Given the constraints and the placeholder location, here's what replaces `[MASK]`:
+
+```python
+            while queue:
+                r, c = queue.popleft()
+                d = distance[r][c]
+                for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+                    for step in range(1, K+1):
+                        nr, nc = r + dr*step, c + dc*step
+                        if not (0 <= nr < h and 0 <= nc < w) or maze[nr][nc] == '@':
+                            break
+                        if distance[nr][nc] > d + 1:
+                            distance[nr][nc] = d + 1
+                            queue.append((nr, nc))
+```

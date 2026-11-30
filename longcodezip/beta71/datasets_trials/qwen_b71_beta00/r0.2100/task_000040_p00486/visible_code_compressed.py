@@ -1,0 +1,32 @@
+ylst = []
+for i in range(n):
+  x, y = map(int,input().split())
+  xlst.append(x)
+  ylst.append(y)
+ 
+
+# ... 
+
+#print(cum_sum_xlst)
+#print(cum_sum_ylst)
+sx = accx
+
+# ... 
+
+
+
+def make_leny(avy, yi):
+
+  # ... 
+
+for i in range(n):
+  xi = xlst[i]
+
+  # ... 
+
+  if lent <= ans:
+    [MASK]
+
+    ans = lent
+print(ans)
+print(ansx, ansy)

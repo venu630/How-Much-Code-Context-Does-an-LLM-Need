@@ -1,0 +1,70 @@
+# ... 
+
+
+def inp(): return int(input())
+
+
+def inpl(): return list(map(int, input().split()))
+
+
+def inpl_str(): return list(input().split())
+
+###########################
+#          幾何
+###########################
+
+# ... 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    def arg(self,p):
+        return math.atan2(y,x)
+
+# 点の進行方向 a -> b -> c
+
+
+def iSP(a,b,c):
+    tmp = sgn((b-a).det(c-a))
+    if tmp > 0:   return 1   # 左に曲がる場合
+    elif tmp < 0: return -1  # 右に曲がる場合
+    else: # まっすぐ
+        if sgn((b-a).dot(c-a)) < 0: return -2 # c-a-b の順
+        if sgn((a-b).dot(c-b)) < 0: return  2 # a-b-c の順
+        return 0 # a-c-bの順
+
+# ab,cd の直線交差
+
+# ... 
+
+
+
+
+
+
+
+
+
+def ConvexHull(Plist):
+
+    # ... 
+
+    return hidari
+ 
+N = int(input())
+[MASK]

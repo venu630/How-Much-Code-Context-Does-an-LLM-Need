@@ -1,0 +1,127 @@
+```python
+# We are at station i (1<=i<=N) at time 0.
+# We need to compute the earliest time to reach station N for each starting station i.
+# For station N, the answer is 0.
+# For station i (i < N), we will travel from station i to station i+1, then from i+1 to N.
+# The travel from station i to station i+1:
+#   The first train departs at S_i seconds, and then every F_i seconds.
+#   If we arrive at station i at time t, we must wait until the next train departs.
+#   The next departure time is:
+#       If t <= S_i: we wait until S_i.
+#       If t > S_i: we wait until the smallest multiple of F_i that is >= t.
+#   Since S_i is a multiple of F_i, we can compute the waiting time as:
+#       If t <= S_i: waiting_time = S_i - t
+#       Else: waiting_time = (F_i - (t % F_i)) % F_i   [but note: if t % F_i == 0, then waiting_time=0]
+#   Alternatively, we can compute the next departure time as:
+#       next_departure = ((t + F_i - 1) // F_i) * F_i
+#       But if t <= S_i, we should use S_i. However, note that S_i is a multiple of F_i.
+#       So we can also do: next_departure = max(S_i, ((t + F_i - 1) // F_i) * F_i)
+#   Then the arrival time at station i+1 is next_departure + C_i.
+
+# We can use dynamic programming (DP) from station N-1 down to station 1.
+# Let dp[i] be the earliest time to reach station N from station i.
+# Base: dp[N-1] = S_{N-1} + C_{N-1}  (because we take the first train from station N-1 to N)
+# But wait, what if we start at station N-1 at time 0? We have to wait until S_{N-1}.
+# So dp[N-1] = S_{N-1} + C_{N-1}.
+# For station i (from N-2 down to 1):
+#   We travel from i to i+1. The time to leave station i is:
+#       t0 = 0 (if we start at station i at time 0)
+#       But in the DP, we are computing the time from station i to N.
+#   Actually, we can compute the time from station i to N as:
+#       We leave station i at time t_dep, arrive at station i+1 at time t_arr = t_dep + C_i.
+#       Then from station i+1, we take dp[i+1] time to reach N.
+#       However, note that the time from station i+1 to N is computed as if we start at station i+1 at time 0.
+#       But we arrive at station i+1 at time t_arr. So we have to wait at station i+1 until the next train.
+#   This suggests a recursive relation that is not straightforward.
+
+# Alternatively, we can simulate the journey from station i to station N.
+# We can iterate from station i to station N-1, and for each segment, compute the waiting time and travel time.
+
+# Since N is at most 500, we can do a simple loop for each starting station i.
+# For each i from 1 to N:
+#   if i == N: ans = 0
+#   else:
+#       current_time = 0
+#       for j from i to N-1:
+#           c, s, f = csf[j-1]   # because csf[0] is for station 1->2
+#           # We are at station j at time current_time.
+#           # We need to wait for the next train from j to j+1.
+#           if current_time <= s:
+#               wait_time = s - current_time
+#           else:
+#               # The next train departs at the smallest multiple of f that is >= current_time.
+#               # Since s is a multiple of f, we can compute:
+#               #   remainder = current_time % f
+#               #   if remainder == 0: wait_time = 0
+#               #   else: wait_time = f - remainder
+#               wait_time = (f - (current_time % f)) % f
+#           current_time += wait_time + c
+#       ans[i-1] = current_time   # because we are 0-indexed for the list
+
+# However, note the sample input 1:
+#   n=3, csf = [[6,5,1], [1,10,1]]
+#   For i=1 (station 1):
+#       j=0: c=6, s=5, f=1
+#           current_time=0 <=5 -> wait_time=5, current_time=5+6=11
+#       j=1: c=1, s=10, f=1
+#           current_time=11 >10 -> wait_time = (1 - (11%1))%1. But 11%1 is 0, so wait_time=0.
+#           current_time=11+1=12 -> ans[0]=12. Correct.
+#   For i=2 (station 2):
+#       j=1: c=1, s=10, f=1
+#           current_time=0 <=10 -> wait_time=10, current_time=10+1=11 -> ans[1]=11. Correct.
+#   For i=3: ans[2]=0. Correct.
+
+# But sample input 2:
+#   n=4, csf = [[12,24,6], [52,16,4], [99,2,2]]
+#   For i=1:
+#       j=0: c=12, s=24, f=6 -> current_time=0<=24 -> wait=24, time=24+12=36
+#       j=1: c=52, s=16, f=4 -> current_time=36>16 -> wait = (4 - (36%4))%4 = (4-0)%4=0 -> time=36+52=88
+#       j=2: c=99, s=2, f=2 -> current_time=88>2 -> wait = (2 - (88%2))%2 = (2-0)%2=0 -> time=88+99=187 -> ans[0]=187. Correct.
+#   For i=2:
+#       j=1: c=52, s=16, f=4 -> current_time=0<=16 -> wait=16, time=16+52=68
+#       j=2: c=99, s=2, f=2 -> current_time=68>2 -> wait=0 -> time=68+99=167 -> ans[1]=167. Correct.
+#   For i=3:
+#       j=2: c=99, s=2, f=2 -> current_time=0<=2 -> wait=2, time=2+99=101 -> ans[2]=101. Correct.
+#   For i=4: 0. Correct.
+
+# So the plan is:
+#   Read n.
+#   Read the next n-1 lines into a list of tuples (c, s, f).
+#   Initialize an empty list 'ans'.
+#   For i in range(1, n+1):
+#       if i == n:
+#           ans.append(0)
+#       else:
+#           current_time = 0
+#           for j in range(i-1, n-1):   # j from i-1 to n-2 (0-indexed)
+#               c, s, f = csf[j]
+#               if current_time <= s:
+#                   wait = s - current_time
+#               else:
+#                   wait = (f - (current_time % f)) % f
+#               current_time += wait + c
+#           ans.append(current_time)
+#   Then print each element of ans.
+
+# Now, we replace the placeholder with this logic.
+
+# Note: The input reading is already done: n and csf are available.
+# The placeholder is where we compute 'ans'.
+
+# Let's write the code accordingly.
+```python
+ans = []
+for i in range(1, n+1):
+    if i == n:
+        ans.append(0)
+    else:
+        current_time = 0
+        for j in range(i-1, n-1):
+            c, s, f = csf[j]
+            if current_time <= s:
+                wait = s - current_time
+            else:
+                wait = (f - (current_time % f)) % f
+            current_time += wait + c
+        ans.append(current_time)
+```
