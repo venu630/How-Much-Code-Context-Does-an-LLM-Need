@@ -1,0 +1,62 @@
+Looking at the code, I need to figure out what the `[MASK]` placeholder should be.
+
+The context shows:
+- `C = [0]*18` - an array of 18 elements
+- `cnt = L` - cnt starts as L (the number of terms)
+- Then there's a loop `for i in range(18)` that uses `C[i]`
+- The matrix exponentiation uses `C[i]` as the power
+
+The key insight is that the terms in the arithmetic progression have different numbers of digits. We need to group terms by their digit count (1-digit, 2-digit, ..., 18-digit numbers).
+
+`C[i]` should represent how many terms have `i+1` digits (i.e., terms in range `[10^i, 10^(i+1))`).
+
+The mask should compute `C[i]` for each digit length. We need to figure out how many terms fall in each digit-length bucket.
+
+For digit length `i+1` (i from 0 to 17):
+- Terms with `i+1` digits are in range `[10^i, 10^(i+1))`
+- The terms are `A, A+B, A+2B, ...` with `L` terms total
+
+We need to count how many of the remaining `cnt` terms have exactly `i+1` digits.
+
+The approach: for each digit count `i` (0-indexed, so `i+1` digits):
+- The upper bound for `i+1` digit numbers is `10^(i+1)`
+- Count how many terms are less than `10^(i+1)` from the remaining terms
+- That count is `C[i]`
+
+```python
+for i in range(18):
+    upper = 10**(i+1)
+    # current term value at position (L - cnt) is A + B*(L-cnt)
+    # terms remaining start at A + B*(L-cnt)
+    start_idx = L - cnt  # number of terms already counted
+    start_val = A + B * start_idx
+    if cnt <= 0:
+        C[i] = 0
+    elif start_val >= upper:
+        C[i] = 0
+    else:
+        # how many terms from start_val are < upper?
+        # start_val + B*k < upper => k < (upper - start_val)/B
+        if B == 0:
+            num = cnt
+        else:
+            num = min(cnt, (upper - start_val + B - 1) // B)
+        C[i] = num
+        cnt -= num
+```
+
+But the mask is a single line replacement. Looking more carefully, the mask replaces a block. Let me reconsider - the `[MASK]` is a single placeholder that could be multiple lines.
+
+The answer should be:
+
+```python
+    for i in range(18):
+        upper = 10**(i+1)
+        start_val = A + B*(L-cnt)
+        if cnt<=0 or start_val>=upper:
+            C[i]=0
+        else:
+            num=min(cnt,(upper-start_val+B-1)//B) if B>0 else cnt
+            C[i]=num
+            cnt-=num
+```

@@ -1,0 +1,128 @@
+#!/usr/bin/env python3
+
+# from collections import defaultdict
+# from heapq import heappush, heappop
+import sys
+
+sys.setrecursionlimit(10**6)
+input = sys.stdin.buffer.readline
+INF = 10 ** 9 + 1  # sys.maxsize # float("inf")
+MOD = 10 ** 9 + 7
+
+# ... 
+
+
+ 
+
+def solve(N, K, XS):
+
+    table = [0] * (K + 1)
+    for i in range(XS[0] + 1):
+        table[i] = 1
+ 
+
+    for i in range(1, N):
+        v = 0
+        newtable = [0] * (K + 1)
+        accum = [0] * (K + 1)
+        acc = 0
+        for j in range(K + 1):
+            acc += table[j]
+            accum[j] = acc
+ 
+
+        # debug(": table", table)
+        # debug(": accum", accum)
+        [MASK]
+
+    # ... 
+
+    return table[K]
+
+
+
+
+def main():
+    # parse input
+    N, K = map(int, input().split())
+    XS = list(map(int, input().split()))
+
+    print(solve(N, K, XS))
+
+
+# tests
+T1 = """
+3 4
+1 2 3
+"""
+
+
+
+
+def test_T1():
+    """
+    >>> as_input(T1)
+    >>> main()
+    5
+    """
+
+
+T2 = """
+1 10
+9
+"""
+
+
+
+
+def test_T2():
+    """
+    >>> as_input(T2)
+    >>> main()
+    0
+    """
+
+
+T3 = """
+2 0
+0 0
+"""
+
+
+
+
+def test_T3():
+    """
+    >>> as_input(T3)
+    >>> main()
+    1
+    """
+
+
+T4 = """
+4 100000
+100000 100000 100000 100000
+"""
+
+
+# def test_T4():
+#     """
+#     >>> as_input(T4)
+#     >>> main()
+#     """
+# add tests above
+
+# ... 
+
+
+
+
+ 
+    def read():
+
+        return bytes(f.read(), "ascii")
+ 
+
+    # ... 
+
+    main()

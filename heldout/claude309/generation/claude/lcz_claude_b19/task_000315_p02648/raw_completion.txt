@@ -1,0 +1,32 @@
+Looking at the code, I need to understand what the `__judgeValue` method is doing in the context of a Branch and Bound algorithm for a 0/1 knapsack problem.
+
+The method iterates through items not yet fixed (from `len(fixed_list)` to `len(self.index_list)`). For items not yet fixed, it needs to compute a relaxation (upper bound) by greedily adding items.
+
+Looking at the structure:
+- `fixed_list` contains 0/1 decisions for items already fixed
+- The loop goes through unfixed items
+- `sum_weight` tracks total weight so far
+- `evaluate_list` will hold the relaxed solution values
+
+For the relaxation, we greedily take items (fractionally in LP relaxation, but here it seems to be doing a greedy 0/1 approach based on the structure). Looking at the code, it seems to be doing a fractional knapsack relaxation where we take items greedily until we can't fit the whole item, then take a fraction.
+
+The items are sorted by value/weight ratio (based on `index_list` ordering). For each unfixed item, we check if we can add it fully, otherwise take a fraction for the upper bound.
+
+The `target_array` likely has columns: [index, weight, value] based on usage like `self.target_array[self.index_list[index],1]` for weight and `self.target_array[:,2]` for values.
+
+For the relaxation in the loop over unfixed items:
+- If the item fits entirely, add it (evaluate_list gets 1, sum_weight increases)
+- Otherwise, take a fraction (evaluate_list gets fraction, sum_weight hits max_weight, break)
+
+```python
+            remaining = self.max_weight - sum_weight
+            if self.target_array[self.index_list[index],1] <= remaining:
+                evaluate_list.append(1)
+                sum_weight += self.target_array[self.index_list[index],1]
+            else:
+                evaluate_list.append(remaining / self.target_array[self.index_list[index],1])
+                sum_weight = self.max_weight
+                for j in range(index+1, len(self.index_list)):
+                    evaluate_list.append(0)
+                break
+```

@@ -1,0 +1,105 @@
+import sys
+
+
+
+
+class Node:
+    __slots__ = ['key', 'parent', 'left', 'right']
+
+
+
+    def __init__(self, key):
+        self.key = key
+        self.parent = self.left = self.right = None
+
+# ... 
+
+
+
+ 
+
+def insert(root, z):
+
+    # ... 
+
+    z.parent = y
+ 
+
+    if z.key < y.key:
+        y.left = z
+    else:
+
+        y.right = z
+ 
+
+    return root
+
+
+
+
+def find(node, key):
+    while node and node.key != key:
+        if key < node.key:
+            node = node.left
+        elif key > node.key:
+            node = node.right
+    return node
+
+
+
+
+def next_node(node):
+    while node.left:
+        node = node.left
+    return node
+
+
+
+
+def delete(root, key):
+    node = find(root, key)
+    if not node:
+        return root
+    if node is root:
+        return None
+
+    delete_node(node)
+    return root
+
+
+
+
+def delete_node(node):
+    if not node.left and not node.right:
+        node.parent.replace(node, None)
+    elif node.left and node.right:
+        next = next_node(node.right)
+        node.key = next.key
+        delete_node(next)
+    else:  # node.left xor node.right
+        node.parent.replace(node, node.left or node.right)
+
+# ... 
+
+
+
+
+def preorder(node):
+    if not node:
+        return
+    yield node.key
+    yield from preorder(node.left)
+    yield from preorder(node.right)
+
+
+
+
+def print_tree(root):
+    print(''.join(' ' + str(key) for key in inorder(root)))
+    print(''.join(' ' + str(key) for key in preorder(root)))
+
+
+root = None
+
+n = int(sys.stdin.readline())
+[MASK]

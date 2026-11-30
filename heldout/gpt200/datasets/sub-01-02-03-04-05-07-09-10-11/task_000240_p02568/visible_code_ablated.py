@@ -1,0 +1,69 @@
+        self.N=len(A)
+        self.N0=2**(self.N-1).bit_length()
+        self.ex=ex
+        self.fx=fx
+        self.fm=fm
+        self.lazy= [None]*(2*self.N0)
+            self.data= [self.ex]*self.N0+A+ [self.ex]*(self.N0-self.N)
+                self.data[i]=self.fx(self.data[2*i],self.data[2*i+1])
+            self.data= [self.ex]*(2*self.N0)
+        """
+        TO WRITE
+        """
+        k=idx.bit_length()
+          
+        s='data'
+        l='lazy'
+        cnt=1
+            s='\n'.join((s,' '.join(map(str,self.data[cnt:cnt+(1<<i)]))))
+            l='\n'.join((l,' '.join(map(str,self.lazy[cnt:cnt+(1<<i)]))))
+            cnt+=1<<i
+        
+        k=k>>1
+        c=k.bit_length()
+            idx=k>>j
+            self.data[idx]=self.fx(self.data[2*idx],self.data[2*idx+1])
+        k=k>>1
+        idx=1
+        c=k.bit_length()
+            idx=k>> (c-j)
+                
+            self.data[2*idx]=self.fa(self.lazy[idx],2*idx)
+            self.data[2*idx+1]=self.fa(self.lazy[idx],2*idx+1)
+                self.lazy[2*idx]=self.fm(self.lazy[idx],self.lazy[2*idx])
+                self.lazy[2*idx]=self.lazy[idx]
+                self.lazy[2*idx+1]=self.fm(self.lazy[idx],self.lazy[2*idx+1])
+                self.lazy[2*idx+1]=self.lazy[idx]
+            self.lazy[idx]=None
+        L=l+self.N0
+        R=r+self.N0
+        self._descend(L//(L&-L))
+        self._descend(R//(R&-R)-1)
+        sl=self.ex
+        sr=self.ex
+                R-=1
+                sr=self.fx(self.data[R],sr)
+                sl=self.fx(sl,self.data[L])
+                L+=1
+            L>>=1
+            R>>=1
+         
+        L=l+self.N0
+        R=r+self.N0
+        Li=L//(L&-L)
+        Ri=R//(R&-R)
+        self._descend(Li)
+        self._descend(Ri-1)
+        [MASK]
+        self._ascend(Li)
+        self._ascend(Ri-1)
+     
+     
+readline()
+readline()
+    t,*s=readline().split()
+        l,r,b,c=map(int,s)
+        T.operate(l,r, (b,c))
+        l,r=map(int,s)
+        Ans.append(T.query(l,r))
+print('\n'.join(map(str, Ans)))

@@ -1,0 +1,106 @@
+
+
+class Scanner():
+    @staticmethod
+    def int():
+         sys.stdin.readline()
+
+    @staticmethod
+    def string():
+         sys.stdin.readline()
+
+    @staticmethod
+    def map_int():
+            
+
+    @staticmethod
+    def string_list(n):
+         input()   
+
+    @staticmethod
+    def int_list_list(n):
+            
+
+    @staticmethod
+    def int_cols_list(n):
+         input()   
+
+
+class Math():
+    @staticmethod
+    def gcd(a, b):
+             
+         
+
+    @staticmethod
+    def lcm(a, b):
+         
+
+    @staticmethod
+    def roundUp(a, b):
+        
+
+    @staticmethod
+    def toUpperMultiple(a, x):
+         
+
+    @staticmethod
+    def toLowerMultiple(a, x):
+         
+
+    @staticmethod
+    def nearPow2(n):
+             
+             
+        ret=1
+        while(n > 0):
+            ret<<=1
+            n>>=1
+         
+
+    @staticmethod
+    def sign(n):
+             
+            
+         
+
+    @staticmethod
+    def isPrime(n):
+             
+             
+             
+        d=int(n**0.5)+1
+        for i in range(3, d + 1, 2):
+                 
+         
+
+
+class PriorityQueue:
+    def __init__(self, l=[]):
+        self.__q=l
+        heapq.heapify(self.__q)
+        
+
+    def push(self, n):
+        heapq.heappush(self.__q,n)
+        
+
+    def pop(self):
+         
+
+
+MOD = int(1e09) + 7
+INF = int(1e15)
+
+
+def calc(N):
+        
+
+
+def main():
+    N,K=Scanner.map_int()
+    [MASK]
+    
+
+
+    main()

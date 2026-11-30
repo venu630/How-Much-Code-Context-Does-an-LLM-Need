@@ -1,0 +1,97 @@
+# abc139_c.py
+# https://atcoder.jp/contests/abc139/tasks/abc139_c
+ 
+
+# C - Lower /
+# 実行時間制限: 2 sec / メモリ制限: 1024 MB
+# 配点 : 300点
+ 
+
+# 問題文
+# 左右一列に N個のマスが並んでいます。
+# 左から i番目のマスの高さは Hiです。
+# あなたは好きなマスに降り立ち、右隣のマスの高さが今居るマスの高さ以下である限り右隣のマスへ移動し続けます。
+# 最大で何回移動できるでしょうか。
+ 
+# 制約
+#     入力は全て整数である。
+#     1≤N≤105
+#     1≤Hi≤109
+ 
+
+# 入力
+# 入力は以下の形式で標準入力から与えられる。
+# N
+# H1 H2 ... HN
+ 
+
+# 出力
+# 移動できる回数の最大値を出力せよ。
+ 
+
+# 入力例 1
+# 5
+# 10 4 8 7 3
+ 
+
+# 出力例 1
+# 2
+ 
+
+# 左から 3番目のマスに降り立つと、右に 2回移動できます。
+ 
+
+# 入力例 2
+# 7
+# 4 4 5 6 6 5 5
+ 
+
+# 出力例 2
+# 3
+ 
+
+# 左から 4番目のマスに降り立つと、右に 3回移動できます。
+ 
+
+# 入力例 3
+# 4
+# 1 2 3 4
+ 
+
+# 出力例 3
+# 0
+ 
+
+# ... 
+
+
+
+ 
+
+def calculation(lines):
+
+    # S = lines[0]
+    N = int(lines[0])
+    # X, A = list(map(int, lines[0].split()))
+    values = list(map(int, lines[1].split()))
+    # values = list(map(int, lines[2].split()))
+    # values = list()
+    # for i in range(6):
+    #     values.append(int(lines[i]))
+    # valueses = list()
+    # for i in range(M):
+    #     valueses.append(list(map(int, lines[i+1].split())))
+ 
+
+    ma = 0
+    [MASK]
+
+    return [ma]
+ 
+
+
+# 引数を取得
+
+# ... 
+
+

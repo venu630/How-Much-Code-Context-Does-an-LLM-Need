@@ -1,0 +1,89 @@
+#!usr/bin/env python3
+from collections import defaultdict
+from collections import deque
+from heapq import heappush, heappop
+import sys
+import math
+import bisect
+import random
+import itertools
+sys.setrecursionlimit(10**5)
+stdin = sys.stdin
+bisect_left = bisect.bisect_left
+bisect_right = bisect.bisect_right
+
+
+def LI(): return list(map(int, stdin.readline().split()))
+
+# ... 
+
+
+def LI_(): return list(map(lambda x: int(x)-1, stdin.readline().split()))
+
+
+def II(): return int(stdin.readline())
+
+# ... 
+
+
+def LS(): return list(map(list, stdin.readline().split()))
+
+# ... 
+
+
+
+
+
+
+
+
+def LSR(n): return [LS() for _ in range(n)]
+mod = 1000000007
+inf = float('INF')
+
+#A
+
+# ... 
+
+
+
+def C():
+    n = II()
+    s = S()
+    dp = [0 for i in range(n)]
+    for num,si in enumerate(s):
+        if si == "E":
+            dp[num] = dp[num-1]+1
+        else:
+            dp[num] = dp[num - 1]
+    ans = float("INF")
+    a = max(dp)
+    for i in range(n):
+        ans = min(ans,  a - dp[i] + i - dp[i] + (s[i] == "E"))
+    
+    print(ans)
+    return
+
+#D
+
+
+def D():
+    n = II()
+    a = LI()
+    bitlength = len(bin(max(a))) - 2
+    a = list(map(lambda x: bin(x)[:1:-1], a))
+    cumulativebit = [[0] * bitlength for i in range(n)]
+    for i in range(n):
+        for bi in range(bitlength):
+            cumulativebit[i][bi] += cumulativebit[i - 1][bi] + (0 if len(a[i]) <= bi else 1 if int(a[i][bi]) else 0)
+    r = 0
+    ans = 0
+    [MASK]
+    print(ans)
+    return
+
+
+
+#Solve
+if __name__ == '__main__':
+    D()

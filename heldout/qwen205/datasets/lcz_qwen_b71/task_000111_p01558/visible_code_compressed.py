@@ -1,0 +1,86 @@
+import math,string,itertools,fractions,heapq,collections,re,array,bisect,sys,random,time,copy,functools
+
+sys.setrecursionlimit(10**7)
+inf = 10**20
+eps = 1.0 / 10**13
+mod = 10**9+7
+dd = [(-1,0),(0,1),(1,0),(0,-1)]
+ddn = [(-1,0),(-1,1),(0,1),(1,1),(1,0),(1,-1),(0,-1),(-1,-1)]
+
+
+
+def LI(): return [int(x) for x in sys.stdin.readline().split()]
+
+
+def LI_(): return [int(x)-1 for x in sys.stdin.readline().split()]
+
+
+def LF(): return [float(x) for x in sys.stdin.readline().split()]
+
+# ... 
+
+
+
+
+
+
+
+
+
+    def __add__(self, x):
+        x = ModInt.xn(x)
+        return ModInt((self.n+x) % mod)
+
+
+
+    def __sub__(self, x):
+        x = ModInt.xn(x)
+        return ModInt((self.n-x) % mod)
+
+
+
+    def __mul__(self, x):
+        x = ModInt.xn(x)
+        return ModInt((self.n*x) % mod)
+
+# ... 
+
+
+
+
+
+
+
+
+
+def main():
+    rr = []
+
+
+
+    def f(n,m):
+        rs = set()
+        s = S()
+        qa = [S() for _ in range(m)]
+        l = 0
+        r = 0
+        rh = RollingHash(s)
+        [MASK]
+
+        rrs = set()
+        for l, r in rs:
+            rrs.add(rh.get(l,r))
+        return len(rrs)
+
+    while 1:
+        n,m = LI()
+        if n == 0:
+            break
+        rr.append(f(n,m))
+        # print('rr', rr[-1])
+        break
+
+    return '\n'.join(map(str,rr))
+
+
+print(main())

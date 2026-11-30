@@ -1,0 +1,39 @@
+Looking at the problem, I need to understand what the DP is computing.
+
+For each element i (1-indexed), dp[i][j] represents the number of subsets that:
+- Include element i as the "last" element (highest index)
+- Have some subset summing to j
+
+The recurrence from `resolve()` shows:
+- `dp[i][j] += dp[prev][j]` (don't include element i in the subset, but i is still the max index - wait, this doesn't quite make sense)
+
+Let me re-read `resolve()`. It seems dp[i][j] accumulates over all prev < i:
+- `dp[i][j] += dp[prev][j]` - take a subset ending at prev, extend T to include i but not in the subset
+- `dp[i][a+j] += dp[prev][j]` - take a subset ending at prev, add element i to the subset
+
+So dp[i][j] = sum over all prev < i of (dp[prev][j] + dp[prev][j-a_i])
+
+This means dp[i][j] = (sum_{prev=0}^{i-1} dp[prev][j]) + (sum_{prev=0}^{i-1} dp[prev][j-a_i])
+
+The segment tree `cnt_num[j]` at position `i` stores `dp[i][j]`, and we can query prefix sums.
+
+So for each i from 1 to n:
+- For each j from 0 to s:
+  - dp[i][j] = query(cnt_num[j], 0, i) [sum of dp[0..i-1][j]]
+  - if j >= a_i: dp[i][j] += query(cnt_num[j-a_i], 0, i)
+  - dp[i][j] %= mod
+- Then update cnt_num[j] at position i with dp[i][j]
+
+The segment tree `update` method is missing from the shown code but must exist. Let me write the missing loop:
+
+```python
+    for i in range(1, n + 1):
+        a = A[i - 1]
+        for j in range(s + 1):
+            dp[i][j] = cnt_num[j].query(0, i)
+            if j >= a:
+                dp[i][j] += cnt_num[j - a].query(0, i)
+            dp[i][j] %= mod
+        for j in range(s + 1):
+            cnt_num[j].update(i, dp[i][j])
+```

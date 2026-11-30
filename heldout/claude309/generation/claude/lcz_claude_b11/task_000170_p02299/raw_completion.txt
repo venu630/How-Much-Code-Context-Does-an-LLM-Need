@@ -1,0 +1,67 @@
+Looking at the code, I need to understand what the `solve` function is doing.
+
+The algorithm appears to be a ray casting method for point-in-polygon testing. After translating points so `A` is at origin, it:
+1. Finds a direction `min_v` that avoids passing through vertices
+2. Creates a ray direction `u = min_v + Vec(1, 0)` (though this seems like it should be the ray direction)
+3. Counts how many edges the ray crosses with negative cross product (or some similar criterion)
+
+Looking at the structure more carefully:
+
+- `P` is translated so `A` is origin
+- The code finds `min_v` - a direction avoiding vertices (y==0 after translation)
+- `u` is the ray direction
+- `neg_count` counts crossings
+- If odd → INSIDE, else OUTSIDE
+
+The `[MASK]` needs to count edge crossings. For each edge of the polygon, we need to check if the ray from origin in direction `u` crosses it, and also check if the point is ON the edge.
+
+The ray casting counts how many polygon edges the ray intersects. For each consecutive pair of vertices, we check if the ray crosses the segment.
+
+Given the context with `neg_count` and the ray direction `u`, the mask should iterate over edges and count intersections where the cross product with `u` is negative (one side of the ray):
+
+```python
+for i in range(N):
+        p1 = P[i]
+        p2 = P[(i + 1) % N]
+        # Check if point is on segment
+        seg = p2 - p1
+        if p1.cross(p2) == 0 and p1.dot(p2) <= 0:
+            return ON_EDGE
+        # Ray casting: count crossings
+        c1 = u.cross(p1)
+        c2 = u.cross(p2)
+        if c1 * c2 < 0:
+            if p1.cross(p2) * (1 if u.cross(p2 - p1) > 0 else -1) < 0:
+                neg_count += 1
+```
+
+But let me reconsider. The `neg_count` pattern with the ray direction `u` suggests counting edges where the ray crosses with a specific sign. Let me write the standard ray casting:
+
+```python
+for i in range(N):
+        p1 = P[i]
+        p2 = P[(i + 1) % N]
+        # Check on edge
+        if p1.cross(p2) == 0 and p1.dot(p2) <= 0 and p2.dot(p1) <= 0:
+            return ON_EDGE
+        c1 = u.cross(p1)
+        c2 = u.cross(p2)
+        if (c1 > 0) != (c2 > 0):
+            if p1.cross(p2) < 0:
+                neg_count += 1
+```
+
+Given the structure where `min_v` avoids y=0 vertices and `u` is the ray direction, the standard approach counts crossings. The `neg_count` name suggests counting one type of crossing:
+
+```python
+for i in range(N):
+        p1 = P[i]
+        p2 = P[(i + 1) % N]
+        if p1.cross(p2) == 0 and p1.dot(p2) <= 0:
+            return ON_EDGE
+        c1 = u.cross(p1)
+        c2 = u.cross(p2)
+        if (c1 >= 0) != (c2 >= 0):
+            if p1.cross(p2) < 0:
+                neg_count += 1
+```

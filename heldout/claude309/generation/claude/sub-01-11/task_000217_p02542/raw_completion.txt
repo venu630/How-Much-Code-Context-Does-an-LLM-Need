@@ -1,0 +1,90 @@
+I need to analyze the code to understand what the `[MASK]` placeholder should contain.
+
+Looking at the code structure:
+- It's implementing a min-cost flow algorithm to find maximum operations
+- Pieces start at their initial positions (EGGS)
+- Each piece (egg) has a corresponding node `N*M+i` connected from `start`
+- The goal is to find paths from start through egg nodes to board squares to goal
+
+The missing code should connect each egg node to reachable board squares. Looking at the `cost` function:
+- When going from an egg node (`N*M+i`) to a board square (`y < N*M`), the cost is `3000 - (manhattan distance from egg's starting position to that square)`
+- This means we want to maximize the manhattan distance traveled (since we subtract from 3000)
+
+The egg node `N*M+i` should be connected to all reachable squares from the egg's starting position. A square `(z1, w1)` is reachable from egg `(z0, w0)` if `z1 >= z0` and `w1 >= w0` (since pieces can only move right or down) and there's no obstacle blocking the path.
+
+Wait, but the reachability isn't just `z1 >= z0 and w1 >= w0` - obstacles matter. However, looking at the approach, it seems like the code might be using a simpler connectivity model.
+
+Actually, looking more carefully - the board squares connect to `goal` (all non-obstacle squares). The egg nodes connect to board squares. The flow goes: `start -> egg_node -> board_square -> goal`.
+
+For the egg node to board square connection, we need squares reachable from the egg's position (moving only right/down, avoiding obstacles). But the cost function uses manhattan distance, suggesting we need to connect each egg to all squares it can reach.
+
+Let me think about reachability: a square `(z1, w1)` is reachable from `(z0, w0)` if `z1 >= z0`, `w1 >= w0`, and there exists a path moving only right/down avoiding obstacles.
+
+We can compute reachability using DP for each egg:
+
+```python
+for i in range(EGGNUM):
+    z0, w0 = EGGS[i]
+    # BFS/DP to find all reachable squares from (z0, w0)
+    reachable = [[False]*M for _ in range(N)]
+    reachable[z0][w0] = True
+    for z in range(z0, N):
+        for w in range(w0, M):
+            if z == z0 and w == w0:
+                continue
+            if MAP[z][w] == '#':
+                continue
+            # can reach from left or from above
+            if w > 0 and reachable[z][w-1]:
+                reachable[z][w] = True
+            if z > 0 and reachable[z-1][w]:
+                reachable[z][w] = True
+    for z in range(z0, N):
+        for w in range(w0, M):
+            if reachable[z][w]:
+                EDGE[N*M+i].add(M*z+w)
+```
+
+Wait, but the DP above has an issue - when `z == z0`, we should only go right from `w0`, and when `w == w0`, only go down from `z0`. Let me fix:
+
+```python
+for i in range(EGGNUM):
+    z0, w0 = EGGS[i]
+    reachable = [[False]*M for _ in range(N)]
+    reachable[z0][w0] = True
+    for z in range(z0, N):
+        for w in range(w0 if z == z0 else 0, M):
+            if MAP[z][w] == '#':
+                reachable[z][w] = False
+                continue
+            if z == z0 and w == w0:
+                continue
+            from_left = w > w0 and reachable[z][w-1]
+            from_above = z > z0 and reachable[z-1][w]
+            reachable[z][w] = from_left or from_above
+    for z in range(z0, N):
+        for w in range(w0, M):
+            if reachable[z][w]:
+                EDGE[N*M+i].add(M*z+w)
+```
+
+This is the answer:
+
+for i in range(EGGNUM):
+    z0, w0 = EGGS[i]
+    reachable = [[False]*M for _ in range(N)]
+    reachable[z0][w0] = True
+    for z in range(z0, N):
+        for w in range(w0 if z == z0 else 0, M):
+            if MAP[z][w] == '#':
+                reachable[z][w] = False
+                continue
+            if z == z0 and w == w0:
+                continue
+            from_left = w > w0 and reachable[z][w-1]
+            from_above = z > z0 and reachable[z-1][w]
+            reachable[z][w] = from_left or from_above
+    for z in range(z0, N):
+        for w in range(w0, M):
+            if reachable[z][w]:
+                EDGE[N*M+i].add(M*z+w)

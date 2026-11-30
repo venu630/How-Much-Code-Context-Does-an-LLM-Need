@@ -1,0 +1,79 @@
+sys.setrecursionlimit(10**5)
+input = sys.stdin.readline
+sqrt = math.sqrt
+def LI():  input()
+def LF():  input()
+def LI_():   input()
+def II():  input()
+def IF():  input()
+def LS():  input()
+def S():  input()
+def IR(n):     
+def LIR(n):     
+def FR(n):     
+def LFR(n):     
+def LIR_(n):     
+def SR(n):     
+def LSR(n):     
+mod = 1000000007
+inf = float("inf")
+
+def solve():
+    a=S()
+    b=S()
+    c=S()
+    def f(a, b, c):
+        lena,lenb,lenc=len(a),len(b),len(c)
+        dpab= [inf]* (lena+1)
+        dpbc= [inf]* (lenb+1)
+        dpac= [inf]* (lena+1)
+        [MASK]
+        for l in range(lenb + 1):
+            f=0
+            tl=l
+            for r in range(lenc):
+                    
+                    l+=1
+                    
+                    f=1
+                    
+                
+            dpbc[tl]=max(tl+lenc,lenb)
+
+        for l in range(lena + 1):
+            f=0
+            tl=l
+            for r in range(lenc):
+                    
+                    l+=1
+                    
+                    f=1
+                    
+                
+            dpac[tl]=max(tl+lenc,lena)
+
+        res=lena+lenb+lenc
+        for l in range(lena + 1):
+            for r in range(lenb + 1):
+                lr=l+r
+                        res=min(l+1+dpbc[r],res)
+                                res=min(res,dpab[l])
+                                res=min(res,dpac[lr])
+         
+    ans=len(a)+len(b)+len(c)
+    ans=min(ans,f(a,b,c))
+    ans=min(ans,f(a,c,b))
+    ans=min(ans,f(b,a,c))
+    ans=min(ans,f(b,c,a))
+    ans=min(ans,f(c,b,a))
+    ans=min(ans,f(c,a,b))
+    print(ans)
+
+
+
+
+
+    
+
+
+    solve()

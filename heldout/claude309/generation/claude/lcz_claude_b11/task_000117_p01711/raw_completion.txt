@@ -1,0 +1,45 @@
+Looking at the code, I need to understand what `f3` is and how it's being built.
+
+The filter `fil` maps 7-bit inputs (0-127) to colors (0 or 1). But the code uses a ternary representation with values 0, 1, 2 (where 2 means "unknown/wildcard").
+
+Looking at how `f3` is used:
+- `f3` is indexed by a base-3 encoded value `e` computed from `ba` (which contains 0, 1, or 2)
+- The `tt` table maps pixel positions to indices 0-13, where index 13 is the center pixel (value 2 = unknown)
+
+The key insight: `f3` maps a 7-pixel neighborhood (encoded in base-3 with possible "unknown" values) to a color. But since the filter only depends on 7 bits (0 or 1), we need to build `f3` for all combinations where pixels are 0 or 1 (not 2).
+
+For the idempotency check, we need to handle cases where after one application, pixel values are determined (0 or 1). The `f3` dictionary maps base-3 encoded 7-pixel neighborhoods to filter outputs.
+
+Since the filter input is 7 bits (each 0 or 1), `f3` should be defined for all 7-pixel combinations where each pixel is 0 or 1. The base-3 encoding with 7 digits where each is 0 or 1 maps to the same index as the binary representation.
+
+Looking at the structure: `tt[i]` gives 7 indices into `ba` (size 14, indices 0-13). The center is index 13 in `tt`. The base-3 encoding `e` is computed as `e = ba[ti[0]]*3^6 + ba[ti[1]]*3^5 + ...`.
+
+For `f3`, we need to map all 7-bit inputs (where each bit is 0 or 1) to filter outputs. The base-3 encoding of a 7-bit pattern (all values 0 or 1) equals the base-3 number with those digits.
+
+The filter index `i` uses bits 0-6 where `i = sum(bit_j * 2^j)`. The `f3` key is base-3 encoded in the order given by `tt[3]` = `[0,1,2,3,4,5,6]` (center row), so the order is positions 0,1,2,3,4,5,6.
+
+For all 128 combinations of 7 bits (each 0 or 1), compute the base-3 key and map to `fil[i]`:
+
+```python
+for i in range(128):
+    bits = [(i >> j) & 1 for j in range(7)]
+    e = 0
+    for b in bits:
+        e = e * 3 + b
+    f3[e] = fil[i]
+```
+
+Wait, but the order matters. The `tt[3]` = `[0,1,2,3,4,5,6]` and the base-3 encoding in the check loop goes `e *= 3; e += ba[c]` for c in ti. So for row 3 (center), it encodes `ba[0], ba[1], ba[2], ba[3], ba[4], ba[5], ba[6]` in base 3.
+
+The filter index: `i = sum(bit_j * 2^j)` for j=0..6. So bit_j corresponds to position j. The base-3 key for f3 would be `ba[0]*3^6 + ba[1]*3^5 + ... + ba[6]*3^0`.
+
+So for filter index `i`, `bits[j] = (i >> j) & 1`, and the base-3 key is `sum(bits[j] * 3^(6-j))`:
+
+```python
+for i in range(128):
+    bits = [(i >> j) & 1 for j in range(7)]
+    e = 0
+    for j in range(7):
+        e = e * 3 + bits[j]
+    f3[e] = fil[i]
+```

@@ -1,0 +1,50 @@
+import sys
+input = sys.stdin.buffer.readline
+
+#sys.setrecursionlimit(10**9)
+#from functools import lru_cache
+
+# ... 
+
+
+
+
+
+
+
+
+ 
+def main():
+	n=II()
+
+	# ... 
+
+	for i in range(n):
+		aans=10**15
+		a=combinations(range(n),i)
+		for li in list(a):
+			#print(li)
+			for j in range(1<<i):
+				x=[0]
+				y=[0]
+				for k in range(i):
+					if j&1<<k:
+						x.append(X[li[k]])
+					else:
+						y.append(Y[li[k]])
+				#print(i,j,k)
+				#print(x,y)
+				x=tuple(x)
+				y=tuple(y)
+ 
+
+				ans=0
+				[MASK]
+				aans=min(aans,ans)
+		print(aans)
+	print(0)
+ 
+
+ 
+
+	# ... 

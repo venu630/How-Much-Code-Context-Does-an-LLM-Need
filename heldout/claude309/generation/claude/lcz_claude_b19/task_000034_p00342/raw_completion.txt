@@ -1,0 +1,108 @@
+Looking at this problem, I need to maximize (A+B)/(C-D) where A, B, C, D are distinct numbers chosen from the input.
+
+To maximize this:
+- A+B should be as large as possible → use the two largest numbers
+- C-D should be as small positive as possible → use two numbers that are close together (but C > D)
+
+Wait, but A, B, C, D must all be distinct. So I need to be careful.
+
+Strategy:
+- The two largest numbers should be A and B
+- For C-D, I want the smallest positive difference, using numbers different from A and B
+
+But actually, it's possible that using slightly smaller A+B with a much smaller C-D gives a better result. However, given the constraints (N up to 1000), I can afford O(N²) or even O(N³) approaches.
+
+Let me think more carefully. With N=1000, O(N²) is fine, O(N³) might be 10^9 which is too slow.
+
+Key insight:
+- Sort the array
+- The two largest elements should always be A and B (to maximize numerator)
+- For C-D, we want the minimum positive difference among all pairs not including the two largest elements... but wait, C and D could also be among the larger elements as long as they're distinct from A and B.
+
+Actually, A, B, C, D just need to be 4 distinct elements (distinct indices/values since all values are distinct).
+
+So: fix A and B as the two largest. Then find minimum C-D > 0 from remaining elements.
+
+But could it be better to use different A, B? Let me check sample 3:
+- Numbers: 5, 10, 15, 21, 34, 36
+- Two largest: 34, 36. Min C-D from rest: 15-10=5, 21-15=6, 10-5=5. So (34+36)/5 = 14
+- But answer uses A=21, B=15, C=36, D=34: (21+15)/(36-34) = 36/2 = 18
+
+So we can't just fix A and B as the two largest. We need to consider all pairs for C-D.
+
+Better approach: For each pair (C, D) with C > D (sorted), compute the minimum difference pairs, then find max (A+B) using the two largest numbers not equal to C or D.
+
+With N=1000, there are N²/2 pairs. For each pair, finding the two largest remaining is O(1) if we precompute. Total: O(N²).
+
+Sort array descending. For each pair (i,j) as C,D indices in original sorted array, find top 2 elements not at those indices.
+
+Let me implement this:
+
+```python
+for each pair (c_idx, d_idx) where a[c_idx] > a[d_idx]:
+    find two largest from remaining indices
+    compute (sum_ab) / (a[c_idx] - a[d_idx])
+    update ans
+```
+
+To find two largest not at c_idx and d_idx efficiently: precompute sorted array, top few elements.
+
+Since array is sorted descending, the top 2 not in {c_idx, d_idx} can be found by checking first 4 elements.
+
+for i in range(n):
+    for j in range(n):
+        if i == j: continue
+        if a[i] <= a[j]: continue  # need C > D
+        # find top 2 not i, j
+        tops = []
+        for k in range(n):
+            if k != i and k != j:
+                tops.append(a[k])
+                if len(tops) == 2:
+                    break
+        val = (tops[0] + tops[1]) / (a[i] - a[j])
+        ans = max(ans, val)
+
+But this is O(N²) with inner loop up to N, so O(N³) worst case... but inner loop breaks at 2, so it's O(N²) effectively since we scan sorted array and stop at 2.
+
+Sort descending first, then the inner loop finds top 2 quickly.
+
+for i in range(n):
+    for j in range(n):
+        if i != j and a[i] > a[j]:
+            tops = [a[k] for k in range(n) if k != i and k != j][:2]
+            ans = max(ans, (tops[0]+tops[1])/(a[i]-a[j]))
+
+With sorted descending array, `tops` will be the two largest not at i,j.
+
+for i in range(n):
+    for j in range(i+1, n):
+        tops = [a[k] for k in range(n) if k != i and k != j]
+        val = (tops[0]+tops[1])/(a[i]-a[j])
+        ans = max(ans, val)
+
+Here a[i] > a[j] since sorted descending.
+
+for i in range(n):
+    for j in range(i+1, n):
+        tops = []
+        for k in range(n):
+            if k != i and k != j:
+                tops.append(a[k])
+            if len(tops) == 2:
+                break
+        val = (tops[0]+tops[1])/(a[i]-a[j])
+        ans = max(ans, val)
+
+This is the mask replacement:
+
+for i in range(n):
+    for j in range(i+1, n):
+        tops = []
+        for k in range(n):
+            if k != i and k != j:
+                tops.append(a[k])
+            if len(tops) == 2:
+                break
+        val = (tops[0]+tops[1])/(a[i]-a[j])
+        ans = max(ans, val)

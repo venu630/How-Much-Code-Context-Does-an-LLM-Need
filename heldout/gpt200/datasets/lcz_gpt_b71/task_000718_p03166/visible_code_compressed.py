@@ -1,0 +1,77 @@
+#!/usr/bin/env python3
+# vim: set fileencoding=utf-8
+
+# pylint: disable=unused-import, invalid-name, missing-docstring, bad-continuation
+
+
+"""Module docstring
+"""
+
+import functools
+import heapq
+import itertools
+import logging
+import math
+import random
+import string
+import sys
+from argparse import ArgumentParser
+from collections import defaultdict, deque
+from copy import deepcopy
+from typing import Dict, List, Optional, Set, Tuple
+
+
+
+
+def solve(values: List[int], nb_vertices: int, nb_edges: int) -> int:
+    succ = defaultdict(set)
+    for s, d in values:
+        succ[s].add(d)
+    # all edges have a 0 length path starting at the edge
+    dp = [True] * nb_vertices
+    max_length_path = 0
+    [MASK]
+    return max_length_path
+
+
+
+
+def do_job():
+    "Do the work"
+    LOG.debug("Start working")
+    # first line is number of test cases
+    N, M = map(int, input().split())
+    values = []
+    for _ in range(M):
+        values.append(tuple(map(int, input().split())))
+    result = solve(values, N, M)
+    print(result)
+
+
+
+
+def print_output(testcase: int, result) -> None:
+    "Formats and print result"
+    if result is None:
+        result = "IMPOSSIBLE"
+    print("Case #{}: {}".format(testcase + 1, result))
+    # 6 digits float precision {:.6f} (6 is the default value)
+    # print("Case #{}: {:f}".format(testcase + 1, result))
+
+# ... 
+
+
+ 
+
+def main(argv=None):
+
+    # ... 
+
+    return 0
+ 
+
+    # ... 
+
+
+
+

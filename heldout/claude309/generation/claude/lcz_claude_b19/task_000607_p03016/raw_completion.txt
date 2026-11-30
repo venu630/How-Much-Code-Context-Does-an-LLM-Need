@@ -1,0 +1,75 @@
+Looking at the code, I need to figure out what `C[i]` represents and how to compute it.
+
+The algorithm uses matrix exponentiation to compute the concatenated number mod M. The matrix `now` for digit length `i+1` is:
+```
+[[10^(i+1), 0, 0],
+ [1,        1, 0],
+ [0,        1, 1]]
+```
+
+The state vector is `X = [result, current_term, B]` where:
+- `result = result * 10^(i+1) + current_term` (appending a term with `i+1` digits)
+- `current_term = current_term + B`
+
+So `C[i]` should be the count of terms in the arithmetic progression that have exactly `i+1` digits.
+
+The terms are `A, A+B, A+2B, ..., A+(L-1)*B`.
+
+For each digit length `d` (from 1 to 18), I need to count how many terms have exactly `d` digits. A number has `d` digits if it's in `[10^(d-1), 10^d)` (with `10^0 = 1` for 1-digit numbers, so `[1, 10)`).
+
+The terms form an arithmetic progression. I need to count terms in range `[lo, hi)` where `lo = 10^(i)` and `hi = 10^(i+1)`.
+
+The terms are `A + B*k` for `k = 0, 1, ..., L-1`. Terms in `[lo, hi)` means:
+- `lo <= A + B*k < hi`
+- `(lo - A) / B <= k < (hi - A) / B`
+
+Since B > 0 (terms are increasing as all terms < 10^18 and L,A,B >= 1), I can compute the count of valid k values in `[0, L-1]` that satisfy the range condition.
+
+```python
+for i in range(18):
+    lo = 10**i if i > 0 else 1
+    hi = 10**(i+1)
+    # count terms s_k = A + B*k in [lo, hi), k in [0, L-1]
+    # k >= (lo - A) / B  => k_min = max(0, ceil((lo - A) / B))
+    # k < (hi - A) / B  => k_max = min(L-1, floor((hi - A - 1) / B))
+    import math
+    if A >= lo:
+        k_min = 0
+    else:
+        k_min = math.ceil((lo - A) / B)
+    
+    if A + B * (L-1) < hi:
+        k_max = L - 1
+    else:
+        # largest k with A + B*k < hi => k < (hi-A)/B => k <= floor((hi-A-1)/B)
+        if hi <= A:
+            k_max = -1
+        else:
+            k_max = (hi - A - 1) // B
+        k_max = min(k_max, L-1)
+    
+    if k_min > k_max:
+        C[i] = 0
+    else:
+        C[i] = k_max - k_min + 1
+```
+
+The replacement for `[MASK]`:
+
+```python
+for i in range(18):
+    lo = 10**i if i > 0 else 1
+    hi = 10**(i+1)
+    if A >= lo:
+        k_min = 0
+    else:
+        k_min = (lo - A + B - 1) // B
+    if hi <= A:
+        k_max = -1
+    else:
+        k_max = min((hi - A - 1) // B, L - 1)
+    if k_min > k_max:
+        C[i] = 0
+    else:
+        C[i] = k_max - k_min + 1
+```

@@ -1,0 +1,93 @@
+Looking at the code, I need to implement the ray casting algorithm to count intersections of a ray from point A (translated to origin) with the polygon edges.
+
+The ray direction is `u = min_v + Vec(1, 0)` where `min_v` is some direction vector. Actually, looking more carefully, the algorithm seems to use a ray from the origin in direction `u`.
+
+The `neg_count` counts how many times the ray crosses polygon edges. For each edge from `P[i]` to `P[i+1]`, I need to check if the ray from origin in direction `u` intersects the segment, and if so, count it.
+
+The ray casting approach: for each edge of the polygon, check if the ray from origin intersects the edge. If the intersection count is odd, the point is inside.
+
+For a ray from origin in direction `u`, and segment from `p` to `q`:
+- Solve: origin + t*u = p + s*(q-p) for t >= 0, 0 <= s <= 1
+
+Using cross products:
+- t = (p cross (q-p)) / (u cross (q-p))  ... wait let me think again
+
+For ray origin + t*u intersecting segment p + s*(q-p):
+- t*u - s*(q-p) = p
+- t = (p cross (q-p)) / (u cross (q-p))  ... no
+
+Cross product approach:
+- u cross (q-p) * t = p cross (q-p) ... hmm
+
+Actually: t*(u) = p + s*(q-p)
+Taking cross with (q-p): t*(u cross (q-p)) = p cross (q-p)
+Taking cross with u: s*(u cross (q-p)) ... wait sign: -s*((q-p) cross u) = p cross u... 
+
+Let me use: if the segment crosses the ray, check sign of cross products.
+
+The standard approach: count edges where the ray from origin crosses. Check if `p` and `q` are on opposite sides of the ray direction, and the origin is on the correct side of the segment.
+
+Also need to handle ON_EDGE case during ray casting.
+
+```python
+for i in range(N):
+    p = P[i]
+    q = P[(i + 1) % N]
+    # Check if point is on segment p->q
+    if (q - p).cross(Vec(0,0) - p) == 0:
+        # collinear, check if between p and q
+        if min(p.x, q.x) <= 0 <= max(p.x, q.x) and min(p.y, q.y) <= 0 <= max(p.y, q.y):
+            neg_count = 1  # signal ON_EDGE
+            break
+    # Ray casting: ray from origin in direction u
+    # Check intersection with segment p->q
+    d = q - p
+    denom = u.cross(d)
+    if denom == 0:
+        continue
+    t = p.cross(d) / denom
+    s = p.cross(u) / denom
+    if t >= 0 and 0 <= s <= 1:
+        neg_count += 1
+```
+
+Wait, but the code already checks `p == Vec(0,0)` for ON_EDGE before this. Let me reconsider and write cleaner intersection counting:
+
+```python
+for i in range(N):
+    p = P[i]
+    q = P[(i + 1) % N]
+    # on-edge check for segment
+    if (q - p).cross(-p) == 0 and (p.dot(q-p) <= 0 <= (q-p).abs2() + p.dot(q-p)):
+        return ON_EDGE
+    d = q - p
+    denom = u.cross(d)
+    if denom == 0:
+        continue
+    t = p.cross(d) / denom
+    s = p.cross(u) / denom
+    if t > 0 and 0 < s < 1:
+        neg_count += 1
+    elif t > 0 and (s == 0 or s == 1):
+        if (s == 0 and p.y < 0) or (s == 1 and q.y < 0):
+            neg_count += 1
+```
+
+Given complexity, let me provide the straightforward version:
+
+```python
+for i in range(N):
+        p = P[i]
+        q = P[(i + 1) % N]
+        if (q - p).cross(-p) == 0 and min(p.x,q.x) <= 0 <= max(p.x,q.x) and min(p.y,q.y) <= 0 <= max(p.y,q.y):
+            return ON_EDGE
+        d = q - p
+        denom = u.cross(d)
+        if denom == 0:
+            continue
+        t = p.cross(d) / denom
+        s = p.cross(u) / denom
+        if t > 0 and 0 < s <= 1:
+            if not (s == 1 and q.y >= 0):
+                neg_count += 1
+```

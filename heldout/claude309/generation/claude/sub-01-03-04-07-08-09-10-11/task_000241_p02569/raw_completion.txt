@@ -1,0 +1,71 @@
+Looking at the code, I need to understand the structure:
+
+1. There's a `LazySegmentTree` class being used
+2. The `[MASK]` is at the beginning of what appears to be the class definition and its methods
+3. The code after the mask shows various segment tree operations (propagate, build, range operations)
+4. The final part processes queries with `st.operate_range` and `st.getrange`
+
+The mask needs to contain the complete `LazySegmentTree` class definition. Looking at the patterns:
+- `f` combines two nodes: `(x[0] + y[0] + x[2] * y[1], x[1] + y[1], x[2] + y[2])` - (inversions, zeros, ones)
+- `g` applies flip: swaps zeros and ones, recalculates inversions
+- `h` combines lazy tags with XOR
+
+The class needs `__init__`, `propagate`, `calc_above`, `propagate_above`, `operate_range`, `getrange` methods.
+
+Also the query processing loop has `input()` called but then uses `l` and `r` - the line `st.operate_range(,r,1)` seems to have a missing `l-1`, and the loop needs to read T, L, R.
+
+```python
+import sys
+class LazySegmentTree:
+    def __init__(self, A, unitX, unitA, f, g, h):
+        self.n = len(A)
+        self.unitX = unitX
+        self.unitA = unitA
+        self.f = f
+        self.g = g
+        self.h = h
+        self.X = [unitX] * (2 * self.n)
+        self.A = [unitA] * (2 * self.n)
+        for i in range(self.n):
+            self.X[self.n + i] = A[i]
+```
+
+Given the complexity, the mask should replace the entire class and fix the query loop. The placeholder is just one block. Let me provide the class definition:
+
+```python
+import sys
+class LazySegmentTree:
+    def __init__(self,A,unitX,unitA,f,g,h):
+        self.n=len(A);self.unitX=unitX;self.unitA=unitA;self.f=f;self.g=g;self.h=h
+        self.X=[unitX]*(2*self.n);self.A=[unitA]*(2*self.n)
+        for i in range(self.n):self.X[self.n+i]=A[i]
+        for i in range(self.n-1,0,-1):self.X[i]=f(self.X[2*i],self.X[2*i+1])
+    def propagate(self,i=1):
+        if self.A[i]!=self.unitA:
+            for c in[2*i,2*i+1]:self.X[c]=self.g(self.X[c],self.A[i],None);self.A[c]=self.h(self.A[c],self.A[i])
+            self.A[i]=self.unitA
+    def calc_above(self,i):
+        i>>=1
+        while i:self.X[i]=self.f(self.X[2*i],self.X[2*i+1]);i>>=1
+    def propagate_above(self,i):
+        H=i.bit_length()-1
+        for h in range(H,0,-1):self.propagate(i>>h)
+    def operate_range(self,l,r,a):
+        l0=l+self.n;r0=r+self.n;l=l0;r=r0
+        self.propagate_above(l);self.propagate_above(r)
+        while l<r:
+            if l&1:self.X[l]=self.g(self.X[l],a,None);self.A[l]=self.h(self.A[l],a);l+=1
+            if r&1:r-=1;self.X[r]=self.g(self.X[r],a,None);self.A[r]=self.h(self.A[r],a)
+            l>>=1;r>>=1
+        self.calc_above(l0);self.calc_above(r0)
+    def getrange(self,l,r):
+        l0=l+self.n;r0=r+self.n;l=l0;r=r0
+        self.propagate_above(l);self.propagate_above(r)
+        xl=self.unitX;xr=self.unitX
+        while l<r:
+            if l&1:xl=self.f(xl,self.X[l]);l+=1
+            if r&1:r-=1;xr=self.f(self.X[r],xr)
+            l>>=1;r>>=1
+        return self.f(xl,xr)
+input=lambda:sys.stdin.readline().rstrip()
+```

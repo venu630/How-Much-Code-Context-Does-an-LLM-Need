@@ -1,0 +1,64 @@
+Looking at this problem, I need to find the number of ways to choose 1 to K numbers from the array such that their AND equals S and their OR equals T.
+
+Key observations:
+1. If S & T != S or S | T != T, answer is 0 (S must be a subset of T's bits)
+2. Numbers chosen must all have bits that are supersets of S and subsets of T
+3. So filter numbers: keep only those where (A & T == A) and (A & S == S), i.e., S is subset of A and A is subset of T
+4. After filtering, we can subtract S from everything (XOR with S to normalize), working with bits in T but not S
+5. We need AND = S means all chosen numbers have all bits of S, and OR = T means together they cover all bits of T
+
+After filtering valid candidates (S ⊆ A ⊆ T), let's work with B[i] = A[i] XOR S (or A[i] & ~S masked to T\S bits). We need:
+- AND of chosen = S → all elements have S bits (guaranteed by filter), and no extra bit is in ALL elements → for each bit in T\S, not all chosen have it
+- OR of chosen = T → for each bit in T\S, at least one chosen has it
+
+So with normalized values (subtract S bits, look at T\S bits), we need subsets of size 1..K where OR = T\S (covers all bits of T\S) and AND = 0 (no bit is in all chosen elements).
+
+We use inclusion-exclusion. Let the "free bits" be the bits in T but not S. Let M = number of free bits.
+
+For OR = full mask of free bits: inclusion-exclusion over subsets of free bits not covered.
+For AND = 0: inclusion-exclusion over subsets of free bits that must all be present.
+
+Combined: we need AND=0 and OR=full. 
+
+Use inclusion-exclusion: count subsets where OR=full and AND=0.
+
+Let me use Möbius / inclusion-exclusion:
+- f(mask) = number of subsets of size 1..K where all elements have bits ⊆ mask (for OR constraint) and all elements have bits ⊇ forced (for AND constraint)
+
+Actually, let's do: answer = sum over (a,b) where a&b=0, a⊆free_bits, b⊆free_bits of (-1)^(popcount(a)+popcount(b)) * C(count(elements with a⊆elem and elem⊆~b & free_bits... 
+
+Let me simplify: after normalization, count subsets size 1..K with OR=FULL and AND=0.
+
+By inclusion-exclusion on AND=0 (force some bits to be in all) and OR=FULL (all bits covered):
+
+answer = Σ_{a⊆F} Σ_{b⊆F} (-1)^(|a|+|b|) * [a&b==0] * C_k(count of elements with a⊆elem and elem⊆(F\b))
+
+where C_k(n) = sum_{j=1}^{K} C(n,j)
+
+The [MASK] should be the main logic block. Given the code structure shows `print(ans)` after `[MASK]`, the placeholder likely contains the core computation:
+
+```python
+if (S & T) == S:
+    free = T ^ S
+    B = []
+    for a in A:
+        if (a & S) == S and (a | T) == T:
+            B.append(a ^ S)
+    L = len(B)
+    ans = 0
+    bits = [i for i in range(18) if (free >> i) & 1]
+    M = len(bits)
+    for mask_a in range(1 << M):
+        for mask_b in range(1 << M):
+            if mask_a & mask_b:
+                continue
+            a_val = sum(1 << bits[i] for i in range(M) if (mask_a >> i) & 1)
+            b_val = sum(1 << bits[i] for i in range(M) if (mask_b >> i) & 1)
+            upper = free ^ b_val
+            cnt = sum(1 for x in B if (x & a_val) == a_val and (x & upper) == x)
+            sign = (-1) ** (bin(mask_a).count('1') + bin(mask_b).count('1'))
+            contrib = sum(__import__('math').comb(cnt, j) for j in range(1, K+1))
+            ans += sign * contrib
+else:
+    ans = 0
+```

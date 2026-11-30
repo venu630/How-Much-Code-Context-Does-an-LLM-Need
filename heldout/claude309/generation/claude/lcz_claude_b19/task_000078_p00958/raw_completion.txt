@@ -1,0 +1,81 @@
+Looking at the code, I need to:
+
+1. Fill in the `[MASK]` which is inside the loop `for i in range(M):` - this should compute direction IDs for all pairs `(i, j)`
+2. The `rec` function needs to track the best count of parallel pairs
+
+Let me analyze the structure:
+
+- `D[i][j]` stores a direction identifier for the line between points `i` and `j`
+- `did_map` maps direction tuples to integer IDs
+- The `rec` function does backtracking over all pairings, tracking how many lines have each direction in `m`
+- `best` needs to be updated based on current `m` values
+
+The `[MASK]` is inside `for i in range(M):` and should compute `D[i][j]` for all `j != i`.
+
+For direction, two lines are parallel if their direction vectors are proportional. We can normalize the direction as a reduced fraction `(dy/dx)` or use a canonical form like `(dy/gcd, dx/gcd)` with a consistent sign.
+
+For the direction between points `i` and `j`:
+- `dx = x_j - x_i`, `dy = y_j - y_i`
+- Normalize: divide by gcd, make canonical (e.g., ensure dx > 0, or if dx == 0 then dy > 0)
+
+Also, the `rec` function needs to update `best`. Looking at the structure, when all points are paired (i.e., we've gone through all), we compute the sum of `C(count, 2)` for each direction. But actually `best` should be updated inside `rec` when a complete pairing is formed.
+
+The `rec(i)` finds the next unused point starting from `i`. When `i >= M`, all are paired, so we compute the score.
+
+Let me write the mask content (the inner loop for computing D[i][j]) and also note that `rec` needs to update `best` when complete. Looking at the code, `rec(i+1)` is called - when `i+1` reaches M, we need to compute best.
+
+The `[MASK]` replaces the body inside `for i in range(M):`:
+
+```python
+        for j in range(i + 1, M):
+            d = A[j] - A[i]
+            from math import gcd
+            g = gcd(abs(d.x), abs(d.y))
+            dx, dy = d.x // g, d.y // g
+            if dx < 0 or (dx == 0 and dy < 0):
+                dx, dy = -dx, -dy
+            if (dx, dy) not in did_map:
+                did_map[(dx, dy)] = last_did
+                last_did += 1
+            D[i][j] = D[j][i] = did_map[(dx, dy)]
+```
+
+But `last_did` is a local variable - need `nonlocal`. Actually looking again, `last_did` and `did_map` are in `solve`'s scope, and the loop is directly in `solve`, not in a nested function, so it's fine.
+
+Also need to fix `rec` to update `best`. The `rec` function needs to update `best` when a full matching is found. Looking at the code flow, when `rec(i+1)` is called and `i+1` finds no unused points (all paired), it should update best.
+
+The mask is just the inner part of `for i in range(M):`. And `rec` needs to handle the base case. Since `rec` body is shown after the mask, the mask must also include the `nonlocal best` and base case update inside `rec`. But `rec` is defined after the mask...
+
+The mask is only the content inside `for i in range(M):`:
+
+```python
+        for j in range(i + 1, M):
+            from math import gcd
+            d = A[j] - A[i]
+            g = gcd(abs(d.x), abs(d.y))
+            dx, dy = d.x // g, d.y // g
+            if dx < 0 or (dx == 0 and dy < 0):
+                dx, dy = -dx, -dy
+            if (dx, dy) not in did_map:
+                did_map[(dx, dy)] = last_did
+                last_did += 1
+            D[i][j] = D[j][i] = did_map[(dx, dy)]
+```
+
+But `last_did` needs `nonlocal` if modified... it's in `solve` scope directly. It won't work with `+=`. Let me use a list.
+
+Actually re-reading: `last_did` is assigned in `solve` and the loop is in `solve` too (not nested), so direct assignment works fine.
+
+```python
+        for j in range(i + 1, M):
+            from math import gcd
+            d = A[j] - A[i]
+            g = gcd(abs(d.x), abs(d.y))
+            dx, dy = d.x // g, d.y // g
+            if dx < 0 or (dx == 0 and dy < 0):
+                dx, dy = -dx, -dy
+            if (dx, dy) not in did_map:
+                did_map[(dx, dy)] = last_did
+                last_did += 1
+            D[i][j] = D[j][i] = did_map[(dx, dy)]
+```

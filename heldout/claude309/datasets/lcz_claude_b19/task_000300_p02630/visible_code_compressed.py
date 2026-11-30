@@ -1,0 +1,106 @@
+#!/usr/bin/env python3
+import sys
+from collections import Counter
+sys.setrecursionlimit(10**8)
+INF = float("inf")
+
+
+
+
+class UnionFind():
+
+
+    def __init__(self, n):
+        self.n = n
+        self.parents = [-1] * n
+
+
+
+    def find(self, x):
+        if self.parents[x] < 0:
+            return x
+        else:
+            self.parents[x] = self.find(self.parents[x])
+            return self.parents[x]
+
+
+
+    def union(self, x, y):
+        x = self.find(x)
+        y = self.find(y)
+
+        if x == y:
+            return
+
+        if self.parents[x] > self.parents[y]:
+            x, y = y, x
+
+        self.parents[x] += self.parents[y]
+        self.parents[y] = x
+
+
+
+    def size(self, x):
+        return -self.parents[self.find(x)]
+
+# ... 
+
+
+
+    def members(self, x):
+        root = self.find(x)
+        return [i for i in range(self.n) if self.find(i) == root]
+
+
+
+    def roots(self):
+        return [i for i, x in enumerate(self.parents) if x < 0]
+
+# ... 
+
+
+
+
+ 
+
+def main():
+
+    N = int(input())
+    A = list(map(int, input().split()))
+    Q = int(input())
+    B, C = [0]*Q, [0]*Q
+    for i in range(Q):
+        B[i], C[i] = map(int, input().split())
+    # 個数を持つ
+
+    # Biの個数 O(1),C[i]の個数 O(1) 更新 O(1) 総和O(1)
+ 
+
+    group = [None]*(10**5+1)
+    uf = UnionFind(N)
+ 
+
+    # union_find
+    # N個の数に対して、i番目の数がどのグループに属するのかを示す
+    # group
+    # j (< 10**5)に対して、jがつけられているグループの根の番号を示す
+ 
+
+    # ... 
+
+    tot = sum(A)
+    for i in range(Q):
+        [MASK]
+
+        tot = tot - B[i]*b + C[i]*b
+        print(tot)
+        # print(group)
+        # print(uf.parents)
+ 
+
+    return
+ 
+
+
+if __name__ == '__main__':
+    main()

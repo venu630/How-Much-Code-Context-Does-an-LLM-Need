@@ -1,0 +1,44 @@
+Looking at the problem, I need to find coefficients of a polynomial f(x) such that f(i) ≡ a_i (mod p).
+
+The key insight from the comment: `f(x) = 1 - (x - j)^(P-1)` equals 1 when x == j and 0 otherwise (by Fermat's little theorem, since (x-j)^(p-1) ≡ 1 mod p when x ≠ j, and 0^(p-1) = 0 when x = j).
+
+So f(x) = sum over j where A[j]==1 of [1 - (x-j)^(P-1)]
+
+I need to expand (x - j)^(P-1) using binomial theorem:
+(x - j)^(P-1) = sum_{k=0}^{P-1} C(P-1, k) * x^k * (-j)^(P-1-k)
+
+So the contribution to coefficient of x^k from term j is:
+-C(P-1, k) * (-j)^(P-1-k)
+
+And the constant term gets an extra +1 for each j where A[j]==1.
+
+Let me think about the coefficient of x^k in the full sum:
+
+For k > 0: B[k] = sum_{j: A[j]==1} [ -C(P-1,k) * (-j)^(P-1-k) ] mod P
+           = -C(P-1,k) * sum_{j: A[j]==1} [(-1)^(P-1-k) * j^(P-1-k)] mod P
+
+For k = 0: B[0] = (number of j with A[j]==1) + sum_{j: A[j]==1} [-C(P-1,0) * (-j)^(P-1)] mod P
+           = count - sum_{j: A[j]==1} [(-j)^(P-1)] mod P
+
+Note: (-j)^(P-1) = (-1)^(P-1) * j^(P-1). For j != 0, j^(P-1) ≡ 1 mod p. For j = 0, 0^(P-1) = 0.
+
+Let me implement this directly:
+
+For each k from 0 to P-1:
+- B[k] = sum_{j: A[j]==1} [ -C(P-1,k) * (-j)^(P-1-k) ] mod P
+- Plus for k=0: add count of j with A[j]==1
+
+Wait, the +1 for each j only affects the constant term (x^0 coefficient).
+
+```python
+for j in range(P):
+    if A[j] == 1:
+        # add 1 to constant term
+        B[0] = (B[0] + 1) % P
+        # subtract (x-j)^(P-1) expanded
+        for k in range(P):
+            # coefficient of x^k in (x-j)^(P-1) is C(P-1,k)*(-j)^(P-1-k)
+            exp = P - 1 - k
+            term = ncr[k] * pow(-j, exp, P) % P
+            B[k] = (B[k] - term) % P
+```

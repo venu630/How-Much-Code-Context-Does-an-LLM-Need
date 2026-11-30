@@ -1,0 +1,117 @@
+```python
+import sys
+readline = sys.stdin.readline
+
+def popcount(i):
+    assert 0 <= i < 0x100000000
+    i = i - ((i >> 1) & 0x55555555)
+    i = (i & 0x33333333) + ((i >> 2) & 0x33333333)
+    return (((i + (i >> 4) & 0xF0F0F0F) * 0x1010101) & 0xffffffff) >> 24
+
+def popcount64(x):
+    x = x - ((x >> 1) & 0x5555555555555555)
+    x = (x & 0x3333333333333333) + ((x >> 2) & 0x3333333333333333)
+    x = (x + (x >> 4)) & 0x0F0F0F0F0F0F0F0F
+    return ((x * 0x0101010101010101) & 0xFFFFFFFFFFFFFFFF) >> 56
+
+def comb_init(n_max, MOD):
+    fact = [1] * (n_max + 1)
+    inv_fact = [1] * (n_max + 1)
+    for i in range(2, n_max + 1):
+        fact[i] = fact[i-1] * i % MOD
+    inv_fact[n_max] = pow(fact[n_max], MOD-2, MOD)
+    for i in range(n_max, 0, -1):
+        inv_fact[i-1] = inv_fact[i] * i % MOD
+    return fact, inv_fact
+
+# Precompute factorials up to 60 for the given MOD
+fact, inv_fact = comb_init(60, MOD)
+
+def comb(n, k):
+    if n < 0 or k < 0 or k > n:
+        return 0
+    return fact[n] * inv_fact[k] % MOD * inv_fact[n - k] % MOD
+
+Jm = 18
+MOD = 10**18+3
+
+N, K, S, T = map(int, readline().split())
+lim = 60
+calc = [0]*lim
+for n in range(lim):
+    for j in range(K):
+        calc[n] = (calc[n] + comb(n, j)) % MOD
+
+A = list(map(int, readline().split()))
+
+ans = 1
+table = [-1]*Jm
+for i in range(Jm):
+    if (S >> i) & 1:
+        table[i] = 1
+    elif (T >> i) & 1:
+        table[i] = 0
+    else:
+        table[i] = -1
+
+B = []
+for a in A:
+    ok = True
+    for i in range(Jm):
+        if table[i] == -1:
+            continue
+        if (a >> i) & 1 != table[i]:
+            ok = False
+            break
+    if ok:
+        B.append(a)
+
+if not B:
+    print(0)
+    exit()
+
+Jm = 0
+for i in range(18):
+    if table[i] != -1:
+        Jm += 1
+L = len(B)
+JJ = (1<<L)-1
+
+G = [[0]*L for _ in range(Jm)]
+for i in range(Jm):
+    for j in range(L):
+        G[i][j] = 1
+
+for i in range(18):
+    if table[i] == -1:
+        continue
+    bit_pos = 0
+    for j in range(18):
+        if table[j] != -1:
+            if i == j:
+                break
+            bit_pos += 1
+    for j in range(L):
+        if (B[j] >> i) & 1:
+            G[bit_pos][j] = 0
+
+ans = 0
+for k in range(1, K+1):
+    ans = (ans + comb(L, k)) % MOD
+for U in range(1, 1<<Jm):
+    R = []
+    res = 0
+    for i in range(Jm):
+        if (1<<i) & U:
+            R.append(i)
+    for idx in range(L):
+        cnt = JJ
+        for r in R:
+            cnt &= G[r][idx]
+        res = (res + calc[popcount64(cnt)]) % MOD
+    if len(R) % 2 == 1:
+        ans = (ans - res) % MOD
+    else:
+        ans = (ans + res) % MOD
+print(ans)
+```

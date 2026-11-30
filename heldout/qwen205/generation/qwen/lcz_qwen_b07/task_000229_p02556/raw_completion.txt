@@ -1,0 +1,162 @@
+Looking at the problem, I need to find the maximum Manhattan distance between any two distinct points.
+
+The key insight is that the Manhattan distance |x_i - x_j| + |y_i - y_j| can be rewritten using the transformation:
+- x + y and x - y
+
+Specifically:
+|x_i - x_j| + |y_i - y_j| = max(
+    (x_i + y_i) - (x_j + y_j),
+    (x_i - y_i) - (x_j - y_j),
+    (-x_i + y_i) - (-x_j + y_j),
+    (-x_i - y_i) - (-x_j - y_j)
+)
+
+But more simply, the maximum Manhattan distance is:
+max( (x_i + y_i) - (x_j + y_j), (x_j + y_j) - (x_i + y_i) ) for all pairs
+= max(x_i + y_i) - min(x_i + y_i)
+
+OR
+
+max( (x_i - y_i) - (x_j + y_j) ) etc.
+
+Actually, the maximum Manhattan distance is:
+max( max(x_i + y_i) - min(x_i + y_i), max(x_i - y_i) - min(x_i - y_i) )
+
+This is because:
+|x_i - x_j| + |y_i - y_j| = max(
+    (x_i + y_i) - (x_j + y_j),
+    (x_i - y_i) - (x_j - y_j),
+    (-x_i + y_i) - (-x_j + y_j),
+    (-x_i - y_i) - (-x_j - y_j)
+)
+
+But the maximum will be either max(x+y) - min(x+y) or max(x-y) - min(x-y).
+
+However, looking at the provided code, it's trying to compute a convex hull and then checking distances between hull points. But for Manhattan distance, the farthest points will be among the points that form the "Manhattan convex hull" (also known as the convex hull under L1 norm), which can be found by considering the four extreme points in directions (1,1), (1,-1), (-1,1), (-1,-1).
+
+But the code has a bug - the convexHull function is incomplete. Looking at the missing part:
+
+```python
+    p = l
+    q = 0
+    [MASK]
+```
+
+The standard convex hull algorithm (Graham scan or Jarvis march) is being used. Given the context and the Left_index function, this appears to be Jarvis march (gift wrapping algorithm).
+
+In Jarvis march, we start from the leftmost point and find the next point on the hull by checking orientation.
+
+The missing code should be the main loop of Jarvis march:
+
+```python
+    while True:
+        hull.append(p)
+        q = (p + 1) % n
+        for i in range(n):
+            if orientation(points[p], points[i], points[q]) == 2:
+                q = i
+        p = q
+        if p == l:
+            break
+```
+
+But looking at the code structure, it seems like it's using indices and the hull list should contain indices. The standard Jarvis march implementation would be:
+
+```python
+    while True:
+        hull.append(p)
+        q = (p + 1) % n
+        for i in range(n):
+            if orientation(points[p], points[i], points[q]) == 2:
+                q = i
+        p = q
+        if p == l:
+            break
+```
+
+However, there's an issue - the code initializes `q = 0` but then uses it in the loop. Let me check the standard implementation.
+
+Actually, looking more carefully, the typical Jarvis march starts with `p = l` and then finds the next point `q` such that all other points are to the right of the line pq (for counter-clockwise hull).
+
+The missing code should be:
+
+```python
+    while True:
+        hull.append(p)
+        q = (p + 1) % n
+        for i in range(n):
+            if orientation(points[p], points[i], points[q]) == 2:
+                q = i
+        p = q
+        if p == l:
+            break
+```
+
+But wait, the code has `if n < 3: return` which means it returns None when n < 3, but then the main code checks `if(not ans): print(0)`.
+
+For n=2, convexHull returns None, so it prints 0, which is correct for the sample input 2 where both points are the same, but if we have two distinct points, convexHull should return them.
+
+Actually, the problem is that for n=2, the convex hull should contain both points, but the code returns early if n<3.
+
+Let me reconsider. The maximum Manhattan distance between two points can be found without convex hull by computing:
+- max_x_plus_y = max(x_i + y_i)
+- min_x_plus_y = min(x_i + y_i)
+- max_x_minus_y = max(x_i - y_i)
+- min_x_minus_y = min(x_i - y_i)
+- answer = max(max_x_plus_y - min_x_plus_y, max_x_minus_y - min_x_minus_y)
+
+But the provided code is using convex hull approach, so I need to complete the convexHull function.
+
+Looking at the code structure again, the missing part is in the while loop of Jarvis march. The standard implementation would be:
+
+```python
+    while True:
+        hull.append(p)
+        q = (p + 1) % n
+        for i in range(n):
+            if orientation(points[p], points[i], points[q]) == 2:
+                q = i
+        p = q
+        if p == l:
+            break
+```
+
+But there's a potential issue with duplicate points. Also, the code should handle the case where all points are collinear.
+
+Given the context and the fact that the code checks `if(not ans): print(0)`, it seems like when convexHull returns None or empty, it means all points are the same or n<3.
+
+For n=2, convexHull should return the two points, but the current code returns None for n<3.
+
+Actually, looking at the sample input 2: two identical points (1,1) and (1,1), the answer is 0. For two distinct points, the answer should be their Manhattan distance.
+
+The convexHull function should return the hull points for n>=2, but it returns None for n<3. This is likely a bug in the original code.
+
+But since I need to fill the [MASK], and the code structure suggests it's implementing Jarvis march, the missing part is the main loop.
+
+The standard Jarvis march implementation is:
+
+```python
+    while True:
+        hull.append(p)
+        q = (p + 1) % n
+        for i in range(n):
+            if orientation(points[p], points[i], points[q]) == 2:
+                q = i
+        p = q
+        if p == l:
+            break
+```
+
+So the answer is:
+
+```python
+    while True:
+        hull.append(p)
+        q = (p + 1) % n
+        for i in range(n):
+            if orientation(points[p], points[i], points[q]) == 2:
+                q = i
+        p = q
+        if p == l:
+            break
+```

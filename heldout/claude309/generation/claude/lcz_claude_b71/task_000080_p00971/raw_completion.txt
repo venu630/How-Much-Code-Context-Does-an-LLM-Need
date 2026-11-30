@@ -1,0 +1,89 @@
+Looking at this problem, I need to find the shortest common non-subsequence (SCNS) of two binary strings S and T.
+
+Let me think about the approach:
+
+1. For each position (i, j) where i is position in S and j is position in T, I need to find the minimum length sequence that is NOT a subsequence of S[i:] and NOT a subsequence of T[j:].
+
+2. `dists[i][j]` = minimum length of a sequence that is not a subsequence of S[i:] and not a subsequence of T[j:]
+
+3. Base cases: if i > sn, then any single character works (length 1) if that character doesn't appear... wait, actually if we're past the end of S, then any non-empty sequence is not a subsequence of S[i:] (empty string), so length 1. Similarly for j > tn.
+
+4. For the recurrence: at state (i,j), we can append '0' or '1'. If we append '0':
+   - Next state in S: next position after first '0' in S[i:]
+   - Next state in T: next position after first '0' in T[j:]
+   - If '0' doesn't appear in S[i:], then appending '0' immediately makes it not a subsequence of S, so we need 1 more step (just '0' itself works from S side, but we still need T side... wait)
+
+Actually, `dists[i][j]` = min length sequence not a subseq of S[i:] AND not a subseq of T[j:].
+
+If i > sn: any non-empty sequence works → dists = 1
+If j > tn: any non-empty sequence works → dists = 1
+
+For state (i,j), try appending '0' or '1':
+- For char c, let ni = next[S][i][c] (next position in S after matching c), nj = next[T][j][c]
+- dists[i][j] = 1 + min over c of dists[ni][nj]
+
+We want lexicographically smallest, so prefer '0' over '1' when lengths are equal.
+
+The BFS/DP should compute dists from the end. The MASK is the BFS loop that fills in dists.
+
+```python
+    sn = len(S)
+    tn = len(T)
+    
+    # next occurrence tables
+    # ns[i][c] = smallest index > i where S has character c, or sn+1 if none
+    ns = [[sn+1, sn+1] for _ in range(sn+2)]
+    for i in range(sn-1, -1, -1):
+        ns[i][0] = ns[i+1][0]
+        ns[i][1] = ns[i+1][1]
+        ns[i][int(S[i])] = i+1
+    
+    nt = [[tn+1, tn+1] for _ in range(tn+2)]
+    for j in range(tn-1, -1, -1):
+        nt[j][0] = nt[j+1][0]
+        nt[j][1] = nt[j+1][1]
+        nt[j][int(T[j])] = j+1
+```
+
+The MASK replaces the BFS that fills `dists`. Let me write it:
+
+```python
+    while q:
+        next_q = set()
+        for (i, j) in q:
+            if dists[i][j] != INF:
+                continue
+            if i > sn or j > tn:
+                dists[i][j] = 1
+                for c in range(2):
+                    # find predecessors - this is complex, use forward DP instead
+                    pass
+        d += 1
+        q = next_q
+```
+
+Actually, forward DP is simpler. Let me reconsider - the MASK should be a forward DP:
+
+```python
+    for i in range(sn + 1, -1, -1):
+        for j in range(tn + 1, -1, -1):
+            if i > sn or j > tn:
+                dists[i][j] = 1
+            else:
+                best = INF
+                for c in range(2):
+                    ni = ns[i][c]
+                    nj = nt[j][c]
+                    best = min(best, 1 + dists[ni][nj])
+                dists[i][j] = best
+    ans = []
+    i, j = 0, 0
+    while i <= sn and j <= tn:
+        for c in range(2):
+            ni = ns[i][c]
+            nj = nt[j][c]
+            if 1 + dists[ni][nj] == dists[i][j]:
+                ans.append(str(c))
+                i, j = ni, nj
+                break
+```

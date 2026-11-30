@@ -1,0 +1,63 @@
+Looking at the code, I need to implement the ray casting algorithm to count how many polygon edges the ray from point A (now at origin, since P = [p - A for p in P]) in direction `u` intersects.
+
+The ray direction is `u = min_v + Vec(1, 0)` where `min_v` is chosen to avoid passing through vertices.
+
+For each edge of the polygon, I need to:
+1. Check if the point is on the edge (return ON_EDGE)
+2. Count intersections of the ray with the edge
+
+Let me analyze the approach:
+- We cast a ray from origin in direction `u`
+- For each edge (P[i], P[i+1]), check if the ray intersects it
+- Count intersections; odd count = inside
+
+The ray from origin in direction `u`: parametric form `t * u` for `t >= 0`
+Edge: `P[i] + s * (P[i+1] - P[i])` for `s in [0, 1]`
+
+For intersection: `t * u = P[i] + s * (P[i+1] - P[i])`
+
+Using cross products to solve:
+- `t * u.cross(d) = P[i].cross(d)` where `d = P[i+1] - P[i]`  → wait, let me redo
+- From `t*u - s*d = P[i]`: cross with d: `t*(u.cross(d)) = P[i].cross(d)` → `t = P[i].cross(d) / u.cross(d)`
+- Cross with u: `-s*(d.cross(u)) = P[i].cross(u)` → `s = -P[i].cross(u) / d.cross(u) = P[i].cross(u) / u.cross(d)`
+
+Wait: `s * d.cross(u) = -P[i].cross(u)` → `s = P[i].cross(u) / u.cross(d)` (since `d.cross(u) = -u.cross(d)`)
+
+For valid intersection: `t >= 0` and `0 <= s <= 1`. If `s=0` or `s=1`, it's a vertex - but we chose `u` to avoid that.
+
+Also need to check if point is on edge: if `P[i].cross(d) == 0` and dot product check.
+
+```python
+for i in range(N):
+        a = P[i]
+        b = P[(i + 1) % N]
+        d = b - a
+        # Check if origin is on segment a->b
+        if a.cross(d) == 0:
+            # origin is on the line through a and b
+            # check if between a and b
+            t_min = min(a.x, b.x)
+            t_max = max(a.x, b.x)
+            if d.x != 0:
+                if t_min <= 0 <= t_max:
+                    return ON_EDGE
+            else:
+                t_min = min(a.y, b.y)
+                t_max = max(a.y, b.y)
+                if t_min <= 0 <= t_max:
+                    return ON_EDGE
+        # Check intersection of ray (origin + t*u, t>=0) with segment
+        denom = u.cross(d)
+        if denom == 0:
+            continue
+        t_num = a.cross(d)
+        s_num = a.cross(u)
+        # t = t_num / denom, s = s_num / denom
+        # Need t >= 0 and 0 <= s <= 1
+        if denom > 0:
+            if t_num >= 0 and 0 <= s_num <= denom:
+                neg_count += 1
+        else:
+            if t_num <= 0 and denom <= s_num <= 0:
+                neg_count += 1
+```

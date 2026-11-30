@@ -1,0 +1,125 @@
+# -*- coding: utf-8 -*-
+
+import sys
+
+
+
+def input(): return sys.stdin.readline().strip()
+
+# ... 
+
+
+
+
+
+def INT(): return int(input())
+
+
+def MAP(): return map(int, input().split())
+
+
+def LIST(N=None): return list(MAP()) if N is None else [INT() for i in range(N)]
+
+# ... 
+
+
+
+
+def NO(): print('NO')
+sys.setrecursionlimit(10 ** 9)
+INF = 10 ** 18
+MOD = 10 ** 9 + 7
+
+
+
+class MinCostFlow:
+    INF = 10 ** 18
+
+# ... 
+
+
+
+ 
+    def flow(self, s, t, f):
+ 
+
+        N = self.N; G = self.G
+        INF = MinCostFlow.INF
+ 
+
+    # ... 
+
+        while f:
+            dist = [INF]*N
+            dist[s] = 0
+            update = True
+ 
+            [MASK]
+
+            if dist[t] == INF:
+                return -1
+ 
+
+    # ... 
+
+
+ 
+def build_grid(H, W, intv, _type, space=True, padding=False):
+    # 入力がスペース区切りかどうか
+    if space:
+        _input = lambda: input().split()
+    else:
+        _input = lambda: input()
+    _list = lambda: list(map(_type, _input()))
+    # 余白の有無
+    if padding:
+        offset = 1
+    else:
+        offset = 0
+    grid = list2d(H+offset*2, W+offset*2, intv)
+    for i in range(offset, H+offset):
+        row = _list()
+        for j in range(offset, W+offset):
+            grid[i][j] = row[j-offset]
+    return grid
+ 
+N = INT()
+
+            # ... 
+
+# 負のコストを扱うのでベルマンフォード版の最小費用流を使う
+mcf = MinCostFlow(N*2+2)
+s = N * 2
+t = N * 2 + 1
+erasesm = 0
+
+for i in range(N):
+    mcf.add_edge(s, i, 1, 0)
+    mcf.add_edge(N+i, t, 1, 0)
+    for j in range(N):
+        if grid[i][j] == 'o':
+            # 元々oの所は予め消したものとして、後で帳尻を合わせる
+
+            erasesm += erase[i][j]
+            mcf.add_edge(i, N+j, 1, -erase[i][j])
+        else:
+            mcf.add_edge(i, N+j, 1, write[i][j])
+ 
+
+            # ... 
+
+ans = []
+for i in range(N):
+    for j in range(N):
+        # 元々が書き込み済で結果が未記入なら消す操作
+
+        if grid[i][j] == 'o' and (i, j) not in written:
+            ans.append((i+1, j+1, 'erase'))
+        # 元々が未記入で結果が書き込み済なら書く操作
+        if grid[i][j] == '.' and (i, j) in written:
+            ans.append((i+1, j+1, 'write'))
+print(res)
+
+print(len(ans))
+for i, j, s in ans:
+    print(i, j, s)

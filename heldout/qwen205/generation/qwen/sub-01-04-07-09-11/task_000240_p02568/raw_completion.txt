@@ -1,0 +1,127 @@
+Looking at this problem, I need to implement a lazy segment tree that supports range affine transformations (a_i = b * a_i + c) and range sum queries.
+
+The key parts I need to figure out:
+1. The `fa` method applies an operation to a node
+2. The `fm` method composes two operations
+3. The `fx` method combines two values (sums them)
+4. The `[MASK]` section in `operate` needs to apply the lazy operation
+
+Let me analyze the operations:
+- An affine transformation is represented as (b, c) where the operation is x → b*x + c
+- Composing (b1, c1) after (b2, c2): x → b1*(b2*x + c2) + c1 = (b1*b2)*x + (b1*c2 + c1)
+- So composition: (b1, c1) ∘ (b2, c2) = (b1*b2, b1*c2 + c1)
+- Applying (b,c) to a sum S of n elements: new_sum = b*S + c*n
+
+For the segment tree:
+- Each node stores the sum of its interval
+- Lazy value (b,c) means each element x in the interval should become b*x + c
+- When applying (b,c) to a node with sum S and length len: new_sum = b*S + c*len
+
+Let me fill in the missing parts:
+
+```python
+        self.data= [self.ex]*self.N0+A+ [self.ex]*(self.N0-self.N)
+            for i in range(self.N0-1, -1, -1):
+                self.data[i]=self.fx(self.data[2*i],self.data[2*i+1])
+            self.data= [self.ex]*(2*self.N0)
+    
+    def fa(self, ope, idx):
+        """
+        TO WRITE
+        """
+        k=idx.bit_length()
+        b, c = ope
+        length = 1 << (self.N0.bit_length() - k)
+        self.data[idx] = (b * self.data[idx] + c * length) % MOD
+        return self.data[idx]
+        
+    
+    def __repr__(self):
+        s='data'
+        l='lazy'
+        cnt=1
+        for i in range(self.N0.bit_length()):
+            s='\n'.join((s,' '.join(map(str,self.data[cnt:cnt+(1<<i)]))))
+            l='\n'.join((l,' '.join(map(str,self.lazy[cnt:cnt+(1<<i)]))))
+            cnt+=1<<i
+        
+    
+    def _ascend(self, k):
+        k=k>>1
+        c=k.bit_length()
+        for j in range(c):
+            idx=k>>j
+            self.data[idx]=self.fx(self.data[2*idx],self.data[2*idx+1])
+            
+    def _descend(self, k):
+        k=k>>1
+        idx=1
+        c=k.bit_length()
+        for j in range(1, c+1):
+            idx=k>> (c-j)
+                
+            self.data[2*idx]=self.fa(self.lazy[idx],2*idx)
+            self.data[2*idx+1]=self.fa(self.lazy[idx],2*idx+1)
+            self.lazy[2*idx]=self.fm(self.lazy[idx],self.lazy[2*idx])
+            self.lazy[2*idx+1]=self.fm(self.lazy[idx],self.lazy[2*idx+1])
+            self.lazy[idx]=None
+            
+            
+    def query(self, l, r):
+        L=l+self.N0
+        R=r+self.N0
+        self._descend(L//(L&-L))
+        self._descend(R//(R&-R)-1)
+        
+        sl=self.ex
+        sr=self.ex
+
+        while L < R:
+            if R & 1:
+                R-=1
+                sr=self.fx(self.data[R],sr)
+            if L & 1:
+                sl=self.fx(sl,self.data[L])
+                L+=1
+            L>>=1
+            R>>=1
+        
+        return self.fx(sl,sr)
+    
+    def operate(self, l, r, x):
+        L=l+self.N0
+        R=r+self.N0
+
+        Li=L//(L&-L)
+        Ri=R//(R&-R)
+        self._descend(Li)
+        self._descend(Ri-1)
+        
+        while L < R:
+            if R & 1:
+                R-=1
+                self.data[R] = self.fa(x, R)
+                self.lazy[R] = self.fm(x, self.lazy[R]) if self.lazy[R] is not None else x
+            if L & 1:
+                self.data[L] = self.fa(x, L)
+                self.lazy[L] = self.fm(x, self.lazy[L]) if self.lazy[L] is not None else x
+                L+=1
+            L>>=1
+            R>>=1
+        
+        self._ascend(Li)
+        self._ascend(Ri-1)
+
+MOD = 998244353
+def fx(x, y):
+    return (x + y) % MOD
+     
+def fm(o, p):
+    if o is None:
+        return p
+    if p is None:
+        return o
+    b1, c1 = o
+    b2, c2 = p
+    return (b1 * b2 % MOD, (b1 * c2 + c1) % MOD)
+```

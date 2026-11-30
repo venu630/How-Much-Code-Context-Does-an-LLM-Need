@@ -1,0 +1,109 @@
+# coding=utf-8
+
+###
+### for python program
+###
+
+import sys
+import math
+
+# math class
+
+# ... 
+
+
+
+
+    def gcd(self, a, b):
+        if b == 0:
+            return a
+        return self.gcd(b, a%b)
+
+    ### LCM
+
+
+    def lcm(self, a, b):
+        return (a*b)//self.gcd(a,b)
+
+    ### Mat Multiplication
+
+# ... 
+
+
+
+    def list(self, l):
+
+    # ... 
+
+#i = input()
+#N = int(input())
+#A, B, C = [x for x in input().split()]
+#N, K = [int(x) for x in input().split()]
+#inlist = [int(w) for w in input().split()]
+ 
+
+#R = float(input())
+#A.append(list(map(int,input().split())))
+ 
+#for line in sys.stdin.readlines():
+#    x, y = [int(temp) for temp in line.split()]
+ 
+#abc list
+
+#abc = [chr(ord('a') + i) for i in range(26)]
+ 
+
+### output sample
+# print("{0} {1} {2:.5f}".format(A//B, A%B, A/B))
+# print("{0:.6f} {1:.6f}".format(R*R*math.pi,R*2*math.pi))
+# print(" {}".format(i), end="")
+
+
+
+def printA(A):
+    N = len(A)
+    for i, n in enumerate(A):
+        print(n, end='')
+        if i != N-1:
+            print(' ', end='')
+    print()
+
+# リスト内包表記 ifあり
+# [x-k if x != 0 else x for x in C]
+
+# ソート
+# N = N.sort()
+
+# 10000個の素数リスト
+# P = mymath.pnum_eratosthenes(105000)
+
+# ... 
+
+
+
+ 
+def get_input():
+    N = []
+    while True:
+        try:
+            N.append(input())
+            #N.append(int(input()))
+            #N.append(float(input()))
+        except EOFError:
+            break
+    return N
+ 
+
+while True:
+    N = int(input())
+    if N==0:
+        break
+    S = [int(x) for x in input().split()]
+ 
+
+    # ... 
+
+    [MASK]
+    
+
+    # ... 

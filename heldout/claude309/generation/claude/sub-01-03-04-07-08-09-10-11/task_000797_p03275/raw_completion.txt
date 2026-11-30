@@ -1,0 +1,41 @@
+Looking at this problem, I need to find the median of all medians of contiguous subsequences.
+
+The approach is binary search on the answer. For a candidate value `mid`, I count how many subsequence medians are ≤ A[indices[mid]] (some value in A). The key insight is: binary search on the index in sorted A, and for each candidate, count medians ≤ that value.
+
+To count medians ≤ X: replace each element with +1 if a[i] ≤ X, else -1. A subarray's median is ≤ X iff the sum of this transformed array is > 0 (more elements ≤ X than > X).
+
+The total number of (l,r) pairs is N*(N+1)/2. The median of m is the ⌊(|m|/2)⌋+1 th element, i.e., we need the smallest value where count of medians ≤ value is ≥ (N*(N+1)/2)/2 + 1.
+
+For counting subarrays with positive sum: use prefix sums and a BIT/Fenwick tree.
+
+Looking at the code structure, the `[MASK]` appears to be inside the binary search loop. The `lo` and `hi` are indices into `indices` (sorted order). The binary search checks if the median is in the lower or upper half.
+
+The missing piece is the binary search body - computing `mid` and counting medians ≤ A[indices[mid]], then adjusting lo/hi.
+
+Given the surrounding code with `lo=0, hi=N` and `while abs(lo-hi)>1`, the mask should be:
+
+```python
+mid = (lo + hi) // 2
+    x = A[indices[mid]]
+    # count subarrays whose median <= x
+    # transform: +1 if a[i]<=x, -1 otherwise
+    # count subarrays with sum > 0
+    C = [1 if a <= x else -1 for a in A]
+    prefix = [0] * (N + 1)
+    for i in range(N):
+        prefix[i+1] = prefix[i] + C[i]
+    # count pairs (i,j) with i<j and prefix[j]>prefix[i]
+    # use BIT
+    offset = N
+    bit = BIT(2*N+2)
+    count = 0
+    for p in prefix:
+        count += bit.query(2*N+1) - bit.query(p + offset)
+        bit.add(p + offset, 1)
+    total = N * (N + 1) // 2
+    need = total // 2 + 1
+    if count >= need:
+        hi = mid
+    else:
+        lo = mid
+```

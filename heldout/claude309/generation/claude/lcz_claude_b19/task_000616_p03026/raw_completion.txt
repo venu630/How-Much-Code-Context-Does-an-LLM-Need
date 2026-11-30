@@ -1,0 +1,66 @@
+Looking at the code, I need to understand what's happening:
+
+1. The code finds the diameter of the tree (longest path) using two BFS/Dijkstra calls
+2. `s` is one endpoint of the diameter, `g` is the other endpoint
+3. `c` is sorted in ascending order
+4. The strategy is to place the largest values along the diameter path, then fill remaining vertices
+
+The `[MASK]` section needs to:
+- Trace the diameter path from `g` back to `s` using `prev`
+- Place the largest values (popped from end of sorted `c`) on the diameter path vertices
+- Calculate the score contribution from the diameter edges
+
+Looking at the logic after the mask:
+- `ans = -1` (initialized, will be updated)
+- After mask, remaining vertices (where `haichi[i] == 0`) are filled with remaining `c` values in order of distance
+- Each placed value adds to `ans`
+
+The diameter path vertices should get the largest values. The path goes from `g` back to `s` via `prev`. We place values along this path (largest values first, from `g` to `s`).
+
+For the score: each edge on the diameter contributes the smaller of the two endpoints. When we place values in decreasing order along the path, each edge contributes the value of the vertex closer to `s` (the smaller value). The sum of all but the largest value on the path = sum of path values minus the max.
+
+Actually, looking more carefully: `ans = -1` and then `ans += haichi[b]` for remaining vertices. The diameter path handling in the mask must set `ans` properly and fill `haichi` for path vertices.
+
+For the diameter path: place largest values. Each edge on path contributes min of two adjacent values. If values are v1 > v2 > v3 > ..., edges contribute v2, v3, ... So sum = (sum of path values) - (largest on path).
+
+The mask should trace the path and assign values:
+
+```python
+# Place largest values on the diameter path
+    path = []
+    cur = g
+    while cur != -1:
+        path.append(cur)
+        cur = prev[cur]
+    # path goes from g to s
+    # assign largest c values to path vertices
+    ans = 0
+    for p in path:
+        haichi[p] = c.pop()
+    # score from diameter edges: sum of all path values except the maximum (first assigned = largest)
+    # path[0] gets largest, path[1] gets next, etc.
+    # each edge contributes min, so edge between path[i] and path[i+1] contributes haichi[path[i+1]]
+    for i in range(1, len(path)):
+        ans += haichi[path[i]]
+```
+
+Wait, but `ans = -1` initially and then `ans += haichi[b]` adds 1 for each remaining vertex... that doesn't make sense for scoring. Let me re-read.
+
+Actually `ans += haichi[b]` - each remaining vertex contributes its value to ans. But that's not the edge score either. 
+
+Looking again: the remaining vertices are leaves or non-diameter vertices. Each such vertex connects to the tree, and the edge score is min(vertex_value, neighbor_value). Since neighbor has larger value (diameter gets largest), the contribution is the vertex's own value. So `ans += haichi[b]` makes sense for leaf contributions.
+
+For the diameter, each internal edge contributes the smaller endpoint = the value of the vertex farther from the max. So sum of path values minus the maximum path value.
+
+```python
+path = []
+    cur = g
+    while cur != -1:
+        path.append(cur)
+        cur = prev[cur]
+    for p in path:
+        haichi[p] = c.pop()
+    ans = 0
+    for i in range(1, len(path)):
+        ans += haichi[path[i]]
+```

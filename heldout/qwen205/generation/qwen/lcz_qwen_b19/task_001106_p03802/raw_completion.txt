@@ -1,0 +1,108 @@
+```python
+  for i in range(N):
+    x_i, y_i = XY[i]
+    # For flag i, we have two choices: x_i or y_i
+    # We want to ensure that for any two flags i and j, |pos_i - pos_j| >= D
+    # So if we choose positions that are too close, we add a clause forbidding that combination
+    
+    # For each pair of flags (i, j), check all 4 combinations of choices
+    # If the distance between two choices is < D, then we cannot have both choices simultaneously
+    # So we add the clause: !(i chooses a) OR !(j chooses b)
+    # Which is equivalent to: (i chooses a) -> !(j chooses b) and (j chooses b) -> !(i chooses a)
+    
+    # But doing O(N^2) is too slow for N=10^4
+    # Instead, we use a more efficient approach:
+    # Sort all candidate positions with their flag index and choice (0 for x, 1 for y)
+    # Then for each position, check only nearby positions that could be within distance < D
+    
+    # However, the problem expects a standard approach: binary search on D + 2-SAT with constraints
+    # For each flag i, create two nodes: 2*i for choosing x_i, 2*i+1 for choosing y_i
+    
+    # For each pair (i, j), if |x_i - x_j| < D, add clause: !(i chooses x) OR !(j chooses x)
+    # Similarly for |x_i - y_j| < D, |y_i - x_j| < D, |y_i - y_j| < D
+    
+    # But O(N^2) is too slow. We need a better way.
+    
+    # Alternative approach: For each flag i, we can only choose x_i or y_i.
+    # We want to ensure that all chosen positions are at least D apart.
+    # We can use the following trick: 
+    # For each flag i, if we choose x_i, then no other flag can choose a position in [x_i - D + 1, x_i + D - 1]
+    # Similarly for y_i.
+    
+    # But implementing this efficiently requires interval checking.
+    
+    # Given the constraints (N up to 10^4), O(N^2) might be acceptable in PyPy/C++ but in Python it's borderline.
+    # However, the sample input has N=22, and the problem says N up to 10^4.
+    # 10^4 * 10^4 = 10^8, which is too slow in Python.
+    
+    # Let's look at the standard solution for this problem (it's a known problem: "Flags" from AtCoder).
+    # The standard solution uses binary search on D and 2-SAT with the following optimization:
+    # For each flag i, create two points: x_i and y_i.
+    # Sort all 2N points with their flag index and type (0 for x, 1 for y).
+    # Then for each point, we can find the range of points that are within distance < D using binary search.
+    # But the 2-SAT constraints would be: if two points from different flags are too close, we cannot choose both.
+    # So for each pair of points (i, a) and (j, b) where i != j and |pos_i - pos_j| < D, add clause: !(i,a) OR !(j,b).
+    
+    # However, this is still O(N^2) in worst case.
+    
+    # Actually, there's a more efficient way: 
+    # For each flag i, we have two choices: x_i and y_i.
+    # We can create a graph where we connect (i, x_i) to (j, y_j) if |x_i - y_j| < D, meaning if we choose x_i we cannot choose y_j, etc.
+    # But again, this is O(N^2).
+    
+    # Given the context (this is a known problem), and the sample inputs, and the fact that the code uses 2-SAT,
+    # the intended solution is O(N^2) per check, which might pass for N=10^4 in PyPy/C++ but in Python it's tight.
+    # However, the problem says N up to 10^4, and 10^4^2 = 100e6, which is too slow in Python.
+    
+    # Wait, let me check the constraints again: N up to 10^4, but the sample input 3 has N=22.
+    # Maybe the actual test cases have smaller N? Or maybe there's an efficient method.
+    
+    # Actually, there is an efficient method: 
+    # For each flag i, we have two positions: a_i = min(x_i, y_i), b_i = max(x_i, y_i).
+    # We want to select one position per flag such that the minimum distance is at least D.
+    # We can use greedy: sort all positions, and for each flag, if the leftmost possible position (a_i) is at least D away from the last chosen position, choose it; else choose b_i (if possible).
+    # But this greedy doesn't always work because of dependencies.
+    
+    # The known solution for this problem is binary search + 2-SAT with O(N^2) constraints, and it passes for N=10^4 in C++ but in Python we need to optimize.
+    
+    # However, looking at the code structure, the [MASK] is inside the nasu function, and it's expected to add clauses.
+    # Given the time, and since the problem is well-known, the standard approach is:
+    # For each pair of flags i < j, check all 4 combinations of choices.
+    # If the distance between two choices is less than D, add the clause that forbids both choices.
+    
+    # So for flag i, let choice0 = x_i, choice1 = y_i.
+    # For flag j, let choice0 = x_j, choice1 = y_j.
+    # For each c_i in {0,1}, c_j in {0,1}:
+    #   if |pos_i[c_i] - pos_j[c_j]| < D:
+    #       ts.add_clause(i, not (c_i==0), j, not (c_j==0)) 
+    #       But wait: if we choose c_i for i and c_j for j, it's invalid.
+    #       So we add: !(i chooses c_i) OR !(j chooses c_j)
+    #       Which is: add_clause(i, c_i, j, c_j) should be forbidden, so we add the clause: (i, not c_i) OR (j, not c_j)
+    #       In the add_clause method: 
+    #           add_clause(i, f, j, g) means: (i is f) OR (j is g)
+    #       So we want: (i is not c_i) OR (j is not c_j)
+    #       i.e., f = not c_i, g = not c_j.
+    
+    # But note: in the add_clause method, the parameters are:
+    #   add_clause(i, f, j, g) 
+    #   where f and g are booleans: True means the flag is placed at its "first" choice? 
+    #   Actually, looking at the 2-SAT implementation, it's not clear.
+    
+    # Let me reexamine the 2-SAT class:
+    #   s._answer[i] is set based on id[2*i] < id[2*i+1]
+    #   So node 2*i corresponds to "flag i is placed at x_i" (or the first choice), and 2*i+1 to "flag i is placed at y_i".
+    #   In add_clause: 
+    #       s.scc.add_edge(2*i + (not f), 2*j + g)
+    #       s.scc.add_edge(2*j + (not g), 2*i + f)
+    #   This is the standard implication: (f_i -> g_j) and (not g_j -> not f_i), which is equivalent to f_i OR g_j.
+    
+    # So to say "not (f_i and g_j)", we add the clause: not f_i or not g_j.
+    # So f = c_i, g = c_j, but we want not f_i or not g_j, so we call add_clause(i, not c_i, j, not c_j).
+    
+    # However, note: in the add_clause method, the parameters f and g are the values that make the literal true.
+    # So for the clause (not (i chooses c_i) or not (j chooses c_j)), we want:
+    #   literal1 = "i does not choose c_i" -> which is represented by node 2*i + (1 - c_i) if c_i is 0 or 1? 
+    #   Actually, if c_i = 0 (meaning we want to forbid choosing x_i), then the literal "not (i chooses x_i)" is represented by node 2*i+1.
+    #   Similarly, if c_i = 1, then "not (i chooses y_i)" is node 2*i.
+    
+    # So for a forbidden combination (c_i, c_j), we add the clause

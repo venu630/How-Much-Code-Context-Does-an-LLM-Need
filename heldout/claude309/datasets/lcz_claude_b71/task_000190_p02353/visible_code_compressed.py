@@ -1,0 +1,76 @@
+class LazySegmentTree:
+    """
+    op: 区間取得クエリでreduceする際に使う演算子
+    apply: 更新則の(n回)適用
+    comp: 更新則の合成
+    rep: f(x,m)+f(y,m) != f(x+y,m)となる場合に、m^nを高速に計算する用
+    
+    range_query: reduce(op, (apply(x,m) for x,m in zip(X,M)))
+    
+    満たすべき性質:
+    
+    集合X (要素)
+    op[+]: X,X -> X
+    (X, op)はモノイド
+    
+    集合M (更新則)
+    comp[*]: M,M -> M
+    (M, compose)はモノイド
+    
+    apply[f(x,m,n)]: X,M,Z+ -> X
+    (Z+は区間長)
+    
+    f(x,e_M,n) = x
+    f(x,m*n,p) = f(f(x,m,p),n,p)
+    f(x,m,p)+f(y,m,q) = f(x+y,m,p+q)
+    
+    参考: https://algo-logic.info/segment-tree/#toc_id_3
+    """
+    @classmethod
+
+# ... 
+
+
+
+
+
+
+
+    
+    def update_interval(self, l, r, m):
+        lazy = self.lazy
+        data = self.data
+        comp = self.comp
+        apply = self.apply
+        
+        l += self.size
+        r += self.size
+        self._update_indices(l, self._l_indices)
+        self._update_indices(r, self._r_indices)
+        self._propagate_top_down()
+        k = 1
+        [MASK]
+        self._propagate_bottom_up()
+
+
+    
+    def get_interval(self, l, r):
+        data = self.data
+        op = self.op
+        
+
+    # ... 
+
+read = sys.stdin.buffer.read
+readline = sys.stdin.buffer.readline
+ 
+
+from operator import add
+ 
+
+if __name__ == '__main__':
+    n,q = map(int,readline().split())
+    temp = map(int,read().split())
+ 
+
+    # ... 

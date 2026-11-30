@@ -1,0 +1,85 @@
+Looking at this problem, I need to understand what's happening:
+
+1. We have a grid, and we track reachable squares in the current row with their minimum costs.
+2. For each row k, squares A_i through B_i are blocked (can't move down from them).
+3. We need to find the minimum moves to reach row k+1.
+
+The key insight: For each reachable square in row i, the cost to reach it is `destination_to_cost[j]`. To move down from column j, we need j to not be in [A,B]. The minimum total moves to reach row k+1 from row k is `cost[j] + (horizontal moves to get to j from start)`.
+
+Looking at the code structure:
+- `destination` is a multiset of currently reachable columns
+- `destination_to_cost` maps column -> minimum cost to reach it
+- `min_heapq` tracks minimum costs
+- The masked section needs to handle the blocked range [A,B] and update destinations
+
+The masked section should:
+1. For columns in [A,B] that are reachable, they can't move down - they need to move right to find the nearest unblocked column
+2. Update `destination` and `destination_to_cost` accordingly
+3. Build `min_heapq` with the costs
+
+Let me trace through: columns outside [A,B] can move down directly. Columns inside [A,B] must move right to B+1 (if it exists) to move down.
+
+For each column j in [A,B] that's reachable, it can reach column B+1 (if B+1 < W) with cost `destination_to_cost[j] + (B+1 - j)` additional horizontal moves. But we also need to account for the cost already in `destination_to_cost`.
+
+The `min_heapq` should contain the base costs (cost to reach the column in current row), and we add k (row index) + 1 (down move) + column position adjustments.
+
+Actually, looking more carefully: `min_heapq[0] + k + 1` is the answer. So `min_heapq` stores the minimum cost values from `destination_to_cost`.
+
+The masked section needs to:
+1. Remove blocked columns from destination
+2. For blocked columns, potentially add their cost to B+1
+3. Rebuild min_heapq from remaining destinations
+
+```python
+    while point <= B and point < W:
+        if destination.count(point, point):
+            cost = destination_to_cost[point]
+            destination.pop(point)
+            del destination_to_cost[point]
+            if B + 1 < W:
+                new_cost = cost + (B + 1 - point)
+                if B + 1 not in destination_to_cost or destination_to_cost[B + 1] > new_cost:
+                    if B + 1 in destination_to_cost:
+                        destination_to_cost[B + 1] = new_cost
+                    else:
+                        destination.add(B + 1)
+                        destination_to_cost[B + 1] = new_cost
+            change_dest_flg = True
+        point += 1
+    
+    if change_dest_flg:
+        import heapq
+        min_heapq = list(destination_to_cost.values())
+        heapq.heapify(min_heapq)
+        to_delete = []
+    else:
+        from heapq import heappush
+        min_heapq = list(destination_to_cost.values())
+        import heapq
+        heapq.heapify(min_heapq)
+        to_delete = []
+```
+
+Wait, I need to import heapq at top and use heappush/heappop properly. Let me write the clean replacement:
+
+```python
+    while point <= B and point < W:
+        if destination.count(point, point):
+            cost = destination_to_cost[point]
+            destination.pop(point)
+            del destination_to_cost[point]
+            if B + 1 < W:
+                new_cost = cost + (B + 1 - point)
+                if B + 1 not in destination_to_cost:
+                    destination.add(B + 1)
+                    destination_to_cost[B + 1] = new_cost
+                elif destination_to_cost[B + 1] > new_cost:
+                    destination_to_cost[B + 1] = new_cost
+            change_dest_flg = True
+        point += 1
+    
+    import heapq
+    min_heapq = list(destination_to_cost.values())
+    heapq.heapify(min_heapq)
+    to_delete = []
+```

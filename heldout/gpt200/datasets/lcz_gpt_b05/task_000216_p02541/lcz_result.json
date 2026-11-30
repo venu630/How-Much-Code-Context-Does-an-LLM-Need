@@ -1,0 +1,79 @@
+{
+ "compressed_code": "from functools import lru_cache # \u304a\u597d\u307f\u3067\u3002\u3042\u308b\u3068\u540c\u3058\u7d20\u56e0\u6570\u5206\u89e3\u3092\u3059\u308b\u3068\u304d\u306b\u697d\u3067\u304d\u308b\u3002\n\n# \u53c2\u80031: https://qiita.com/Kiri8128/items/eca965fe86ea5f4cbb98\n# \u53c2\u80032: https://en.wikipedia.org/wiki/Miller%E2%80%93Rabin_primality_test\n# \u53c2\u80033: https://ja.wikipedia.org/wiki/%E3%83%9D%E3%83%A9%E3%83%BC%E3%83%89%E3%83%BB%E3%83%AD%E3%83%BC%E7%B4%A0%E5%9B%A0%E6%95%B0%E5%88%86%E8%A7%A3%E6%B3%95\n\n\n\n\ndef gcd(a, b):\n    while b:\n        a, b = b, a % b\n    return a\n\n\n\n\ndef is_prime(n):\n    \"Miller Rabin primality test. 2 <= n <= 2 ** 64 is required\"\n    if n % 2 == 0:\n        return n == 2\n    d = n - 1\n    r = (d & -d).bit_length() - 1\n    d >>= r\n\n    # witnesses \u3092\u3044\u3044\u611f\u3058\u306b\u6c7a\u3081\u308b\u3002\n    if n < 2152302898747:\n        if n < 9080191:\n            if n < 2047:\n                witnesses = [2]\n            else:\n                witnesses = [31, 73]\n        else:\n            if n < 4759123141:\n                witnesses = [2, 7, 61]\n            else:\n                witnesses = [2, 3, 5, 7, 11]\n    else:\n        [MASK]\n    # witnesses \u306e\u6c7a\u5b9a\u7d42\u4e86\n\n    for a in witnesses:\n        x = pow(a, d, n)\n        if x == 1 or x == n - 1:\n            continue\n        for _ in range(r - 1):\n            x *= x\n            x %= n\n            if x == n - 1:\n                break\n        else:\n            return False\n    return True\n\n\n@lru_cache() # \u304a\u597d\u307f\u3067\u3002\n\n\ndef find_factor(n):\n    \"Find a non-trivial factor of n by using Pollard's rho algorithm.\"\n    m = int(n ** 0.125) + 1\n    c = 1\n    while True:\n        y = 1\n        r = 1\n        q = 1\n        g = 1\n        while g == 1:\n            x = y\n            for _ in range(r):\n                y = (y * y + c) % n\n            for k in range(0, r, m):\n                ys = y\n                for _ in range(m):\n                    y = (y * y + c) % n\n                    q = q * (x - y) % n\n                g = gcd(q, n)\n                if g != 1:\n                    break\n            else:  # \u6b8b\u308a\u306e k \u304b\u3089 r \u307e\u3067\u3092\u3084\u308b\n                ys = y\n                for _ in range(r-k):\n                    y = (y * y + c) % n\n                    q = q * (x - y) % n\n                g = gcd(q, n)\n            r *= 2\n\n        if g == n:\n            g = 1\n            while g == 1:\n                ys = (ys * ys + c) % n\n                g = gcd(x - ys, n)\n\n        if g == n:\n            c += 1  # c \u3092\u5909\u3048\u3066\u7d9a\u884c\u3002\n        else:  # g \u306f n \u306e\u975e\u81ea\u660e\u306a\u7d20\u56e0\u6570\u3002\n            return g\n\n\nprime_numbers_200 = [\n    2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, \n    41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, \n    89, 97, 101, 103, 107, 109, 113, 127, 131, \n    137, 139, 149, 151, 157, 163, 167, 173, 179, \n    181, 191, 193, 197, 199\n]\n\n\n\ndef fac(n, try_small_factor = True):\n    \"\"\"\n    \u5f15\u6570 n \u306e\u7d20\u56e0\u6570\u5206\u89e3\u3092\u3057\u3066\u3001\u7d20\u56e0\u6570\u3092\u6607\u9806\u306b\u683c\u7d0d\u3057\u305f\u30ea\u30b9\u30c8\u3092\u8fd4\u3059\u3002\n    ex. fac_small(60) == [2, 2, 3, 5]\n    \u8a08\u7b97\u91cf\u306f O(n ^ 1/4) \u7a0b\u5ea6\u3002\n    \"\"\"\n    if n == 1:\n        return []\n    if is_prime(n):\n        return [n]\n\n    ret = []\n    if try_small_factor:\n        for p in prime_numbers_200:\n            while n % p == 0:\n                ret.append(p)\n                n //= p\n            if n == 1:\n                return ret\n\n    while n != 1 and not is_prime(n):\n        f = find_factor(n)\n        if is_prime(f):\n            while n % f == 0:\n                ret.append(f)\n                n //= f\n        elif is_prime(n // f):\n            ret.append(n // f)\n            n = f\n        else:\n            return sorted(ret + fac(f, False) + fac(n // f, False))\n\n    if n == 1:\n        return sorted(ret)\n    else:\n        ret.append(n)\n        return sorted(ret)\n\n\nN = int(input())\nN *= 2\nfactors = fac(N)\nrps = []\nindex = 0\nwhile index < len(factors):\n    f = factors[index]\n    tmp = f\n    index += 1\n    while index < len(factors) and factors[index] == f:\n        tmp *= f\n        index += 1\n    rps.append(tmp)\n\nk = 10 ** 18\n\nb = len(rps)\nfor i in range(1 << b):\n    x = 1\n    for j in range(b):\n        if i & (1 << j):\n            x *= rps[j]\n    y = N // x\n    m = pow(x, -1, y)\n\n    n = (m * x + 1) // y\n    if m == 0 or n == 0:\n        m += y\n        n += x\n    k = min(m * x, k)\n    if k * (k - 1) % N == 0:\n        k -= 1\n    # print(x, y, m * x)\n    \nprint(k)",
+ "original_tokens": 1572,
+ "compressed_tokens": 1572,
+ "final_compressed_tokens": 1828,
+ "compression_ratio": 1.0,
+ "function_compressions": {
+  "0": {
+   "original_tokens": 191,
+   "compressed_tokens": 191,
+   "compression_ratio": 1.0,
+   "individual_fine_ratio": 1.0,
+   "note": "Kept (Ratio=1.0)",
+   "importance_method": null
+  },
+  "1": {
+   "original_tokens": 25,
+   "compressed_tokens": 25,
+   "compression_ratio": 1.0,
+   "individual_fine_ratio": 1.0,
+   "note": "Kept (Ratio=1.0)",
+   "importance_method": null
+  },
+  "2": {
+   "original_tokens": 303,
+   "compressed_tokens": 303,
+   "compression_ratio": 1.0,
+   "individual_fine_ratio": 1.0,
+   "note": "Kept (Ratio=1.0)",
+   "importance_method": null
+  },
+  "3": {
+   "original_tokens": 551,
+   "compressed_tokens": 551,
+   "compression_ratio": 1.0,
+   "individual_fine_ratio": 1.0,
+   "note": "Kept (Ratio=1.0)",
+   "importance_method": null
+  },
+  "4": {
+   "original_tokens": 502,
+   "compressed_tokens": 502,
+   "compression_ratio": 1.0,
+   "individual_fine_ratio": 1.0,
+   "note": "Kept (Ratio=1.0)",
+   "importance_method": null
+  }
+ },
+ "selected_functions": [
+  0,
+  1,
+  2,
+  3,
+  4
+ ],
+ "demonstrations_sort": [
+  [
+   0,
+   0
+  ],
+  [
+   1,
+   0
+  ],
+  [
+   2,
+   0
+  ],
+  [
+   3,
+   0
+  ],
+  [
+   4,
+   0
+  ]
+ ],
+ "fine_grained_method_used": "conditional_ppl"
+}

@@ -1,0 +1,76 @@
+```python
+            for y in range(1, floor(sqrt(n - v0)) + 1):
+                v1 = v0 + y*y + x*y
+                # z^2 + (x+y)z + (x^2 + y^2 + xy) = n
+                # z^2 + (x+y)z + (v1) = n
+                # z^2 + (x+y)z + (v1 - n) = 0
+                # discriminant = (x+y)^2 - 4*(v1 - n) = (x+y)^2 - 4*v1 + 4*n
+                # But better: compute directly: z^2 + (x+y)z + (x^2 + y^2 + xy) = n
+                # => z^2 + (x+y)z + (x^2 + y^2 + xy - n) = 0
+                # Instead, iterate z? But constraints say N up to 10^4, so triple loop might be too slow.
+                # Alternative: rewrite expression:
+                # x^2 + y^2 + z^2 + xy + yz + zx = (x+y)^2 + (y+z)^2 + (z+x)^2 all over 2? 
+                # Actually: x^2 + y^2 + z^2 + xy + yz + zx = (1/2)*((x+y)^2 + (y+z)^2 + (z+x)^2)
+                # But better: note that x^2 + y^2 + z^2 + xy + yz + zx = (x + y + z)^2 - (xy + yz + zx)
+                # Actually: (x+y+z)^2 = x^2 + y^2 + z^2 + 2xy + 2yz + 2zx
+                # So our expression = (x+y+z)^2 - (xy + yz + zx)
+                # Alternatively: = (1/2)*( (x+y)^2 + (y+z)^2 + (z+x)^2 )
+                # Let's verify with (1,1,1): (1+1)^2 + (1+1)^2 + (1+1)^2 = 4+4+4=12, 12/2=6 ✓
+                # With (1,1,2): (2)^2 + (3)^2 + (3)^2 = 4+9+9=22, 22/2=11 ✓
+                # So expression = ((x+y)**2 + (y+z)**2 + (z+x)**2) // 2
+                # But we want to avoid floating point.
+                # Instead, we can iterate z, but that would be O(N^(3/2)) which might be borderline for N=10^4.
+                # Let's try to solve for z: treat as quadratic in z:
+                # z^2 + (x+y)z + (x^2 + y^2 + xy - n) = 0
+                # discriminant D = (x+y)^2 - 4*(x^2 + y^2 + xy - n)
+                #                = x^2 + 2xy + y^2 - 4x^2 - 4y^2 - 4xy + 4n
+                #                = -3x^2 - 2xy - 3y^2 + 4n
+                # For integer z, D must be non-negative perfect square, and (- (x+y) ± sqrt(D)) must be even and positive.
+                # But simpler: since x,y >=1, and expression grows quickly, z is bounded.
+                # Note: x^2 + y^2 + z^2 + xy + yz + zx >= x^2 + y^2 + z^2 >= 3 (for x=y=z=1 gives 6)
+                # For fixed x,y, the expression is increasing in z, so z is bounded by sqrt(n)
+                # So we can do:
+                #   for z in range(1, floor(sqrt(n)) + 1):
+                #       val = x*x + y*y + z*z + x*y + y*z + z*x
+                #       if val == n: ret += 1
+                # But that's O(N * sqrt(N) * sqrt(N)) = O(N^2) = 10^8 for N=10^4, which might be borderline in Pyton.
+                # However, note that x and y are at most sqrt(n), so x,y <= 100 for n=10^4, so total iterations ~ 100*100*100 = 1e6, which is acceptable.
+                # But the problem says N up to 10^4, and sqrt(10^4)=100, so triple loop would be 100^3 = 1e6 per n? No, per n we do O(sqrt(n)^3) = O(n^(3/2)) which for n=10^4 is 1e6, and then for all n from 1 to 10^4, total operations ~ sum_{n=1}^{10^4} n^(3/2) ~ integral_0^{10^4} x^(3/2) dx = (2/5) * (10^4)^(5/2) = (2/5)*10^10 = 4e9, too slow.
+                # So we need a better approach.
+                # Alternative: precompute all values up to N by iterating over x,y,z such that the expression <= N.
+                # Since x,y,z >=1, and expression = (x+y)^2 + (y+z)^2 + (z+x)^2 all over 2, so (x+y)^2 <= 2N => x+y <= sqrt(2N) ~ 141 for N=10^4.
+                # So x,y,z up to about 141, so total iterations ~ 141^3 ~ 2.8e6, which is acceptable.
+                # But the current structure is iterating n from 1 to N, and for each n iterating x,y,z. We want to avoid that.
+                # Better: precompute an array ans[1..N] = 0, then for all x,y,z >=1 such that expr <= N, do ans[expr] += 1.
+                # How to bound x,y,z? Note: x^2 <= expr <= N => x <= sqrt(N) ~ 100, similarly y,z <= 100.
+                # But actually, for fixed x,y, z is bounded by: z^2 + (x+y)z + (x^2+y^2+xy) <= N
+                # => z <= [- (x+y) + sqrt((x+y)^2 - 4(x^2+y^2+xy - N))]/2
+                # But simpler: since x,y,z >=1, the minimal value for fixed x,y is when z=1: x^2+y^2+1+xy+y+x = (x+1)(y+1) + x^2+y^2 - x - y? 
+                # Instead, note that x^2 + y^2 + z^2 + xy + yz + zx >= x^2 + y^2 + z^2, so x,y,z <= sqrt(N) ~ 100.
+                # So we can do:
+                #   ans = [0]*(N+1)
+                #   for x in range(1, int(sqrt(N))+2):
+                #       for y in range(1, int(sqrt(N))+2):
+                #           for z in range(1, int(sqrt(N))+2):
+                #               val = x*x + y*y + z*z + x*y + y*z + z*x
+                #               if val <= N:
+                #                   ans[val] += 1
+                #               else:
+                #                   break   # but z increasing, so can break inner loop
+                # However, the problem says the program has a placeholder [MASK] in the middle of a loop for n, so likely the intended solution is to iterate over x,y,z in a triple loop and count for each value.
+                # But the current code structure is:
+                #   for n in range(1, N+1):
+                #       ret=0
+                #       for x in ...:
+                #           [MASK]
+                #       print(ret)
+                # So [MASK] should contain the inner loops for y and z.
+                # Given the sample outputs and the fact that for n=6 only (1,1,1) works, and for n=11, (1,1,2) etc., we can do:
+                #   for y in range(1, ...):
+                #       for z in range(1, ...):
+                #           if x*x + y*y + z*z + x*y + y*z + z*x == n:
+                #               ret += 1
+                # But what are the bounds for y and z?
+                # Since x>=1, then y^2 + z^2 + ... >= y^2 + z^2, so y,z <= sqrt(n)
+                # So we can set y from 1 to floor(sqrt(n)), and z from 1 to floor(sqrt(n)).
+                # However, note that the expression

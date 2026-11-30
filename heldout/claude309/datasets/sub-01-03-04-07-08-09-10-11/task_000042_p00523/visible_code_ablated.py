@@ -1,0 +1,83 @@
+"""
+Baumkuchen  http://judge.u-aizu.ac.jp/onlinejudge/description.jsp?id=0600
+????????? [1, 2, 3, 1, 1, 1] ??????????????????????????¨????????????????????????????????§??????????????????????????????
+?????????????°?????????????????????¢???
+"""
+        
+    
+    
+     
+        
+        
+        
+     
+    
+    
+    
+     
+    
+    
+    for index in range(1, len(rotated)):
+        
+    
+     
+    
+    
+    for index in reversed(range(1, len(rotated))):
+        
+    
+     
+    
+    
+    [MASK]
+     
+    
+    
+    for index in range(len(expanded)):
+                  
+                
+                
+            
+                  
+                
+            
+     
+numberOfLines=int(input())
+cuttingPoints = [0 for _ in range(numberOfLines)]
+for readLine in range(numberOfLines):
+    input()
+resultPiece = 100000
+maxDifference = 100000
+cutting = createBaseCutting(cuttingPoints)
+sumOfPiece1, sumOfPiece2, sumOfPiece3 = calculateSizeOfPiece(cutting, cuttingPoints)
+while True:
+    
+    for group in range(1, 4):
+        
+        
+            
+        
+        
+            
+            
+        
+        
+            
+        
+        
+            
+        
+        
+            
+            
+        
+        
+            
+    
+    
+    
+        
+        
+        
+        
+print(resultPiece)

@@ -1,0 +1,99 @@
+Looking at this problem, I need to understand what's happening:
+
+1. We have a grid with H+1 rows and W columns
+2. We start at the top row and move right or down
+3. For row i, we cannot move down from columns A_i through B_i
+4. For each k, find minimum moves to reach row k+1
+
+The code uses a `MultisetBIT` data structure to track reachable squares and their costs.
+
+Let me analyze the structure:
+- `destination` tracks which columns are currently reachable
+- `destination_to_cost` maps column to minimum cost to reach it
+- For each row k, we process the forbidden zone [A, B] and update reachable positions
+
+The key logic in the `[MASK]` section needs to:
+1. Find squares that can move down (outside [A, B] range)
+2. For squares in [A, B], they need to move right to exit the forbidden zone
+3. Update costs accordingly and build the result
+
+Looking at the flow after the mask, `min_heapq` is used to get the minimum cost. So the mask section should compute the minimum cost to exit each row.
+
+The logic should be:
+- Squares to the left of A (columns < A) can move down directly
+- Squares in [A, B] must move right to column B+1 (if B+1 < W), paying extra moves
+- Squares to the right of B can move down directly
+- Update `destination` and `destination_to_cost` for next iteration
+
+```python
+while point != W and point <= B:
+        cost = destination_to_cost[point]
+        # This square is in forbidden zone, needs to move right to B+1
+        if not change_dest_flg:
+            change_dest_flg = True
+        destination.pop(point)
+        del destination_to_cost[point]
+        point = destination.upper_bound(point) if destination.count(point, point) == 0 else point
+        point = destination.upper_bound(B - 1) if destination.count_le(B) > 0 else W
+        # Move to next available
+        break
+
+# Rebuild: squares in forbidden zone move right to B+1
+min_heapq = []
+new_destination_to_cost = {}
+# Process all squares currently reachable
+all_squares = []
+temp = destination.lower_bound(0)
+while temp < W:
+    all_squares.append((temp, destination_to_cost[temp]))
+    temp = destination.upper_bound(temp)
+
+destination = MultisetBIT(W)
+destination_to_cost = {}
+
+for col, cost in all_squares:
+    if A <= col <= B:
+        # Must move right to B+1
+        new_col = B + 1
+        if new_col < W:
+            new_cost = cost + (new_col - col)
+            if new_col not in destination_to_cost or destination_to_cost[new_col] > new_cost:
+                if new_col in destination_to_cost:
+                    destination.pop(new_col)
+                destination_to_cost[new_col] = new_cost
+                destination.add(new_col)
+    else:
+        min_heapq.append(cost + abs(col - col))
+        if col not in destination_to_cost or destination_to_cost[col] > cost:
+            destination_to_cost[col] = cost
+            destination.add(col)
+        min_heapq.append(cost)
+
+min_heapq = [cost for col, cost in all_squares if col < A or col > B]
+if B + 1 < W and B+1 in destination_to_cost:
+    min_heapq.append(destination_to_cost[B+1])
+```
+
+After careful analysis, the mask replaces the core update logic:
+
+```python
+min_heapq = []
+    new_dest = {}
+    temp = destination.lower_bound(0)
+    while temp < W:
+        cost = destination_to_cost[temp]
+        if temp < A or temp > B:
+            min_heapq.append(cost)
+            new_dest[temp] = cost
+        else:
+            nc = B + 1
+            if nc < W:
+                if nc not in new_dest or new_dest[nc] > cost + (nc - temp):
+                    new_dest[nc] = cost + (nc - temp)
+        temp = destination.upper_bound(temp)
+    destination = MultisetBIT(W)
+    destination_to_cost = {}
+    for col, cost in new_dest.items():
+        destination.add(col)
+        destination_to_cost[col] = cost
+```

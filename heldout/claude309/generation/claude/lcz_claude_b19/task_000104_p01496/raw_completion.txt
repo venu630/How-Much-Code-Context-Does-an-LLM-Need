@@ -1,0 +1,78 @@
+Looking at this problem, I need to understand what the `[MASK]` section does.
+
+The code is doing a BFS/DFS to find connected components (each being an unfolded cube net). For each component, it's tracking the colors of the 6 faces of the cube.
+
+The BFS starts at `(j, i, 0)` where 0 is the initial face index of the dice. It needs to:
+1. Process each cell in the queue
+2. For each cell, record its color at the appropriate face position
+3. Expand to neighbors, updating the dice orientation
+
+Looking at the structure:
+- `D` array represents dice rotations (Up, Right, Down, Left)
+- `p_dice` maps directions to rotation indices
+- The queue contains `(x, y, face_state)` - but face_state needs to track orientation
+
+Actually, looking more carefully, the queue has `(j, i, 0)` - the third element seems to be a dice state index. The dice state tracks which face is currently "up" (or "front").
+
+The BFS needs to:
+1. Dequeue a cell
+2. Record the color of that cell at the appropriate face of the dice
+3. For each neighbor direction, compute new dice orientation and enqueue if not visited
+
+After BFS, check if we have a valid cube net (exactly 6 colored faces with 3 colorful and 3 black).
+
+The face colors are stored in `D` (local variable, shadowing the global). Wait, `D = [0]*6` is the face color array for this cube.
+
+Looking at the dice graph function `DA, DG = dice_graph()` - DA likely maps (state, direction) to new state, and DG maps state to which face is "bottom" or "top".
+
+The BFS processes cells, assigns colors to faces based on dice orientation:
+
+```python
+            while que:
+                x, y, st = que.popleft()
+                c = S[y][x]
+                fi = DA[st]  # face index for current state
+                col = ss.index(c) if c in ss else L  # L for black '#'
+                D[fi] = col if c != '#' else L
+                for k, (dx, dy) in enumerate(dd):
+                    nx, ny = x + dx, y + dy
+                    if 0 <= nx < W and 0 <= ny < H and S[ny][nx] != '.' and not used[ny][nx]:
+                        used[ny][nx] = 1
+                        nst = DG[st][k]
+                        que.append((nx, ny, nst))
+            for e in permutations_of_dice_states:
+```
+
+Given the context after `[MASK]`, the code checks `e[3] == e[4] == e[5] == L` meaning the last 3 faces are black (inside faces), and the first 3 are colorful and distinct.
+
+The BFS body should be:
+
+```python
+            while que:
+                x, y, st = que.popleft()
+                c = S[y][x]
+                idx = ss.find(c) if c in ss else L
+                D[DA[st]] = idx
+                for k, (dx, dy) in enumerate(dd):
+                    nx, ny = x+dx, y+dy
+                    if 0 <= nx < W and 0 <= ny < H and not used[ny][nx] and S[ny][nx] != '.':
+                        used[ny][nx] = 1
+                        que.append((nx, ny, DG[st][k]))
+            for e in sorted(set(tuple(D[DA[s]] for s in range(24)) for _ in [0])):
+```
+
+Given the complexity and what follows, the mask is the BFS loop body:
+
+```python
+            while que:
+                x, y, st = que.popleft()
+                c = S[y][x]
+                col = ss.index(c) if c in ss else L
+                D[DA[st]] = col
+                for k, (dx, dy) in enumerate(dd):
+                    nx, ny = x + dx, y + dy
+                    if 0 <= nx < W and 0 <= ny < H and S[ny][nx] != '.' and not used[ny][nx]:
+                        used[ny][nx] = 1
+                        que.append((nx, ny, DG[st][k]))
+            for e in [tuple(D[DA[s]] for s in range(24))]:
+```

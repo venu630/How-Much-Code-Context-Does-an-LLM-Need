@@ -1,0 +1,57 @@
+# This Python 3 environment comes with many helpful analytics libraries installed
+# It is defined by the kaggle/python docker image: https://github.com/kaggle/docker-python
+# For example, here's several helpful packages to load in 
+ 
+
+# ... 
+
+# Input data files are available in the "../input/" directory.
+# For example, running this (by clicking run or pressing Shift+Enter) will list the files in the input directory
+ 
+import os
+#print(os.listdir("../input"))
+ 
+import sys
+#def input():
+
+#    return sys.stdin.readline()[:-1]
+sys.setrecursionlimit(1000000)
+'''
+
+# ... 
+
+test_data2 = '''\
+6
+3
+2
+5
+1
+4
+6
+'''
+ 
+
+test_data3 = '''\
+4
+1
+3
+2
+4
+'''
+td_num=3
+
+
+ 
+def GetTestData(index):
+
+    # ... 
+
+a=[0]*n
+cnt=1
+ans=0
+for i in range(n):
+    a[p[i]-1]=i
+#print('n,p=',n,p,a)
+[MASK]
+
+    # ... 

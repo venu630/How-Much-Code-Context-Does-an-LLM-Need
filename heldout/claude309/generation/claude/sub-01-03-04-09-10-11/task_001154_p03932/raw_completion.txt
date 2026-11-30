@@ -1,0 +1,55 @@
+Looking at the code, I need to fill in the Dijkstra/BFS part of the minimum cost flow algorithm. The comment says "負辺がないと仮定して、BellmanFordを省略している" (assuming no negative edges, omitting BellmanFord), so this uses Dijkstra with a priority queue.
+
+The mask `(1<<20)-1` suggests a priority queue encoding where priority and vertex are packed together. Let me analyze the structure:
+
+- `q = [source]` initializes the queue
+- `dist[source] = 0`
+- We need to find shortest paths and track `prev_v` and `prev_e`
+- After the loop, if `dist[sink] == INF`, raise exception
+
+The mask `(1<<20)-1` is used to extract the vertex from a packed integer (lower 20 bits = vertex, upper bits = distance).
+
+The queue `q` starts as `[source]` which suggests it's used as a heap. The packed value would be `dist << 20 | vertex`.
+
+```python
+            import heapq
+            heapq.heapify(q)
+            q = [0 << 20 | source]
+            while q:
+                d_v = heapq.heappop(q)
+                v = d_v & mask
+                d = d_v >> 20
+                if dist[v] < d:
+                    continue
+                for i,(to,cap,cost,_) in enumerate(G[v]):
+                    if cap > 0 and dist[v] + cost + H[v] - H[to] < dist[to]:
+                        dist[to] = dist[v] + cost + H[v] - H[to]
+                        prev_v[to] = v
+                        prev_e[to] = i
+                        heapq.heappush(q, dist[to] << 20 | to)
+            if dist[sink] == INF:
+```
+
+Wait, looking more carefully at the structure - the `q = [source]` is already set before `[MASK]`, and then the mask is defined. Let me reconsider - the `[MASK]` replaces a block that does the Dijkstra loop and the check.
+
+The answer to replace `[MASK]`:
+
+```python
+            import heapq
+            q = [0 | source]
+            heapq.heapify(q)
+            while q:
+                d_v = heapq.heappop(q)
+                v = d_v & mask
+                d = d_v >> 20
+                if dist[v] < d:
+                    continue
+                for i,(to,cap,cost,_) in enumerate(G[v]):
+                    nd = dist[v] + cost + H[v] - H[to]
+                    if cap > 0 and nd < dist[to]:
+                        dist[to] = nd
+                        prev_v[to] = v
+                        prev_e[to] = i
+                        heapq.heappush(q, nd << 20 | to)
+            if dist[sink] == INF:
+```

@@ -1,0 +1,140 @@
+Looking at this problem, I need to find the expected number of games until one player reaches N wins.
+
+Let me analyze the problem:
+- Each game: Takahashi wins with prob A/100, Aoki wins with prob B/100, draw with prob C/100
+- We stop when either player has N wins
+- Need expected number of games
+
+The key insight is to use dynamic programming or combinatorial approach. Let's think about the possible ways the game can end:
+
+The game ends when either:
+1. Takahashi gets N wins and Aoki has j wins (0 ≤ j < N)
+2. Aoki gets N wins and Takahashi has j wins (0 ≤ j < N)
+
+For case 1: The last game must be a win for Takahashi, and in the previous (N+j-1) games, Takahashi won (N-1) times and Aoki won j times, with the rest being draws.
+
+Similarly for case 2.
+
+Let p = A/100, q = B/100, r = C/100.
+
+The expected value E = Σ_{j=0}^{N-1} [ (N+j) * C(N+j-1, j) * p^N * q^j * r^(number of draws) ] + similar for Aoki winning
+
+But number of draws = (N+j) - N - j = 0? Wait, no: total games = N + j + d where d is draws, but we need to be careful.
+
+Actually, if Takahashi wins the match with N wins and Aoki has j wins, then total games = N + j + d, where d is number of draws. But the last game must be a win for Takahashi, so among the first (N+j+d-1) games, there are (N-1) Takahashi wins, j Aoki wins, and d draws.
+
+This is complex. Let me think differently.
+
+Let E(i,j) be expected additional games when Takahashi has i wins and Aoki has j wins.
+We want E(0,0).
+
+Base cases: E(N,j) = 0 for j < N, E(i,N) = 0 for i < N.
+
+Recurrence: E(i,j) = 1 + (A/100)*E(i+1,j) + (B/100)*E(i,j+1) + (C/100)*E(i,j)
+
+Solving: E(i,j) = 100/(A+B) + (A/(A+B))*E(i+1,j) + (B/(A+B))*E(i,j+1)
+
+But N can be up to 100000, so we need O(N) or O(N log N) solution.
+
+Looking at the code structure, it seems to use combinatorial approach with precomputed factorials.
+
+The code has:
+- `mod_COM` function (combinations)
+- `k_factor` function (likely factorial related)
+- Uses `an = pow(a, N, MOD)` and `bn = pow(b, N, MOD)`
+- Loop from j=0 to N-1
+
+Given the sample: N=1, A=25, B=25, C=50 → answer=2
+
+For N=1: expected games = 1/(A+B)/100 = 1/(0.5) = 2. Yes!
+
+In general, let p = (A+B)/100 be probability of decisive game.
+Expected number of games until one win = 1/p = 100/(A+B).
+
+But for N>1, it's more complex.
+
+Actually, for N=1, it's geometric distribution: expected trials until first success = 1/p.
+
+For general N, this is like negative binomial but with two absorbing states.
+
+Looking at the code pattern, it seems to compute:
+
+E = Σ_{j=0}^{N-1} C(N+j-1, j) * [N * p^N * q^j + N * q^N * p^j] / (p+q)^{N+j} * something
+
+Wait, let me reconsider the recurrence approach.
+
+Let E(i,j) be expected games from state (i,j).
+E(i,j) = 1 + (A/100)E(i+1,j) + (B/100)E(i,j+1) + (C/100)E(i,j)
+
+So E(i,j) = 100/(A+B) + (A/(A+B))E(i+1,j) + (B/(A+B))E(i,j+1)
+
+Let F(i,j) = E(i,j) * (A+B)^{N-i + N-j} or something to simplify.
+
+Actually, standard approach: let f(i,j) = expected additional games from state (i,j).
+
+f(i,j) = 1 + (A/100)f(i+1,j) + (B/100)f(i,j+1) + (C/100)f(i,j)
+
+=> f(i,j) * (1 - C/100) = 1 + (A/100)f(i+1,j) + (B/100)f(i,j+1)
+
+=> f(i,j) = 100/(A+B) + (A/(A+B))f(i+1,j) + (B/(A+B))f(i,j+1)
+
+Let g(i,j) = f(i,j) * (A+B)^{2N - i - j} or similar.
+
+But looking at the code structure, it seems to compute:
+
+res = 0
+an = pow(a, N, MOD)
+bn = pow(b, N, MOD)
+for j in range(N):
+    tmp = mod_mul(mod_mul(N, finv[N]), finv[j])
+    tmp = mod_mul(tmp, bn)
+    tmp = mod_mul(tmp, pow(a, j, MOD))
+    tmp = mod_mul(tmp, k_factor(N+j))
+    res = mod_add(res, tmp)
+
+This suggests the formula involves terms like N * b^N * a^j * (N+j)! / (N! * j!) = N * C(N+j, N) * b^N * a^j
+
+Similarly there should be symmetric term for Aoki winning.
+
+Given the sample N=1: res should be 2.
+
+For N=1, j=0 only:
+tmp = N * finv[N] * finv[0] * bn * a^0 * k_factor(N+0)
+= 1 * inv(1!) * inv(0!) * b^1 * 1 * k_factor(1)
+
+If k_factor(1) = 1! = 1, finv[1] = 1, finv[0] = 1, then tmp = b
+
+But we need res = 2. So probably there's also a symmetric term.
+
+Looking at the code, after the loop there's likely another loop or term.
+
+Given the constraints and the modular arithmetic, the formula is likely:
+
+Expected games = Σ_{j=0}^{N-1} [ C(N+j-1, j) * (N * p^N * q^j + N * q^N * p^j) ] / (p+q)^{N+j}
+
+But in modular arithmetic with p = A, q = B (scaled appropriately).
+
+Actually, let's think in terms of probabilities without the 100 denominator first.
+
+Let a = A, b = B, c = C, with a+b+c=100.
+
+The probability that Takahashi wins the match with exactly N wins and Aoki has j wins is:
+P_j = C(N+j-1, j) * (A/100)^N * (B/100)^j * (C/100)^{d} but d is variable.
+
+Wait, no - the number of draws can be any number, so we need to sum over all possible draw counts.
+
+Actually, the probability that the match ends with Takahashi winning (N wins) and Aoki having j wins is:
+P_j = C(N+j-1, j) * (A/100)^N * (B/100)^j * Σ_{d=0}^{∞} C(N+j-1+d, d) * (C/100)^d * (1 - C/100)^{N+j}
+
+No, that's not right either.
+
+Let me reconsider: each game is independent. The match ends when one player reaches N wins.
+
+The probability that Takahashi wins the match and Aoki has exactly j wins (0 ≤ j < N) is:
+P_j = C(N+j-1, j) * (A/100)^N * (B/100)^j * (C/100)^{d} summed over all d ≥ 0 such that total games = N+j+d.
+
+But actually, the draws don't affect the win counts, so we can think of only the decisive games. The number of decisive games needed is N+j, with the last one being a win for Takahashi.
+
+The probability that among the decisive games, Takahashi gets N wins and Aoki gets j wins (with last game Takahashi win) is C(N+j-1, j) * (A/(A+B))^N * (B/(A+B))^j.
+
+And the expected number of total games given that there are N+j decisive games is (

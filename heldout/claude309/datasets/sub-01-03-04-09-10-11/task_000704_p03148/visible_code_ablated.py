@@ -1,0 +1,80 @@
+"""
+oj dl https://atcoder.jp/contests/abc116/tasks/abc116_d -d test-d
+oj test -d test-d -c "python abc116d.py"
+oj test -d test-d -c "python abc116d.py" test-d/sample-3.in
+"""
+        s=time.time()
+        ret=func(*args,**kwargs)
+        logging.debug('--end in %f --'% (time.time()-s))
+        return ret
+    return wrapper
+    maxi=0
+    for comb in itertools.combinations(S, k):
+        neta=defaultdict(int)
+        ttl=0
+        for t, d in comb:
+            ttl+=d
+            neta[t]+=1
+        ttl+=len(neta)**2
+        maxi=max(maxi,ttl)
+    return maxi
+    return sum([d for t,d in S])
+    q=len(list(set([t for t,d in S])))
+    return q*q
+    return taste(S)+bonus(S)
+    logging.debug("type(Sa):%s"%type(Sa))
+    cache=defaultdict(list)
+    for i, (t, d) in enumerate(Sa):
+        cache[t].append(d)
+    for k, v in cache.items():
+            non_effect_smallest= (k,min(v))
+            logging.debug("before Sa:%s"%Sa)
+            Sa.remove(non_effect_smallest)
+            logging.debug("after  Sa:%s"%Sa)
+            return Sa
+    return Sa
+    Scopied=S.copy()
+    for s in Sa:
+        Scopied.remove(s)
+    n=len(Sa)
+    logging.debug("Scopied:%s"%Scopied)
+    ts=list(set([ t for t,d in Sa]))
+    Ssorted=sorted(Scopied,reverse=True,key=lambda x:x[1])
+    for t, d in Ssorted:
+            logging.debug("appending maxium with different t: %s, %s"% (t,d))
+            Sa.append((t,d))
+            logging.debug("after  Sa:%s"%Sa)
+            break
+    return Sa
+    logging.debug("S:%s"%S)
+    S.sort(key=lambda x:x[1],reverse=True)
+    Sa=S[0:k]
+    x=len(set([t for (t,d)in Sa]))
+    maxi=sati(Sa)
+    [MASK]
+    return maxi
+logging.basicConfig(level=logging.ERROR,format="%(message)s")
+do_submit = True
+    lines= [x.strip()for x in input_str.split("\n")if x.strip()]
+    parsed_lines= [list(map(int,line.split()))for line in lines]
+    n,k=parsed_lines[0]
+    S= []
+    for i in range(n):
+        t,d=parsed_lines[i+1]
+        S.append((t,d))
+    return (n,k,S)
+    n,k,S=input_parse("""
+    5 3
+    1 9
+    1 7
+    2 6
+    2 5
+    3 1
+    """)
+    print(sol(n, k, S))
+    n,k=list(map(int,input().split()))
+    S= []
+    for i in range(n):
+        t,d=list(map(int,input().split()))
+        S.append((t,d))
+    print(sol(n, k, S))

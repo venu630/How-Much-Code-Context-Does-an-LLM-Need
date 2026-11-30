@@ -1,0 +1,59 @@
+Looking at this problem, I need to find the shortest common non-subsequence (SCNS) of two binary strings.
+
+Let me analyze the structure:
+- `sd[b][i]` likely represents the next position after position `i` in S where bit `b` appears
+- `td[b][i]` similarly for T
+- `dists[i][j]` = minimum length of a non-subsequence starting from position `i` in S and `j` in T
+- The BFS/DP works backwards from the end
+
+The key recurrence: from state `(i, j)`, if we append bit `b`, we move to state `(sd[b][i], td[b][j])`. If either `sd[b][i] > sn` or `td[b][j] > tn`, then bit `b` is not a subsequence of the remaining suffix of at least one string, so we need 1 more character. Otherwise we recurse.
+
+`dists[sn+1][tn+1] = 0` (empty sequence is already a non-subsequence of empty... wait, actually we need to think more carefully).
+
+The BFS processes states in order of distance. `dists[i][j]` = length of SCNS starting from positions `i`, `j`.
+
+Base case: `dists[sn+1][tn+1] = 0` — but actually if we're past the end of both strings, any empty sequence works... Hmm, but we need a non-subsequence of both remaining suffixes.
+
+Actually: if `i > sn`, the remaining suffix of S is empty, and any non-empty sequence is not a subsequence of it. Similarly for T. So `dists[sn+1][j] = 1` for all j, and `dists[i][tn+1] = 1` for all i. And `dists[sn+1][tn+1] = 0`... but we need non-empty? No, empty sequence is subsequence of everything, so we need length >= 1 when at least one string has remaining content.
+
+The BFS starts from `(sn+1, tn+1)` with distance 0, and propagates backwards. For each state `(i, j)` with distance `d`, any predecessor state `(i', j')` where `sd[b][i'] = i` and `td[b][j'] = j` gets distance `d+1`.
+
+The `sb[b][i]` gives list of positions `i'` such that `sd[b][i'] = i`, and similarly `tb[b][j]` gives positions where `td[b][j'] = j`.
+
+So the BFS backward propagation: for current frontier states with distance `d`, find all predecessors.
+
+```python
+dists[sn + 1][tn + 1] = 0
+while q:
+    next_q = set()
+    d += 1
+    for (i, j) in q:
+        for b in (0, 1):
+            for pi in sb[b][i]:
+                for pj in tb[b][j]:
+                    if dists[pi][pj] == INF:
+                        dists[pi][pj] = d
+                        next_q.add((pi, pj))
+    q = next_q
+    if (0, 0) in next_q:
+        break
+```
+
+Wait, but I need to also handle the reconstruction part (the `ans` building) which is in the `# ...` section after. Let me just provide the BFS fill portion:
+
+```python
+dists[sn + 1][tn + 1] = 0
+while q:
+    next_q = set()
+    d += 1
+    for (i, j) in q:
+        for b in (0, 1):
+            for pi in sb[b][i]:
+                for pj in tb[b][j]:
+                    if dists[pi][pj] == INF:
+                        dists[pi][pj] = d
+                        next_q.add((pi, pj))
+    q = next_q
+    if not next_q:
+        break
+```

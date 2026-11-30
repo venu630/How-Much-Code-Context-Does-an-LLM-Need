@@ -1,0 +1,77 @@
+# ... 
+
+
+
+
+
+
+
+
+
+def dfs(status, depth, num, l_mov, ll_mov):
+ 
+
+    # 最大深さに達していたらFalseを返す
+    if num == depth:
+        return False
+    
+
+    # depth以内にCP, EOのどちらか一つでも揃わないとわかったら枝刈りをする
+    continue_flag = False
+    idxes = status.idxes()
+    for i, arr in zip(idxes, [cp, eo]):
+        if arr[i] + num > depth:
+            continue_flag = True
+            break
+    if continue_flag:
+        return False
+ 
+
+    # 揃ったかどうかのフラグ
+    flag = False
+ 
+
+    # 直前の2手が上下または右左であったとき(l_movとll_movの差が2であったとき)にTrueになるフラグ
+    mov_flag = True if abs(l_mov - ll_mov) == 2 else False
+ 
+
+    # 次に回す手をfor文で回す
+    [MASK]
+    
+
+    return flag
+ 
+
+    # ... 
+
+    # 入力されたパズルの色の状態をpuzzleに格納 ここはどうしても手打ちが必要
+    puzzle = Cube()
+    for i, j in enumerate([[15, 20], [18, 14], [12, 11], [9, 17]]): # CPの処理
+        tmp = [[6, 5, 4, 2], [5, 4, 2, 6]]
+        for k in range(4):
+            flag = 0
+            for l in range(2):
+                for m in range(2):
+                    if p[j[l]] == tmp[m][k]:
+                        flag += 1
+            if flag == 2:
+                puzzle.Cp[i] = k
+                break
+    for i, j in enumerate([1, 5, 7, 3]): # EOの処理
+        if p[j] == 3:
+            puzzle.Eo[i] = 1
+    
+
+    # 0手で揃う場合のみ例外
+    if puzzle.Eo == solved.Eo and puzzle.Cp == solved.Cp:
+        print(0)
+        continue
+ 
+
+    # IDA* 最大深さは7。
+    for depth in range(1, 8):
+        if dfs(puzzle, depth, 0, -10, -20):
+            print(depth)
+            break
+    else:
+        print(8)

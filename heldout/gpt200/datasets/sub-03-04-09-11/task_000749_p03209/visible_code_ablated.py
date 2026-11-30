@@ -1,0 +1,83 @@
+import sys
+from io import StringIO
+import unittest
+import os
+
+sys.setrecursionlimit(999999999)
+
+burger_cnt_list = []
+patty_cnt_list = []
+
+
+    global burger_cnt_list
+    global patty_cnt_list
+    ans=0
+
+    x-=1
+        return ans
+
+    [MASK]
+
+        return ans
+
+    x-=1
+    ans+=1
+
+        return ans
+
+        x==0
+        ans+=1
+        ans+=patty_cnt_list[n-1]
+        x-=burger_cnt_list[n-1]
+        ans+=rec(n-1,x)
+
+    x-=1
+        return ans
+
+    return ans
+
+
+    global burger_cnt_list
+    global patty_cnt_list
+
+
+
+    n,x=map(int,input().split())
+
+    burger_cnt_list.append(1)
+    patty_cnt_list.append(1)
+    for i in range(1, 51, 1):
+        burger_cnt_list.append(3+burger_cnt_list[i-1]*2)
+        patty_cnt_list.append(1+patty_cnt_list[i-1]*2)
+
+    print(rec(n, x))
+
+
+        stdout,sat_in=sys.stdout,sys.stdin
+        sys.stdout,sys.stdin=StringIO(),StringIO(assert_input)
+        resolve()
+        sys.stdout.seek(0)
+        out=sys.stdout.read()[:-1]
+        sys.stdout,sys.stdin=stdout,sat_in
+        self.assertEqual(out,output)
+
+        test_input="""2 7"""
+        output="""4"""
+        self.assertIO(test_input,output)
+
+        test_input="""1 1"""
+        output="""0"""
+        self.assertIO(test_input,output)
+
+        test_input="""50 4321098765432109"""
+        output="""2160549382716056"""
+        self.assertIO(test_input,output)
+
+        test_input="""データ"""
+        output="""データ"""
+        self.assertIO(test_input,output)
+
+
+        resolve()
+
+        unittest.main()

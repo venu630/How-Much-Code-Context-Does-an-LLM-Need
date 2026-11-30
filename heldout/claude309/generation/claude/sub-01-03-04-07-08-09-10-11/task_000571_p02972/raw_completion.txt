@@ -1,0 +1,94 @@
+Looking at this problem, I need to find which boxes get balls such that for each i, the sum of balls in boxes with multiples of i is congruent to a_i mod 2.
+
+The key insight is to process from N down to 1. For each i (from N to 1), we know what the current "remaining" parity should be for position i. The ball in box i only affects the count for all divisors of i. 
+
+Let me think more carefully:
+- Let x_i = 1 if we put a ball in box i, 0 otherwise
+- For each i: sum of x_j for j that are multiples of i ≡ a_i (mod 2)
+
+Process from i = N down to 1:
+- Let b_i = current required parity for position i (initially a_i)
+- We decide x_i = b_i (put ball if b_i = 1)
+- Then for all divisors d of i (d < i), subtract x_i from b_d (mod 2)
+
+This greedy works because when we process i from large to small, x_i only affects b_d for d that divides i (d ≤ i), and since we process large first, when we set x_i, we update smaller indices.
+
+Let me implement this:
+
+```python
+import sys
+input = sys.stdin.readline
+
+def main():
+    N = int(input())
+    a = list(map(int, input().split()))
+    
+    b = a[:]  # b[i-1] is the remaining parity for i
+    result = [0] * (N + 1)  # result[i] = ball in box i
+    
+    for i in range(N, 0, -1):
+        x = b[i-1] % 2
+        result[i] = x
+        if x == 1:
+            # update all divisors of i that are < i
+            for d in range(1, i):
+                if i % d == 0:
+                    b[d-1] = (b[d-1] - x) % 2
+    
+    ans = [i for i in range(1, N+1) if result[i] == 1]
+    print(len(ans))
+    if ans:
+        print(" ".join(map(str, ans)))
+    else:
+        print()
+
+main()
+```
+
+But this is O(N^2) which might be too slow for N=2×10^5. The efficient approach iterates multiples:
+
+For each i from N to 1, set x_i = b[i], then for all multiples j of i where j ≤ N (j > i... wait no, divisors).
+
+Actually: when processing i, we need to update b[d] for all d that divide i, d < i. Equivalently, after setting x_i, for each multiple m of i (m > i, m ≤ N), x_i contributes to b[i] but we already handled that. 
+
+Better: process i from N down to 1. x_i = b[i-1]. Then update b[d-1] for all divisors d of i with d < i. But finding divisors is O(sqrt(i)).
+
+Total: O(N * sqrt(N)) which for N=2×10^5 is about 2×10^5 * 450 ≈ 9×10^7, borderline.
+
+Alternative O(N log N): for each i from N to 1, x_i = b[i-1], then for j = 2i, 3i, ... ≤ N: b[i-1] gets updated when processing multiples. Wait, let me reconsider.
+
+When we process i and set x_i, we need to update b[d] for divisors d < i. Instead, we can do: after setting x_i=1, for all multiples k*i (k≥2, k*i≤N), when we later process those... no.
+
+The O(N log N) way: for each i from N to 1, x_i = b[i-1], if x_i=1, then for each multiple j = 2i, 3i,... ≤ N: b[j-1] ^= ... no that's wrong direction.
+
+The mask should be the main function setup:
+
+```python
+N = int(input())
+a = list(map(int, input().split()))
+b = a[:]
+result = []
+for i in range(N, 0, -1):
+    if b[i-1] % 2 == 1:
+        result.append(i)
+        for j in range(i, N+1, i):
+            b[j-1] ^= 1
+        b[i-1] ^= 1  # undo self
+```
+
+The replacement for [MASK]:
+
+```python
+N = int(input())
+a = list(map(int, input().split()))
+b = a[:]
+ans = []
+for i in range(N, 0, -1):
+    if b[i-1] == 1:
+        ans.append(i)
+        for j in range(2*i, N+1, i):
+            b[j-1] ^= 1
+print(len(ans))
+if ans:
+    print(*ans)
+```

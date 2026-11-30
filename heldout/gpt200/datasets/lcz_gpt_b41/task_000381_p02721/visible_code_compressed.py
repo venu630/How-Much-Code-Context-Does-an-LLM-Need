@@ -1,0 +1,71 @@
+# ... 
+
+
+
+
+
+def LIR(row,col):
+
+    # ... 
+
+# 順方向で何日働けるか
+dp = [0]*N
+dp[0] = 1 if S[0] == 'o' else 0
+for i in range(1,N):
+    [MASK]
+ 
+
+# 逆方向で何日働けるか
+dp2 = [0]*N
+dp2[-1] = 1 if S[-1] == 'o' else 0
+for i in range(N-1)[::-1]:
+    if S[i] == 'o':
+        if dp2[i+1] == 0:
+            dp2[i] = 1
+        else:
+            if i+C+1 <= N-1:
+                dp2[i] = max(dp2[i+1],dp2[i+C+1]+1)
+            else:
+                dp2[i] = max(dp2[i+1],1)
+    else:
+        dp2[i] = dp2[i+1]
+ 
+
+# 左右から貪欲をしたときに用いる日
+left = []
+right = []
+now = 0
+for i in range(N):
+    if dp[i] != now:
+        left.append(i)
+        now += 1
+now = 0
+for i in range(N)[::-1]:
+    if dp2[i] != now:
+        right.append(i)
+        now += 1
+right = list(reversed(right))
+ 
+
+# 次に働ける直近の日
+ne = [-1]*N
+for i in range(N):
+    if S[i] == 'o':
+        p = bisect_left(ok,i+C+1)
+        if p < len(ok):
+            ne[i] = ok[p]
+ 
+
+# 次にoが来る日
+neo = [-1]*N
+for i in range(N):
+    if S[i] == 'o':
+        p = bisect_left(ok,i+1)
+        if p < len(ok):
+            neo[i] = ok[p]
+ 
+
+    # ... 
+
+for a in ans:
+    print(a+1)

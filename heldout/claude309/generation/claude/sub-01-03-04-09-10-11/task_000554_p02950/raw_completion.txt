@@ -1,0 +1,70 @@
+I need to find coefficients of a polynomial f(x) that satisfies f(i) ≡ a_i (mod p) for each i.
+
+The approach uses Lagrange interpolation over Z_p. For each point i where a_i = 1, we add the Lagrange basis polynomial L_i(x) to f(x).
+
+The Lagrange basis polynomial for point i is:
+L_i(x) = ∏_{j≠i} (x - j) / (i - j)
+
+But there's a clever approach using the fact that for a prime p, by Wilson's theorem and properties of polynomials mod p.
+
+The key insight: We can use the fact that ∏_{j=0}^{p-1} (x - j) ≡ x^p - x (mod p) by Fermat's little theorem.
+
+For Lagrange interpolation at point i:
+- The numerator polynomial is ∏_{j≠i} (x - j)
+- The denominator is ∏_{j≠i} (i - j)
+
+The denominator ∏_{j≠i} (i - j) = ∏_{k=1}^{p-1} k * (-1)^{p-1-i} ... let me think more carefully.
+
+∏_{j=0, j≠i}^{p-1} (i - j): this is the product of (i-0)(i-1)...(i-(i-1))(i-(i+1))...(i-(p-1))
+= i! * (-(p-1-i))! * (-1)^{p-1-i} ... 
+
+Actually: ∏_{j≠i} (i-j) = (-1)^{p-1-i} * i! * (p-1-i)!
+
+By Wilson's theorem, (p-1)! ≡ -1 (mod p), so i! * (p-1-i)! ≡ (-1)^{p-1-i} * (-1) / C(p-1, i) ... 
+
+Let me use: the denominator = (-1)^{p-1-i} * i! * (p-1-i)!
+
+And C(p-1, i) = (p-1)! / (i! * (p-1-i)!) ≡ -1 / (i! * (p-1-i)!) (mod p)
+
+So i! * (p-1-i)! ≡ -1/C(p-1,i) (mod p)
+
+Denominator = (-1)^{p-1-i} * (-1) / C(p-1, i) = (-1)^{p-i} / C(p-1, i)
+
+The numerator polynomial coefficients: ∏_{j≠i} (x-j) = (x^p - x) / (x - i) ... but we need polynomial coefficients.
+
+Let me think differently. The numerator ∏_{j≠i}(x-j) evaluated as polynomial. We know ∏_{j=0}^{p-1}(x-j) = x^p - x (mod p).
+
+So ∏_{j≠i}(x-j) = (x^p - x)/(x-i). We need to do polynomial division.
+
+The coefficients of ∏_{j≠i}(x-j): Let's call this Q_i(x) = (x^p - x)/(x-i).
+
+Q_i(x) = x^{p-1} + i*x^{p-2} + i^2*x^{p-3} + ... + i^{p-2} - ... wait, dividing x^p - x by (x-i):
+
+x^p - x = (x-i) * Q_i(x), so Q_i(x) = x^{p-1} + i*x^{p-2} + i^2*x^{p-3} + ... + i^{p-2} + (i^{p-1} - 1)/(... )
+
+Actually: x^p - i^p = (x-i)(x^{p-1} + i x^{p-2} + ... + i^{p-1}), and i^p ≡ i, so x^p - x = x^p - i^p + i^p - x = (x-i)(x^{p-1}+...+i^{p-1}) + (i-x) = (x-i)(x^{p-1}+...+i^{p-1} - 1).
+
+So Q_i(x) = x^{p-1} + i x^{p-2} + i^2 x^{p-3} + ... + i^{p-2} - 1 (the constant term is i^{p-1} - 1 ≡ 0 when i≠0, and -1 when i=0).
+
+The Lagrange basis: L_i(x) = Q_i(x) / denom_i, where denom_i = (-1)^{p-1-i} * i! * (p-1-i)!
+
+```python
+for i in range(P):
+    if A[i] == 0:
+        continue
+    denom = 1
+    for j in range(P):
+        if j != i:
+            denom = denom * (i - j) % P
+    inv_denom = pow(denom, P - 2, P)
+    coeffs = [0] * P
+    for k in range(P - 1):
+        coeffs[k] = pow(i, P - 2 - k, P) * inv_denom % P
+    coeffs[P - 1] = inv_denom
+    if i == 0:
+        coeffs[0] = (coeffs[0] - inv_denom) % P
+    else:
+        coeffs[0] = (pow(i, P - 1, P) - 1) * inv_denom % P
+    for k in range(P):
+        B[k] = (B[k] + A[i] * coeffs[k]) % P
+```

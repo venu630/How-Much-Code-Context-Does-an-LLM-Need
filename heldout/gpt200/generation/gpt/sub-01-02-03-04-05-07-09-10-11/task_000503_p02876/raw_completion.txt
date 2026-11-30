@@ -1,0 +1,96 @@
+import sys, math, heapq
+from bisect import bisect_left
+
+class Heapq:
+    def __init__(self, a):
+        self.que = []
+        for x in a:
+            self.que.append(-x)
+        heapq.heapify(self.que)
+
+    def push(self, a):
+        heapq.heappush(self.que, -a)
+
+    def pop(self):
+        return -heapq.heappop(self.que)
+
+    def top(self):
+        return -self.que[0]
+
+class SegTree:
+    def __init__(self, init_val, segfunc, ide_ele):
+        n = len(init_val)
+        self.segfunc = segfunc
+        self.ide_ele = ide_ele
+        self.num = 1 << (n - 1).bit_length()
+        self.tree = [ide_ele] * (2 * self.num)
+        for i in range(n):
+            self.tree[self.num + i] = init_val[i]
+        for i in range(self.num - 1, 0, -1):
+            self.tree[i] = self.segfunc(self.tree[2 * i], self.tree[2 * i + 1])
+
+    def update(self, k, x):
+        k += self.num
+        self.tree[k] = x
+        while k > 1:
+            k >>= 1
+            self.tree[k] = self.segfunc(self.tree[k << 1], self.tree[k << 1 | 1])
+
+    def query(self, l, r):
+        res = self.ide_ele
+        l += self.num
+        r += self.num
+        while l < r:
+            if l & 1:
+                res = self.segfunc(res, self.tree[l])
+                l += 1
+            if r & 1:
+                res = self.segfunc(res, self.tree[r - 1])
+            l >>= 1
+            r >>= 1
+        return res
+
+input = sys.stdin.readline
+N = int(input())
+beam = [tuple(map(int, input().split())) for _ in range(N)]
+beam.sort(key=lambda x: x[1])
+
+data = [0] * (N + 1)
+for i in range(N - 1, -1, -1):
+    data[i] = data[i + 1] + (beam[i][0] - beam[i][1])
+
+cummin = [10**18] * (N + 1)
+cummin[N] = 10**18
+for i in range(N - 1, -1, -1):
+    cummin[i] = min(cummin[i + 1], data[i])
+
+segfunc = min
+ide_ele = 10**18
+
+que = Heapq([])
+cnt = 0
+S = 0
+ans = [10**18, 1]
+
+for i in range(N):
+    if cnt and que.top() > beam[i][0]:
+        test = que.pop()
+        que.push(beam[i][0])
+        S += beam[i][0] - test
+    else:
+        que.push(beam[i][0])
+        S += beam[i][0]
+        cnt += 1
+
+    test = S + data[i + 1]
+    if test < 0:
+        t = -test
+        B = cummin[i + 1]
+        if t * ans[1] < ans[0] * B:
+            ans = [t, B]
+
+if ans[0] == 10**18:
+    print(0, 1)
+else:
+    g = math.gcd(ans[0], ans[1])
+    print(ans[0] // g, ans[1] // g)

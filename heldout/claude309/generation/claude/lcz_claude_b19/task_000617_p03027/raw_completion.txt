@@ -1,0 +1,67 @@
+I need to handle the case where d=0 or general arithmetic progression product modulo 1000003.
+
+Let me analyze the problem:
+- mod = 1000003 (prime)
+- We need product of x, x+d, x+2d, ..., x+(n-1)d mod 1000003
+
+Key observations:
+1. If x == 0, answer is 0 (handled)
+2. If d == 0, answer is x^n mod p
+3. If d != 0, the product is d^n * (x/d) * (x/d + 1) * ... * (x/d + n-1) = d^n * falling/rising factorial
+
+The product x*(x+d)*...*(x+(n-1)d) = d^n * (x/d) * (x/d+1) * ... * (x/d+n-1)
+
+This is d^n * P(x/d, n) where P is the rising factorial (Pochhammer symbol).
+
+P(a, n) = a*(a+1)*...*(a+n-1) = (a+n-1)! / (a-1)! if a is integer.
+
+Since mod = 1000003 is prime, by Wilson's theorem, we can use factorials. But n can be up to 10^9.
+
+Key insight: By Wilson's theorem for prime p, if we have a product of consecutive integers, we can use the fact that p! ≡ -1 (mod p), so the product cycles with period p.
+
+For product of n consecutive integers starting at a: a*(a+1)*...*(a+n-1)
+
+If n >= p, then the product contains p consecutive integers, which includes a multiple of p, so the product is 0 mod p... wait, actually if n >= p, the product of n consecutive integers contains all residues 0..p-1, so it's 0 mod p.
+
+Wait, if n >= p = 1000003, then among n consecutive integers, at least one is divisible by p, so product = 0.
+
+So if d != 0:
+- Compute a = x * inv(d) mod p
+- Product = d^n * a*(a+1)*...*(a+n-1) mod p
+- If n >= p, then a*(a+1)*...*(a+n-1) contains p consecutive terms, so includes a multiple of p → product = 0
+- If n < p, use precomputed factorials: f[a+n-1] * inv_f[a-1] mod p (if a >= 1)
+  - But a could be 0 mod p, meaning x is divisible by p → product = 0
+  - a*(a+1)*...*(a+n-1) = f[a+n-1] / f[a-1] but need to handle wraparound mod p
+
+Actually since a = x/d mod p, and we're working mod p, a is in [0, p-1].
+
+Product of n terms starting at a (mod p): if any term is 0 mod p, result is 0.
+Terms are a, a+1, ..., a+n-1 (mod p). If n >= p, definitely 0. If n < p, check if 0 is in range [a, a+n-1].
+
+If a == 0: product = 0 (first term is 0)
+If a + n - 1 < p (no wraparound): product = f[a+n-1] * inv_f[a-1] % p (if a >= 1), or 0 if a==0
+If a + n - 1 >= p (wraparound): contains term p ≡ 0, so product = 0
+
+So the product of consecutive integers a*(a+1)*...*(a+n-1) mod p is 0 unless 1 <= a and a+n-1 <= p-1.
+
+```python
+elif d == 0:
+            print(pow(x, n, mod))
+        else:
+            if n >= mod:
+                print(0)
+            else:
+                inv_d = pow(d, mod-2, mod)
+                a = x * inv_d % mod
+                # product = d^n * a*(a+1)*...*(a+n-1) mod p
+                dn = pow(d, n, mod)
+                if a == 0:
+                    print(0)
+                elif a + n - 1 >= mod:
+                    # contains 0 mod p
+                    print(0)
+                else:
+                    # a >= 1, a+n-1 <= mod-1
+                    prod = f[a+n-1] * inv_f[a-1] % mod
+                    print(dn * prod % mod)
+```

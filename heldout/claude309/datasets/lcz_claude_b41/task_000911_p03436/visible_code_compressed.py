@@ -1,0 +1,73 @@
+import math
+
+H, W = map(int, input().split())
+
+s = []
+for i in range(H):
+    s.append(list(input()))
+
+num_of_white = 0
+for i in range(H):
+    for j in range(W):
+        if s[i][j] == ".":
+            s[i][j] = 0     # 白なら 0
+            num_of_white += 1
+        else:
+            s[i][j] = 1     # 黒なら 1
+
+route_list = [[0 for i in range(H*W)] for j in range(H*W)]
+
+# ... 
+
+
+ 
+
+def route_add(i1, j1, i2, j2):
+
+    route_list[numel([i1, j1])][numel([i2, j2])] = 1
+ 
+
+
+for i in range(H):
+
+    for j in range(W):
+        if i == 0:
+            [MASK]
+
+        elif i == H-1:
+            if j == 0:
+                if s[i][j] == s[i][j+1] == 0:
+                    route_add(i, j, i, j+1)
+                if s[i][j] == s[i-1][j] == 0:
+                    route_add(i, j, i-1, j)
+            elif j == W-1:
+                if s[i][j] == s[i][j-1] == 0:
+                    route_add(i, j, i, j-1)
+                if s[i][j] == s[i-1][j] == 0:
+                    route_add(i, j, i-1, j)
+            else:
+                if s[i][j] == s[i][j-1] == 0:
+                    route_add(i, j, i, j-1)
+                if s[i][j] == s[i-1][j] == 0:
+                    route_add(i, j, i-1, j)
+                if s[i][j] == s[i][j+1] == 0:
+                    route_add(i, j, i, j+1)
+        else:
+
+    # ... 
+
+                if s[i][j] == s[i][j-1] == 0:
+                    route_add(i, j, i, j-1)
+                if s[i][j] == s[i-1][j] == 0:
+                    route_add(i, j, i-1, j)
+                if s[i][j] == s[i][j+1] == 0:
+                    route_add(i, j, i, j+1)
+                if s[i][j] == s[i+1][j] == 0:
+                    route_add(i, j, i+1, j)
+ 
+
+    # ... 
+
+# @GDaigo さんのコメントより関数の追加 2017/03/18
+
+# ... 

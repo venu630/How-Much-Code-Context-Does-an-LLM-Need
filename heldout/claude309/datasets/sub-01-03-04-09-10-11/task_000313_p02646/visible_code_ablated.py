@@ -1,0 +1,74 @@
+    """
+    args:
+        int n: a number of lows to read
+    example:
+        input   1
+        retrun  1
+        input   1 2 3
+        return  [1,2,3]
+        input   1 2 3
+                4 
+        return  [[1,2,3],
+                [4]]
+    """
+    [MASK]
+    """
+    args:
+        int n: a number of lows to read
+    example
+        input   1
+        retrun  [1]
+        input   123
+        return  [1,2,3]
+        input   123
+                4 
+        return  [[1,2,3],
+                [4]]
+    """
+        return [int(k)for k in xsxs()]
+        return [[int(k)for k in xsxs()]for _ in range(n)]
+    """
+    args:
+        int n: a number of lows to read 
+    example:
+        input   AA
+        retrun  AA
+        input   A BBB CC
+        return  ["A","BBB","CC"]
+        input   A BB CCC
+                D
+        return  [["A","BBB","CC"],
+                ["D"]]
+    """
+        temp=list(input().split())
+            return temp[0]
+            return temp
+        return [list(input().split())for _ in range(n)]
+    """
+    args:
+        int n: a number of lows to read 
+        example:
+            input   A
+            retrun  ["A"]
+            input   ABC
+            return  ["A","B","C"]
+            input   ABC
+                    D
+            return  [["A","B","C"],
+                    ["D"]]
+    """
+        return [s for s in xsxs()]
+        return [[s for s in xsxs()]for _ in range(n)]
+a, v = xnxn()
+b, w = xnxn()
+t = xnxn()
+for i in range(t):
+        b=min(b+w,10**9)
+        a=min(a+v,10**9)
+            print("YES")
+            sys.exit()
+        b=max(b-w,10**9)
+        a=max(a-v,10**9)
+            print("YES")
+            sys.exit()
+print("NO")

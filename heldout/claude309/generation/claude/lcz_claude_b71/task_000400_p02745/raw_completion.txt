@@ -1,0 +1,113 @@
+Looking at this problem, I need to find the minimum length of string `s` such that `a`, `b`, and `c` are all substrings of `s` (with some characters possibly replaced by `?`).
+
+The key insight is that the three strings `a`, `b`, `c` must all be substrings of `s`. To minimize `s`, we want to maximize the overlap between these strings.
+
+The `dpab`, `dpbc`, `dpac` arrays suggest we're computing overlaps between pairs of strings. Let me think about what these represent:
+
+- `dpab[i]` = maximum overlap where the last `i` characters of `a` match the first `i` characters of `b` (or similar)
+- We need to consider all orderings of a, b, c and find the arrangement that minimizes total length
+
+For two strings x and y, the overlap is the maximum k such that the last k chars of x match the first k chars of y (considering `?` as wildcard).
+
+The minimum length when placing x then y with overlap k is `len(x) + len(y) - k`.
+
+For three strings, we try all 6 permutations and all possible overlaps.
+
+Let me implement the overlap computation and the full solution:
+
+```python
+def match(x, y):
+    # check if x and y are compatible (same length, char by char with ? wildcard)
+    if len(x) != len(y):
+        return False
+    for cx, cy in zip(x, y):
+        if cx != '?' and cy != '?' and cx != cy:
+            return False
+    return True
+
+def max_overlap(x, y):
+    # maximum k such that last k chars of x match first k chars of y
+    best = 0
+    for k in range(1, min(len(x), len(y)) + 1):
+        if match(x[-k:], y[:k]):
+            best = k
+    return best
+```
+
+The `[MASK]` should fill in the computation of dpab, dpbc, dpac (overlaps between pairs) and then compute the minimum length over all orderings.
+
+```python
+        # Compute max overlaps between all pairs
+        def max_ov(x, y):
+            lx, ly = len(x), len(y)
+            best = 0
+            for k in range(1, min(lx, ly) + 1):
+                ok = True
+                for i in range(k):
+                    cx = x[lx - k + i]
+                    cy = y[i]
+                    if cx != '?' and cy != '?' and cx != cy:
+                        ok = False
+                        break
+                if ok:
+                    best = k
+            return best
+
+        ov_ab = max_ov(a, b)
+        ov_ba = max_ov(b, a)
+        ov_bc = max_ov(b, c)
+        ov_cb = max_ov(c, b)
+        ov_ac = max_ov(a, c)
+        ov_ca = max_ov(c, a)
+
+        from itertools import permutations
+        strings = [a, b, c]
+        ovs = {(0,1): ov_ab, (1,0): ov_ba, (1,2): ov_bc, (2,1): ov_cb, (0,2): ov_ac, (2,0): ov_ca}
+        
+        ans = inf
+        for perm in permutations([0,1,2]):
+            i, j, k = perm
+            x, y, z = strings[i], strings[j], strings[k]
+            o1 = ovs[(i,j)]
+            o2 = ovs[(j,k)]
+            length = len(x) + len(y) - o1 + len(z) - o2
+            ans = min(ans, length)
+        
+        return ans
+```
+
+The complete replacement for `[MASK]`:
+
+```python
+        def max_ov(x, y):
+            lx, ly = len(x), len(y)
+            best = 0
+            for k in range(1, min(lx, ly) + 1):
+                ok = True
+                for i in range(k):
+                    cx = x[lx - k + i]
+                    cy = y[i]
+                    if cx != '?' and cy != '?' and cx != cy:
+                        ok = False
+                        break
+                if ok:
+                    best = k
+            return best
+
+        from itertools import permutations
+        strings = [a, b, c]
+        idxs = [0,1,2]
+        ov = {}
+        for i in idxs:
+            for j in idxs:
+                if i != j:
+                    ov[(i,j)] = max_ov(strings[i], strings[j])
+        
+        ans = inf
+        for perm in permutations(idxs):
+            i, j, k = perm
+            length = len(strings[i]) + len(strings[j]) - ov[(i,j)] + len(strings[k]) - ov[(j,k)]
+            ans = min(ans, length)
+        
+        return ans
+```

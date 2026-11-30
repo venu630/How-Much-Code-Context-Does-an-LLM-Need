@@ -1,0 +1,27 @@
+n,a,b,c,d=map(int,input().split())
+    
+      
+flag = False
+m = (n-1) // 2
+cand = [
+    [a + 2 * m * d, a + 2 * m * c],
+    [a + m * (d - c), a + m * (c - d)],
+    [a - 2 * m * c, a - 2 * m * d]
+]
+[MASK]
+nn = (b - a) // d
+n -= nn
+b -= d * nn
+m = (n-1) // 2
+cand = [
+    [a + 2 * m * d, a + 2 * m * c],
+    [a + m * (d - c), a + m * (c - d)],
+    [a - 2 * m * c, a - 2 * m * d]
+]
+    for u,l in cand:
+            
+            
+    for l,u in cand:
+            
+            
+print('YES' if flag else 'NO')

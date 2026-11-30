@@ -1,0 +1,52 @@
+Looking at the code, I need to understand what `calc` does and fill in the missing part.
+
+The `calc` function handles cases where two airplanes moving in perpendicular directions might collide. For perpendicular collisions (U vs R, D vs L, U vs L, D vs R), two planes collide when their sum (or difference) of coordinates is equal.
+
+Looking at `calc_line` for reference - it finds matching values in B_ for each asum, then computes the collision time.
+
+For perpendicular directions (e.g., U vs R):
+- A plane going U: position at time t is (x1, y1 + t*0.1)
+- A plane going R: position at time t is (x2 + t*0.1, y2)
+- They collide when x1 = x2 + t*0.1 AND y1 + t*0.1 = y2
+- From first: t = (x1 - x2) * 10
+- From second: t = (y2 - y1) * 10
+- They collide when x1 + y1 = x2 + y2 (same sum) AND t > 0
+
+For U vs R with `ope=-1`: time = (x1 - x2) * 10, need x1 > x2 (so U plane is to the right of R plane)
+For D vs L with `ope=1`: similar logic
+
+The `ope` parameter seems to control the sign check for valid collision time.
+
+Looking at the pattern: when `asum == val`, we find the collision. The time calculation for perpendicular planes:
+- For U vs R: t*0.1 = x1 - x2 (U plane's x stays, R plane moves in x), so time in seconds = (x1-x2)/0.1 = 10*(x1-x2), but output is in units where speed is 0.1/sec, so time = (x1-x2)*10, and in the output format it's multiplied by 5 (since 0.1 per second, collision at t seconds means t*10 steps of 0.1... wait, sample shows 230 seconds).
+
+Looking at `calc_line`: `ans = min(ans, time*5)` - the time computed is difference in coordinates, multiplied by 5 gives seconds (since speed is 0.1 per second, to travel distance d takes d/0.1 = 10d seconds... but *5 is used). Actually speed is 0.1 per second so time = distance/0.1 = 10*distance. But sample: distance = 24-1=23, time=230=23*10. In calc_line: `time = y2-y1` then `time*5`... that gives 23*5=115, not 230. Hmm, let me re-examine.
+
+Wait - in calc_line for U vs D: y2-y1 is the gap, they approach at 0.2/sec combined, so time = (y2-y1)/0.2 = 5*(y2-y1). That gives 5*46=230. Yes! So `*5` is correct for approaching pairs.
+
+For perpendicular (U vs R): they don't approach each other on the collision axis - one plane reaches the intersection. Time = (x1-x2)/0.1 = 10*(x1-x2). So `*10` for perpendicular.
+
+The missing code in `calc` should mirror `calc_line` but with `*10` and checking `ope`:
+
+```python
+        while True:
+            try:
+                val = B_[bi]
+            except:
+                break
+            if val == asum:
+                bi2 = Bsum[bi][1]
+                x1, y1 = A[ai]
+                x2, y2 = B[bi2]
+                if ope == -1:
+                    time = (x1 - x2) * 10
+                else:
+                    time = (x2 - x1) * 10
+                if time <= 0:
+                    bi += 1
+                    continue
+                ans = min(ans, time)
+            else:
+                break
+            bi += 1
+```

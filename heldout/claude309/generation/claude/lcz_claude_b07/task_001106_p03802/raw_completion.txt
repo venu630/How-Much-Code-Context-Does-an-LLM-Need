@@ -1,0 +1,31 @@
+Looking at the problem, I need to implement a binary search on the answer `d`, and for each candidate `d`, use 2-SAT to check if it's feasible.
+
+For 2-SAT formulation:
+- Variable `i` represents which position flag `i` is placed at: `False` = position `x_i`, `True` = position `y_i`
+- For each pair of flags `(i, j)`, if placing flag `i` at some position `a` and flag `j` at some position `b` would violate the minimum distance constraint (i.e., `|a - b| < D`), then we add a clause saying "NOT (flag i at a AND flag j at b)".
+
+For each pair `(i, j)` and each combination of choices `(fi, fj)` where `fi, fj ∈ {0, 1}`:
+- If `|XY[i][fi] - XY[j][fj]| < D`, then we cannot have both (i chooses fi) AND (j chooses fj)
+- This means: if i chooses fi, then j must NOT choose fj (i.e., j chooses 1-fj)
+- In 2-SAT terms: `add_clause(i, fi==1, j, fj==0)` — meaning "i=fi OR j=NOT fj"
+
+Wait, let me re-check the `add_clause` semantics. Looking at the code:
+- `add_clause(i, f, j, g)` adds the clause "(i=f) OR (j=g)"
+- It adds edges: `(NOT f_i) -> (g_j)` and `(NOT g_j) -> (f_i)`
+
+So if `|XY[i][fi] - XY[j][fj]| < D`, we need to forbid "i chooses fi AND j chooses fj".
+This is equivalent to the clause "(i != fi) OR (j != fj)", i.e., "(i = NOT fi) OR (j = NOT fj)".
+
+In `add_clause(i, f, j, g)` terms: `add_clause(i, not fi, j, not fj)` where `fi` and `fj` are booleans (False=x, True=y).
+
+So for each pair `(i, j)` and each `(fi, fj)` in `{0,1}x{0,1}`:
+- If `abs(XY[i][fi] - XY[j][fj]) < D`, add clause `(i, fi==0, j, fj==0)` — i.e., `add_clause(i, not bool(fi), j, not bool(fj))`
+
+```python
+for i in range(N):
+    for j in range(i + 1, N):
+        for fi in range(2):
+            for fj in range(2):
+                if abs(XY[i][fi] - XY[j][fj]) < D:
+                    ts.add_clause(i, fi == 0, j, fj == 0)
+```

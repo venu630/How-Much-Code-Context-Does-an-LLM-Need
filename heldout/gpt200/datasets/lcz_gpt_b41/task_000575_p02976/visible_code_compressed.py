@@ -1,0 +1,81 @@
+# -*- coding: utf-8 -*-
+import sys;
+import string;
+sys.setrecursionlimit(20000) # 再起呼び出しの最大数をセット
+ 
+
+import copy
+import math
+import itertools
+ 
+
+# ... 
+
+# スペース区切りの整数の入力
+#a = [int(x) for x in input().split()]
+#print("a", a, file=sys.stderr)
+n, m = map(int, input().split())
+print("", n, m, file=sys.stderr)
+#p, q, r = map(int, input().split())
+#s = [int(x) for x in input().split()]
+#t = [int(x) for x in input().split()]
+ 
+
+# 改行区切りの整数の入力
+a = dict()
+[MASK]
+
+#  a.append([int(x) for x in input().split()])
+#p = [int(x) for x in input().split()]
+#a.sort()
+
+#print(a, file=sys.stderr)
+ 
+
+# 文字列の入力
+#s = input()
+ 
+
+# 出力
+#print("{} {}".format(a+b+c, s))
+#a.sort()
+#print(set(a), file=sys.stderr)
+#print(len(set(a)))
+ 
+#cache = dict()
+ 
+import re
+import fractions
+
+# ... 
+
+
+ 
+def doit(a):
+
+  if m % 2 == 1:
+    print(-1)
+
+    return
+ 
+  """
+  aa = dict()
+
+  # ... 
+
+        print(-1)
+        return
+      oddkeys.append(k)
+  #print("oddkeys", oddkeys, file=sys.stderr)
+ 
+  if len(oddkeys) > 0:
+    start = oddkeys[0]
+  else:
+
+    start = list(a.keys())[0]
+ 
+  while len(a) > 0:
+    #print(a[start])
+ 
+
+  # ... 

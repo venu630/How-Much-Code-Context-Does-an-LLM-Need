@@ -1,0 +1,48 @@
+"""
+http://judge.u-aizu.ac.jp/onlinejudge/description.jsp?id=0526
+TLE
+"""
+    pq= []
+    d= [float('inf')]*len(G)
+    d[s]=0
+    heappush(pq, (0,s))
+        c,v=heappop(pq)
+            
+        
+            
+                d[t]=d[v]+c
+                heappush(pq, (d[t],t))
+     
+        n,k=map(int,input().split())
+            
+        d= [{}for _ in range(n+1)]
+        costs= [[float('inf')]*(n+1)for _ in range(n+1)]
+        updated=False
+            data= [int(x)for x in input().split()]
+            [MASK]
+    pq= []
+    d[s]=0
+    heappush(pq, (0,s))
+        c,v=heappop(pq)
+            
+        
+            
+                d[t]=d[v]+c
+                heappush(pq, (d[t],t))
+        n,k=map(int,input().split())
+            
+        G= [{}for _ in range(n+1)]
+        costs= [[float('inf')]*(n+1)for _ in range(n+1)]
+        need_update=False
+            data= [int(x)for x in input().split()]
+                f,t=data[1],data[2]
+                    dijkstra2(costs[f],f,G)
+                    print(-1)
+                    print(costs[f][t])
+                f,t,c=data[1],data[2],data[3]
+                    G[f][t]=min(G[f][t],c)
+                    G[f][t]=c
+                    G[t][f]=min(G[t][f],c)
+                    G[t][f]=c
+                need_update=True
+    main(sys.argv[1:])

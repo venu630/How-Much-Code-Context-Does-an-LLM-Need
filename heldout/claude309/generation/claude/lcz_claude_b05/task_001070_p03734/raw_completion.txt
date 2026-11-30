@@ -1,0 +1,79 @@
+Looking at this problem, I need to find the maximum value from items where weights are in range [w_1, w_1+3].
+
+The key insight is that items are grouped into at most 4 different weight values. Since N ≤ 100, each group has at most 100 items, but we need to be smart about how many we pick from each group.
+
+Since weights differ by at most 3, and we want to maximize value, we should greedily take the most valuable items from each group. The number of items we can take from each group is limited by the weight constraint.
+
+Let me think about the approach:
+- We have 4 weight buckets: wi, wj, wk, wl
+- For each bucket, items are sorted in descending order of value
+- We need to choose how many items to take from each bucket
+
+Since N ≤ 100, each bucket has at most 100 items. We can iterate over the number of items taken from 3 of the 4 buckets, and greedily fill the 4th.
+
+Actually, since each bucket has at most N=100 items, we can iterate over counts for 3 buckets (0 to 100 each), which would be 100^3 = 10^6 iterations - feasible.
+
+But we need prefix sums for each bucket to quickly compute the value of taking top-k items.
+
+Let me implement this:
+
+```python
+for i in range(len(vl[wi])):  # number from bucket wi (0 means take 0)
+    for j in range(len(vl[wj])):
+        for k in range(len(vl[wk])):
+            # compute remaining weight and fill from wl
+            weight_used = (i * wi) + (j * wj) + (k * wk)  # but vl has 0 prepended
+```
+
+Wait, `vl[w]` has a 0 prepended, so index i means taking i items (the top i by value). The prefix sum of values would be useful.
+
+Let me use prefix sums. For each bucket, `psum[i]` = sum of top i values.
+
+The mask should iterate over counts from 3 buckets and compute the best for the 4th:
+
+```python
+wi, wj, wk, wl = vl.keys()
+# build prefix sums
+def psum(lst):
+    s = [0] * len(lst)
+    for idx in range(1, len(lst)):
+        s[idx] = s[idx-1] + lst[idx]
+    return s
+
+psi = psum(vl[wi]); psj = psum(vl[wj]); psk = psum(vl[wk]); psl = psum(vl[wl])
+
+for i in range(len(vl[wi])):
+    for j in range(len(vl[wj])):
+        for k in range(len(vl[wk])):
+            rem = W - i*wi - j*wj - k*wk
+            if rem < 0:
+                continue
+            # max l items from wl bucket
+            l = min(len(vl[wl])-1, rem // wl) if wl > 0 else 0
+            val = psi[i] + psj[j] + psk[k] + psl[l]
+            if val > ans:
+                ans = val
+```
+
+This is the [MASK] replacement:
+
+```python
+def psum(lst):
+    s = [0] * len(lst)
+    for idx in range(1, len(lst)):
+        s[idx] = s[idx-1] + lst[idx]
+    return s
+
+psi = psum(vl[wi]); psj = psum(vl[wj]); psk = psum(vl[wk]); psl = psum(vl[wl])
+
+for i in range(len(vl[wi])):
+    for j in range(len(vl[wj])):
+        for k in range(len(vl[wk])):
+            rem = W - i*wi - j*wj - k*wk
+            if rem < 0:
+                continue
+            l = min(len(vl[wl])-1, rem // wl) if wl > 0 else 0
+            val = psi[i] + psj[j] + psk[k] + psl[l]
+            if val > ans:
+                ans = val
+```

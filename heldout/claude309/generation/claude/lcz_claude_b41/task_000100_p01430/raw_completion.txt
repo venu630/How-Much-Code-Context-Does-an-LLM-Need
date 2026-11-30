@@ -1,0 +1,37 @@
+Looking at the code, I need to understand what `max_flow_del` does. It removes an edge between u and v, then needs to handle the flow network update before calling `max_flow`.
+
+The method removes the edge from `ee` (the original edge set), then needs to update `e` (the residual graph). When an edge (u,v) is deleted:
+- If u→v exists in residual (meaning flow isn't using this edge in forward direction), just remove it
+- If v→u exists in residual (meaning flow IS using this edge, i.e., flow goes u→v), we need to reroute/cancel that flow unit
+
+Looking at the surrounding code structure, particularly `del_path_s` and the flow cancellation logic, the `[MASK]` should handle the case where the deleted edge is currently carrying flow (i.e., the reverse edge v→u is in the residual graph, meaning flow is going u→v).
+
+The logic should be:
+- If `v in e[u]`: the edge u→v is in residual, so no flow is using it - just remove it from residual
+- If `u in e[v]`: flow is going through u→v (reverse edge exists in residual), need to cancel this flow unit and reroute
+
+```python
+        if v in e[u]:
+            e[u].remove(v)
+        elif u in e[v]:
+            e[v].remove(u)
+            vv = [None] * self.N
+            def f(c):
+                vv[c] = 1
+                if c == v:
+                    return 1
+                for i in e[c]:
+                    if vv[i] is None and f(i):
+                        if c in e[i]:
+                            e[c].remove(i)
+                        else:
+                            e[i].add(c)
+                        return 1
+                return
+            if f(u):
+                return
+
+            uu = self.del_path_s(u, s)
+            tt = self.del_path_s(t, v)
+            self.R -= 1
+```

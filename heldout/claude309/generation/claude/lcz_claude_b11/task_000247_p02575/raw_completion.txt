@@ -1,0 +1,79 @@
+Looking at this problem, I need to understand what's happening:
+
+1. We have a grid with H+1 rows and W columns
+2. We start at the top row and move right or down
+3. For row i, we cannot move down from columns A_i through B_i
+4. For each k, find minimum moves to reach row k+1
+
+The key insight: For each row, we track which columns are reachable and the minimum cost to reach them. The cost to move down from column j in row i is the number of right moves needed to get there plus the down move.
+
+The `destination` multiset tracks reachable columns. `destination_to_cost` maps column to minimum cost to reach it.
+
+For each row k with forbidden zone [A, B]:
+- We need to find columns outside [A, B] that can be reached
+- Columns in [A, B] need to move right to B+1 (if B+1 < W) to go down
+- We need to update costs and destinations
+
+Looking at the masked section - it needs to:
+1. Process columns in [A, B] range - they can't go down, so they need to move right to B+1
+2. Update the destination multiset and costs
+3. Build the min_heapq for finding minimum cost
+
+Let me trace through the logic:
+
+- `start_point` = first reachable column >= A
+- For columns in [A, B] that are reachable, they must move right to B+1 (cost increases by B+1-col)
+- Columns outside [A, B] can go down directly
+
+The masked code should:
+1. Iterate through reachable columns in [A, B], remove them from destination, and if B+1 < W, add B+1 with updated cost
+2. Build min_heapq from remaining destinations
+
+```python
+    while point <= B and point < W:
+        if destination.count(point, point):
+            cost = destination_to_cost[point]
+            destination.pop(point)
+            del destination_to_cost[point]
+            if B + 1 < W:
+                if B + 1 not in destination_to_cost:
+                    destination.add(B + 1)
+                    destination_to_cost[B + 1] = cost + (B + 1 - point)
+                else:
+                    new_cost = cost + (B + 1 - point)
+                    if new_cost < destination_to_cost[B + 1]:
+                        destination_to_cost[B + 1] = new_cost
+        point = destination.upper_bound(point) if destination.count(point, point) == 0 else destination.upper_bound(point)
+        if point > B or point >= W:
+            break
+        point = destination.lower_bound(point)
+
+    min_heapq = []
+    to_delete = []
+    for col, cost in destination_to_cost.items():
+        heappush(min_heapq, cost)
+```
+
+Wait, the code uses `min_heapq` as a list with `[0]` indexing and `heappop`. Let me reconsider - it seems `min_heapq` should be a heap. Let me write cleaner code:
+
+```python
+    while point <= B and point < W:
+        if destination.count(point, point):
+            cost = destination_to_cost[point]
+            destination.pop(point)
+            del destination_to_cost[point]
+            if B + 1 < W:
+                if B + 1 not in destination_to_cost:
+                    destination.add(B + 1)
+                    destination_to_cost[B + 1] = cost + (B + 1 - point)
+                else:
+                    new_cost = cost + (B + 1 - point)
+                    if new_cost < destination_to_cost[B + 1]:
+                        destination_to_cost[B + 1] = new_cost
+        point += 1
+        point = destination.lower_bound(point)
+
+    min_heapq = list(destination_to_cost.values())
+    heapify(min_heapq)
+    to_delete = []
+```

@@ -1,0 +1,54 @@
+Looking at the code, I need to implement the `propagates` method in the `SegmentTree` class.
+
+The `propagates` method should propagate lazy values down the tree from the highest nodes to the lowest (using the sorted ids in reverse order or as given).
+
+Looking at the context:
+- `g` is the function that applies an update to a segment value
+- `h` is the function that combines lazy values
+- `lazy` stores pending updates
+- The method needs to push lazy values from parent to children
+
+The `propagates` method receives `ids` which are the ancestor indices that need to be propagated before we can safely query/update the leaves.
+
+The ids from `gindex` are yielded in a specific order. Looking at the `gindex` method, it yields indices while traversing up, so `ids` contains ancestors. To propagate correctly, we need to process from top (smaller indices) to bottom (larger indices), so we sort `ids`.
+
+For each node `i` in sorted order, if it has a lazy value, push it to its children:
+
+```python
+for i in sorted(ids):
+    if self.lazy[i] is not None:
+        x = self.lazy[i]
+        self.lazy[i] = None
+        # push to left child
+        lc = i << 1
+        rc = (i << 1) + 1
+        if lc < self.num:
+            self.lazy[lc] = h(self.lazy[lc], x)
+        self.seg[lc] = g(self.seg[lc], x, lc)
+        if rc < self.num:
+            self.lazy[rc] = h(self.lazy[rc], x)
+        self.seg[rc] = g(self.seg[rc], x, rc)
+```
+
+Now I need to understand `g`. Looking at the problem: we're replacing a range with digit `d`. The segment tree stores the value of each segment as a decimal number mod p. When we replace all digits in a range with `d`, the value becomes `d * (10^(pos1) + 10^(pos2) + ...)`.
+
+Looking at the initialization: `d[i]` is `10^(n-1-i) mod p` for position `i`. The `g` function must replace the sum with `d * sum_of_powers`. The `e` array seems to be prefix sums of powers.
+
+The `g` function needs to know the range size to compute `d * sum_of_powers_in_range`. Given that `g(seg[l], x, l)` takes the node index `l`, it can compute the range.
+
+The answer is:
+
+```python
+for i in sorted(ids):
+    if self.lazy[i] is not None:
+        x = self.lazy[i]
+        self.lazy[i] = None
+        lc = i << 1
+        rc = (i << 1) + 1
+        if lc < self.num:
+            self.lazy[lc] = h(self.lazy[lc], x)
+        self.seg[lc] = g(self.seg[lc], x, lc)
+        if rc < self.num:
+            self.lazy[rc] = h(self.lazy[rc], x)
+        self.seg[rc] = g(self.seg[rc], x, rc)
+```

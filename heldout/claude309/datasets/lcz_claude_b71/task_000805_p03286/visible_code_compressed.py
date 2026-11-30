@@ -1,0 +1,144 @@
+# ... 
+
+
+
+
+def main():
+    ans = solve()
+
+    if ans in [True, False]:
+        YesNo(ans)
+    elif ans is not None:
+        print(ans)
+
+
+
+
+def solve():
+    N = iip(False)
+
+    n = N # 残りの数で表現すべき数
+    result = []
+    cur = -2
+    [MASK]
+
+
+    result.reverse()
+    r = []
+    f = False
+    for i in result:
+        if f:
+            r.append(i)
+        elif i == 1:
+            r.append(i)
+            f = True
+
+    print("".join([str(i) for i in r]))
+
+
+
+#####################################################ライブラリ集ここから
+
+# ... 
+
+
+
+
+def saidai_kouyakusuu(A):  # 最大公約数
+    l = len(A)
+    while True:
+        m = min(A)
+        mx = max(A)
+        if m == mx:
+            return m
+
+        for i in range(l):
+            if A[i] % m == 0:
+                A[i] = m
+            else:
+                A[i] %= m
+
+# ... 
+
+
+
+
+
+
+
+
+
+
+
+def bitall(N):  # ビット全探索用のインデックスを出力
+    ret = []
+    for i in range(2 ** N):
+        a = []
+        for j in range(N):
+            a.append(i % 2)
+            i //= 2
+        ret.append(a)
+    return ret
+
+# ... 
+
+
+
+
+
+def soinsuu_bunkai(n):  # 素因数分解
+    ret = []
+    for i in range(2, int(n ** 0.5) + 1):
+        while n % i == 0:
+            n //= i
+            ret.append(i)
+        if i > n:
+            break
+    if n != 1:
+        ret.append(n)
+    return ret
+
+
+
+
+def conbination(n, r, mod, test=False):  # nCrをmodを使って計算する
+    if n <= 0:
+        return 0
+    if r == 0:
+        return 1
+    if r < 0:
+        return 0
+    if r == 1:
+        return n
+    ret = 1
+    for i in range(n - r + 1, n + 1):
+        ret *= i
+        ret = ret % mod
+
+    bunbo = 1
+    for i in range(1, r + 1):
+        bunbo *= i
+        bunbo = bunbo % mod
+
+    ret = (ret * inv(bunbo, mod)) % mod
+    if test:
+        # print(f"{n}C{r} = {ret}")
+        pass
+    return ret
+
+# ... 
+
+
+
+
+def power(n, p, mod_=mod):  # 繰り返し二乗法でn**p % modを計算
+    if p == 0:
+        return 1
+    if p % 2 == 0:
+        return (power(n, p // 2, mod_) ** 2) % mod_
+    if p % 2 == 1:
+        return (n * power(n, p - 1, mod_)) % mod_
+
+
+if __name__ == "__main__":
+    main()

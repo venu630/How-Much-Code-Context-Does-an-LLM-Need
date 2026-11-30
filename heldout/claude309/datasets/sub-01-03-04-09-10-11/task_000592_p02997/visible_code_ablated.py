@@ -1,0 +1,83 @@
+sys.setrecursionlimit(10**5)
+stdin = sys.stdin
+bisect_left = bisect.bisect_left
+bisect_right = bisect.bisect_right
+return list(map(int,stdin.readline().split()))
+return list(map(float,stdin.readline().split()))
+return list(map(lambda x:int(x)-1,stdin.readline().split()))
+return int(stdin.readline())
+return float(stdin.readline())
+return list(map(list,stdin.readline().split()))
+return list(stdin.readline().rstrip())
+return [II()for _ in range(n)]
+return [LI()for _ in range(n)]
+return [IF()for _ in range(n)]
+return [LI()for _ in range(n)]
+return [LI_()for _ in range(n)]
+return [S()for _ in range(n)]
+return [LS()for _ in range(n)]
+mod = 1000000007
+inf = float('INF')
+    s=S()
+    for i in range(3):
+            print("Bad")
+            return
+    print("Good")
+    return
+    n,l=LI()
+    lis= [l+i for i in range(n)]
+    s=sum(lis)
+    a=inf
+    for i in lis:
+            a=i
+    print(s-a)
+    return
+        a,b=max(a,b),min(a,b)
+        while b:
+            a,b=b,a%b
+        return a
+        return a*b//gcd(a,b)
+    a,b,c,d=LI()
+    x=b//c- (a-1)//c
+    y=b//d- (a-1)//d
+    z=b//lcm(c,d)- (a-1)//lcm(c,d)
+    print(b-a+1-(x+y-z))
+    return
+    n=II()
+    ab=LIR(n)
+    ab.sort(key=lambda x:x[1])
+    now=0
+    for a, b in ab:
+        now+=a
+            continue
+        print("No")
+        return
+    print("Yes")
+    return
+    n,k=LI()
+        print(-1)
+        return
+    d= (n-1)* (n-2)//2-k
+    a= [[]for i in range(n)]
+    for i in range(n):
+            a[i].append(1)
+            a[1].append(i)
+    l=0
+    m=2
+    [MASK]
+    aa=0
+    ans= []
+    for num,i in enumerate(a):
+        for l in i:
+                aa+=1
+                ans.append((num+1,l+1))
+    print(aa)
+    for x, y in ans:
+        print(x, y)
+    return
+    n=II()
+    xy=LIR(n)
+    return
+    return
+    return
+    E()

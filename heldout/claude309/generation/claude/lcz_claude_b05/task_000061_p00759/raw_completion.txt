@@ -1,0 +1,64 @@
+Looking at the code, I need to understand what the `[MASK]` section should do. It needs to:
+
+1. Parse the maze input into an edge graph `e`
+2. Build the list of doors `ds` (each door is a pair of adjacent rooms)
+3. Compute shortest distances from start `(0,0)` to all nodes (`sd`)
+4. Set up `rd` (shortest distances from exit `(n-1,m-1)`)
+
+Looking at the rest of the code:
+- `ds` is a list of sets (each door is represented as a set of two adjacent rooms)
+- `e` maps rooms to their neighbors (via doors)
+- `nd` is computed using `search` from `(n-1,m-1)` with each door `ns` blocked
+- `search2` uses `nd` and `rd`
+- `r = rd[(n-1,m-1)][0]` - so `rd` must be the result of `search2((0,0))`
+
+The input format: odd-indexed lines (0-based) have horizontal doors (w-1 values), even-indexed lines have vertical doors (w values). Wait, re-reading: first line starts with space, has w-1 integers for horizontal connections in row 0. Second line has w integers for vertical connections between rows 0 and 1. Alternating.
+
+So `a[0]` = horizontal doors in row 0 (w-1 values), `a[1]` = vertical doors between row 0 and 1 (w values), `a[2]` = horizontal doors in row 1, etc.
+
+Door value 0 = door exists, 1 = no door.
+
+```python
+        for i in range(n):
+            # horizontal doors in row i
+            for j in range(m-1):
+                if a[2*i][j] == 0:
+                    e[(i,j)].add((i,j+1))
+                    e[(i,j+1)].add((i,j))
+                    ds.append({(i,j),(i,j+1)})
+            # vertical doors between row i and i+1
+            if i < n-1:
+                for j in range(m):
+                    if a[2*i+1][j] == 0:
+                        e[(i,j)].add((i+1,j))
+                        e[(i+1,j)].add((i,j))
+                        ds.append({(i,j),(i+1,j)})
+
+        sd = search((0,0), set())
+        rd = search2((0,0))
+```
+
+Wait, but `search2` uses `ns` which is not defined at that scope. Looking more carefully, `search2` references `ns` from outer scope - that seems like a bug in the original but it's defined in the loop above. Actually `ns` would be the last value from the `for ns in ds` loop. But `search2` is called after that loop with `search2((0,0))`.
+
+Actually `search2` should not filter by `ns` - but it does reference it. Since after the loop `ns` is the last door set, and `search2` is called once... this seems intentional to use the last `ns`. But that can't be right for correctness.
+
+Looking again - `search2` is the main path search that uses `nd` values. The `ns` filtering in `search2` seems wrong but it's existing code. The `[MASK]` just needs to build the graph and compute `sd` and `rd`.
+
+```python
+        for i in range(n):
+            for j in range(m-1):
+                if a[2*i][j] == 0:
+                    e[(i,j)].add((i,j+1))
+                    e[(i,j+1)].add((i,j))
+                    ds.append({(i,j),(i,j+1)})
+            if i < n-1:
+                for j in range(m):
+                    if a[2*i+1][j] == 0:
+                        e[(i,j)].add((i+1,j))
+                        e[(i+1,j)].add((i,j))
+                        ds.append({(i,j),(i+1,j)})
+
+        sd = search((0,0), set())
+        ns = set()
+        rd = search2((0,0))
+```

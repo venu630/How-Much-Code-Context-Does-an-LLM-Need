@@ -1,0 +1,80 @@
+sys.setrecursionlimit()
+INF = 10 ** 9 + 1  
+MOD = 998244353
+    print(*x, file=sys.stderr)
+      
+    
+      
+    
+    [MASK]
+    
+     
+    input()
+     
+    for i in range(K):
+        SS.append(tuple(map(int,input().split())))
+    print(solve(N, K, SS))
+T1 = """
+5 2
+1 1
+3 4
+"""
+TEST_T1 = """
+>>> as_input(T1)
+>>> main()
+4
+"""
+T2 = """
+5 2
+3 3
+5 5
+"""
+TEST_T2 = """
+>>> as_input(T2)
+>>> main()
+0
+"""
+T3 = """
+5 1
+1 2
+"""
+TEST_T3 = """
+>>> as_input(T3)
+>>> main()
+5
+"""
+T4 = """
+60 3
+5 8
+1 3
+10 15
+"""
+TEST_T4 = """
+>>> as_input(T4)
+>>> main()
+221823067
+"""
+T5 = """
+10 1
+1 2
+"""
+TEST_T5 = """
+>>> as_input(T5)
+>>> main()
+55
+"""
+    doctest.testmod()
+    
+    for k in sorted(g):
+            doctest.run_docstring_examples(g[k],g,name=k)
+    "use in test, use given string as input file"
+    
+    
+    f.readline()
+    f.read()
+input = sys.stdin.buffer.readline
+read = sys.stdin.buffer.read
+    print("testing")
+    _test()
+    sys.exit()
+main()

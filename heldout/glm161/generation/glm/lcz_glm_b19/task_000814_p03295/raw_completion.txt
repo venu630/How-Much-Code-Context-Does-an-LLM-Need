@@ -1,0 +1,107 @@
+To solve this problem, we need to find the minimum number of bridges to remove such that for each request, the path between islands \(a_i\) and \(b_i\) is broken. The key observation here is that the problem can be transformed into a maximum bipartite matching problem, which can be efficiently solved using the Ford-Fulkerson algorithm or a similar max-flow algorithm.
+
+### Approach
+1. **Problem Transformation**: The problem can be modeled as a bipartite graph where the bridges are edges between islands. Each request \(a_i, b_i\) requires that there is no path from \(a_i\) to \(b_i\) after removing some bridges. The solution involves finding the minimal set of bridges (edges) whose removal disconnects all such pairs. This is equivalent to finding a minimal edge cover in the graph, which can be approached using max-flow techniques.
+2. **Flow Network Construction**: Construct a flow network where:
+   - The source node is connected to all \(a_i\) nodes with capacity 1.
+   - All \(b_i\) nodes are connected to the sink node with capacity 1.
+   - The bridges between consecutive islands are edges with capacity 1.
+3. **Max-Flow Calculation**: The maximum flow from the source to the sink in this network will give the maximum number of requests that can be satisfied by removing bridges. The minimal number of bridges to remove is then \(M - \text{max\_flow}\), where \(M\) is the total number of requests.
+
+### Solution Code
+```python
+def main():
+    import sys
+    from collections import deque
+    input = sys.stdin.read
+    data = input().split()
+    idx = 0
+    N = int(data[idx])
+    idx += 1
+    M = int(data[idx])
+    idx += 1
+    
+    # We'll model this as a bipartite graph problem using max flow
+    # The bridges are edges between nodes 1..N-1 (bridge i connects i and i+1)
+    # Each request (a_i, b_i) requires that the path from a_i to b_i is broken
+    # The solution is to find the minimal set of bridges to remove such that all requests are disconnected
+    # This is equivalent to finding the minimal edge cover in the graph, which can be solved via max flow
+    
+    # Create a flow network:
+    # Source is 0, sink is N+1
+    # For each request (a_i, b_i), add an edge from source to a_i (capacity 1), and from b_i to sink (capacity 1)
+    # The bridges are edges between i and i+1 (capacity 1)
+    
+    size = N + 2
+    adj = [[] for _ in range(size)]
+    capacity = [[0] * size for _ in range(size)]
+    
+    # Add edges from source (0) to a_i
+    # Add edges from b_i to sink (N+1)
+    # Add edges between i and i+1 (bridges)
+    requests = []
+    for _ in range(M):
+        a = int(data[idx])
+        b = int(data[idx + 1])
+        idx += 2
+        requests.append((a, b))
+        # Edge from source to a
+        adj[0].append(a)
+        adj[a].append(0)
+        capacity[0][a] = 1
+        # Edge from b to sink
+        adj[b].append(N + 1)
+        adj[N + 1].append(b)
+        capacity[b][N + 1] = 1
+    
+    # Add bridge edges
+    for i in range(1, N):
+        adj[i].append(i + 1)
+        adj[i + 1].append(i)
+        capacity[i][i + 1] = 1
+    
+    # Implement BFS for Ford-Fulkerson
+    def bfs(s, t):
+        parent = [-1] * size
+        parent[s] = -2
+        q = deque()
+        q.append(s)
+        min_capacity = [0] * size
+        min_capacity[s] = float('inf')
+        
+        while q:
+            u = q.popleft()
+            for v in adj[u]:
+                if parent[v] == -1 and capacity[u][v] > 0:
+                    parent[v] = u
+                    min_capacity[v] = min(min_capacity[u], capacity[u][v])
+                    if v == t:
+                        return min_capacity[t], parent
+                    q.append(v)
+        return 0, parent
+    
+    max_flow = 0
+    while True:
+        flow, parent = bfs(0, N + 1)
+        if flow == 0:
+            break
+        max_flow += flow
+        v = N + 1
+        while v != 0:
+            u = parent[v]
+            capacity[u][v] -= flow
+            capacity[v][u] += flow
+            v = u
+    
+    print(M - max_flow)
+
+if __name__ == '__main__':
+    main()
+```
+
+### Explanation
+1. **Flow Network Setup**: The flow network is constructed with a source node (0) connected to all \(a_i\) nodes and all \(b_i\) nodes connected to a sink node (N+1). The bridges between consecutive islands are edges with capacity 1.
+2. **BFS for Augmenting Paths**: The BFS function finds the shortest path from the source to the sink in the residual graph, updating the parent pointers and the minimum capacity along the path.
+3. **Max-Flow Calculation**: The Ford-Fulkerson algorithm uses BFS to find augmenting paths, updating the residual capacities until no more augmenting paths can be found. The max-flow value gives the number of requests that can be satisfied without removing any bridges. The answer is \(M - \text{max\_flow}\), representing the minimal bridges to remove to disconnect all requested paths.
+
+This approach efficiently transforms the problem into a max-flow problem, leveraging the Ford-Fulkerson algorithm to find the solution in polynomial time.

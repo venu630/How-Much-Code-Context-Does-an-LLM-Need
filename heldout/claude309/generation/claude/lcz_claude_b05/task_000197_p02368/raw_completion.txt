@@ -1,0 +1,71 @@
+Looking at the `reverse_post` function, I need to understand what it does:
+
+1. It computes a reverse postorder traversal of the graph
+2. It uses `visit` and `leave` callbacks in a DFS
+3. `visit` marks a node as visited and returns True if it's newly visited
+4. `leave` appends the node to `vs` when leaving (postorder), then returns False
+5. The function returns `reversed(vs)` which gives reverse postorder
+
+The `[MASK]` needs to iterate over all vertices and perform DFS using a stack, calling `visit` when entering a node and `leave` when finishing it.
+
+Looking at the pattern: we need an iterative DFS that handles both "entering" and "leaving" a node. A common approach is to push a node twice or use a sentinel.
+
+The `visit` function returns `True` if newly visited, `False` if already visited.
+The `leave` function appends to `vs` and returns `False`.
+
+For iterative DFS with postorder tracking, we can push `(node, callback)` pairs or use a trick where we push the leave action after pushing children.
+
+Given the existing `visit` and `leave` functions that return booleans, a clean approach is to use a stack with tuples of `(node, callback)`:
+
+```python
+for s in range(graph.v):
+    stack = [(s, visit), (s, leave)]
+    while stack:
+        v, action = stack.pop()
+        if action(v):
+            stack.extend([(e.dest, leave) for e in graph.adj(v)] +
+                        [(e.dest, visit) for e in graph.adj(v)])
+```
+
+Wait, let me think more carefully. When `visit(v)` returns True (newly visited), we want to:
+1. Schedule `leave(v)` to run after all descendants
+2. Visit all neighbors
+
+A standard pattern:
+
+```python
+for s in range(graph.v):
+    stack = [(s, visit), (s, leave)]
+    while stack:
+        v, action = stack.pop()
+        if action(v):
+            for e in graph.adj(v):
+                stack.append((e.dest, leave))
+                stack.append((e.dest, visit))
+```
+
+When we pop `(s, visit)`: if newly visited, push `leave` for neighbors then `visit` for neighbors (so visit is processed first). But we already pushed `(s, leave)` initially...
+
+Let me reconsider. Push `(s, leave)` first (bottom), then `(s, visit)` on top. When `visit(s)` returns True, push neighbors' `(dest, leave)` and `(dest, visit)` pairs. The `(s, leave)` will execute after all descendants finish.
+
+for s in range(graph.v):
+    stack = [(s, leave), (s, visit)]
+    while stack:
+        v, action = stack.pop()
+        if action(v):
+            for e in graph.adj(v):
+                stack.append((e.dest, leave))
+                stack.append((e.dest, visit))
+
+This looks correct. `visit` returns True only first time, `leave` returns False always (so the `if` won't re-push for leave).
+
+```python
+for s in range(graph.v):
+    stack = [(s, leave), (s, visit)]
+    while stack:
+        v, action = stack.pop()
+        if action(v):
+            for e in graph.adj(v):
+                stack.append((e.dest, leave))
+                stack.append((e.dest, visit))
+```

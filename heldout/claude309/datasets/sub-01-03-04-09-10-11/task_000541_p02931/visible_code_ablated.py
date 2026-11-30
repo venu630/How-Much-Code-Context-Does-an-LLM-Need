@@ -1,0 +1,45 @@
+sys.setrecursionlimit(2147483647)
+INF = 10 ** 13
+return list(map(int,sys.stdin.buffer.readline().split()))
+return int(sys.stdin.buffer.readline())
+return sys.stdin.buffer.readline().rstrip().decode('utf-8').split()
+return sys.stdin.buffer.readline().rstrip().decode('utf-8')
+return [I()for i in range(n)]
+return [LI()for i in range(n)]
+return [S()for i in range(n)]
+return [LS()for i in range(n)]
+return [list(S())for i in range(n)]
+return [[int(j)for j in list(S())]for i in range(n)]
+mod = 1000000007
+        self.table= [-1]*n
+        self.size= [1]*n
+        self.cycle= [0]*n
+        self.group_num=n
+            return x
+            self.table[x]=self.root(self.table[x])
+            return self.table[x]
+        return self.root(x)==self.root(y)
+        return self.size[self.root(x)]
+        r1=self.root(x)
+        r2=self.root(y)
+            return
+        d1=self.table[r1]
+        d2=self.table[r2]
+        [MASK]
+        self.group_num-=1
+        return self.cycle[self.root(x)]
+        self.cycle[self.root(x)]+=1
+        return
+n, h, w = LI()
+uf = UnionFind(h + w)
+ans = 0
+rca = sorted(LIR(n), key=lambda x:x[2], reverse=True)
+for r, c, a in rca:
+    r-=1;c-=1
+            continue
+            uf.add_cycle(r)
+            ans+=a
+            continue
+            uf.unite(r,h+c)
+            ans+=a
+print(ans)

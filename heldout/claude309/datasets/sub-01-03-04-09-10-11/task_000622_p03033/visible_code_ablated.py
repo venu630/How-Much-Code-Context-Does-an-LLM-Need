@@ -1,0 +1,73 @@
+sys.stdin.readline
+        self.node=None
+        L= []
+                recursiveSearch(node.left)
+            L.append((node.val,node.priority))
+                recursiveSearch(node.right)
+        recursiveSearch(self.node)
+        return str(L)
+        i=self.bisect(x)
+        self.node=self.insert(self.node,i,x)
+        i=self.bisect(x)
+        self.node=self.erase(self.node,i)
+    
+                return 0
+            res=0
+            [MASK]
+        return recursiveSearch(self.node)
+        t=self.node
+                return t.val
+            return self.__getitem__(k,t.left)
+            return t.val
+                return t.val
+            return self.__getitem__(k-self.count(t.left)-1,t.right)
+            self.val=x
+            self.priority=random.randint(0,1<<30)
+            self.left=None
+            self.right=None
+            self.cnt=1
+            return str(self.val)
+        return 0if t is None else t.cnt
+        t.cnt=self.count(t.left)+self.count(t.right)+1
+        return t
+        return r
+        return l
+            l.right=self.merge(l.right,r)
+            return self.update(l)
+            r.left=self.merge(l,r.left)
+            return self.update(r)
+    
+        return None,None
+            s=self.split(t.left,k)
+            t.left=s[1]
+            return s[0],self.update(t)
+            s=self.split(t.right,k-self.count(t.left)-1)
+            t.right=s[0]
+            return self.update(t),s[1]
+        l,r=self.split(t,k)
+        return self.merge(self.merge(l,self.Node(x)),r)
+        l,r=self.split(t,k)
+        _,r=self.split(r,1)
+        return self.merge(l,r)
+n,p=map(int,input().split())
+e=[]
+for _ in range(n):
+    s,t,x=map(int,input().split())
+    e.append((s-x,1,x))
+    e.append((t-x,-1,x))
+e.sort()
+q = deque()
+for _ in range(p):
+    q.append(int(input()))
+s=Treap()
+for t,f,x in e:
+    while t > q[0]:
+        q.popleft()
+            print(s[0])
+            print(-1)
+            sys.exit()
+        s.add(x)
+        s.remove(x)
+while q:
+    q.pop()
+    print(-1)

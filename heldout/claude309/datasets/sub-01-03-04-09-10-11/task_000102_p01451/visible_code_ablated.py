@@ -1,0 +1,52 @@
+sys.setrecursionlimit(10**7)
+inf = 10**20
+eps = 1.0 / 10**13
+mod = 10**9+7
+dd = [(-1,0),(0,1),(1,0),(0,-1)]
+ddn = [(-1,0),(-1,1),(0,1),(1,1),(1,0),(1,-1),(0,-1),(-1,-1)]
+return [int(x)for x in sys.stdin.readline().split()]
+return [int(x)-1for x in sys.stdin.readline().split()]
+return [float(x)for x in sys.stdin.readline().split()]
+return sys.stdin.readline().split()
+return int(sys.stdin.readline())
+return float(sys.stdin.readline())
+return input()
+return print(s, flush=True)
+    x1,y1=a1
+    x2,y2=a2
+    x3,y3=b1
+    x4,y4=b2
+    tc= (x1-x2)*(y3-y1)+(y1-y2)*(x1-x3)
+    td= (x1-x2)*(y4-y1)+(y1-y2)*(x1-x4)
+    return tc*td<0
+    return _kosa(a1,a2,b1,b2)and _kosa(b1,b2,a1,a2)
+    return math.sqrt((x1-x2)**2+ (y1-y2)**2)
+    return distance(a[0],a[1],b[0],b[1])
+    rr= []
+        a= [LI()for _ in range(n)]
+        b= [LI()for _ in range(m)]
+            d=collections.defaultdict(lambda:inf)
+            s=0
+            t=1
+            d[s]=0
+            q= []
+            heapq.heappush(q, (0,s))
+            v=collections.defaultdict(bool)
+            [MASK]
+            return-1
+        ad=distance_p(a[0],a[1])
+        bd=distance_p(b[0],b[1])
+        ar=search(a,b[0],b[1],list(range(1,n)))
+        br=search(b,a[0],a[1],list(range(1,m)))
+        r=-1
+                return r
+            return'{:0.9f}'.format(br+ad)
+            return'{:0.9f}'.format(ar+bd)
+        return'{:0.9f}'.format(min(ar+bd,br+ad))
+    while 1:
+        n,m=LI()
+            break
+        rr.append(f(n,m))
+        break
+    return'\n'.join(map(str,rr))
+print(main())

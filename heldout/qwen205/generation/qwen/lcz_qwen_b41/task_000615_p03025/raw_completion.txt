@@ -1,0 +1,115 @@
+Looking at this problem, I need to find the expected number of games until one player reaches N wins.
+
+Let me analyze the structure:
+
+1. Each game has:
+   - Takahashi wins with probability p = A/100
+   - Aoki wins with probability q = B/100  
+   - Draw with probability r = C/100
+
+2. The game continues until either Takahashi or Aoki gets N wins.
+
+The key insight is to use dynamic programming or combinatorial counting. For the game to end with Takahashi winning, we need exactly N wins for Takahashi and j wins for Aoki (where 0 ≤ j < N), and the last game must be a win for Takahashi. Similarly for Aoki winning.
+
+Let's denote:
+- p = A/100, q = B/100, r = C/100
+- The probability that Takahashi wins the match with exactly j wins for Aoki is: C(N-1+j, j) * p^N * q^j * (1/(1-r))^(N+j) ??? 
+
+Wait, actually since draws don't contribute to wins but still count as games, we need to consider that each "effective" game (non-draw) occurs with probability (p+q) = (A+B)/100, and given that a game is not a draw, Takahashi wins with probability p/(p+q) and Aoki with q/(p+q).
+
+But the expected number of total games can be computed as follows:
+
+Let E(i,j) be the expected number of additional games when Takahashi has i wins and Aoki has j wins.
+We want E(0,0).
+
+Base cases: E(N,j) = 0 for j < N, E(i,N) = 0 for i < N.
+
+Recurrence: E(i,j) = 1 + p*E(i+1,j) + q*E(i,j+1) + r*E(i,j)
+
+Solving: E(i,j) = (1 + p*E(i+1,j) + q*E(i,j+1)) / (1-r) = (1 + p*E(i+1,j) + q*E(i,j+1)) / (p+q)
+
+This DP would be O(N^2) which is too slow for N=100000.
+
+Alternative approach: Use linearity of expectation and combinatorial counting.
+
+The game ends when either player reaches N wins. Consider the case where Takahashi wins the match. This happens when Takahashi gets his Nth win and Aoki has j wins (0 ≤ j < N). The total number of non-draw games is N+j, and the last game must be a win for Takahashi. The number of ways to arrange the first N-1+j games with N-1 Takahashi wins and j Aoki wins is C(N-1+j, j).
+
+But each game can be a draw, so the actual number of total games is more complex.
+
+Actually, let's think differently. Let X be the number of games played. Each game is independent. Let I_k be indicator that game k is played. Then E[X] = sum_{k≥1} P(game k is played).
+
+Game k is played iff after k-1 games, neither player has reached N wins yet.
+
+But this is also complex.
+
+Looking at the sample: N=1, A=25, B=25, C=50. Expected games = 2.
+
+If p = 0.25, q = 0.25, r = 0.5, then the number of games is geometric with success probability p+q = 0.5, so expected games = 1/(p+q) = 2. That matches!
+
+For general N, the expected number of games can be computed as:
+
+E = sum_{i=0}^{N-1} sum_{j=0}^{N-1} P(Takahashi has i wins, Aoki has j wins after some games) * (expected additional games from state (i,j))
+
+But again, this is O(N^2).
+
+Wait, there's a known formula for this problem. Let's denote:
+- Let p = A/100, q = B/100, r = C/100
+- Let s = p + q = (A+B)/100
+
+The expected number of games is the same as the expected number of trials until one of two binomial processes reaches N successes, where each trial results in success1 with prob p/s, success2 with prob q/s, or nothing with prob r, but we count all trials.
+
+Actually, we can think of it as: each game contributes 1 to the count. The process stops when either player reaches N wins.
+
+A better approach: Use the fact that the expected number of games equals the sum over all states (i,j) with i<N, j<N of the expected number of visits to state (i,j).
+
+Let f(i,j) be the expected number of visits to state (i,j). Then f(0,0) = 1 + r*f(0,0) + ... wait no.
+
+Actually, f(i,j) satisfies:
+- f(0,0) = 1 + r*f(0,0) + p*f(-1,0) + q*f(0,-1) → but boundaries are tricky.
+
+Standard approach: f(i,j) = (p+q)*f(i,j) + [i==0 and j==0] ? No.
+
+Let me recall: For a Markov chain, the expected number of visits to state (i,j) starting from (0,0) satisfies:
+f(0,0) = 1 + r*f(0,0) + p*f(-1,0) + q*f(0,-1) → but we can't go negative.
+
+Actually, for i≥0, j≥0, i<N, j<N:
+f(i,j) = δ_{i0}δ_{j0} + p*f(i-1,j) + q*f(i,j-1) + r*f(i,j)
+
+Where f(i,j) = 0 if i<0 or j<0 or i≥N or j≥N.
+
+Solving: f(i,j) = δ_{i0}δ_{j0} + p*f(i-1,j) + q*f(i,j-1) + r*f(i,j)
+=> f(i,j)*(1-r) = δ_{i0}δ_{j0} + p*f(i-1,j) + q*f(i,j-1)
+=> f(i,j) = (δ_{i0}δ_{j0} + p*f(i-1,j) + q*f(i,j-1)) / (p+q)
+
+This is still O(N^2).
+
+But looking at the code structure, it seems to use combinatorial formulas with precomputed factorials.
+
+Let me look at the code more carefully:
+
+- There's `mod_COM` function and `COMinit()` 
+- There's `k_factor` function with memoization
+- The main computation uses `an = pow(a, N, MOD)` and then loops over j in range(N)
+
+The formula seems to be:
+res = sum_{j=0}^{N-1} [something with C(N+j-1, j) or similar]
+
+For the case where C=0 (no draws), this is a classic problem. The expected number of games when A and B play until one reaches N wins is known to be:
+
+E = sum_{k=0}^{N-1} C(N-1+k, k) * (p^N * q^k * (N+k) + q^N * p^k * (N+k)) / (p^N + q^N - something) 
+
+Wait, no. Actually, for the case C=0, the probability that Takahashi wins is sum_{k=0}^{N-1} C(N-1+k, k) * p^N * q^k.
+
+And the expected number of games given Takahashi wins is sum_{k=0}^{N-1} C(N-1+k, k) * p^N * q^k * (N+k) / P(Takahashi wins).
+
+So overall E = [sum_{k=0}^{N-1} C(N-1+k, k) * p^N * q^k * (N+k) + sum_{k=0}^{N-1} C(N-1+k, k) * q^N * p^k * (N+k)] / (p^N + q^N - overlap) but actually the events are disjoint.
+
+Actually, the total expectation is:
+E = sum_{k=0}^{N-1} C(N-1+k, k) * p^N * q^k * (N+k) + sum_{k=0}^{N-1} C(N-1+k, k) * q^N * p^k * (N+k)
+
+But this is not quite right because the probabilities don't sum to 1 when C=0.
+
+Wait, when C=0, p+q=1, and the probability that Takahashi wins is sum_{k=0}^{N-1} C(N-1+k, k) * p^N * q^k, and similarly for Aoki.
+
+Let P_T = sum_{k=0}^{N-1} C(N-1+k, k) * p^N * q^k
+Let P_A =

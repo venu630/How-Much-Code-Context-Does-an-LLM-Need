@@ -1,0 +1,44 @@
+sys.setrecursionlimit()
+input=sys.stdin.readline
+
+inf=float('inf')
+mod = 10**9+7
+    for a in A:     print(*a,sep='\n')
+ 
+ input()
+ input()
+ input()
+ 
+    input()
+ 
+    
+    
+    
+    input()
+ input()
+ input()
+ input()
+        
+         
+    
+             
+             
+    
+             
+             
+             
+             
+             
+             
+    
+             
+             
+             
+             
+             
+             
+             
+             
+    
+    [MASK]
+    main()

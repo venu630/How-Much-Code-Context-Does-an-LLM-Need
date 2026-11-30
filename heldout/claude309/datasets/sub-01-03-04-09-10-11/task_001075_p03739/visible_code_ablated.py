@@ -1,0 +1,73 @@
+sys.setrecursionlimit(100000)
+input = sys.stdin.readline
+mod = 10**9+7
+Max = sys.maxsize
+
+    return list(map(int,input().split()))
+
+    return map(int,input().split())
+
+    return int(input())
+
+    a= []
+        return []
+    aa=x[0]
+    su=1
+    for i in range(len(x)-1):
+            a.append([aa,su])
+            aa=x[i+1]
+            su=1
+            su+=1
+    a.append([aa,su])
+    return a
+
+    return" ".join(map(str,x))
+
+    return max(map(max,x))
+
+    k=bs.bisect_left(a,x)
+        return True
+        return False
+    ans=1
+    while n:
+            ans*=x
+        x*=x
+        n>>=1
+    return ans
+"""
+def nibu(x,n,r):
+    ll = 0
+    rr = r
+    while True:
+        mid = (ll+rr)//2
+    if rr == mid:
+        return ll
+    if (ここに評価入れる):
+        rr = mid
+    else:
+        ll = mid+1
+"""
+n = onem()
+a = l()
+po = [a[i] for i in range(n)]
+for i in range(1,n):
+    po[i]+=po[i-1]
+co = 0
+ans = 0
+for i in range(n):
+    po[i]+=co
+    [MASK]
+anss = 0
+co = 0
+po = [a[i] for i in range(n)]
+for i in range(1,n):
+    po[i]+=po[i-1]
+for i in range(n):
+    po[i]+=co
+            continue
+            co+=abs(po[i])+1
+            anss+=abs(po[i])+1
+            continue
+            co-=abs(po[i])+1
+            anss+=abs(po[i])+1
+print(min(ans,anss))

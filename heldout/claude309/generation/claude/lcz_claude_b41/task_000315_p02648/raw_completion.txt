@@ -1,0 +1,60 @@
+Looking at the code, I need to understand what the `[MASK]` placeholder is doing inside the `__judgeValue` method.
+
+The context shows:
+1. We're iterating over indices from `len(fixed_list)` to `len(self.index_list)` (the unfixed variables)
+2. We're building `evaluate_list` which starts as a copy of `fixed_list`
+3. We need to solve the relaxation of the knapsack problem for the unfixed variables
+4. The relaxation allows fractional items (greedy by value/weight ratio)
+
+The items are sorted by value/weight ratio (stored in `self.target_array[:,2]` which seems to be the ratio). For the relaxation, we greedily add items until we can't fit a whole item, then add a fraction.
+
+Looking at the structure:
+- `self.target_array` has columns: index (0), weight (1), value/weight ratio or value (2)
+- Items in `index_list` are sorted by ratio
+- For the relaxation, we add items greedily
+
+The loop goes through unfixed items and builds `evaluate_list` with fractional values for the relaxation:
+
+```python
+            remaining_weight = self.max_weight - sum_weight
+            item_weight = self.target_array[self.index_list[index], 1]
+            if remaining_weight >= item_weight:
+                evaluate_list.append(1)
+                sum_weight += item_weight
+            else:
+                evaluate_list.append(remaining_weight / item_weight)
+                sum_weight = self.max_weight + 1  # force exit after this
+                break
+```
+
+But looking more carefully at the loop structure - after the loop, it checks if `len(fixed_list) == len(self.index_list)`. The loop fills `evaluate_list` for the relaxation. The `break` would exit the for loop but we need to handle the remaining items too.
+
+The relaxation fills fractional values greedily:
+
+```python
+            remaining_weight = self.max_weight - sum_weight
+            item_weight = self.target_array[self.index_list[index], 1]
+            if remaining_weight >= item_weight:
+                evaluate_list.append(1)
+                sum_weight += item_weight
+            else:
+                evaluate_list.append(remaining_weight / item_weight)
+                for j in range(index + 1, len(self.index_list)):
+                    evaluate_list.append(0)
+                break
+```
+
+This fills the evaluate_list with the fractional relaxation solution, then the code after the loop checks if the relaxation value beats the current best.
+
+```python
+            remaining_weight = self.max_weight - sum_weight
+            item_weight = self.target_array[self.index_list[index], 1]
+            if remaining_weight >= item_weight:
+                evaluate_list.append(1)
+                sum_weight += item_weight
+            else:
+                evaluate_list.append(remaining_weight / item_weight)
+                for j in range(index + 1, len(self.index_list)):
+                    evaluate_list.append(0)
+                break
+```

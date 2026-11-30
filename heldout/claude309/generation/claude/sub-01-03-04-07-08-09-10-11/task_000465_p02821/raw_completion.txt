@@ -1,0 +1,86 @@
+Looking at this problem, I need to find the maximum happiness from M handshakes where each handshake (x, y) can be used at most once.
+
+Key insight: Sort A in descending order. The best handshakes use the largest values. For the top-k guests, we can form k² pairs. We want to find the minimum k such that k² >= M, then use the top pairs.
+
+Let me think about the approach:
+1. Sort A descending
+2. Binary search for the minimum "cutoff" value such that we can select M pairs from the top guests
+3. The pairs (x, y) where A[x] + A[y] is maximized
+
+The strategy: Consider all pairs sorted by A_x + A_y descending. We want the sum of top M pairs.
+
+For a threshold value `t`, count how many pairs (i,j) have A[i] + A[j] >= t. Binary search on t to find the right threshold.
+
+For each i, count j's where A[j] >= t - A[i] using binary search on sorted array.
+
+Then sum up: pairs strictly above threshold get full value, remaining pairs at exactly threshold fill up to M.
+
+```python
+import sys
+from bisect import bisect_left
+
+def slv(N, M, A):
+    A.sort(reverse=True)
+    
+    # Binary search on the threshold value t
+    # Count pairs with A[i]+A[j] >= t
+    def count_and_sum(t):
+        cnt = 0
+        total = 0
+        for i in range(N):
+            # find number of j where A[j] >= t - A[i]
+            need = t - A[i]
+            # A is sorted descending, find leftmost index where A[j] < need
+            # bisect_left on reversed array
+            lo, hi = 0, N
+            while lo < hi:
+                mid = (lo + hi) // 2
+                if A[mid] >= need:
+                    lo = mid + 1
+                else:
+                    hi = mid
+            j_count = lo  # number of j's with A[j] >= need
+            cnt += j_count
+            # sum of A[j] for j in [0, j_count)
+            total += A[i] * j_count + prefix[j_count]
+        return cnt, total
+    
+    prefix = [0] * (N + 1)
+    for i in range(N):
+        prefix[i+1] = prefix[i] + A[i]
+    
+    # Binary search on threshold
+    lo, hi = 0, 2 * A[0] + 1
+    while lo < hi:
+        mid = (lo + hi + 1) // 2
+        cnt, _ = count_and_sum(mid)
+        if cnt >= M:
+            lo = mid
+        else:
+            hi = mid - 1
+    
+    t = lo
+    cnt_above, sum_above = count_and_sum(t + 1)
+    cnt_at, sum_at = count_and_sum(t)
+    
+    # cnt_above pairs with value > t, cnt_at pairs with value >= t
+    # We need M pairs total
+    # Use all cnt_above pairs, then fill with (M - cnt_above) pairs of value t
+    ans = sum_above + (M - cnt_above) * t
+    return ans
+
+def main():
+    N, M = map(int, input().split())
+    A = list(map(int, input().split()))
+    print(slv(N, M, A))
+
+import sys
+input = sys.stdin.readline
+main()
+```
+
+The missing `[MASK]` part based on context is the return statement in `slv`:
+
+```python
+    return ans
+```

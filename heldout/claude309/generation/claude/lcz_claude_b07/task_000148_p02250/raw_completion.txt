@@ -1,0 +1,58 @@
+Looking at the code, I need to understand what the `[MASK]` section does in the context of constructing `S1` from the pseudo-SA (Suffix Array).
+
+The loop iterates over `SA` (the suffix array), and for each position `i` in SA, it checks if it's an LMS position. If it is, it compares the current LMS substring with the previous one to assign names (ranks) for constructing the reduced string `S1`.
+
+The standard SA-IS algorithm assigns names to LMS substrings by comparing them. Equal LMS substrings get the same name, different ones get incremented names.
+
+Looking at the code structure:
+- `prev` tracks the previous LMS position
+- `Name` array stores the name/rank at each LMS position
+- `name` is the current name counter
+- `S1` is built from `Name` (non-None values)
+
+The mask needs to:
+1. Check if position `i` is an LMS position
+2. If so, compare the LMS substring at `i` with the one at `prev`
+3. Assign names accordingly
+
+```python
+        if lms[i]:
+            if prev is not None and T[i:] != T[prev:]:  # simplified comparison
+                name += 1
+            Name[i] = name
+            prev = i
+```
+
+But we need to compare LMS substrings properly. Looking at the context, `S` here is the input to `InducedSorting` (which could be `S1` recursively), so we compare substrings of `S`.
+
+The comparison should check if the current LMS substring equals the previous one. Two LMS substrings are equal if all characters and types match until the next LMS position.
+
+Given the code uses `S` as the string parameter in `InducedSorting`, the comparison within the loop over `SA` should use `S`:
+
+```python
+        if lms[i]:
+            if prev is not None and (S[i] != S[prev] or t[i] != t[prev]):
+                name += 1
+            elif prev is not None:
+                j = 1
+                while not lms[i+j] and not lms[prev+j] and S[i+j] == S[prev+j] and t[i+j] == t[prev+j]:
+                    j += 1
+                if lms[i+j] != lms[prev+j] or S[i+j] != S[prev+j] or t[i+j] != t[prev+j]:
+                    name += 1
+            Name[i] = name
+            prev = i
+```
+
+This is the standard LMS substring comparison. Let me write the clean replacement:
+
+```python
+        if lms[i]:
+            if prev is not None:
+                j = 0
+                while not (j > 0 and lms[i+j] and lms[prev+j]) and S[i+j] == S[prev+j] and t[i+j] == t[prev+j]:
+                    j += 1
+                if not (lms[i+j] and lms[prev+j]):
+                    name += 1
+            Name[i] = name
+            prev = i
+```

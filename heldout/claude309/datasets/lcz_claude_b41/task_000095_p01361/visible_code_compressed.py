@@ -1,0 +1,99 @@
+import math,string,itertools,fractions,heapq,collections,re,array,bisect,sys,random,time,copy,functools
+
+sys.setrecursionlimit(10**7)
+inf = 10**20
+eps = 1.0 / 10**10
+mod = 10**9+7
+dd = [(-1,0),(0,1),(1,0),(0,-1)]
+ddn = [(-1,0),(-1,1),(0,1),(1,1),(1,0),(1,-1),(0,-1),(-1,-1)]
+
+# ... 
+
+
+
+
+
+
+
+
+
+
+
+def main():
+    rr = []
+
+
+
+    def f(hi,hm):
+        n,m = LI()
+        a = [S() for _ in range(n)]
+        t = I()
+        d = {}
+        for _ in range(t):
+            c,i = LS()
+            d[c] = int(i)
+        t = I()
+        mv = [LS() for _ in range(t)]
+        t = I()
+        p = [I() for _ in range(t)]
+        b = [[d[c] for c in s] for s in a]
+        cu = [0,0]
+        dms = []
+        for c,i in mv:
+            i = int(i)
+            for _ in range(i):
+                if c == 'D':
+                    cu[0] += 1
+                elif c == 'U':
+                    cu[0] -= 1
+                elif c == 'R':
+                    cu[1] += 1
+                else:
+                    cu[1] -= 1
+                dm = b[cu[0]][cu[1]]
+                if dm > 0:
+                    dms.append(dm)
+        dl = len(dms)
+        fm = {}
+        sh = hi
+        si = dl
+        for i in range(dl):
+            if dms[i] >= sh:
+                si = i
+                break
+            sh -= dms[i]
+
+        pl = len(p)
+
+
+ 
+        def ff(k):
+
+            if k == 0:
+                return (si,sh)
+            if k in fm:
+                return fm[k]
+            r = (0,sh)
+            for i in range(pl):
+                [MASK]
+
+        # ... 
+
+        # print('b',b)
+        # print('hi,hm',hi,hm)
+        # print('dms',dms)
+        # print('p',p)
+        # print('fm',fm)
+ 
+
+        # ... 
+
+        return 'NO'
+ 
+
+        # ... 
+
+    return '\n'.join(map(str, rr))
+ 
+
+        # ... 

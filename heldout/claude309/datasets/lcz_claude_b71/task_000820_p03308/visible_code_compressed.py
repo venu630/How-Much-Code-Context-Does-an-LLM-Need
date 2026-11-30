@@ -1,0 +1,95 @@
+# ... 
+
+
+
+
+
+class SplayTree:
+    """Splay木を定義"""
+
+# ... 
+
+
+
+
+
+
+
+
+    def splay(self, ptr):
+        """ptrが根になるようにスプレー操作を行う"""
+        [MASK]
+        self.root = ptr
+
+
+
+    def rotate(self, ptr):
+        """木の回転を行う"""
+        p = ptr.parent
+        pp = p.parent
+        if p.left == ptr:
+            c = ptr.right
+            ptr.right = p
+            p.left = c
+        else:
+            c = ptr.left
+            ptr.left = p
+            p.right = c
+        if pp is not None and pp.left == p: pp.left = ptr
+        if pp is not None and pp.right == p: pp.right = ptr
+        ptr.parent = pp
+        p.parent = ptr
+        if c is not None:
+            c.parent = p
+        self.update(p)
+        self.update(ptr)
+
+
+
+    def get_ptr(self, ind, root):
+        """ind番目のポインタを取得する"""
+        ptr = root
+        while True:
+            if ptr.left is None:
+                l_size = 0
+            else:
+                l_size = ptr.left.size
+            if ind < l_size:
+                ptr = ptr.left
+            if ind == l_size:
+                self.splay(ptr)
+                return ptr
+            if ind > l_size:
+                ptr = ptr.right
+                ind = ind - l_size - 1
+
+# ... 
+
+
+
+
+
+ 
+    def add(self, val):
+        if self.root is None:
+            self.insert(0, val)
+            return
+        ptr = self.root 
+        ind = 0
+        while True:
+            if val < ptr.val:
+                if ptr.left is None:
+                    self.insert(ind, val)
+                    return
+                ptr = ptr.left
+            else:
+                ind += 1
+                if ptr.left is not None:
+                    ind += ptr.left.size
+                if ptr.right is None:
+                    self.insert(ind, val)
+                    return
+                ptr = ptr.right
+ 
+
+    # ... 

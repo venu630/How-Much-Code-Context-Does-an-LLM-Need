@@ -1,0 +1,127 @@
+# -*- coding: utf-8 -*-
+
+import sys
+
+
+
+def input(): return sys.stdin.readline().strip()
+
+# ... 
+
+
+
+
+
+
+
+
+
+
+
+def NO(): print('NO')
+sys.setrecursionlimit(10 ** 9)
+INF = float('inf')
+MOD = 10 ** 9 + 7
+
+# ... 
+
+
+
+
+
+class SuffixArray:
+
+
+
+    def __init__(self, S):
+        self.k = 1
+        self.S = S
+        self.N = len(S)
+        self.rank = [0] * (N+1)
+        self.tmp = [0] * (N+1)
+        self.sa = [0] * (N+1)
+        self.build_sa()
+
+    # def compare_sa(self, i, j):
+    #     if self.rank[i] != self.rank[j]:
+    #         return self.rank[i] < self.rank[j]
+    #     else:
+    #         ri = self.rank[i+self.k] if i + self.k <= self.N else -1
+    #         rj = self.rank[j+self.k] if j + self.k <= self.N else -1
+    #         return ri < rj
+
+    # saの比較関数
+
+
+    def compare_sa(self, i, j):
+        # 第1キー
+        if self.rank[i] == self.rank[j]: res1 =  0
+        elif self.rank[i] < self.rank[j]: res1 =  -1
+        else: res1 = 1
+        # 第2キー
+        ri = self.rank[i+self.k] if i + self.k <= self.N else -1
+        rj = self.rank[j+self.k] if j + self.k <= self.N else -1
+        if ri == rj: res2 = 0
+        elif ri < rj: res2 = -1
+        else: res2 = 1
+        # 比較
+        return res1 or res2
+
+    # Suffix Arrayの構築
+
+
+    def build_sa(self):
+
+    # ... 
+
+        # 最初は1文字、ランクは文字コード
+        for i in range(N+1):
+            self.sa[i] = i
+            self.rank[i] = ord(self.S[i]) if i < self.N else -1
+    
+
+        # k文字についてソートされているところから、　2k文字でソートする
+        k = 1
+        [MASK]
+    
+
+    # LCP配列の構築
+
+
+    def build_lcp(self):
+ 
+
+    # ... 
+
+            # hを先頭の分1減らし、後ろが一致しているだけ増やす
+            if h > 0:
+                h -= 1
+            while j+h < self.N and i+h < self.N:
+                if self.S[j+h] != self.S[i+h]:
+                    break
+                h += 1
+            self.lcp[self.rsa[i]-1] = h
+ 
+
+        # 区間取得のためSparseTableを構築
+        self.st = SparseTable(self.lcp, min)
+    
+
+    # S[i:]とS[j:]の共通文字数を取得
+
+
+    def getLCP(self, i, j):
+        return self.st.get(min(self.rsa[i], self.rsa[j]), max(self.rsa[i], self.rsa[j]))
+
+N = INT()
+S = input()
+
+sa = SuffixArray(S)
+sa.build_lcp()
+
+ans = 0
+for i in range(N):
+    for j in range(i+1, N):
+        lcp = min(sa.getLCP(i, j), j - i)
+        ans = max(ans, lcp)
+print(ans)

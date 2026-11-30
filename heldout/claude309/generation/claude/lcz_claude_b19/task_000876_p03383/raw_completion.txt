@@ -1,0 +1,53 @@
+Looking at the code, I need to understand what `calc_col_keys` should do by examining the similar function `calc_row_keys` (which isn't shown but is called) and how `col_keys` is used.
+
+From the code, I can see:
+- `col_keys` is a dictionary indexed by `sel_rows` (a bitmask of selected rows)
+- `col_keys[sel_rows]` returns something indexed by column `j` to get a key value
+- The function `calc_col_keys` has parameters `sel=0, count=0, last=-1` suggesting it's a recursive function that builds subsets of rows
+
+Looking at how `col_keys` is used:
+```python
+keys = col_keys[sel_rows]
+keys2 = col_keys[sel_rows2]
+k += (keys[j] * p12 + keys2[j]) * 32
+```
+
+So `col_keys[sel_rows][j]` gives a key for column `j` given a set of rows `sel_rows`.
+
+The key for a column given a set of rows should be some hash/identifier of the multiset of values in that column for those rows. This is similar to how `row_keys` would work for rows.
+
+The function needs to iterate over all subsets of size `h//2` (or similar) and compute column keys. Given the recursive structure with `sel`, `count`, `last` parameters, it's building subsets by choosing rows one at a time.
+
+The column key for a given row selection `sel` at column `j` would be a tuple/hash of the values `a[i][j]` for all `i` in `sel`.
+
+Looking at the pattern, `calc_col_keys` should compute for each valid subset `sel` of rows, the keys for each column. The key for column `j` in row-subset `sel` is likely a sorted tuple of values (to make it order-independent).
+
+Given `p12 = 2**12` or similar is used as a multiplier, the keys seem to be integers. The column key for subset `sel` at column `j` could be a hash of the sorted values in that column for those rows.
+
+Since `calc_row_keys` likely does the same for rows, and by symmetry, `calc_col_keys` should:
+- For each subset `sel` of rows of size `h//2`
+- Compute for each column `j`, a key based on the sorted values `a[i][j]` for `i` in `sel`
+
+```python
+global col_keys
+    if count == h // 2:
+        keys = []
+        for j in range(w):
+            vals = []
+            tmp = sel
+            while tmp:
+                i = (tmp & -tmp).bit_length() - 1
+                vals.append(a[i][j])
+                tmp &= tmp - 1
+            vals.sort()
+            k = 0
+            for v in vals:
+                k = k * 32 + v
+            keys.append(k)
+        col_keys[sel] = keys
+        return
+    for i in range(last + 1, h):
+        if count + (h - i) < h // 2:
+            break
+        calc_col_keys(sel | (1 << i), count + 1, i)
+```

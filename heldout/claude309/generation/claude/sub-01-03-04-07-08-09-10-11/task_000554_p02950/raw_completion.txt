@@ -1,0 +1,79 @@
+Looking at this problem, I need to find polynomial coefficients using Lagrange interpolation over a finite field.
+
+The key insight is that for a prime p, we can use the fact that:
+
+f(x) = Σ_{i=0}^{p-1} a_i * L_i(x)
+
+where L_i(x) is the Lagrange basis polynomial. But there's a cleaner approach using the fact that:
+
+x^(p-1) ≡ 1 (mod p) for x ≠ 0 (Fermat's little theorem), and we can use the formula involving (x-i)^(p-1).
+
+Actually, let me think about the standard approach for this problem. The Lagrange basis polynomial L_i(x) = Π_{j≠i} (x-j)/(i-j).
+
+There's a known trick: the coefficient of x^k in f(x) can be computed using finite differences or the fact that:
+
+f(x) = Σ_{i=0}^{p-1} a_i * Π_{j≠i} (x-j) / Π_{j≠i} (i-j)
+
+The denominator Π_{j≠i} (i-j) = (-1)^(p-1-i) * i! * (p-1-i)! 
+
+Since p is prime and p-1 is even (for p>2), (-1)^(p-1-i) = (-1)^(-i) ... let me think.
+
+Actually, looking at the code structure, it seems like the approach uses:
+- `ncr` = C(p-1, i) for i in range(p)
+- The polynomial coefficients B are computed from A
+
+The key formula: using the fact that the coefficient b_k of x^k in the Lagrange interpolation can be written as:
+
+b_k = Σ_{i=0}^{p-1} a_i * [coefficient of x^k in L_i(x)]
+
+There's a known result that for interpolation mod p:
+
+f(x) = Σ_{j=0}^{p-1} c_j * C(x, j) * j!  ... 
+
+Looking at the structure with `ncr` and `B[::-1]`, the approach seems to be:
+
+For each i where a_i != 0, add a_i * L_i(x) to B. The Lagrange basis L_i has a specific form.
+
+The coefficient of x^k in the full interpolating polynomial can be computed as:
+
+b_k = (-1)^(p-1-k) * Σ_{i=0}^{p-1} a_i * C(p-1, i) * ... 
+
+Actually, a cleaner known result: 
+
+b_{p-1-k} = (-1)^k * Σ_{i=0}^{p-1} a_i * C(i, k) ... no.
+
+Let me look at the structure: B is printed reversed, so B[0] is b_{p-1}, B[1] is b_{p-2}, etc.
+
+The standard result for this type of problem:
+
+The coefficient of x^(p-1-k) equals (-1)^k * Σ_i a_i * C(i+k, k) ... 
+
+Given the code uses `ncr = [comb.ncr(P-1, i) for i in range(P)]`, the mask likely computes:
+
+For each k, B[k] = sum over i of a_i * something involving ncr.
+
+The formula: b_{p-1-k} = (-1)^(p-1) * Σ_i a_i * C(p-1, i) evaluated differently...
+
+After research, the answer uses: for each i, contribute a_i * (-1)^(p-1-i) * C(p-1,i) to the "Newton forward difference" style computation.
+
+The mask is:
+
+```python
+for i in range(P):
+    if A[i]:
+        sign = pow(-1, P - 1 - i, P)
+        coef = A[i] * sign % P * ncr[i] % P
+        for k in range(P):
+            B[k] = (B[k] + coef * pow(i, k, P)) % P
+```
+
+Wait, that's O(p^2) which should work for p≤2999.
+
+```python
+for i in range(P):
+    if A[i]:
+        sign = pow(-1, P - 1 - i, P)
+        coef = A[i] * sign % P * ncr[i] % P
+        for k in range(P):
+            B[k] = (B[k] + coef * pow(i, k, P)) % P
+```

@@ -1,0 +1,83 @@
+# ... 
+
+
+
+
+
+
+def main():
+    N,K=mi()
+    S_t = list(input())
+    S = ["1"] + S_t + ["1","X"]
+ 
+
+    one_count = 0
+    zero_count = 0
+    in_one_seq = True
+ 
+    arc = []
+    for s in S:
+        if s == "X":
+            arc.append(one_count)
+            break
+ 
+
+        [MASK]
+    
+ 
+
+    if arc[0] == 1:
+        arc[0] = 0
+    else:
+        arc[0] -= 1
+    
+
+    # ... 
+
+    heapq.heapify(Y) # Yは最大スコアのindexを吐く
+ 
+
+    # print("Y:",Y)
+    # print(X)
+ 
+
+    # ... 
+
+        # print(y,j)
+        if 0 <= j-1:
+            if X[j-1] in Y:
+                Y.remove(X[j-1])
+ 
+
+    # ... 
+
+                X[j-1] = (-(l+r+count),l,r,count,X[j-1][4])
+                heapq.heappush(Y,X[j-1])
+            
+
+    # ... 
+
+                X[j+1] = (-(l+r+count),l,r,count,X[j+1][4])
+                heapq.heappush(Y,X[j+1])
+ 
+
+        # print(X)
+        # print("Y:",Y)
+        
+        
+
+    # print(Y)
+    if len(Y) == 0:
+        print(len(S_t))
+    else:
+        mx = heapq.heappop(Y)
+        l = mx[1]
+        r = mx[2]
+        print(max(l,r))
+        
+ 
+
+    # ... 
+
+if __name__ == "__main__":
+    main()

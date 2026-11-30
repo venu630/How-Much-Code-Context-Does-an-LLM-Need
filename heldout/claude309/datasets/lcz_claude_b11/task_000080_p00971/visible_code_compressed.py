@@ -1,0 +1,88 @@
+#!/usr/bin/python3
+
+import array
+import os
+import sys
+
+# ... 
+
+
+ 
+
+def solve(S, T):
+
+    # ... 
+
+    #dprint('td', td)
+ 
+
+    sb = [[[] for _ in range(sn + 2)] for _ in range(2)]
+    for b in (0, 1):
+        for i in range(sn + 1):
+            sb[b][sd[b][i]].append(i)
+        sb[b][sn + 1].append(sn + 1)
+    tb = [[[] for _ in range(tn + 2)] for _ in range(2)]
+    for b in (0, 1):
+        for i in range(tn + 1):
+            tb[b][td[b][i]].append(i)
+        tb[b][tn + 1].append(tn + 1)
+    #dprint('sb', sb)
+    #dprint('tb', tb)
+ 
+
+    INF = max(sn, tn) + 2
+    arr_temp = [INF] * (tn + 2)
+    dists = [array.array('i', arr_temp) for _ in range(sn + 2)]
+    q = set()
+    q.add((sn + 1, tn + 1))
+    d = 0
+    [MASK]
+
+ 
+    #dprint('dists', dists)
+ 
+
+    ans = []
+    i, j = 0, 0
+    d = dists[0][0]
+    while (i, j) != (sn + 1, tn + 1):
+        #dprint('->', i, j)
+        ni = sd[0][i] if i < sn + 1 else sn + 1
+        nj = td[0][j] if j < tn + 1 else tn + 1
+        if dists[ni][nj] == d - 1:
+            ans.append('0')
+        else:
+            ans.append('1')
+            ni = sd[1][i] if i < sn + 1 else sn + 1
+            nj = td[1][j] if j < tn + 1 else tn + 1
+        i = ni
+        j = nj
+        d -= 1
+ 
+
+    return ''.join(ans)
+ 
+
+
+###############################################################################
+
+# AUXILIARY FUNCTIONS
+ 
+
+    # ... 
+
+
+
+
+def inp():
+    return sys.stdin.readline().rstrip()
+
+# ... 
+
+
+
+
+def read_ints():
+    return [int(e) for e in inp().split()]
+
+# ... 

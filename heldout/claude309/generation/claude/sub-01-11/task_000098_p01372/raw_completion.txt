@@ -1,0 +1,76 @@
+Looking at the code, I need to understand what the `expr` function does. It parses an expression and returns a set of possible results from all possible orderings of operations.
+
+The function:
+1. Gets the current position `i`
+2. Parses the left `factor`
+3. Checks if there's an operator
+
+The `[MASK]` section needs to handle the case where there are operators. It should try all possible ways to split the expression at each operator, compute results for left and right sub-expressions, apply the operator, and collect all possible results.
+
+Looking at the structure:
+- `left` is the result of parsing the first factor
+- We need to iterate through operators in the expression
+- For each operator position, we split the expression into left part and right part
+- Recursively compute all possible values for each part
+- Apply the operator to get all possible results
+
+The key insight is that we need to try all possible "last operations" - i.e., for each operator in the expression, treat it as the last one to be applied, compute all possible values for the left and right sub-expressions, then combine.
+
+Looking at the `Source` class and how expressions are stored as strings, the approach seems to be string-based splitting at each operator (at the top level, not inside parentheses).
+
+```python
+    while peek(S) in O:
+        op = peek(S)
+        next(S)
+        right = factor(S)
+        # Try this operator as the split point
+        # left op right, but also consider different orderings
+        res |= O[op](left, right)
+        # Also need to consider combining differently
+        left = O[op](left, right)
+```
+
+Wait, but that's just left-to-right. The problem requires ALL possible orderings.
+
+The correct approach: find all top-level operators (not inside parentheses), and for each one, treat it as the "root" operation - compute all possible values for the left substring and right substring recursively, then combine.
+
+```python
+    # Find all top-level operator positions
+    s = S.S
+    depth = 0
+    ops_positions = []
+    for idx in range(len(s)):
+        if s[idx] == '(':
+            depth += 1
+        elif s[idx] == ')':
+            depth -= 1
+        elif s[idx] in O and depth == 0:
+            ops_positions.append(idx)
+    
+    for idx in ops_positions:
+        op = s[idx]
+        left_str = s[:idx]
+        right_str = s[idx+1:]
+        left_vals = expr(Source(left_str))
+        right_vals = expr(Source(right_str))
+        res |= O[op](left_vals, right_vals)
+```
+
+This makes sense - for each top-level operator, treat it as the last operation performed, recursively get all possible values for left and right parts, combine them.
+
+```python
+    s = S.S
+    depth = 0
+    for idx in range(len(s)):
+        if s[idx] == '(':
+            depth += 1
+        elif s[idx] == ')':
+            depth -= 1
+        elif s[idx] in O and depth == 0:
+            op = s[idx]
+            left_str = s[:idx]
+            right_str = s[idx+1:]
+            left_vals = expr(Source(left_str))
+            right_vals = expr(Source(right_str))
+            res |= O[op](left_vals, right_vals)
+```

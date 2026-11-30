@@ -1,0 +1,49 @@
+Looking at the code, I need to understand what `max_flow_del` does when an edge (u,v) is removed.
+
+The method removes the edge from `ee` (the original edge set), then needs to handle the flow graph `e`. The edge removal might break an existing flow path. 
+
+Looking at the structure:
+- `e` is the residual graph
+- `ee` is the original edge set
+
+When we remove edge (u,v), we need to check if this edge was being used in the current flow. In the residual graph, if edge (u,v) is in `ee` but NOT in `e[u]` (i.e., it was removed from residual), that means flow is going u→v. If (v,u) is in `ee` but NOT in `e[v]`, flow is going v→u.
+
+After removing from `ee`, we need to update `e` accordingly. If the edge was carrying flow (i.e., it's not in the residual graph in one direction), we need to decrease the flow and potentially reroute.
+
+Looking at the code after `[MASK]`, there's a call to `self.max_flow(s, t)` which will try to find augmenting paths. Before that, there's `del_path_s` being called in `max_flow_del` - wait, that's in a different method.
+
+Actually, looking more carefully at `max_flow_del`:
+1. Remove from `ee`
+2. `[MASK]` - some code to handle the residual graph update
+3. Return `self.max_flow(s, t)`
+
+The key question: what needs to happen to `e` when we remove edge (u,v)?
+
+If the edge (u,v) was in `ee` and is now removed:
+- If `v` is in `e[u]` (forward edge available in residual) → edge wasn't used for flow, just remove it from residual
+- If `v` not in `e[u]` but `u` in `e[v]` → flow was going u→v, need to handle flow cancellation
+
+The simplest approach: rebuild the residual graph from scratch based on `ee` and recompute max flow from 0. But that seems expensive.
+
+Looking at the pattern - after `[MASK]`, it calls `self.max_flow(s, t)` which adds to `self.R`. So before that, we need to potentially reduce `self.R` and fix the residual graph.
+
+The most straightforward fix for `max_flow_del`: rebuild `e` from `ee` and reset `R` to 0, then recompute:
+
+```python
+        e = collections.defaultdict(set)
+        for node in ee:
+            e[node] = set(ee[node])
+        self.E = e
+        self.R = 0
+```
+
+But wait, `self.max_flow` uses `self.E` internally... Let me check - yes, `max_flow` uses `e = self.E`.
+
+So the mask should reset the flow state and recompute from scratch:
+
+```python
+        self.E = collections.defaultdict(set)
+        for node in ee:
+            self.E[node] = set(ee[node])
+        self.R = 0
+```

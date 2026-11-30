@@ -1,0 +1,87 @@
+Looking at this problem, I need to find the minimum number of ken-ken-pa (each consisting of exactly 3 edge traversals) to get from S to T.
+
+This is essentially a BFS where I need to find the shortest path from S to T where the path length is divisible by 3, and I want to minimize path_length/3.
+
+The `dijkstra` function here is actually being used as BFS (the graph is unweighted in terms of edge costs, but we need to track steps mod 3). Wait, looking more carefully...
+
+Actually, the graph is a directed graph and we need shortest path in terms of number of edges, but only counting arrivals at T when the number of edges traversed is a multiple of 3.
+
+The state should be `(vertex, steps_mod_3)`. We want to reach state `(T, 0)` with minimum steps (divided by 3).
+
+Looking at the `dijkstra` function structure:
+- It uses a deque (BFS)
+- `D[s] = 0`, starts from s
+- The `[MASK]` is the main BFS loop
+
+But the current setup with `D` being size N won't handle the mod-3 state. However, looking at the overall code structure, the `dijkstra` function seems to be a standard BFS, and the problem requires tracking mod-3 steps.
+
+Wait - let me re-read. The state space should be N*3 nodes where node `(v, r)` means "at vertex v with r steps taken mod 3". We want distance from `(S, 0)` to `(T, 0)`, then divide by 3.
+
+But the function signature is `dijkstra(graph, S, N)` and returns `D` of size N. The mask must implement BFS with mod-3 tracking internally, storing results differently.
+
+Actually, looking at the final code: `D = dijkstra(graph, S, N)` and `print(D[T] if D[T] != INF else -1)` - so D[T] should already be the number of ken-ken-pa moves.
+
+The BFS loop needs to handle states (distance, vertex) but track mod 3. Let me implement the BFS loop that uses a 3N state space but maps back to D[v] only when steps%3==0:
+
+```python
+while pq:
+    d, u = pq.popleft()
+    if d % 3 == 0 and D[u] < d:
+        continue
+    for to in graph[u]:
+        nd = d + 1
+        if nd < D[to] * 3 + (nd % 3):  # not quite right
+```
+
+Let me think differently. Use D as size N but track visited states with a 3D array:
+
+The mask replaces the BFS loop in dijkstra. I'll use dist array of size N*3:
+
+```python
+while pq:
+    d, u = pq.popleft()
+    if d > D[u]:
+        continue
+    for to in graph[u]:
+        nd = d + 1
+        if nd < D[to]:
+            D[to] = nd
+            pq.append((nd, to))
+```
+
+But this gives shortest path in edges, not ken-ken-pa. The final answer needs `D[T]//3` if `D[T]%3==0`.
+
+Wait, but sample 2 shows a cycle of length 3 where T=2 is reachable in 1 edge but not in multiple of 3 edges. So we need exact divisibility.
+
+The mask should be the BFS loop that tracks (steps mod 3, vertex) as state:
+
+```python
+while pq:
+    d, u = pq.popleft()
+    if d > D[u]:
+        continue
+    for to in graph[u]:
+        nd = d + 1
+        if nd < D[to]:
+            D[to] = nd
+            pq.append((nd, to))
+```
+
+And then the answer check should be `D[T] if D[T]%3==0 else -1` with `D[T]//3`. But the print statement just does `D[T]`...
+
+The answer must be that D[T] stores the number of ken-ken-pa directly. So the BFS must work on 3N states and D[T] = minimum ken-ken-pa count.
+
+```python
+while pq:
+    d, u = pq.popleft()
+    if d > D[u]:
+        continue
+    for to in graph[u]:
+        nd = d + 1
+        if nd % 3 == 0:
+            if nd // 3 < D[to]:
+                D[to] = nd // 3
+                pq.append((nd, to))
+        else:
+            pq.append((nd, to))
+```

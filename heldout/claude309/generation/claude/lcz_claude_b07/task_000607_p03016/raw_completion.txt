@@ -1,0 +1,72 @@
+Looking at the code, I need to figure out what `C[i]` represents and how to compute it.
+
+The algorithm uses matrix exponentiation to compute the concatenated number mod M. The matrix `now` for digit length `i+1` is:
+```
+[[10^(i+1), 0, 0],
+ [1,        1, 0],
+ [0,        1, 1]]
+```
+
+The state vector is `X = [result, current_term, B]` where:
+- `result = result * 10^(i+1) + current_term` (appending a term with `i+1` digits)
+- `current_term = current_term + B`
+
+So `C[i]` should be the count of terms in the arithmetic progression that have exactly `i+1` digits.
+
+The terms are `A, A+B, A+2B, ..., A+(L-1)*B`. I need to count how many terms have exactly `d = i+1` digits, i.e., are in range `[10^i, 10^(i+1))`.
+
+Since B > 0 (well, B >= 1), the terms are increasing. So I can find for each digit length, how many terms fall in that range.
+
+The terms are `s_k = A + B*k` for `k = 0, 1, ..., L-1`.
+
+For digit length `d` (i.e., `i+1`), the range is `[10^i, 10^(i+1))` (with `10^0 = 1` for d=1).
+
+Number of terms with value < threshold `T`: the smallest k such that `A + B*k >= T` is `k = ceil((T-A)/B)` if `T > A`, else 0. The count of terms with value < T is `min(L, max(0, ceil((T-A)/B)))`.
+
+So count of terms with exactly d digits = count with value < 10^d minus count with value < 10^(d-1).
+
+Let me implement this:
+
+```python
+for i in range(18):
+    lo = 10**i  # minimum value with i+1 digits (for i=0, lo=1, but A>=1 so fine)
+    hi = 10**(i+1)  # first value with i+2 digits
+    # count terms with value < hi
+    if A >= hi:
+        cnt_hi = 0
+    else:
+        # A + B*k < hi => k < (hi - A) / B
+        k_hi = (hi - A + B - 1) // B  # ceil((hi-A)/B) but we want k < that
+        # Actually: k < (hi-A)/B means k <= floor((hi-A-1)/B)
+        k_hi = (hi - A - 1) // B + 1  # number of k in [0, L-1] with A+B*k < hi
+        cnt_hi = min(L, max(0, k_hi))
+    # count terms with value < lo
+    if A >= lo:
+        cnt_lo = 0
+    else:
+        k_lo = (lo - A - 1) // B + 1
+        cnt_lo = min(L, max(0, k_lo))
+    C[i] = cnt_hi - cnt_lo
+```
+
+Wait, for i=0, lo=1. Since A >= 1, all terms >= 1, so cnt_lo = 0. That's correct.
+
+The replacement for `[MASK]`:
+
+```python
+for i in range(18):
+    lo = 10**i
+    hi = 10**(i+1)
+    if A >= hi:
+        cnt_hi = 0
+    else:
+        k_hi = (hi - A - 1) // B + 1
+        cnt_hi = min(L, max(0, k_hi))
+    if A >= lo:
+        cnt_lo = 0
+    else:
+        k_lo = (lo - A - 1) // B + 1
+        cnt_lo = min(L, max(0, k_lo))
+    C[i] = cnt_hi - cnt_lo
+    cnt -= C[i]
+```

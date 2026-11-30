@@ -1,0 +1,84 @@
+sys.setrecursionlimit(100000)
+input = sys.stdin.readline
+mod = 10**9+7
+Max = sys.maxsize
+
+     input()
+
+     input()
+
+     input()
+
+    a= []
+         
+    aa=x[0]
+    su=1
+            a.append([aa,su])
+            aa=x[i+1]
+            su=1
+            su+=1
+    a.append([aa,su])
+     
+
+     
+
+     
+
+    k=bs.bisect_left(a,x)
+         
+         
+    ans=1
+            ans*=x
+        x*=x
+        n>>=1
+     
+"""
+def nibu(x,n,r):
+    ll = 0
+    rr = r
+    while True:
+        mid = (ll+rr)//2
+    if rr == mid:
+        return ll
+    if (ここに評価入れる):
+        rr = mid
+    else:
+        ll = mid+1
+"""
+    co=cl.Counter(n for m in x.values()for n in m)
+    S=cl.deque([i for i in range(y)if co[i]==0])
+        n=S.popleft()
+        yield n
+            co[i]-=1
+                S.append(i)
+    """
+    if sum(co.values()) != 0:
+        print(1)
+        exit()
+    else:
+        print(0)
+        exit()
+    """
+n,k = m()
+g = cl.defaultdict(set)
+gb = cl.defaultdict(set)
+    a,b=m()
+    a-=1
+    b-=1
+    g[a].add(b)
+    gb[b].add(a)
+ans = [None for i in range(n)]
+        cost= [-1]*n
+        cost[start]=0
+        de= [start]
+        po= []
+        fl=True
+        [MASK]
+            p=opt
+            ans= [p+1]
+                        p=e
+                        ans.append(p+1)
+                        
+    print(-1)
+    print(len(ans))
+        print(i)

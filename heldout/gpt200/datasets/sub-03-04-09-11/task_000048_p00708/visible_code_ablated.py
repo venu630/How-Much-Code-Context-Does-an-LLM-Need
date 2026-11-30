@@ -1,0 +1,73 @@
+import sys
+import math
+import string
+import fractions
+import random
+from operator import itemgetter
+import itertools
+from collections import deque
+import copy
+import heapq
+import bisect
+
+MOD = 10 ** 9 + 7
+INF = float('inf')
+input=lambda:sys.stdin.readline().strip()
+
+
+    """
+    頂点の数:nと辺の情報i:infoから最小全域木([[辺の始点の頂点,辺の終点の頂点, 重み], ...])を返す。
+    info:[[辺の始点の頂点,辺の終点の頂点, 重み], ...](bellman_ford()の入力形式)
+    """
+    ans= []
+    info.sort(key=itemgetter(2))
+
+            self.n=n
+            self.parents= [-1]*n
+
+                return x
+                self.parents[x]=self.find(self.parents[x])
+                return self.parents[x]
+
+            x=self.find(x)
+            y=self.find(y)
+
+                return
+
+                x,y=y,x
+
+            self.parents[x]+=self.parents[y]
+            self.parents[y]=x
+
+            return-self.parents[self.find(x)]
+
+            return self.find(x)==self.find(y)
+
+            root=self.find(x)
+            return [i for i in range(self.n)if self.find(i)==root]
+
+            return [i for i,x in enumerate(self.parents)if x<0]
+
+            return len(self.roots())
+
+            return {r:self.members(r)for r in self.roots()}
+
+            return'\n'.join('{}: {}'.format(r,self.members(r))for r in self.roots())
+
+    uf=UnionFind(n)
+    for i in info:
+            ans.append(i)
+            uf.union(i[0],i[1])
+    return ans
+
+
+
+            return num
+            num=str(num)
+            return num[:num.index(".")]
+            return str(num)+"."+"0"*digit
+            num=str(num)+"0"*digit
+            return num[:num.index(".")+digit+1]
+
+
+[MASK]

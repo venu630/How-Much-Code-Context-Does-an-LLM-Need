@@ -1,0 +1,57 @@
+Looking at this problem, I need to find the shortest common non-subsequence of two binary strings S and T.
+
+Let me analyze the code structure:
+
+1. `sd[b][i]` appears to be the next position in S after position i where character b appears (or sn+1 if none)
+2. `td[b][j]` similarly for T
+3. `dists[i][j]` = minimum length of a non-subsequence starting from position i in S and j in T
+4. The BFS works backwards from `(sn+1, tn+1)` with distance 0
+
+The key insight: `dists[i][j]` = minimum length sequence that is NOT a subsequence of S[i:] and NOT a subsequence of T[j:].
+
+From state (i, j), if we append bit b:
+- Next state in S: `sd[b][i]` (next occurrence of b at or after i, then +1... actually the position after matching b)
+- Next state in T: `td[b][j]`
+
+If either `sd[b][i] == sn+1` or `td[b][j] == tn+1`, then appending b makes it a non-subsequence of S or T respectively... wait, we need it to be non-subsequence of BOTH.
+
+Actually: `dists[sn+1][j] = 0` and `dists[i][tn+1] = 0` for all i, j - meaning we've already exhausted one string, so empty sequence works... No wait, that's not right either.
+
+Let me reconsider: `dists[i][j]` = min length of sequence that is not a subsequence of S[i:] AND not a subsequence of T[j:].
+
+Base case: `dists[sn+1][tn+1] = 0` (empty sequence is not a subsequence of empty... actually empty IS a subsequence of everything).
+
+Hmm, re-reading: the BFS starts from `(sn+1, tn+1)` with d=0. The state `(sn+1, tn+1)` means both strings are exhausted - any sequence here is not a subsequence of either (since they're empty and any non-empty sequence isn't a subsequence). But d=0 means length 0 works... 
+
+Actually when i=sn+1, S[i:] is empty, so any non-empty sequence is not a subsequence of S[i:]. So `dists[sn+1][j] = 1` for all j, and similarly `dists[i][tn+1] = 1`.
+
+The BFS fills distances. The `[MASK]` section needs to implement the BFS that computes `dists`.
+
+Looking at `sb[b][i]` - it contains positions where `sd[b][pos] == i`, used for reverse BFS.
+
+The BFS: from states with distance d, find states with distance d+1. State (i,j) has distance d+1 if for both b=0 and b=1, `dists[sd[b][i]][td[b][j]] >= d+1`... no, distance d+1 means min over b of (1 + dists[next]) = d+1, so min over b of dists[next] = d.
+
+```python
+    dists[sn + 1][tn + 1] = 0
+    for i in range(sn + 1):
+        dists[sn + 1][i] = 1
+        dists[i][tn + 1] = 1
+    q = set()
+    for i in range(sn + 2):
+        for j in range(tn + 2):
+            if dists[i][j] <= 1:
+                q.add((i, j))
+    d = 0
+    while q:
+        nq = set()
+        for (i, j) in q:
+            if dists[i][j] == d:
+                for b in (0, 1):
+                    for pi in sb[b][i]:
+                        for pj in tb[b][j]:
+                            if dists[pi][pj] == INF:
+                                dists[pi][pj] = d + 1
+                                nq.add((pi, pj))
+        d += 1
+        q = nq
+```

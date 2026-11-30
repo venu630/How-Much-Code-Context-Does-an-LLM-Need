@@ -1,0 +1,57 @@
+sys.setrecursionlimit(10**7)
+     sys.stdin.readline()
+ input()
+ input()
+            
+            
+        read_all= [LI()for _ in range(row)]
+         
+    """
+    a[1]~a[n]の数列を想定
+    """
+        self.size=n
+        self.tree= [0]*(n+1)
+        """
+        a[index]にxを加算
+        """
+            self.tree[index]+=x
+            index+=index& (-index)
+        """
+        a[1]~a[index]の和
+        """
+        s=0
+            s+=self.tree[index]
+            index-=index& (-index)
+         
+        """
+        sum(index) >= value を満たす最小のindex
+        sum(n) < value のとき n+1 を返す
+        """
+        i=0
+        s=0
+        step=1<< (self.size.bit_length()-1)
+                i+=step
+                s+=self.tree[i]
+            step>>=1
+         
+    bit.add(i+1,A[i])
+    l_sum=bit.sum(i+1)
+    r_sum=sumA-l_sum
+    p=bit.search(l_sum+r_sum/2)
+        r_max=bit.sum(p)-bit.sum(i+1)
+        r_min=r_sum-r_max
+        r_min=bit.sum(p-1)-bit.sum(i+1)
+        r_max=r_sum-r_min
+        max1=bit.sum(p)-bit.sum(i+1)
+        min1=r_sum-max1
+        max2=min1+A[p-1]
+        min2=max1-A[p-1]
+            r_max=max1
+            r_min=min1
+            r_max=max2
+            r_min=min2
+    p=bit.search(l_sum/2)
+    [MASK]
+    now=max(l_max,r_max)-min(l_min,r_min)
+        ans=now
+print(ans)

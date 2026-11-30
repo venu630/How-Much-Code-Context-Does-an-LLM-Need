@@ -1,0 +1,160 @@
+Looking at this problem, I need to understand what the code is trying to compute.
+
+The problem asks for the expected number of games until one player reaches N wins. Each game:
+- Takahashi wins with probability A/100
+- Aoki wins with probability B/100  
+- Draw with probability C/100
+
+Let me analyze the code structure:
+
+1. There are modular arithmetic functions (`mod_mul`, `extgcd`, `mod_pow`)
+2. There's a COMinit() function for precomputing factorials and inverse factorials
+3. There's a `k_factor` function that seems to compute some expected value factor
+4. The main computation uses variables `a`, `b`, `c` (which should be A/100, B/100, C/100 in modular form)
+5. There's a loop that computes the answer
+
+Looking at the missing part `[MASK]`, I can see:
+- `an = pow(a, N, MOD)` is computed
+- Then there's a loop over `j in range(N)` that accumulates `res`
+- After the loop, there's another `print(res)` and `bn = pow(b, N, MOD)`
+
+Wait, there are two `print(res)` statements, which suggests the code is incomplete or has a structure issue.
+
+Let me think about the correct approach for this problem:
+
+The expected number of games can be computed using dynamic programming or by summing over all possible game sequences.
+
+Let p = A/100, q = B/100, r = C/100 (with p+q+r=1).
+
+The game ends when either Takahashi gets N wins or Aoki gets N wins.
+
+Let E(i,j) be the expected number of additional games when Takahashi has i wins and Aoki has j wins.
+
+We want E(0,0).
+
+Base cases:
+- E(N,j) = 0 for j < N (Takahashi already won)
+- E(i,N) = 0 for i < N (Aoki already won)
+
+Recurrence:
+E(i,j) = 1 + p*E(i+1,j) + q*E(i,j+1) + r*E(i,j)
+
+Solving for E(i,j):
+E(i,j) = (1 + p*E(i+1,j) + q*E(i,j+1)) / (1-r) = (1 + p*E(i+1,j) + q*E(i,j+1)) / (p+q)
+
+This is a standard DP problem, but with N up to 100,000, we need a more efficient formula.
+
+Looking at the code structure, it seems to be using a combinatorial approach. The term `k_factor(N+j)` suggests it's summing over paths where one player gets N wins and the other gets j wins.
+
+For the case where Takahashi wins (gets N wins while Aoki has j < N wins), the number of games played is N+j, and the probability involves C(N+j-1, j) * p^N * q^j (the last game must be a win for Takahashi).
+
+Similarly for Aoki winning.
+
+The expected value would be:
+Sum_{j=0}^{N-1} (N+j) * C(N+j-1, j) * p^N * q^j + Sum_{i=0}^{N-1} (N+i) * C(N+i-1, i) * q^N * p^i
+
+But the code seems to be computing something slightly different, using `k_factor` which might be handling the geometric series due to draws.
+
+Given the code structure and the fact that `c` appears in `k_factor`, it seems like they're factoring out the draw probability.
+
+Let me look at the `k_factor` function more carefully:
+
+```python
+def k_factor(M):
+    if M in k_factor_memo:
+        return k_factor_memo[M]
+    if C == 100-C:  # This seems wrong, should be checking something about C
+        res = fac[M+1]
+        res = mod_div(res, mod_sub(1,c))
+        k_factor_memo[M] = res
+        return res
+    res = mod_mul(fac[M], mod_div(c, mod_sub(1, mod_mul(2,c))))
+    c2 = mod_div(c, mod_sub(1, c))
+    c2 = pow(c2, M, MOD)
+    c2 = mod_sub(c2, 1)
+    res = mod_mul(res, c2)
+    res = mod_div(res, mod_sub(1,c))
+    k_factor_memo[M] = res
+    return res
+```
+
+Wait, there's a typo: `if C == 100-C` should probably be checking something else, but more importantly, I notice that `c` is used but not defined in the visible code.
+
+Looking at the input parsing:
+```python
+N, A, B, C = list(map(int, input().split()))
+```
+
+But then later `a`, `b`, `c` are used. So the missing part likely converts A, B, C to probabilities modulo MOD.
+
+Since probabilities are A/100, etc., in modular arithmetic, we need to multiply by the modular inverse of 100.
+
+So the missing code should be:
+
+```python
+inv100 = mod_pow(100, MOD-2, MOD)
+a = A * inv100 % MOD
+b = B * inv100 % MOD
+c = C * inv100 % MOD
+```
+
+But wait, there's also `k_factor_memo` which is used but not defined. And the code has `print(res)` twice, which suggests the structure is wrong.
+
+Looking more carefully at the code flow:
+
+1. `COMinit()` is called
+2. Input is read
+3. Then there's a comment `# ...` and then `def k_factor(M):` 
+4. Then `res = 0` and `an = pow(a, N, MOD)`
+5. Then `[MASK]`
+6. Then `print(res)`
+7. Then `bn = pow(b, N, MOD)`
+8. Then a loop
+9. Then `print(res)`
+
+This suggests the `[MASK]` part should contain the first part of the computation, likely the loop for when Takahashi wins.
+
+Given the sample inputs and outputs, and the structure, I believe the missing code should initialize the modular probabilities and set up the first sum.
+
+But looking at the code more carefully, I see there's a `print(res)` right after `[MASK]`, and then another `print(res)` at the end. This suggests the code is incomplete and has duplicate print statements.
+
+Given the constraints and the sample input 1: N=1, A=25, B=25, C=50, the answer is 2.
+
+Let me think about what the expected value should be:
+
+With probability p+q = (A+B)/100, the game ends in one game.
+With probability C/100, it's a draw and we start over.
+
+So E = 1 + (C/100)*E, so E = 1/(1 - C/100) = 100/(A+B).
+
+For N=1, A=25, B=25, C=50: E = 100/(25+25) = 2. ✓
+
+For general N, the expected number of games is more complex because we need N wins for one player.
+
+Actually, the expected number of games until one player gets N wins can be computed as:
+
+Let p = A/100, q = B/100, r = C/100.
+
+The process continues until either player has N wins. The draws just add extra games.
+
+The number of non-draw games needed is the expected number of trials until one player gets N successes in a sequence of Bernoulli trials with success probabilities p/(p+q) and q/(p+q).
+
+Let E be the expected number of games. Each game contributes 1 to the count, and with probability r we're back to the same state.
+
+But actually, the draws just scale the expected number of games by 1/(1-r) = 100/(A+B).
+
+So if E' is the expected number of non-draw games, then E = E' / (1-r) = E' * 100/(A+B).
+
+Now, E' is the expected number of games in a game without draws (p' = A/(A+B), q' = B/(A+B)) until one player gets N wins.
+
+For the no-draw case, the expected number of games is known to be:
+
+E' = N * (p'^N * sum_{j=0}^{N-1} C(N-1+j, j) * q'^j + q'^N * sum_{i=0}^{N-1} C(N-1+i, i) * p'^i) / (p'^N + q'^N - (p'+q')^N)
+
+But actually, there's a simpler formula. For the no-draw case, the expected number of games is:
+
+E' = sum_{j=0}^{N-1} (N+j) * C(N-1+j, j) * (p'^N * q'^j + q'^N * p'^j)
+
+This matches the structure in the code.
+
+Given the code structure, the missing part should convert A, B, C

@@ -1,0 +1,59 @@
+Looking at this problem, I need to find the maximum number of operations (moves) for pieces on a board, where pieces can only move right or down.
+
+This is a min-cost max-flow problem where:
+- Each piece starts at some position and can move right/down
+- We want to maximize total moves
+
+The graph structure:
+- `start` connects to each egg node (N*M+i for egg i)
+- Each egg node connects to its starting square
+- Squares connect to adjacent right/down squares
+- Each square connects to `goal`
+
+The cost function uses coordinates to compute distance traveled. Looking at the `cost` function, it seems to use (z0,w0) and (z1,w1) as row,col coordinates.
+
+The missing piece should:
+1. Connect each egg to its starting square
+2. Connect squares to adjacent squares (right and down)
+
+Looking at the code structure, the `[MASK]` comes after EGGS is built and before connecting eggs to start. The EDGE setup for eggs connecting to their squares and squares connecting to adjacent squares must be in the mask.
+
+Also, the `cost` function references `z0,w0,z1,w1` which are row/col of source and destination. For egg nodes (N*M+i), the position is EGGS[i]. For regular squares, position is (v//M, v%M).
+
+The missing code should set up edges from egg nodes to their starting squares, and edges between adjacent squares:
+
+```python
+for i in range(EGGNUM):
+    ei,ej = EGGS[i]
+    EDGE[N*M+i].add(M*ei+ej)
+
+for i in range(N):
+    for j in range(M):
+        if MAP[i][j]!="#":
+            if j+1<M and MAP[i][j+1]!="#":
+                EDGE[M*i+j].add(M*i+j+1)
+            if i+1<N and MAP[i+1][j]!="#":
+                EDGE[M*i+j].add(M*(i+1)+j)
+```
+
+But wait, the cost function needs to handle egg nodes too. Let me re-read... The cost function checks conditions with z0,z1,w0,w1 - these must be derived from x,y (the node indices).
+
+The mask is the setup of edges from egg nodes to starting squares AND the adjacency edges between squares. Let me provide that:
+
+```python
+for i in range(EGGNUM):
+    ei,ej = EGGS[i]
+    EDGE[N*M+i].add(M*ei+ej)
+
+for i in range(N):
+    for j in range(M):
+        if MAP[i][j]!="#":
+            if j+1<M and MAP[i][j+1]!="#":
+                EDGE[M*i+j].add(M*i+j+1)
+                EDGE[M*i+j+1].add(M*i+j)
+            if i+1<N and MAP[i+1][j]!="#":
+                EDGE[M*i+j].add(M*(i+1)+j)
+                EDGE[M*(i+1)+j].add(M*i+j)
+```
+
+The bidirectional edges allow the flow to be "cancelled" (reverse edges in min-cost flow via Dijkstra with potentials).

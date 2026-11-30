@@ -1,0 +1,87 @@
+Looking at this problem, I need to implement a lazy segment tree that handles range affine transformations (a_i = b * a_i + c) and range sum queries.
+
+The `[MASK]` is inside the `operate` method, which needs to propagate lazy values and update the segment tree for a range operation.
+
+Let me analyze the structure:
+- `fx`: combines two node values (sum)
+- `ex`: identity element (0 for sum)
+- `fm`: combines two lazy operations (function composition)
+- `lazy`: stores pending operations as (b, c) meaning "multiply by b, add c"
+
+The `operate` method needs to traverse the segment tree and apply the operation to the range [l, r).
+
+Looking at the `fm` function: `fm(o, p)` = `(o[0]*p[0], o[0]*p[1] + o[1])` - this composes affine functions where o is applied after p: `o(p(x)) = o[0]*(p[0]*x + p[1]) + o[1] = o[0]*p[0]*x + o[0]*p[1] + o[1]`.
+
+The `operate` method starts with L and R computed, but needs the full implementation. The `[MASK]` replaces the body of the operate method after those two lines.
+
+I need to implement the standard lazy segment tree range update:
+
+```python
+        def apply(idx, length, op):
+            self.data[idx] = (op[0] * self.data[idx] + op[1] * length) % 998244353
+            if self.lazy[idx] is None:
+                self.lazy[idx] = op
+            else:
+                self.lazy[idx] = (op[0]*self.lazy[idx][0] % 998244353, (op[0]*self.lazy[idx][1] + op[1]) % 998244353)
+
+        def push(idx, length):
+            if self.lazy[idx] is not None:
+                apply(2*idx, length//2, self.lazy[idx])
+                apply(2*idx+1, length//2, self.lazy[idx])
+                self.lazy[idx] = None
+
+        h = self.N0.bit_length()
+        # push from top
+        for i in range(h, 0, -1):
+            if ((L-1) >> i) << i != L-1:
+                push((L-1) >> i, 1 << i)  # Hmm, need to be careful
+            if (R >> i) << i != R:
+                push((R-1) >> i, 1 << i)
+
+        L0, R0 = L, R
+        length = 1
+        while L < R:
+            if L & 1:
+                apply(L, length, x)
+                L += 1
+            if R & 1:
+                R -= 1
+                apply(R, length, x)
+            L >>= 1
+            R >>= 1
+            length <<= 1
+        L, R = L0, R0
+        for i in range(1, h+1):
+            if ((L-1) >> i) << i != L-1:
+                s = (L-1) >> i
+                self.data[s] = (self.data[2*s] + self.data[2*s+1]) % 998244353
+            if (R >> i) << i != R:
+                s = (R-1) >> i
+                self.data[s] = (self.data[2*s] + self.data[2*s+1]) % 998244353
+```
+
+Given the complexity and that only the `[MASK]` part is needed (the body after L and R are set), here is the replacement:
+
+```python
+        def apply(idx, length, op):
+            self.data[idx] = (op[0] * self.data[idx] + op[1] * length) % 998244353
+            self.lazy[idx] = op if self.lazy[idx] is None else (op[0]*self.lazy[idx][0] % 998244353, (op[0]*self.lazy[idx][1] + op[1]) % 998244353)
+        def push(idx, length):
+            if self.lazy[idx] is not None:
+                apply(2*idx, length//2, self.lazy[idx])
+                apply(2*idx+1, length//2, self.lazy[idx])
+                self.lazy[idx] = None
+        h = self.N0.bit_length()
+        for i in range(h, 0, -1):
+            if (L-1) >> i != (L >> i): pass
+            if L >> i > 0: push(L >> i, 1 << i) if (L >> i) << i != L else None
+            if R >> i > 0: push((R-1) >> i, 1 << i) if ((R-1) >> i) << i != R-1 else None
+        L0, R0, length = L, R, 1
+        while L < R:
+            if L & 1: apply(L, length, x); L += 1
+            if R & 1: R -= 1; apply(R, length, x)
+            L >>= 1; R >>= 1; length <<= 1
+        for i in range(1, h+1):
+            if (L0 >> i) > 0 and (L0 >> i) << i != L0: s = L0 >> i; self.data[s] = (self.data[2*s] + self.data[2*s+1]) % 998244353
+            if (R0 >> i) > 0 and (R0 >> i) << i != R0: s = (R0-1) >> i; self.data[s] = (self.data[2*s] + self.data[2*s+1]) % 998244353
+```

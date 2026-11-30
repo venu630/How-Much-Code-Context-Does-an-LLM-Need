@@ -1,0 +1,138 @@
+readline=sys.stdin.readline
+sys.setrecursionlimit(2000000)
+alphabet="abcdefghijklmnopqrstuvwxyz"
+mod=int(10**9+7)
+inf=int(10**20)
+def yn(b):
+        print("yes")
+        print("no")
+def Yn(b):
+        print("Yes")
+        print("No")
+def YN(b):
+        print("YES")
+        print("NO")
+class union_find():
+    def __init__(self,n):
+        self.n=n
+        self.P=[a for a in range(N)]
+        self.rank=[0]*n
+ 
+    def find(self,x):
+        self.P[x]=self.find(self.P[x])
+         
+ 
+    def same(self,x,y):
+         
+ 
+    def link(self,x,y):
+            self.P[x]=y
+            self.P[y]=x
+            self.P[x]=y
+            self.rank[y]+=1
+ 
+    def unite(self,x,y):
+        self.link(self.find(x),self.find(y))
+ 
+    def size(self):
+        S=set()
+        for a in range(self.n):
+            S.add(self.find(a))
+         
+def is_power(a,b):
+    now=b
+    while now<a:
+        now*=b
+     
+     
+def bin_(num,size):
+    A=[0]*size
+    for a in range(size):
+            A[a]=1
+            A[a]=0
+     
+def get_facs(n,mod_=0):
+    A=[1]*(n+1)
+    for a in range(2,len(A)):
+        A[a]=A[a-1]*a
+        A[a]%=mod_
+     
+def comb(n,r,mod,fac):
+     
+     
+def next_comb(num,size):
+    x=num&(-num)
+    y=num+x
+    z=num&(~y)
+    z//=x
+    z=z>>1
+    num=(y|z)
+     
+         
+def get_primes(n,type="int"):
+    A=[True]*(n+1)
+    A[0]=False
+    A[1]=False
+    for a in range(2,n+1):
+            for b in range(a*2,n+1,a):
+                A[b]=False
+     
+    B=[]
+    for a in range(n+1):
+        B.append(a)
+     
+def is_prime(num):
+     
+    i=2
+    while i*i<=num:
+        
+       i+=1
+     
+def ifelse(a,b,c):
+     
+     
+def join(A,c=""):
+    n=len(A)
+    A=list(map(str,A))
+    s=""
+    for a in range(n):
+        s+=A[a]
+        s+=c
+     
+def factorize(n,type_="dict"):
+    b=2
+    list_= []
+    while b * b <= n:
+        while n % b == 0:
+            n//=b
+            list_.append(b)
+        b+=1
+    list_.append(n)
+        dic={}
+        for a in list_:
+                dic[a]+=1
+                dic[a]=1
+         
+         
+         
+def floor_(n,x=1):
+     
+def ceil_(n,x=1):
+     
+def hani(x,min_,max_):
+    ret=x
+    ret=min_
+    ret=max_
+     
+def seifu(x):
+     
+
+def main():
+    W,H,N=map(int,input().split())
+    X=[1]*(W)
+    Y=[1]*(H)
+    for i in range(N):
+        x,y,a=map(int,input().split())
+        [MASK]
+    print(Y.count(1)*X.count(1))
+main()

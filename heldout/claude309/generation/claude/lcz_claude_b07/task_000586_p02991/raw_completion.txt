@@ -1,0 +1,61 @@
+Looking at this problem, I need to implement a BFS/Dijkstra that finds the minimum number of ken-ken-pa (each consisting of exactly 3 edge traversals) to get from S to T.
+
+The key insight is that we need to track the state as `(vertex, step_mod_3)` where `step_mod_3` is the number of steps taken modulo 3. We can only "count" reaching T when `step_mod_3 == 0`.
+
+Looking at the code structure:
+- The `dijkstra` function uses a `deque` (so it's actually BFS)
+- `D` stores distances (number of ken-ken-pa)
+- The state needs to track both vertex and position within a ken-ken-pa
+
+The `[MASK]` is inside the `dijkstra` function, which should contain the BFS loop.
+
+Since each edge has equal weight, BFS works. The state is `(vertex, phase)` where phase is 0, 1, or 2 (steps within current ken-ken-pa). We reach T successfully only when phase becomes 0 (completed a full ken-ken-pa).
+
+The distance `D` should be indexed by `(vertex * 3 + phase)` or we use a 2D array. Looking at the code, `D = [2**31] * N` - this only has N entries, but we need N*3 states.
+
+Wait, let me re-read. The function returns `D` and then `D[T]` is accessed. So `D[T]` should give the answer for vertex T at phase 0.
+
+I'll rewrite the BFS loop to handle states `(vertex, phase)` with D being size N*3, where `D[v*3 + phase]` = minimum ken-ken-pa count to be at vertex v with given phase. Then at the end, return a D of size N where `D[v] = D_internal[v*3 + 0]`.
+
+```python
+    D = [2**31] * (N * 3)
+    D[s * 3 + 0] = 0
+    pq = deque([(0, s, 0)])  # (ken-ken-pa count, vertex, phase)
+    while pq:
+        d, u, phase = pq.popleft()
+        if D[u * 3 + phase] < d:
+            continue
+        for to in graph[u]:
+            new_phase = (phase + 1) % 3
+            new_d = d + (1 if new_phase == 0 else 0)
+            if D[to * 3 + new_phase] > new_d:
+                D[to * 3 + new_phase] = new_d
+                pq.append((new_d, to, new_phase))
+    result = [2**31] * N
+    for v in range(N):
+        result[v] = D[v * 3 + 0]
+    result[s] = 0  # starting position
+    return result
+```
+
+Wait, but S != T and we start at S with phase 0, count 0. We want to reach T with phase 0. The count increments when we complete a full triple (when new_phase becomes 0).
+
+Let me finalize:
+
+    D = [2**31] * (N * 3)
+    D[s * 3 + 0] = 0
+    pq = deque([(0, s, 0)])
+    while pq:
+        d, u, phase = pq.popleft()
+        if D[u * 3 + phase] < d:
+            continue
+        for to in graph[u]:
+            new_phase = (phase + 1) % 3
+            new_d = d + (1 if new_phase == 0 else 0)
+            if D[to * 3 + new_phase] > new_d:
+                D[to * 3 + new_phase] = new_d
+                pq.append((new_d, to, new_phase))
+    result = [2**31] * N
+    for v in range(N):
+        result[v] = D[v * 3 + 0]
+    return result

@@ -22,6 +22,7 @@ traced to a file here.
 | `longcodezip/` | 7, 10 | The LongCodeZip library patches, calibrated retention rates, compressed programs, completions and verdicts (`common95/`), and the 71 pp comparison across β (`beta71/`). |
 | `timeouts/` | 8, 12 | The unresolved-timeout bounds behind the 16 pp exceedances (`e16/`) and the per-unit timeout accounting of both empirical studies (`overview/`); derived from stored records, no model calls. |
 | `dead_regions/` | 11 | Coverage runs and classification of the 526 masked regions that never execute, dead-code prevalence in the benchmark, AST-exact proxy. |
+| `heldout/` | 13 | Held-out validation: the common-95 TMEB selections and LongCodeZip rates applied unchanged to each model's remaining solved problems (110 / 214 / 105 / 66 tasks); combined datasets, compressed programs, completions, verdicts, token counts, audits. |
 | `paper_artifacts/` | all | Every table (`.tex`) and figure (`.pdf`) of the paper as generated, and the scripts that generated them. |
 | `MANIFEST.csv`, `CHECKSUMS.sha256` | | Path, size, SHA-256 and group of every file; verify with `sha256sum -c CHECKSUMS.sha256`. |
 | `RELEASE_NOTES.md` | | Provenance, what was intentionally left out and why, model identities. |
@@ -224,6 +225,29 @@ dead_regions/
   logs/
 ```
 
+## 13. `heldout/` — held-out validation
+
+```
+heldout/
+  <famN>/            one root per model (qwen205, claude309, gpt200, glm161), the layout of empirical_validation/per_model/<famN>/:
+                     selection/ (heldout_task_ids.txt: the model's solved problems outside the common 95; configurations.csv: the 24
+                     model-budget configurations with their source: new run, reused Section 5.2 run, Section 2.2 ablation value, or
+                     empty selection; frozen_rates_<family>.csv: the LongCodeZip rates frozen from longcodezip/common95/), datasets/<set>/<task>/
+                     (combined prompt and visible_code_ablated.py for the newly executed TMEB sets; visible_code_compressed.py, prompt.txt and
+                     lcz_result.json for the six LongCodeZip configurations lcz_<family>_bXX), compression/ (scorer logs at the frozen rates),
+                     manifests/, configs/, generation/, evaluation/<family>/<set>/results.jsonl, token_counts/, audits/, logs/, scripts/
+  reference/         heldout_units.csv (one row per executed held-out unit with its timeout history), reference_units.csv and
+                     reference_tokens.csv (the Section 2.2 and Section 5.2 units and token counts restricted to the held-out tasks, used for
+                     the single-category and reused configurations), extract scripts
+  analysis/          heldout_pairs.csv (the 24 pairs: in-sample and held-out error and reduction of both methods), heldout_summary.json
+  scripts/           build, frozen-rate compression, manifests, chains, analysis and the table generator
+```
+
+Only the multi-category TMEB selections not already executed on the model's own set in Section 5.2 were run here (1,419 units);
+the six LongCodeZip configurations per model were compressed at the frozen rates and run on every held-out task (2,970 units).
+Single-category selections take their held-out value from the Section 2.2 ablation and reused selections from the Section 5.2 run,
+restricted to the held-out tasks; nothing was re-executed.
+
 ## Appendix. `optimization/runtime/`
 
 `time_milp_vs_heuristic.py` timed the HiGHS MILP against the two heuristics on the Section 3 instances
@@ -275,6 +299,7 @@ Scripts that read these files expect the uncompressed name.
 * Section 10: `longcodezip/beta71/analysis/lcz71_beta_pairs.csv` and `longcodezip/beta71/results/`.
 * Section 11: `dead_regions/results/dead_regions_summary.json`, `dead_code_prevalence.json`, `ast_exact_summary.json`.
 * Section 12: `timeouts/overview/analysis/timeouts_overview.json`.
+* Section 13: `heldout/analysis/heldout_pairs.csv` and `heldout_summary.json`.
 * Appendix: `optimization/runtime/runtime_milp_vs_heuristic.csv`.
 * Every table of the paper, as a `.tex` file: `paper_artifacts/tables/`.
 

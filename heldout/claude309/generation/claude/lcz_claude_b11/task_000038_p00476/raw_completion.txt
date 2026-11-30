@@ -1,0 +1,63 @@
+Looking at this problem, I need to understand the algorithm:
+
+1. We start at floor 1 with stamina H, need to reach floor N
+2. We can use healing springs (any number of times) to recover stamina
+3. We want to minimize spring uses
+
+The `solve_hq` function uses a priority queue (min-heap) approach. Let me analyze what's happening:
+
+- We iterate while `floor < N`
+- We need to advance as far as possible without using springs
+- When we can't proceed (H <= 0 after moving down), we use the best spring we've passed
+
+The key insight: greedily advance floors, collecting available springs into a priority queue. When stamina runs out, use the best spring (most healing) from floors we've already visited.
+
+The priority queue stores `(replenish, replenish_orig, f, orig_H)` where:
+- `replenish` is negative healing (min-heap gives max healing)
+- We want to use the spring that gives most stamina
+
+Looking at the structure: after `pq = []`, we need to advance through floors collecting springs and costs until we either reach N or run out of stamina.
+
+The `[MASK]` should:
+1. Try to advance through floors, consuming stamina
+2. Add springs to the priority queue as we pass them
+3. Stop when we can't proceed (stamina would go to 0 or less)
+
+The loop structure suggests we advance greedily, pushing springs onto the heap, and when stuck, pop the best spring.
+
+The `replenish` seems to be stored as negative (for min-heap to act as max-heap). `orig_H` is the stamina at the time we could use that spring.
+
+Let me reconstruct: we advance floor by floor, pushing `(-healing_amount, healing_amount, next_floor, current_H)` or similar. When H drops to 0 or below after consuming cost, we stop and use best spring.
+
+Actually looking at the pop: `replenish, replenish_orig, f, orig_H` and then `H = min(orig_H - replenish, MAX_H)` — since replenish is negative, `orig_H - replenish = orig_H + |replenish|`, which adds healing to the stamina at that point.
+
+So the mask should advance floors while H > 0, pushing springs, and consuming costs:
+
+```python
+while floor < N and H > 0:
+    heappush(pq, (-(min(wells[floor-1], MAX_H - 1)), wells[floor-1], floor, H))
+    H -= costs[floor-1]
+    floor += 1
+```
+
+Wait, but `H > 0` check after the loop... Let me re-read. After the mask, `if H > 0: return ans` — so if we made it through all floors with H > 0, done.
+
+The mask advances floors collecting springs until either done or stamina depleted:
+
+```python
+while floor < N and H > 0:
+    heappush(pq, (-wells[floor-1], wells[floor-1], floor, H))
+    H -= costs[floor-1]
+    floor += 1
+```
+
+But then after popping, `H = min(orig_H - replenish, MAX_H)` = `min(orig_H + wells[f-1], MAX_H)` and we resume from floor `f`. This makes sense — we go back to that floor conceptually and use the spring there, then continue.
+
+The answer replacement:
+
+```python
+while floor < N and H > 0:
+            heappush(pq, (-wells[floor-1], wells[floor-1], floor, H))
+            H -= costs[floor-1]
+            floor += 1
+```

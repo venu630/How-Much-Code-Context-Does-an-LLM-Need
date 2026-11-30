@@ -1,0 +1,175 @@
+Looking at this problem, I need to implement a lazy segment tree that supports range affine transformations (a_i = b * a_i + c) and range sum queries.
+
+The key parts I need to fill in:
+
+1. The `fa` method applies an operation (b, c) to a node covering a certain range
+2. The `query` method needs to handle lazy propagation
+3. The `operate` method needs to handle range updates with lazy propagation
+4. There's likely a `_ascend` method missing (mentioned but not shown)
+
+Let me analyze the structure:
+
+- The segment tree uses 0-indexed, half-open intervals [l, r)
+- Each node covers a range of size `self.N0 >> (k-1)` where k is the bit length
+- The lazy operation is represented as (b, c) for transformation a_i = b * a_i + c
+- The composition of operations (b1, c1) then (b2, c2) gives (b1*b2, b1*c2 + c1)
+
+For the `fa` method: when applying operation (b, c) to a node covering `size` elements, each element a_i becomes b*a_i + c, so the sum becomes b*sum + c*size.
+
+For the `query` method: it needs to push down lazy values and compute the sum.
+
+For the `operate` method: it needs to apply the operation to segments and set lazy values.
+
+Looking at the `_descend` method, it shows how lazy values are propagated to children.
+
+Let me fill in the missing parts:
+
+```python
+    def fa(self, ope, idx):
+        """
+        TO WRITE
+        """
+        k = idx.bit_length()
+        size = self.N0 >> (k-1)
+        return (ope[0]*self.data[idx] + size*ope[1]) % MOD
+
+
+    def _ascend(self, k):
+        while k > 1:
+            k >>= 1
+            self.data[k] = self.fx(self.data[2*k], self.data[2*k+1])
+            if self.lazy[k] is not None:
+                self.data[k] = self.fa(self.lazy[k], k)
+
+
+    def query(self, l, r):
+        L = l+self.N0
+        R = r+self.N0
+        Li = L
+        Ri = R
+        res = self.ex
+        while L < R:
+            if R & 1:
+                R -= 1
+                if self.lazy[R] is not None:
+                    self.data[R] = self.fa(self.lazy[R], R)
+                    if R < self.N0:
+                        if self.lazy[2*R] is not None:
+                            self.lazy[2*R] = self.fm(self.lazy[R], self.lazy[2*R])
+                        else:
+                            self.lazy[2*R] = self.lazy[R]
+                        if self.lazy[2*R+1] is not None:
+                            self.lazy[2*R+1] = self.fm(self.lazy[R], self.lazy[2*R+1])
+                        else:
+                            self.lazy[2*R+1] = self.lazy[R]
+                    self.lazy[R] = None
+                res = self.fx(res, self.data[R])
+            if L & 1:
+                if self.lazy[L] is not None:
+                    self.data[L] = self.fa(self.lazy[L], L)
+                    if L < self.N0:
+                        if self.lazy[2*L] is not None:
+                            self.lazy[2*L] = self.fm(self.lazy[L], self.lazy[2*L])
+                        else:
+                            self.lazy[2*L] = self.lazy[L]
+                        if self.lazy[2*L+1] is not None:
+                            self.lazy[2*L+1] = self.fm(self.lazy[L], self.lazy[2*L+1])
+                        else:
+                            self.lazy[2*L+1] = self.lazy[L]
+                    self.lazy[L] = None
+                res = self.fx(res, self.data[L])
+                L += 1
+            L >>= 1
+            R >>= 1
+        while Li > 1:
+            Li >>= 1
+            if self.lazy[Li] is not None:
+                self.data[Li] = self.fa(self.lazy[Li], Li)
+                if Li < self.N0:
+                    if self.lazy[2*Li] is not None:
+                        self.lazy[2*Li] = self.fm(self.lazy[Li], self.lazy[2*Li])
+                    else:
+                        self.lazy[2*Li] = self.lazy[Li]
+                    if self.lazy[2*Li+1] is not None:
+                        self.lazy[2*Li+1] = self.fm(self.lazy[Li], self.lazy[2*Li+1])
+                    else:
+                        self.lazy[2*Li+1] = self.lazy[Li]
+                self.lazy[Li] = None
+        while Ri > 1:
+            Ri >>= 1
+            if self.lazy[Ri] is not None:
+                self.data[Ri] = self.fa(self.lazy[Ri], Ri)
+                if Ri < self.N0:
+                    if self.lazy[2*Ri] is not None:
+                        self.lazy[2*Ri] = self.fm(self.lazy[Ri], self.lazy[2*Ri])
+                    else:
+                        self.lazy[2*Ri] = self.lazy[Ri]
+                    if self.lazy[2*Ri+1] is not None:
+                        self.lazy[2*Ri+1] = self.fm(self.lazy[Ri], self.lazy[2*Ri+1])
+                    else:
+                        self.lazy[2*Ri+1] = self.lazy[Ri]
+                self.lazy[Ri] = None
+        return res % MOD
+
+
+    def operate(self, l, r, x):
+        L = l+self.N0
+        R = r+self.N0
+        Li = L
+        Ri = R
+        while L < R:
+            if R & 1:
+                R -= 1
+                if self.lazy[R] is not None:
+                    self.data[R] = self.fa(self.lazy[R], R)
+                    if R < self.N0:
+                        if self.lazy[2*R] is not None:
+                            self.lazy[2*R] = self.fm(self.lazy[R], self.lazy[2*R])
+                        else:
+                            self.lazy[2*R] = self.lazy[R]
+                        if self.lazy[2*R+1] is not None:
+                            self.lazy[2*R+1] = self.fm(self.lazy[R], self.lazy[2*R+1])
+                        else:
+                            self.lazy[2*R+1] = self.lazy[R]
+                    self.lazy[R] = None
+                self.data[R] = self.fa(x, R)
+                if R < self.N0:
+                    if self.lazy[2*R] is not None:
+                        self.lazy[2*R] = self.fm(x, self.lazy[2*R])
+                    else:
+                        self.lazy[2*R] = x
+                    if self.lazy[2*R+1] is not None:
+                        self.lazy[2*R+1] = self.fm(x, self.lazy[2*R+1])
+                    else:
+                        self.lazy[2*R+1] = x
+                self.lazy[R] = None
+            if L & 1:
+                if self.lazy[L] is not None:
+                    self.data[L] = self.fa(self.lazy[L], L)
+                    if L < self.N0:
+                        if self.lazy[2*L] is not None:
+                            self.lazy[2*L] = self.fm(self.lazy[L], self.lazy[2*L])
+                        else:
+                            self.lazy[2*L] = self.lazy[L]
+                        if self.lazy[2*L+1] is not None:
+                            self.lazy[2*L+1] = self.fm(self.lazy[L], self.lazy[2*L+1])
+                        else:
+                            self.lazy[2*L+1] = self.lazy[L]
+                    self.lazy[L] = None
+                self.data[L] = self.fa(x, L)
+                if L < self.N0:
+                    if self.lazy[2*L] is not None:
+                        self.lazy[2*L] = self.fm(x, self.lazy[2*L])
+                    else:
+                        self.lazy[2*L] = x
+                    if self.lazy[2*L+1] is not None:
+                        self.lazy[2*L+1] = self.fm(x, self.lazy[2*L+1])
+                    else:
+                        self.lazy[2*L+1] = x
+                self.lazy[L] = None
+                L += 1
+            L >>= 1
+            R >>= 1
+        self._ascend(Li)
+        self._ascend(Ri-1)
+```

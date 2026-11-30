@@ -1,0 +1,143 @@
+{
+ "compressed_code": "class LazySegmentTree:\n    \"\"\"\n    op: \u533a\u9593\u53d6\u5f97\u30af\u30a8\u30ea\u3067reduce\u3059\u308b\u969b\u306b\u4f7f\u3046\u6f14\u7b97\u5b50\n    apply: \u66f4\u65b0\u5247\u306e(n\u56de)\u9069\u7528\n    comp: \u66f4\u65b0\u5247\u306e\u5408\u6210\n    rep: f(x,m)+f(y,m) != f(x+y,m)\u3068\u306a\u308b\u5834\u5408\u306b\u3001m^n\u3092\u9ad8\u901f\u306b\u8a08\u7b97\u3059\u308b\u7528\n    \n    range_query: reduce(op, (apply(x,m) for x,m in zip(X,M)))\n    \n    \u6e80\u305f\u3059\u3079\u304d\u6027\u8cea:\n    \n    \u96c6\u5408X (\u8981\u7d20)\n    op[+]: X,X -> X\n    (X, op)\u306f\u30e2\u30ce\u30a4\u30c9\n    \n    \u96c6\u5408M (\u66f4\u65b0\u5247)\n    comp[*]: M,M -> M\n    (M, compose)\u306f\u30e2\u30ce\u30a4\u30c9\n    \n    apply[f(x,m,n)]: X,M,Z+ -> X\n    (Z+\u306f\u533a\u9593\u9577)\n    \n    f(x,e_M,n) = x\n    f(x,m*n,p) = f(f(x,m,p),n,p)\n    f(x,m,p)+f(y,m,q) = f(x+y,m,p+q)\n    \n    \u53c2\u8003: https://algo-logic.info/segment-tree/#toc_id_3\n    \"\"\"\n    @classmethod\n\n# ... \n\n\n    def from_initial_data(cls, op, op_e, comp, comp_e, apply, data):\n        size = 1 << (len(data)-1).bit_length()\n        temp = [op_e]*(2*size)\n        temp[size:size+len(data)] = data\n\n        for i in reversed(range(size)):\n            temp[i] = op(temp[2*i],temp[2*i+1])\n        return cls(\n            op,\n            op_e,\n            comp,\n            comp_e,\n            apply,\n            temp,\n            [comp_e]*size\n        )\n\n    # \u3053\u308c\u4f7f\u308f\u305a\u30d5\u30a1\u30af\u30c8\u30ea\u30fc\u30e1\u30bd\u30c3\u30c9\u4f7f\u3044\u307e\u3057\u3087\u3046\u306d\n\n\n    def __init__(self, op, op_e, comp, comp_e, apply, data, lazy):\n        self.op = op\n        self.op_e = op_e\n        self.comp = comp\n        self.comp_e = comp_e\n        self.apply = apply\n        self.data = data\n        self.lazy = lazy\n        self.size = len(self.data)//2\n        self.depth = self.size.bit_length()-1\n        self._l_indices = [0]*self.depth\n        self._r_indices = [0]*self.depth\n\n\n    \n    def _update_indices(self, i, l):\n        m = i//(i&-i)\n        i >>= 1\n        for k in reversed(range(self.depth)):\n            l[k] = i if i < m else 0\n            i >>= 1\n\n\n    \n    \n    def _propagate_top_down(self):\n        data = self.data\n        lazy = self.lazy\n        apply = self.apply\n        comp = self.comp\n        comp_e = self.comp_e\n        k = self.size >> 1\n        \n        for i,j in zip(self._l_indices, self._r_indices):\n            if i > 0:\n                temp = self.lazy[i]\n                if temp != comp_e:\n                    lazy[i] = comp_e\n                    a = i << 1\n                    b = (i << 1) | 1\n                    lazy[a] = comp(lazy[a], temp)\n                    data[a] = apply(data[a], temp, k)\n                    lazy[b] = comp(lazy[b], temp)\n                    data[b] = apply(data[b], temp, k)\n            if i < j:\n                temp = self.lazy[j]\n                if temp != comp_e:\n                    lazy[j] = comp_e\n                    a = j << 1\n                    b = (j << 1) | 1\n                    lazy[a] = comp(lazy[a], temp)\n                    data[a] = apply(data[a], temp, k)\n                    lazy[b] = comp(lazy[b], temp)\n                    data[b] = apply(data[b], temp, k)\n            k >>= 1\n\n\n            \n    def _propagate_bottom_up(self):\n        data = self.data\n        op = self.op\n        for i,j in zip(reversed(self._l_indices), reversed(self._r_indices)):\n            if i > 0:\n                data[i] = op(data[2*i],data[2*i+1])\n            if i < j:\n                data[j] = op(data[2*j],data[2*j+1])\n\n\n    \n    def update_interval(self, l, r, m):\n        lazy = self.lazy\n        data = self.data\n        comp = self.comp\n        apply = self.apply\n        \n        l += self.size\n        r += self.size\n        self._update_indices(l, self._l_indices)\n        self._update_indices(r, self._r_indices)\n        self._propagate_top_down()\n        k = 1\n        [MASK]\n        self._propagate_bottom_up()\n\n\n    \n    def get_interval(self, l, r):\n        data = self.data\n        op = self.op\n        \n\n    # ... \n\n        self._update_indices(r, self._r_indices)\n        self._propagate_top_down()\n        \n        lx = self.op_e\n        rx = self.op_e\n        while l < r:\n            if l & 1:\n                lx = op(lx, data[l])\n                l += 1\n            if r & 1:\n                r -= 1\n                rx = op(data[r], rx)\n            l >>= 1\n            r >>= 1\n        return op(lx,rx)\n \n\n    # ... \n\nread = sys.stdin.buffer.read\nreadline = sys.stdin.buffer.readline\n \n\nfrom operator import add\n \n\nif __name__ == '__main__':\n    n,q = map(int,readline().split())\n    temp = map(int,read().split())\n \n\n    seg = LazySegmentTree.all_identity(\n        add,\n        0,\n        lambda x,y: x if y is None else y,\n        None,\n        lambda x,m,l: x if m is None else m*l,\n        n)\n \n    try:\n        while True:\n            mode = next(temp)\n            if mode:\n                l,r = next(temp), next(temp)+1\n                print(seg.get_interval(l,r))\n            else:\n                l,r,x = next(temp), next(temp)+1, next(temp)\n                seg.update_interval(l,r,x)\n    except StopIteration:\n        pass",
+ "original_tokens": 1428,
+ "compressed_tokens": 1343,
+ "final_compressed_tokens": 1795,
+ "compression_ratio": 0.9404761904761905,
+ "function_compressions": {
+  "0": {
+   "original_tokens": 264,
+   "compressed_tokens": 264,
+   "compression_ratio": 1.0,
+   "individual_fine_ratio": 0.9343330381966964,
+   "note": "Kept (Small Func < 5 lines)",
+   "importance_method": null
+  },
+  "2": {
+   "original_tokens": 132,
+   "compressed_tokens": 132,
+   "compression_ratio": 1.0,
+   "individual_fine_ratio": 0.784839752085225,
+   "note": "Kept (Small Func < 5 lines)",
+   "importance_method": null
+  },
+  "3": {
+   "original_tokens": 114,
+   "compressed_tokens": 114,
+   "compression_ratio": 1.0,
+   "individual_fine_ratio": 0.5605998229180179,
+   "note": "Kept (Small Func < 5 lines)",
+   "importance_method": null
+  },
+  "4": {
+   "original_tokens": 56,
+   "compressed_tokens": 56,
+   "compression_ratio": 1.0,
+   "individual_fine_ratio": 0.5605998229180179,
+   "note": "Kept (Small Func < 5 lines)",
+   "importance_method": null
+  },
+  "5": {
+   "original_tokens": 271,
+   "compressed_tokens": 271,
+   "compression_ratio": 1.0,
+   "individual_fine_ratio": 0.3737332152786786,
+   "note": "Kept (Small Func < 5 lines)",
+   "importance_method": null
+  },
+  "6": {
+   "original_tokens": 90,
+   "compressed_tokens": 90,
+   "compression_ratio": 1.0,
+   "individual_fine_ratio": 0.52322650139015,
+   "note": "Kept (Small Func < 5 lines)",
+   "importance_method": null
+  },
+  "7": {
+   "original_tokens": 99,
+   "compressed_tokens": 99,
+   "compression_ratio": 1.0,
+   "individual_fine_ratio": 0.8595863951409607,
+   "note": "Kept (Small Func < 5 lines)",
+   "importance_method": null
+  },
+  "8": {
+   "original_tokens": 327,
+   "compressed_tokens": 314,
+   "compression_ratio": 0.9602446483180428,
+   "individual_fine_ratio": 0.9807183663341211,
+   "preserved_blocks": [
+    0
+   ],
+   "selected_blocks": [
+    0,
+    2,
+    5,
+    6,
+    7,
+    8
+   ],
+   "selection_info": {
+    "method": "knapsack",
+    "preserved_blocks": 1,
+    "selected_blocks": 5,
+    "total_blocks": 6,
+    "total_value": 0.734375,
+    "total_weight": 306,
+    "target_weight": 320,
+    "efficiency": 0.002399918300653595
+   },
+   "importance_method": "conditional_ppl",
+   "selection_method": "knapsack"
+  }
+ },
+ "selected_functions": [
+  0,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8
+ ],
+ "demonstrations_sort": [
+  [
+   8,
+   0.375
+  ],
+  [
+   0,
+   0.296875
+  ],
+  [
+   7,
+   0.265625
+  ],
+  [
+   2,
+   0.234375
+  ],
+  [
+   3,
+   0.140625
+  ],
+  [
+   4,
+   0.140625
+  ],
+  [
+   6,
+   0.125
+  ],
+  [
+   5,
+   0.0625
+  ],
+  [
+   1,
+   0.0
+  ]
+ ],
+ "fine_grained_method_used": "conditional_ppl"
+}

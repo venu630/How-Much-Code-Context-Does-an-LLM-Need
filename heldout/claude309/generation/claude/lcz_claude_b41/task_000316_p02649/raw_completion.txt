@@ -1,0 +1,46 @@
+Looking at the code, I need to understand what's happening:
+
+1. The code filters numbers from A that are consistent with S and T (S & A_i == S and A_i | T == T... wait, let me think more carefully)
+2. It sets up a table mapping bit positions, filters valid numbers B
+3. Uses inclusion-exclusion to count subsets
+
+The `[MASK]` section needs to:
+- Filter array A to get valid candidates B (numbers where S is subset of bits AND bits are subset of T, i.e., S & A_i == S and A_i | T == T, which means S & ~T == 0 must hold, and A_i must have all bits of S and only bits of T)
+- Actually, for AND=S and OR=T: each element must satisfy S & elem == S (has all bits of S) and elem | T == T (only has bits in T)... wait no. The AND of all chosen = S means each element has bits of S, and OR = T means union of bits = T.
+- So each element must: have all bits of S (since AND ≥ S bitwise), and be a subset of T (since OR ≤ T bitwise). Also S must be subset of T.
+- Set up the `table` and `ctr` for the "free" bits (bits in T but not in S)
+- Filter B from A
+
+Let me trace the code structure. After `[MASK]`, we have `Jm = ctr` and `L = len(B)`, so the mask section must define `ctr` and `B`.
+
+The `table` maps bit positions to indices among the "free" bits (bits in T & ~S).
+
+```python
+if S & T != S:
+    print(0)
+else:
+    from math import comb
+    
+    B = []
+    for a in A:
+        if (a & S) == S and (a | T) == T:
+            B.append(a - S)  # remove the forced bits
+    
+    # Now work with free bits (bits in T & ~S)
+    free = T & ~S
+    ctr = 0
+    for i in range(Jm):
+        if (1 << i) & free:
+            table[i] = ctr
+            ctr += 1
+    
+    # Remap B to use only free bit indices
+    newB = []
+    for b in B:
+        val = 0
+        for i in range(Jm):
+            if table[i] >= 0 and (b >> i) & 1:
+                val |= 1 << table[i]
+        newB.append(val)
+    B = newB
+```

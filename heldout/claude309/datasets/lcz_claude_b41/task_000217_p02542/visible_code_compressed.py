@@ -1,0 +1,63 @@
+import sys
+input = sys.stdin.readline
+ 
+
+N,M=map(int,input().split())
+MAP=[input().strip() for i in range(N)]
+ 
+# vertex 0～N*M
+# egg N*M～N*M+100
+# start N*M+101
+# goal N*M+102
+ 
+
+start = N*M+101
+goal = N*M+102
+V=N*M+110
+ 
+EDGE=[set() for i in range(V)]
+ 
+EGGS=[]
+ 
+for i in range(N):
+    for j in range(M):
+        if MAP[i][j]=="o":
+            EGGS.append((i,j))
+ 
+EGGNUM=len(EGGS)
+ 
+[MASK]
+
+ 
+for i in range(EGGNUM):
+    EDGE[start].add(N*M+i)
+ 
+
+# ... 
+
+
+ 
+def cost(x,y):
+
+    #print(x,y)
+    
+
+    # ... 
+
+        return 3000-(z1-z0+w1-w0)
+ 
+
+    # ... 
+
+        return -(3000-(z1-z0+w1-w0))
+ 
+    else:
+        return 0
+    
+for flow in range(EGGNUM):
+    ANS=[float("inf")]*V
+    Q=[(0,start)]
+    ANS[start]=0
+ 
+
+    # ... 

@@ -1,0 +1,73 @@
+Looking at this problem, I need to find the shortest common non-subsequence (SCNS) of two binary strings.
+
+The approach uses BFS/dynamic programming where state (i, j) means "we've consumed i characters of S and j characters of T" - specifically, i is the position in S after which we can't match, and j similarly for T.
+
+Let me analyze the code structure:
+- `sd[b][i]` = next position of bit b after position i in S
+- `td[b][j]` = next position of bit b after position j in T
+- BFS from state (0, 0), trying to reach (sn+1, tn+1)
+- At each state (i, j), appending bit b moves to (sd[b][i], td[b][j]) - if either goes past the end, that sequence is not a subsequence
+
+The `[MASK]` appears to be in the BFS loop body. Looking at the structure, after `q.add((,))` and before the reconstruction loop `while (i,j) != (sn+1, tn+1)`, we need the BFS that finds shortest path.
+
+The BFS processes states level by level, and for each state tries bits 0 and 1. When a transition leads to (sn+1, tn+1) or beyond, we've found our answer.
+
+The mask replaces the core BFS loop body:
+
+```python
+while q:
+    next_q = set()
+    for (i, j) in q:
+        for b in (0, 1):
+            ni, nj = sd[b][i], td[b][j]
+            if (ni, nj) not in prev:
+                prev[(ni, nj)] = ((i, j), b)
+                if ni == sn + 1 or nj == tn + 1:
+                    ni, nj = sn + 1, tn + 1
+                    found = True
+                    break
+                next_q.add((ni, nj))
+        if found:
+            break
+    if found:
+        break
+    q = next_q
+```
+
+But given the reconstruction uses `(i, j)` walking back, the mask is likely:
+
+```python
+while q:
+        next_q = set()
+        for (i, j) in q:
+            for b in (0, 1):
+                ni, nj = sd[b][i], td[b][j]
+                if ni > sn: ni = sn + 1
+                if nj > tn: nj = tn + 1
+                if (ni, nj) not in prev:
+                    prev[(ni, nj)] = ((i, j), b)
+                    next_q.add((ni, nj))
+                    if ni == sn + 1 and nj == tn + 1:
+                        found = True
+        if found:
+            break
+        q = next_q
+```
+
+Given the indentation and context, the replacement is:
+
+```python
+while q:
+        next_q = set()
+        for (i, j) in q:
+            for b in (0, 1):
+                ni, nj = sd[b][i], td[b][j]
+                if ni > sn: ni = sn + 1
+                if nj > tn: nj = tn + 1
+                if (ni, nj) not in prev:
+                    prev[(ni, nj)] = ((i, j), b)
+                    next_q.add((ni, nj))
+        if (sn + 1, tn + 1) in prev:
+            break
+        q = next_q
+```

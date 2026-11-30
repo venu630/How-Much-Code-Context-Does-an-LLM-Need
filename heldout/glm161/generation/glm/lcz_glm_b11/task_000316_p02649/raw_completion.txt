@@ -1,0 +1,215 @@
+```python
+import sys
+readline = sys.stdin.readline
+
+
+
+def popcount(i):
+    assert 0 <= i < 0x100000000
+    i = i - ((i >> 1) & 0x55555555)
+    i = (i & 0x33333333) + ((i >> 2) & 0x33333333)
+    return (((i + (i >> 4) & 0xF0F0F0F) * 0x1010101) & 0xffffffff) >> 24
+
+Jm = 18
+
+MOD = 10**18+3
+
+frac = [1]*(N+1)
+fraci = [1]*(N+1)
+for i in range(1, N+1):
+    frac[i] = frac[i-1]*i%MOD
+fraci[N] = pow(frac[N], MOD-2, MOD)
+for i in range(N-1, -1, -1):
+    fraci[i] = fraci[i+1]*(i+1)%MOD
+
+def comb(a, b):
+    if not a >= b >= 0:
+        return 0
+    return frac[a]*fraci[b]%MOD*fraci[a-b]%MOD
+ 
+
+
+popcntsum = ((1<<64) - 1)
+
+def popcount64(x):
+    x = (x & popcntsum) # Ensure 64-bit
+    # This is a 64-bit popcount, but for numbers < 2^18, popcount is enough.
+    # However, the original code uses a 64-bit mask and operations.
+    # We can use the same popcount function as it works for numbers < 2^18.
+    return popcount(x)
+
+N, K, S, T = map(int, readline().split())
+lim = 60
+calc = [0]*lim
+for n in range(lim):
+    for j in range(K):
+        calc[n] += comb(n, j)
+ 
+
+A = list(map(int, readline().split()))
+ 
+
+ans = 1
+table = [-1]*Jm
+for i in range(Jm):
+    if (S >> i) & 1:
+        table[i] = 1
+    elif not (T >> i) & 1:
+        table[i] = 0
+
+if any(table[i] == -1 for i in range(Jm)):
+    ans = 0
+    B = []
+    for idx in range(N):
+        for i in range(Jm):
+            if table[i] == 1:
+                if not (A[idx] & (1<<i)):
+                    break
+            if table[i] == 0:
+                if (A[idx] & (1<<i)):
+                    break
+        else:
+            res = 0
+            cnt = -1
+            ctr = 0
+            for i in range(Jm):
+                if table[i] == -1:
+                    ctr += 1
+                    cnt += 1
+                    if A[idx] & (1<<i):
+                        res |= (1<<cnt)
+            B.append(res)
+    
+
+    Jm = ctr
+    L = len(B)
+    JJ = (1<<L)-1
+ 
+
+    G = [[0]*L for _ in range(Jm)]
+    for i in range(Jm):
+        for idx in range(L):
+            res = 0
+            for jdx in range(idx+1, L):
+                if (1<<i) & B[idx] == (1<<i) & B[jdx]:
+                    res |= 1<<jdx
+            G[i][idx] = res
+    
+    
+
+    ans = 0
+    for k in range(1, K+1):
+        ans += comb(L, k)
+    #print(B, ans)
+    for U in range(1, 1<<Jm):
+        R = []
+        res = 0
+        for i in range(Jm):
+            if (1<<i) & U:
+                R.append(i)
+        #print(R)
+        for idx in range(L):
+            cnt = JJ
+
+            for r in R:
+                cnt &= G[r][idx]
+            #print('c', cnt)
+            res += calc[popcount64(cnt)]
+        #print(U, (-1 if len(R)&1 else 1)*res)
+        ans += (-1 if len(R)&1 else 1)*res
+    print(ans)
+else:
+    # All bits are fixed by S and T. We must choose a subset of numbers
+    # that have exactly the bits in S and no bits outside T.
+    # The AND of the chosen set must be S, and the OR must be T.
+    # This means every number must have all bits of S, and no bits outside T.
+    # The AND of the set will be S if every bit in S is present in all chosen numbers.
+    # The OR of the set will be T if every bit in T is present in at least one chosen number.
+    # Let C be the list of numbers that satisfy (num & S) == S and (num | T) == T.
+    # Then, we need to choose a non-empty subset of C of size <= K.
+    # The AND of the subset will be S (since all have S).
+    # The OR of the subset will be T if the union of their bits is T.
+    # Let U be the set of bits in T but not in S. We need to cover all bits in U.
+    # Let D be the list of numbers in C, but with the bits of S masked out.
+    # The problem reduces to: choose a non-empty subset of D of size <= K that covers all bits in U.
+    C = []
+    for num in A:
+        if (num & S) == S and (num | T) == T:
+            C.append(num)
+    
+    L = len(C)
+    if L == 0:
+        print(0)
+        exit()
+
+    # Let U_bits = T & ~S
+    U_bits = T & ~S
+    if U_bits == 0:
+        # Any non-empty subset of C is valid.
+        ans = 0
+        for k in range(1, K+1):
+            ans += comb(L, k)
+        print(ans % MOD)
+        exit()
+
+    # Create a list of masks for the U_bits for each number in C.
+    D = []
+    for num in C:
+        mask = num & U_bits
+        D.append(mask)
+    
+    # Now we need to count the number of non-empty subsets of D of size <= K
+    # whose OR is U_bits.
+    # This is a classic inclusion-exclusion problem.
+    # Let F(mask) be the number of subsets of size <= K where OR of elements is a subset of mask.
+    # Then, the answer is sum_{mask} (-1)^(popcount(U_bits ^ mask)) * F(mask)
+    # where the sum is over all masks that are subsets of U_bits.
+    # F(mask) is the number of subsets of size <= K where all elements are subsets of mask.
+    # This is sum_{k=1 to K} C(L', k), where L' is the number of elements in D that are subsets of mask.
+    
+    ans = 0
+    full_mask = U_bits
+    # Iterate over all submasks of full_mask
+    # The standard way is to iterate from full_mask down to 0.
+    # But we can also iterate from 0 to full_mask and use inclusion-exclusion.
+    # Let's use the standard inclusion-exclusion formula.
+    # ans = sum_{mask subset of full_mask} (-1)^(popcount(full_mask ^ mask)) * F(mask)
+    # where F(mask) = sum_{k=1 to K} C(L_mask, k)
+    # and L_mask is the count of numbers in D that are subsets of mask.
+    
+    # We can iterate over all masks from 0 to full_mask.
+    # But a more efficient way is to iterate over all submasks of full_mask.
+    # The number of submasks is 2^(popcount(full_mask)).
+    # Let's iterate over all submasks.
+    # The standard way to iterate over all submasks of a mask 'm' is:
+    # submask = m
+    # while True:
+    #   ...
+    #   submask = (submask - 1) & m
+    #   if submask == m: break
+    # But this is not correct. The correct way is:
+    # submask = m
+    # while True:
+    #   ...
+    #   if submask == 0: break
+    #   submask = (submask - 1) & m
+    # Let's use this.
+    
+    # Precompute popcount for all masks up to 2^18.
+    # But U_bits < 2^18, so we can compute popcount on the fly.
+    
+    # Let's iterate over all submasks of full_mask.
+    # The total number of submasks is 2^popcount(full_mask).
+    # Let's use the method of iterating from 0 to full_mask.
+    # This is simpler to write.
+    for mask in range(0, full_mask + 1):
+        if (mask | full_mask) != full_mask:
+            continue
+        # mask is a submask of full_mask.
+        # Calculate L_mask.
+        L_mask = 0
+        for d in D:
+            if (d & ~mask) == 0:
+                L_mask += 1
+        # Calculate F(mask).
+        F_mask

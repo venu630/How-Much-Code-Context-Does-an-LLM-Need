@@ -1,0 +1,77 @@
+import sys
+readline = sys.stdin.readline
+
+
+
+def popcount(i):
+    assert 0 <= i < 0x100000000
+    i = i - ((i >> 1) & 0x55555555)
+    i = (i & 0x33333333) + ((i >> 2) & 0x33333333)
+    return (((i + (i >> 4) & 0xF0F0F0F) * 0x1010101) & 0xffffffff) >> 24
+
+Jm = 18
+
+MOD = 10**18+3
+
+# ... 
+
+
+
+def popcount64(x):
+
+    # ... 
+
+N, K, S, T = map(int, readline().split())
+lim = 60
+calc = [0]*lim
+for n in range(lim):
+    for j in range(K):
+        calc[n] += comb(n, j)
+ 
+
+A = list(map(int, readline().split()))
+ 
+
+ans = 1
+table = [-1]*Jm
+[MASK]
+
+    # ... 
+
+    Jm = ctr
+    L = len(B)
+    JJ = (1<<L)-1
+ 
+
+    G = [[0]*L for _ in range(Jm)]
+    for i in range(Jm):
+        for idx in range(L):
+            res = 0
+            for jdx in range(idx+1, L):
+                if (1<<i) & B[idx] == (1<<i) & B[jdx]:
+                    res |= 1<<jdx
+            G[i][idx] = res
+    
+    
+
+    ans = 0
+    for k in range(1, K+1):
+        ans += comb(L, k)
+    #print(B, ans)
+    for U in range(1, 1<<Jm):
+        R = []
+        res = 0
+        for i in range(Jm):
+            if (1<<i) & U:
+                R.append(i)
+        #print(R)
+        for idx in range(L):
+            cnt = JJ
+
+            for r in R:
+                cnt &= G[r][idx]
+            #print('c', cnt)
+            res += calc[popcount64(cnt)]
+        #print(U, (-1 if len(R)&1 else 1)*res)
+        ans += (-1 if len(R)&1 else 1)*res
+    print(ans)

@@ -1,0 +1,78 @@
+Looking at this problem, I need to understand the strategy:
+
+1. We traverse a path, using cards to open doors
+2. One door might be broken (we don't know which)
+3. When we find the broken door (card returns), we take the shortest path from current position to exit, avoiding the broken door
+4. We want to minimize the worst-case number of cards used
+
+The key insight: We need to find a path from start to end such that for every door `d` on the path, the cost is: (cards used to reach `d`) + (shortest path from position before `d` to exit, not using `d`). We minimize the maximum over all doors on the path.
+
+Also, if any door is a bridge (removing it disconnects start from end), output -1.
+
+The [MASK] should build the graph and compute necessary shortest paths. Let me analyze what's needed:
+
+- `e`: adjacency graph (edges = doors)
+- `ds`: list of doors
+- Need shortest distances from start `(0,0)` and from end `(n-1,m-1)` to all nodes, for each door removal
+
+The mask needs to parse the maze input and build the graph structure, then implement the search functions.
+
+Given the structure, the [MASK] replaces the maze parsing and graph building code:
+
+```python
+        for i in range(n):
+            if i > 0:
+                row = a[2*i-1]
+                for j in range(m):
+                    if row[j] == 0:
+                        e[(i,j)].add((i-1,j))
+                        e[(i-1,j)].add((i,j))
+                        ds.append(((i,j),(i-1,j)))
+            if i < n:
+                row = a[2*i]
+                for j in range(m-1):
+                    if row[j] == 0:
+                        e[(i,j)].add((i,j+1))
+                        e[(i,j+1)].add((i,j))
+                        ds.append(((i,j),(i,j+1)))
+        inf = float('inf')
+        import heapq
+        def bfs(s, blocked=None):
+            dist = collections.defaultdict(lambda: inf)
+            dist[s] = 0
+            q = [(0, s)]
+            while q:
+                d, u = heapq.heappop(q)
+                if d > dist[u]: continue
+                for v in e[u]:
+                    edge = (u,v)
+                    if blocked and (edge == blocked or (edge[1],edge[0]) == blocked):
+                        continue
+                    if dist[u]+1 < dist[v]:
+                        dist[v] = dist[u]+1
+                        heapq.heappush(q, (dist[v], v))
+            return dist
+        sd = bfs((0,0))
+        nd = bfs((n-1,m-1))
+        rd = collections.defaultdict(lambda: [inf])
+        for door in ds:
+            u,v = door
+            d_from_end = bfs((n-1,m-1), blocked=door)
+            cost_u = sd[u] + 1 + d_from_end[u]
+            cost_v = sd[v] + 1 + d_from_end[v]
+            rd[door] = [min(cost_u, cost_v)]
+        if not ds:
+            rd[(n-1,m-1)] = [sd[(n-1,m-1)]]
+        base = sd[(n-1,m-1)]
+        if base == inf:
+            return -1
+        worst = 0
+        for door in ds:
+            u,v = door
+            d_from_end_no_door = bfs((n-1,m-1), blocked=door)
+            if d_from_end_no_door[(0,0)] == inf:
+                return -1
+            cost = min(sd[u]+1+d_from_end_no_door[u], sd[v]+1+d_from_end_no_door[v])
+            worst = max(worst, cost)
+        rd[(n-1,m-1)] = [worst]
+```

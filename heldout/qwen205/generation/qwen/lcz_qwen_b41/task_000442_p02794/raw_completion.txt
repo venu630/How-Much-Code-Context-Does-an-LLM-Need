@@ -1,0 +1,105 @@
+```python
+def _query(a, b):
+    res = INF
+    a += M0
+    b += M0
+    while a < b:
+        if a & 1:
+            res = min(res, data[a])
+            a += 1
+        if b & 1:
+            b -= 1
+            res = min(res, data[b])
+        a >>= 1
+        b >>= 1
+    return res
+
+# Preprocess paths for each restriction
+for i in range(m):
+    u, v = uv[i]
+    lca = query(u, v)
+    path_u = []
+    cur = u
+    while cur != lca:
+        # Find the edge from cur to its parent
+        for idx, par in ki[cur]:
+            if par == F_inv[cur]:
+                path_u.append(idx)
+                break
+        cur = F_inv[cur]
+    path_v = []
+    cur = v
+    while cur != lca:
+        for idx, par in ki[cur]:
+            if par == F_inv[cur]:
+                path_v.append(idx)
+                break
+        cur = F_inv[cur]
+    path[i] = set(path_u + path_v)
+
+# Binary lifting for parent finding
+LOG = (n-1).bit_length()
+parent = [[-1]*n for _ in range(LOG)]
+for i in range(n):
+    parent[0][i] = F_inv[i] if i != 0 else -1
+for k in range(LOG-1):
+    for i in range(n):
+        if parent[k][i] != -1:
+            parent[k+1][i] = parent[k][parent[k][i]] if parent[k][i] != -1 else -1
+
+def get_parent(v, k):
+    for i in range(LOG):
+        if (k >> i) & 1:
+            v = parent[i][v]
+            if v == -1:
+                break
+    return v
+
+# Rebuild path using binary lifting for efficiency
+path = [set() for _ in range(m)]
+for i in range(m):
+    u, v = uv[i]
+    # Get LCA using our query function
+    lca = query(u, v)
+    # Get edges on path from u to lca
+    cur = u
+    while cur != lca:
+        # Find the edge connecting cur to its parent
+        for idx, par in ki[cur]:
+            if par == get_parent(cur, 1) or (cur == 0 and par == -1):
+                path[i].add(idx)
+                break
+        cur = get_parent(cur, 1)
+    cur = v
+    while cur != lca:
+        for idx, par in ki[cur]:
+            if par == get_parent(cur, 1) or (cur == 0 and par == -1):
+                path[i].add(idx)
+                break
+        cur = get_parent(cur, 1)
+
+ans = 0
+for mask in range(1 << m):
+    # Count restrictions satisfied by current mask (black edges)
+    # We want to count colorings where at least the restrictions in mask are black
+    # But actually we want to use inclusion-exclusion: 
+    # total valid = sum_{S subset of restrictions} (-1)^|S| * 2^{n-1 - |union of paths in S|}
+    
+    # Build union of paths for restrictions in mask
+    union_edges = set()
+    for j in range(m):
+        if mask & (1 << j):
+            union_edges |= path[j]
+    
+    # Number of colorings where all edges in union_edges are black (to satisfy restrictions in mask)
+    # The remaining edges (n-1 - len(union_edges)) can be any color
+    cnt = 1 << (n-1 - len(union_edges))
+    
+    # Inclusion-exclusion sign
+    if bin(mask).count('1') % 2 == 1:
+        ans += cnt
+    else:
+        ans -= cnt
+
+print(ans)
+```

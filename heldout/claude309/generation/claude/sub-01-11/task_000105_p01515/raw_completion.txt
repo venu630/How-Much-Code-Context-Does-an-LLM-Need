@@ -1,0 +1,49 @@
+Looking at the code, I need to fill in the `[MASK]` placeholder inside the `parse` function's for loop that iterates over tokens in the split string.
+
+The function is building a list of tokens `V` and operators `O` with their rank/priority information for building a parse tree.
+
+Let me analyze what the code does:
+- `V` is the list of tokens (variables, constants, operators)
+- `O` is a list of `(rank, position, index)` tuples for operators
+- `rank` tracks parenthesis depth
+- The loop processes each token `s`
+
+For each token:
+- If it's `(`, increase rank
+- If it's `)`, decrease rank
+- Otherwise, add to `V`, and if it's an operator, add to `O` with rank info
+
+The operators in `op` are `-`, `+`, `*`, `@`. The rank should incorporate both parenthesis depth and operator precedence.
+
+Looking at the `op` dictionary: `-` has priority 1, others have priority 2. Lower priority number means higher precedence (binds tighter), so `-` binds tighter than binary operators.
+
+The `O` list is sorted, and operators are processed in order - the one with lowest rank gets processed first (becomes root). So higher rank = processed later = closer to root.
+
+The rank for an operator should be: `rank * some_factor + op[s]` to combine parenthesis depth and precedence.
+
+Since operators inside parentheses should bind tighter (processed first, become leaves), higher parenthesis depth = lower sort value. So rank should decrease with depth.
+
+Actually, looking at the structure: operators at lower parenthesis depth should be processed last (become root). So sort key should be: `-rank * factor + op[s]` or just use rank as negative depth.
+
+Let me think again: `O = sorted(O)` and then processes in order. The first processed becomes a child, last processed becomes root. So root operator should have highest sort value.
+
+Root is at depth 0 (rank=0), children at depth 1, etc. So sort by `-rank` (depth 0 = highest = processed last = root). 
+
+The sort tuple `(rank_value, position, index)` - if we use `-rank` for the rank component, depth 0 operators sort highest... but we need ascending sort to process leaves first.
+
+So: sort key = `(-rank, op[s], i)` where lower values = processed first (leaves).
+
+Depth 2 → rank=-2 (smallest, processed first ✓)
+Depth 0 → rank=0 (largest, processed last = root ✓)
+
+```python
+        if s == "(":
+            rank += 1
+        elif s == ")":
+            rank -= 1
+        else:
+            i = len(V)
+            V.append(s)
+            if s in op:
+                O.append((-rank, op[s], i))
+```

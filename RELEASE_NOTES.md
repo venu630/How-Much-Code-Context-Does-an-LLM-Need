@@ -17,7 +17,7 @@ Section 12). The timeout bounds of Section 8 (`timeouts/e16/`), the EMTT β sele
 (`beta_selection/`) and the appendix runtime table (`optimization/runtime/`) were computed from stored records on a
 laptop copy and are included with their scripts. The paper tables and figures in `paper_artifacts/` were replaced by
 the current versions and the generators of the new sections added. `MANIFEST.csv` and `CHECKSUMS.sha256` were rebuilt.
-The held-out validation (Section 13) is still running and is not part of this update.
+A second update on 2026-11-30 added the held-out validation (`heldout/`, Section 13) under the same rules; its evaluation was interrupted by a storage outage and a server reboot on 2026-11-30 and resumed from the per-unit caches (nothing regenerated; the chain logs record the interruption), and the restore step of its post-processing script had to be rerun by a follow-up script because of a shell-variable bug (`heldout/scripts/run_heldout_post_fix.sh`, logged in every root's `logs/chain_post.log`).
 
 ## Single-strategy convention
 

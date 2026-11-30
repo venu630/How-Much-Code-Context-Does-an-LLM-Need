@@ -1,0 +1,74 @@
+sys.setrecursionlimit(10**6)
+input = sys.stdin.buffer.readline
+INF = 10 ** 9 + 1  
+MOD = 10 ** 9 + 7
+    print(*x, file=sys.stderr)
+    powK=np.eye(N,dtype=np.int64)
+    while K:
+            powK=powK.dot(X)
+            powK%=MOD
+        X=X.dot(X)
+        X%=MOD
+        K//=2
+    return powK.sum()%MOD
+    N,K=map(int,input().split())
+    X=np.int64(read().split())
+    X=X.reshape((N,N))
+    print(solve(N, K, X))
+T1 = """
+4 2
+0 1 0 0
+0 0 1 1
+0 0 0 1
+1 0 0 0
+"""
+    """
+    >>> as_input(T1)
+    >>> main()
+    6
+    """
+T2 = """
+3 3
+0 1 0
+1 0 1
+0 0 0
+"""
+    """
+    >>> as_input(T2)
+    >>> main()
+    3
+    """
+T5 = """
+10 1000000000000000000
+0 0 1 1 0 0 0 1 1 0
+0 0 0 0 0 1 1 1 0 0
+0 1 0 0 0 1 0 1 0 1
+1 1 1 0 1 1 0 1 1 0
+0 1 1 1 0 1 0 1 1 1
+0 0 0 1 0 0 1 0 1 0
+0 0 0 1 1 0 0 1 0 1
+1 0 0 0 1 0 1 0 0 0
+0 0 0 0 0 1 0 0 0 0
+1 0 1 1 1 0 1 1 1 0
+"""
+    """
+    >>> as_input(T5)
+    >>> main()
+    957538352
+    """
+    doctest.testmod()
+    "use in test, use given string as input file"
+    global read,input
+    f=io.StringIO(s.strip())
+        return bytes(f.readline(),"ascii")
+        return bytes(f.read(),"ascii")
+USE_NUMBA = False
+    print("compiling")
+    cc=CC('my_module')
+    cc.export('solve',solve.__doc__.strip().split()[0])(solve)
+    cc.compile()
+    exit()
+    input=sys.stdin.buffer.readline
+    read=sys.stdin.buffer.read
+    [MASK]
+    main()

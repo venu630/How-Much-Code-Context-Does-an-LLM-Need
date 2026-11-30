@@ -1,0 +1,142 @@
+Looking at this problem, I need to understand what the code is trying to compute.
+
+The problem asks for the expected number of games until one player reaches N wins.
+
+From the structure of the code, I can see:
+1. It's using modular arithmetic with MOD = 10^9+7
+2. It has functions for modular inverse, extended GCD, and combinatorics
+3. It's computing something with `an = pow(a, N, MOD)` and `bn = pow(b, N, MOD)`
+4. There's a loop that seems to iterate over `j` and uses `k_factor(N+j)`
+
+Let me analyze the expected value formula.
+
+Let E(i,j) be the expected number of additional games when Takahashi has i wins and Aoki has j wins.
+We want E(0,0), with boundary conditions E(N,j) = 0 for j < N and E(i,N) = 0 for i < N.
+
+The recurrence is:
+E(i,j) = 1 + a*E(i+1,j) + b*E(i,j+1) + c*E(i,j)
+
+Solving for E(i,j):
+E(i,j) = (1 + a*E(i+1,j) + b*E(i,j+1)) / (1-c)
+
+Since 1-c = a+b, we have:
+E(i,j) = (1 + a*E(i+1,j) + b*E(i,j+1)) / (a+b)
+
+This is a classic dynamic programming problem. However, the code seems to use a combinatorial approach.
+
+Looking at the pattern in the code:
+- It computes `an = pow(a, N, MOD)` and `bn = pow(b, N, MOD)`
+- Then there's a loop over `j` that computes terms involving `k_factor(N+j)`
+- The term includes `finv[N]`, `finv[j]`, `bn`, `pow(a,j,MOD)`
+
+This suggests the formula involves summing over cases where one player gets their N-th win while the other has j wins (for j from 0 to N-1).
+
+For Takahashi winning with exactly N wins and Aoki having j wins (0 ≤ j < N):
+- Number of games: N + j
+- Number of ways: C(N+j-1, j) (the last game must be won by Takahashi)
+- Probability: C(N+j-1, j) * a^N * b^j * (expected number of draws before the decisive games)
+
+But wait, the draws complicate things. Each game can be a draw with probability c, so we need to account for the fact that we might have many draws between decisive games.
+
+The key insight: we can think of only the decisive games (non-draws). Each game is decisive with probability a+b, and given that it's decisive, Takahashi wins with probability a/(a+b) and Aoki wins with probability b/(a+b).
+
+The expected number of total games = (expected number of decisive games) / (a+b)
+
+The expected number of decisive games until one player reaches N wins is the same as the expected number of games in a modified game where draws don't happen (just win/lose with probabilities a/(a+b) and b/(a+b)).
+
+For the modified game, the expected number of decisive games is:
+Sum over j=0 to N-1 of [C(N+j-1, j) * (a/(a+b))^N * (b/(a+b))^j * (N+j)] +
+Sum over j=0 to N-1 of [C(N+j-1, j) * (b/(a+b))^N * (a/(a+b))^j * (N+j)]
+
+But looking at the code structure, it seems to be computing something like:
+res = sum_{j=0}^{N-1} C(N+j, j) * a^N * b^j * k_factor(N+j)
+
+Where k_factor(M) seems to be related to the expected number of total games given M decisive games.
+
+Given that each decisive game requires 1/(a+b) expected total games, M decisive games require M/(a+b) expected total games.
+
+But the code has `k_factor(M) = fac[M+1] / (1-c) = fac[M+1] / (a+b)` which doesn't make sense dimensionally.
+
+Wait, looking more carefully at the k_factor computation:
+```python
+res=fac[M+1]
+res=mod_div(res,mod_sub(1,c))
+k_factor_memo[M]=res
+```
+
+This seems wrong. Let me reconsider.
+
+Actually, the expected number of total games given that we need exactly M decisive games is M / (a+b), since each game is decisive with probability (a+b).
+
+But the code seems to be computing something else.
+
+Looking at the second k_factor computation:
+```python
+res=mod_mul(fac[M],mod_div(c,mod_sub(1,c)))
+c2=mod_div(c,mod_sub(1,c))
+c2=pow(c2,M,MOD)
+c2=mod_sub(c2,1)
+res=mod_mul(res,c2)
+res=mod_div(res,mod_sub(1,c))
+k_factor_memo[M]=res
+```
+
+This looks like it's computing a geometric series. Let me simplify:
+- c2 = c/(1-c)
+- res = fac[M] * (c/(1-c)) * (c2^M - 1) / (1-c)
+- = fac[M] * c * (c2^M - 1) / (1-c)^2
+
+But c2 = c/(1-c), so c2^M = (c/(1-c))^M
+
+This doesn't seem right for our problem.
+
+Let me reconsider the problem from scratch.
+
+Let E be the expected number of games. Each game:
+- With probability a: Takahashi wins one game
+- With probability b: Aoki wins one game  
+- With probability c: draw, no one wins
+
+Let f(i,j) be the expected additional games when Takahashi has i wins and Aoki has j wins.
+
+f(i,j) = 1 + a*f(i+1,j) + b*f(i,j+1) + c*f(i,j)
+=> f(i,j) = (1 + a*f(i+1,j) + b*f(i,j+1)) / (1-c)
+
+Boundary: f(N,j) = 0 for j < N, f(i,N) = 0 for i < N
+
+This is a standard DP that can be solved with memoization, but N can be up to 100,000, so we need a closed form.
+
+The key insight is to consider only the decisive games. Let g(i,j) be the expected number of decisive games needed when Takahashi needs (N-i) more wins and Aoki needs (N-j) more wins.
+
+But actually, let's define the state by how many more wins each player needs: let h(x,y) be the expected number of total games when Takahashi needs x more wins and Aoki needs y more wins.
+
+h(0,y) = 0 for y > 0
+h(x,0) = 0 for x > 0
+h(x,y) = 1 + a*h(x-1,y) + b*h(x,y-1) + c*h(x,y)
+=> h(x,y) = (1 + a*h(x-1,y) + b*h(x,y-1)) / (1-c)
+
+Now, let's unroll this recurrence. The solution should be:
+h(x,y) = (1/(1-c)) * sum_{k=0}^{x+y-1} (a+b)^k * P_k
+
+where P_k is the probability that after k decisive games, neither player has reached their target yet.
+
+But there's a better way. Consider that each "round" (sequence of games ending with a decisive result) takes expected 1/(a+b) total games.
+
+In each decisive round, Takahashi wins with probability p = a/(a+b), Aoki wins with probability q = b/(a+b).
+
+Let T be the number of decisive rounds until one player reaches N wins.
+
+The expected total games = E[T] / (a+b)
+
+Now, E[T] = sum_{j=0}^{N-1} (N+j) * C(N+j-1, j) * p^N * q^j + sum_{j=0}^{N-1} (N+j) * C(N+j-1, j) * q^N * p^j
+
+= sum_{j=0}^{N-1} (N+j) * C(N+j-1, j) * (p^N * q^j + q^N * p^j)
+
+Now, C(N+j-1, j) * (N+j) = C(N+j, j) * N
+
+Because C(N+j, j) = (N+j)!/(N!j!) and C(N+j-1, j) = (N+j-1)!/((N-1)!j!), so:
+C(N+j-1, j) * (N+j) = (N+j)!/((N-1)!j!) = N * (N+j)!/(N!j!) = N * C(N+j, j)
+
+So E[T] = N * sum_{j=0}^{N-1} C(N+j, j) * (p^N * q^j + q^N * p^j)
+
+Therefore, the expected total games = E[T] / (a+b) = N * sum_{j=0

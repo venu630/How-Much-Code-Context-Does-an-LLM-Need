@@ -1,0 +1,132 @@
+#!/usr/bin/env python3
+from collections import defaultdict,deque
+from heapq import heappush, heappop
+from bisect import bisect_left, bisect_right
+import sys, random, itertools, math
+sys.setrecursionlimit(10**5)
+input = sys.stdin.readline
+sqrt = math.sqrt
+
+
+def LI(): return list(map(int, input().split()))
+
+# ... 
+
+
+def LI_(): return list(map(lambda x: int(x)-1, input().split()))
+
+# ... 
+
+
+
+def LS(): return list(map(list, input().split()))
+
+# ... 
+
+
+
+
+
+
+
+
+
+def solve():
+    a = S()
+    b = S()
+    c = S()
+
+
+    def f(a, b, c):
+
+        lena, lenb, lenc = len(a), len(b), len(c)
+        dpab = [inf] * (lena+1)
+        dpbc = [inf] * (lenb+1)
+        dpac = [inf] * (lena+1)
+        [MASK]
+
+    # ... 
+
+                    f = 1
+                    break
+            if f:
+                continue
+            dpbc[tl] = max(tl + lenc, lenb)
+ 
+
+    # ... 
+
+        res = lena+lenb+lenc
+        for l in range(lena + 1):
+            for r in range(lenb + 1):
+                lr = l + r
+                if dpab[l] != inf and dpbc[r] != inf:
+                    if lr > lena:
+                        res = min(l + 1 + dpbc[r], res)
+                    else:
+                        if dpab[lr] != inf:
+                            if dpbc[r] == lenb:
+                                res = min(res, dpab[l])
+                            else:
+                                res = min(res, dpac[lr])
+        return res
+    ans = len(a) + len(b) + len(c)
+    ans = min(ans, f(a, b, c))
+    ans = min(ans, f(a, c, b))
+    ans = min(ans, f(b, a, c))
+    ans = min(ans, f(b, c, a))
+    ans = min(ans, f(c, b, a))
+    ans = min(ans, f(c, a, b))
+    print(ans)
+ 
+
+    # ... 
+
+        # f = 0
+        # bc = b + c
+        # ab = a + b
+        # lenab, lenbc = len(ab), len(bc)
+        # tl = lena
+        # tr = lenc
+        # for l in range(lena):
+        #     for k in range(lenbc):
+        #         if l == lena:
+        #             break
+        #         if a[l] == bc[k] or a[l] == "?" or bc[k] == "?":
+        #             l += 1
+        #             continue
+        #         else:
+        #             f = 1
+        #             break
+        #     if f:
+        #         continue
+        #     tl = l
+        #     break
+        # for r in range(lenab):
+        #     for k in range(lenc):
+        #         if r == lenb:
+        #             break
+        #         if b[r] == c[k] or b[r] == "?" or c[k] == "?":
+        #             r += 1
+        #             continue
+        #         else:
+
+        #             f = 1
+        #             break
+        #         if f:
+
+        #             continue
+        #     tr = r
+            # break
+ 
+
+        # return 
+ 
+
+    # ... 
+
+
+#main
+
+if __name__ == '__main__':
+    solve()

@@ -1,0 +1,52 @@
+from collections import deque
+from heapq import heapify,heappop,heappush,heappushpop
+from copy import copy,deepcopy
+from itertools import product,permutations,combinations,combinations_with_replacement
+from collections import defaultdict,Counter
+from bisect import bisect_left,bisect_right
+from math import sqrt,gcd,ceil,floor,factorial
+# from fractions import gcd
+from functools import reduce
+from pprint import pprint
+from statistics import mean,median,mode
+import sys
+sys.setrecursionlimit(10 ** 6)
+
+INF = float("inf")
+
+# ... 
+
+
+
+
+
+
+
+def myoutput(ls,space=True):
+    [MASK]
+
+# ... 
+
+
+
+
+
+
+
+
+
+
+ 
+def LS(n):
+
+    return [ list(input()) for _ in range(n) ]
+ 
+
+# ddict = defaultdict(lambda: 0)
+# ddict = defaultdict(lambda: 1)
+# ddict = defaultdict(lambda: int())
+# ddict = defaultdict(lambda: list())
+# ddict = defaultdict(lambda: float())
+ 
+
+    # ... 

@@ -1,0 +1,224 @@
+Looking at the code, I need to identify what the missing part should do. This is an implementation of Kosaraju's algorithm for finding strongly connected components.
+
+The algorithm has two main phases:
+1. First DFS pass to get finishing times (stored in `terminate_order`)
+2. Second DFS pass on reversed graph in reverse order of finishing times
+
+In the first loop, the code is doing a DFS using a queue with a trick: using `~i` (bitwise NOT) to mark when we're backtracking. The pattern `queue= [~i0,i0]` suggests:
+- When we first visit a node `i`, we push `i` then `~i` to mark the backtracking point
+- But here it's `~i0, i0`, so `i0` is pushed after `~i0`
+
+Looking at the pattern in the second phase, when processing `i`:
+- If `i` is negative (i.e., `~j` for some j), it means backtracking, so we mark `done[~i]=2` and add `~i` to component
+- If `i` is non-negative, we mark `done[i]=1` and process its neighbors
+
+So in the first phase, when we pop `i`:
+- If `i` is negative (backtracking marker), we should add `~i` to `terminate_order`
+- If `i` is non-negative and not yet visited, we process its neighbors
+
+The missing code should handle the case when we pop a node from the queue. Let me trace through:
+
+```python
+queue= [~i0,i0]
+while queue:
+    i=queue.pop()
+    # Missing code here
+```
+
+Based on the second phase pattern, when `i >= 0` (positive), we should check if it's unvisited and then push neighbors. When `i < 0` (negative, i.e., `~j`), we should add `~i` to `terminate_order`.
+
+The pattern in the second phase shows:
+- When `i` is negative (backtracking): `done[~i]=2`, add `~i` to component
+- When `i` is non-negative: `done[i]=1`, process neighbors
+
+So in the first phase, when we encounter a backtracking point (`i < 0`), we should add `~i` to `terminate_order`.
+
+The missing code should be:
+
+```python
+    while queue:
+        i=queue.pop()
+        if i < 0:
+            if done[~i] == 0:
+                terminate_order.append(~i)
+            continue
+        if done[i]:
+            continue
+        done[i] = 1
+        for j in edges[i]:
+            if not done[j]:
+                queue.append(~j)
+                queue.append(j)
+```
+
+Wait, but looking more carefully at the second phase code structure:
+
+```python
+for j in reverse_edges[i]:
+    queue.append(~j)
+    queue.append(j)
+```
+
+This suggests that for each neighbor `j`, we push `~j` then `j`. So the pattern is: when we process a node `i`, we push all its neighbors in the form `~neighbor, neighbor`.
+
+So in the first phase, when we pop `i`:
+- If `i` is negative (i.e., `~j`), it means we're done with node `j`, so we should add `j` to `terminate_order`
+- If `i` is non-negative and not visited, we mark it as being processed and push its neighbors
+
+But looking at the second phase more carefully:
+
+```python
+queue= [~i0,i0]
+while queue:
+    i=queue.pop()
+    if i < 0:
+        done[~i]=2
+        component.append(~i)
+    else:
+        if done[i]:
+            continue
+        done[i]=1
+        for j in reverse_edges[i]:
+            queue.append(~j)
+            queue.append(j)
+```
+
+So the pattern is:
+- `~i` means "backtrack from i"
+- When we pop `~i`, we finalize node `i`
+- When we pop `i`, we process node `i` (if not done)
+
+So in the first phase, when we pop `~i`, we should add `i` to `terminate_order`.
+
+The missing code should be:
+
+```python
+        if i < 0:
+            if done[~i] == 0:
+                terminate_order.append(~i)
+            continue
+        if done[i]:
+            continue
+        done[i] = 1
+        for j in edges[i]:
+            if not done[j]:
+                queue.append(~j)
+                queue.append(j)
+```
+
+But looking at the constraints and the fact that `done` is initialized to 0, and we want to avoid revisiting nodes, this makes sense.
+
+Actually, let me check the sample to verify the expected behavior. The sample has SCCs: {5}, {4,1}, {2}, {3,0}.
+
+The topological order of SCCs should be such that for any edge (a,b), the SCC containing b comes after or in the same SCC as the SCC containing a.
+
+Looking at the sample output:
+- Line 1: SCC {5}
+- Line 2: SCC {4,1}
+- Line 3: SCC {2}
+- Line 4: SCC {3,0}
+
+Check edges:
+- 1→4: SCC(1)={4,1}, SCC(4)={4,1} → same SCC ✓
+- 5→2: SCC(5)={5}, SCC(2)={2} → {5} before {2} ✓
+- 3→0: SCC(3)={3,0}, SCC(0)={3,0} → same SCC ✓
+- 5→5: same SCC ✓
+- 4→1: same SCC ✓
+- 0→3: same SCC ✓
+- 4→2: SCC(4)={4,1}, SCC(2)={2} → {4,1} before {2} ✓
+
+So the topological order is correct.
+
+Now, back to the missing code. The pattern in the second phase shows that when `i < 0`, we finalize the node. So in the first phase, when `i < 0`, we should add `~i` to `terminate_order`.
+
+The missing code should be:
+
+```python
+        if i < 0:
+            if done[~i] == 0:
+                terminate_order.append(~i)
+            continue
+        if done[i]:
+            continue
+        done[i] = 1
+        for j in edges[i]:
+            if not done[j]:
+                queue.append(~j)
+                queue.append(j)
+```
+
+But wait, the code has `done= [0]*num_vertex` and checks `if done[i]` which would be False for 0. So we need to mark nodes as visited.
+
+Actually, looking more carefully, the code uses `done` in a three-state way in the second phase: 0=unvisited, 1=being processed, 2=done. But in the first phase, it only checks `if done[i]` which would be False for 0.
+
+So the missing code should be:
+
+```python
+        if i < 0:
+            if done[~i] == 0:
+                terminate_order.append(~i)
+            continue
+        if done[i]:
+            continue
+        done[i] = 1
+        for j in edges[i]:
+            if not done[j]:
+                queue.append(~j)
+                queue.append(j)
+```
+
+But since `done` is initialized to 0, and we only set it to 1 in the first phase, the check `if done[i]` would skip already processed nodes.
+
+Actually, let me simplify. The standard approach for iterative DFS with backtracking is:
+
+```python
+queue = [start]
+while queue:
+    node = queue.pop()
+    if node is a backtracking marker:
+        # finalize node
+    else:
+        if node already visited:
+            continue
+        mark as visited
+        push backtracking marker
+        push neighbors
+```
+
+Given the pattern `queue= [~i0,i0]`, it seems `i0` is the node and `~i0` is the backtracking marker.
+
+So when we pop `i`:
+- If `i < 0` (backtracking marker), add `~i` to `terminate_order`
+- If `i >= 0` and not visited, mark visited and push neighbors with backtracking markers
+
+The missing code should be:
+
+```python
+        if i < 0:
+            terminate_order.append(~i)
+            continue
+        if done[i]:
+            continue
+        done[i] = 1
+        for j in edges[i]:
+            if not done[j]:
+                queue.append(~j)
+                queue.append(j)
+```
+
+But we need to make sure we don't add the same node multiple times to `terminate_order`. Since `done[i]` is checked before processing, and we only process unvisited nodes, this should be fine.
+
+Actually, looking at the second phase again, it uses `done[~i]=2` for backtracking, but in the first phase it only has `done= [0]*num_vertex`. So the first phase only needs to track visited (0=unvisited, 1=visited).
+
+So the missing code is:
+
+```python
+        if i < 0:
+            terminate_order.append(~i)
+            continue
+        if done[i]:
+            continue
+        done[i] = 1
+        for j in edges[i]:
+            if not done[j]:
+                queue

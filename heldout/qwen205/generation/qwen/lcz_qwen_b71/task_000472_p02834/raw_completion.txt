@@ -1,0 +1,114 @@
+Looking at this problem, I need to understand what's happening:
+
+1. We have a tree with N vertices
+2. Takahashi starts at vertex `u`, Aoki starts at vertex `v`
+3. They take turns moving (Takahashi first, then Aoki)
+4. Takahashi wants to maximize the number of moves before capture
+5. Aoki wants to minimize the number of moves before capture
+6. We need to find how many moves Aoki performs before the game ends
+
+The key insight is that Takahashi will try to maximize the distance from Aoki, while Aoki will try to minimize it. Since Takahashi moves first, he can escape initially, but Aoki will eventually catch up.
+
+The optimal strategy:
+- Takahashi should move away from Aoki as much as possible
+- Aoki should move toward Takahashi along the shortest path
+
+The game ends when Aoki catches Takahashi. Since Takahashi moves first, if they start at distance `d`, Takahashi can delay capture by moving away, but Aoki will catch him when the distance becomes 0.
+
+Let me think about the distance dynamics:
+- Let `dist(u, v)` be the distance between starting positions
+- Takahashi can move to increase distance by 1 (if possible), then Aoki moves to decrease distance by 1
+- But Takahashi can only increase distance if he's not at a leaf
+
+Actually, the key observation is:
+- Takahashi can keep running until he reaches a leaf
+- The optimal strategy is for Takahashi to go to the farthest leaf from Aoki's starting position, but only if he can reach it before Aoki intercepts him
+
+More precisely:
+- Let `d_T[i]` = distance from Takahashi's start (u) to vertex i
+- Let `d_A[i]` = distance from Aoki's start (v) to vertex i
+
+Takahashi can reach vertex i in `d_T[i]` moves. Aoki can reach vertex i in `d_A[i]` moves.
+
+Since Takahashi moves first, he can reach vertex i and stay there only if `d_T[i] < d_A[i]` (because after `d_T[i]` moves by Takahashi, Aoki has made `d_T[i]` moves too, so if `d_T[i] < d_A[i]`, Aoki hasn't reached i yet).
+
+But actually, the game ends when they meet, not when Takahashi is caught at a specific vertex. The optimal strategy is:
+- Takahashi should run to a vertex where he can maximize the time until capture
+- This happens when Takahashi goes to a vertex that is as far as possible from Aoki's starting position, but where `d_T[i] < d_A[i]`
+
+The number of moves Aoki makes is equal to the number of moves until capture. Since Takahashi moves first, if they meet after `k` full rounds (each round = Takahashi move + Aoki move), then Takahashi has made `k+1` moves and Aoki has made `k` moves.
+
+The meeting happens when Aoki catches Takahashi. The maximum time is achieved when Takahashi goes to a vertex `i` where `d_T[i] < d_A[i]` and `d_A[i]` is maximized. Then Aoki will make `d_A[i] - 1` moves? Let me check with the sample.
+
+Sample 1: N=5, u=4, v=1 (0-indexed: u=3, v=0)
+Edges: 1-2, 2-3, 3-4, 3-5 (0-indexed: 0-1, 1-2, 2-3, 2-4)
+
+Distances from u=3 (vertex 3): d_T = [3,2,1,0,1]
+Distances from v=0 (vertex 0): d_A = [0,1,2,3,3]
+
+Takahashi can go to vertex 4 (0-indexed 4), where d_T[4]=1, d_A[4]=3. Since 1 < 3, he can reach it before Aoki.
+
+The game: 
+- T at 3, A at 0
+- T moves to 2 (d_T=1), A moves to 1 (d_A=1)
+- T moves to 4 (d_T=2), A moves to 2 (d_A=2)
+- T moves to 2 (d_T=3), A moves to 3 (d_A=3) - but wait, they meet at vertex 2 or 3?
+
+Actually, let me trace the sample explanation:
+- T moves to 3 (vertex 2 in 0-indexed)
+- A moves to 2 (vertex 1 in 0-indexed)
+- T moves to 5 (vertex 4 in 0-indexed)
+- A moves to 3 (vertex 2 in 0-indexed)
+- T moves to 3 (vertex 2 in 0-indexed) - they meet
+
+So Aoki makes 2 moves.
+
+The key insight: Takahashi can keep moving until he reaches a vertex where the distance to Aoki is 1, and then he's forced to move back toward Aoki, getting caught.
+
+The optimal strategy is for Takahashi to go to a vertex that maximizes the time, which means finding the vertex i where d_A[i] > d_T[i] and d_A[i] is maximized. Then the game will last until Aoki reaches that vertex, but Takahashi might be caught earlier.
+
+Actually, the correct approach is:
+- Find all vertices where Takahashi can reach before Aoki (d_T[i] < d_A[i])
+- Among these vertices, find the one with maximum d_A[i]
+- The answer is the maximum d_A[i] for such vertices
+
+In sample 1:
+- Vertex 0: d_T=3, d_A=0 → d_T > d_A, skip
+- Vertex 1: d_T=2, d_A=1 → d_T > d_A, skip
+- Vertex 2: d_T=1, d_A=2 → d_T < d_A, d_A=2
+- Vertex 3: d_T=0, d_A=3 → d_T < d_A, d_A=3
+- Vertex 4: d_T=1, d_A=3 → d_T < d_A, d_A=3
+
+Maximum d_A[i] where d_T[i] < d_A[i] is 3. But the answer is 2, not 3.
+
+Wait, let me reconsider. The game ends when they meet. If Takahashi goes to vertex 3 (0-indexed 3), he gets there in 3 moves, but Aoki gets there in 3 moves too. Since Takahashi moves first, after 3 moves by Takahashi, Aoki has made 3 moves, so they meet at vertex 3 at the same time? But the problem says Takahashi moves first, then Aoki.
+
+Let me trace more carefully:
+- Start: T at 3, A at 0
+- Move 1: T moves to 2, now T at 2, A at 0
+- Move 2: A moves to 1, now T at 2, A at 1
+- Move 3: T moves to 4, now T at 4, A at 1
+- Move 4: A moves to 2, now T at 4, A at 2
+- Move 5: T moves to 2, now T at 2, A at 2 → game ends
+
+So Aoki makes 2 moves (moves 2 and 4).
+
+The meeting happens at vertex 2 after 5 total moves (3 by T, 2 by A).
+
+What's the condition? They meet when Aoki catches Takahashi. The key is that Takahashi can only stay ahead if he has a path to a leaf where d_T[leaf] < d_A[leaf].
+
+But in this case, vertex 4 (leaf) has d_T=1, d_A=3. Takahashi reaches it in 1 move, but Aoki takes 3 moves. So Takahashi can wait there? No, because he can't stay still.
+
+Actually, Takahashi reaches vertex 4 in 1 move (move 1), then he has to move away in move 3. So he can only stay for one round.
+
+The correct approach is:
+- Takahashi will run to a vertex where he can maximize the number of moves before capture
+- This happens when he goes to a vertex i where d_T[i] < d_A[i], and then he's forced to move away when Aoki gets close
+- The maximum number of moves Aoki makes is the maximum d_A[i] - 1 for vertices where d_T[i] < d_A[i]
+
+In sample 1: max d_A[i] where d_T[i] < d_A[i] is 3 (vertices 3 and 4), so answer = 3 - 1 = 2. ✓
+
+Sample 2: N=5, u=4, v=5 (0-indexed: u=3, v=4)
+Edges: 1-2,1-3,1-4,1-5 (0-indexed: 0-1,0-2,0-3,0-4)
+
+Distances from u=3: d_T =

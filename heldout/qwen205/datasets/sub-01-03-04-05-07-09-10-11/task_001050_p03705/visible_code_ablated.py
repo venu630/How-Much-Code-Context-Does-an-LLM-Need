@@ -1,0 +1,75 @@
+input = sys.stdin.readline
+MOD = 10**9+7
+INF = float('inf')
+AtoZ = "abcdefghijklmnopqrstuvwxyz"
+ input()
+ input()
+ input()
+ input()
+ input()   
+ input()   
+ input()   
+ input()   
+print(arg);
+print("Yes");
+print("No");
+exit()
+print(arg);exit()
+print("Yes");exit()
+print("No");exit()
+ 
+ 
+kaijo_memo = []
+     
+    kaijo_memo.append(1)
+    kaijo_memo.append(kaijo_memo[-1]*len(kaijo_memo)%MOD)
+   
+gyaku_kaijo_memo = []
+     
+    gyaku_kaijo_memo.append(1)
+    gyaku_kaijo_memo.append(gyaku_kaijo_memo[-1]*pow(len(gyaku_kaijo_memo),MOD-2,MOD)%MOD)
+   
+     
+     
+  ret=1
+  ret=ret*kaijo(n)%MOD
+  ret=ret*gyaku_kaijo(r)%MOD
+  ret=ret*gyaku_kaijo(n-r)%MOD
+   
+  arr= []
+  temp=n
+      cnt=0
+        cnt+=1
+        temp//=i
+      arr.append([i,cnt])
+    arr.append([temp,1])
+    arr.append([n,1])
+   
+  divisors= []
+      divisors.append(i)
+        divisors.append(n//i)
+   
+  max=int(math.sqrt(N))
+  seachList= [i for i in range(2,N+1)]
+  primeNum= []
+    primeNum.append(seachList[0])
+    tmp=seachList[0]
+    seachList= [i for i in seachList if i%tmp!=0]
+  primeNum.extend(seachList)
+   
+        a,b=b,a%b
+     
+      
+  count=0
+    n&=n-1
+    count+=1
+   
+     
+   
+       
+  count=0
+    n//=a
+    count+=1
+   
+N,A,B = IL()
+[MASK]

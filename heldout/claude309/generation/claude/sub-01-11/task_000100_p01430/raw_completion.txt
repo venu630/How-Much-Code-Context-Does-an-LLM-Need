@@ -1,0 +1,34 @@
+Looking at the `max_flow_del` function, I need to understand what happens when an edge (u, v) is deleted from the network.
+
+When we remove edge (u, v):
+1. We remove it from `ee` (the original edge set)
+2. We need to handle the flow graph `e` accordingly
+
+The edge (u, v) in the original graph can be in one of these states in the flow graph `e`:
+- `v in e[u]` and `u in e[v]`: the edge is unused (both directions available)
+- `v in e[u]` but `u not in e[v]`: flow is going from v to u (reverse edge exists as u→v in residual)
+- `u in e[v]` but `v not in e[u]`: flow is going from u to v
+
+Wait, let me re-read the flow representation. In this implementation:
+- `e[c]` contains nodes reachable from c in the residual graph
+- If flow goes from c to i: `i` is removed from `e[c]` and `c` is added to `e[i]` (reverse edge)
+- If no flow: both `i in e[c]` and `c in e[i]`
+
+When deleting edge (u, v):
+- If `v in e[u]` and `u in e[v]`: edge unused, just remove both directions
+- If `v in e[u]` but `u not in e[v]`: flow going v→u through this edge, need to reroute
+- If `u in e[v]` but `v not in e[u]`: flow going u→v through this edge, need to reroute (call `del_path_st`)
+
+So the mask should handle removing the edge from the flow graph and potentially rerouting flow:
+
+```python
+        if v in e[u] and u in e[v]:
+            e[u].remove(v)
+            e[v].remove(u)
+        elif v in e[u]:
+            e[u].remove(v)
+            self.del_path_st(v, u, s, t)
+        elif u in e[v]:
+            e[v].remove(u)
+            self.del_path_st(u, v, s, t)
+```

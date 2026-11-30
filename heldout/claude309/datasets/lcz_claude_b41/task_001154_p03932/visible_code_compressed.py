@@ -1,0 +1,60 @@
+# ... 
+
+
+
+class MinCostFlow:
+    """
+    最小費用流。負辺がないと仮定して、BellmanFordを省略している。
+    """
+
+# ... 
+
+
+
+ 
+    def MinCost(self, flow, negative_edge = False):
+
+        if negative_edge:
+            raise ValueError
+        N = self.N; G = self.G; source = self.source; sink = self.sink
+        INF = 10 ** 18
+        prev_v = [0] * N; prev_e = [0] * N # 経路復元用
+        H = [0] * N # potential
+        mincost=0
+        while flow:
+            dist=[INF] * N
+            dist[source]=0
+            q = [source]
+            mask = (1 << 20) - 1
+            [MASK]
+
+    # ... 
+
+# スタート地点
+add(fr=source, to=0, cap=2, cost=0)
+# ゴール
+add(2*H*W-1, sink, 2, 0)
+ 
+
+# x_in to x_out
+for x,a in enumerate(A):
+    add(x+x,x+x+1,1,X) # とらない
+    add(x+x,x+x+1,1,X - a) # とる
+ 
+
+# 左から右への辺
+for i,j in itertools.product(range(H),range(W-1)):
+    x = W * i + j; y = x + 1
+    add(x+x+1,y+y,1,0)
+# 上から下への辺
+for i,j in itertools.product(range(H-1),range(W)):
+    x = W * i + j; y = x + W
+    add(x+x+1,y+y,1,0)
+ 
+
+    # ... 
+
+# 1点通るごとに、X - costになっている。2人合わせて、(H+W-1) * 2個のXが足されている
+ 
+
+    # ... 

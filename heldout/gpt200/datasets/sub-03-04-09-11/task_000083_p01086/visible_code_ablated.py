@@ -1,0 +1,83 @@
+
+
+import sys
+import math
+
+    pi=3.14159265358979323846264338
+
+        ptable= [0for i in range(n+1)]
+        plist= []
+
+        for i in range(2, n+1):
+                plist.append(i)
+                for j in range(i+i, n+1, i):
+                    ptable[j]=1
+        return plist
+
+            return a
+        return self.gcd(b,a%b)
+
+        return (a*b)//self.gcd(a,b)
+
+        ans= []
+        for a in A:
+            c=0
+            for j, row in enumerate(a):
+                c+=row*B[j]
+            ans.append(c)
+        return ans
+
+mymath = mymath()
+
+        l=list(l)
+        for i, num in enumerate(l):
+            print(num, end="")
+                print(" ", end="")
+        print()
+
+output = output()
+
+
+
+
+
+
+    N= []
+    while True:
+        try:
+            N.append(input())
+        except EOFError:
+            break
+    return N
+
+    try:
+        float(n)
+    except ValueError:
+        return False
+    else:
+        return float(n).is_integer()
+
+    d=0
+    for i in range(len(A)):
+        d+= (A[i]-B[i])**2
+    d=d**(1/2)
+    return d
+
+while True:
+    N=int(input())
+    
+        break
+    
+    S= []
+    ans=None
+    flag=False
+
+    for i in range(N):
+        S.append(len(input()))
+
+
+    for i in range(N):
+        [MASK]
+            break
+
+    print(ans+1)

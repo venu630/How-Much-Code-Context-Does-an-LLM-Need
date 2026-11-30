@@ -1,0 +1,70 @@
+Looking at the `update_interval` method, I need to understand what the `[MASK]` placeholder should do.
+
+The method updates the interval `[l, r)` with value `m`. After propagating top-down (pushing lazy values down), we need to apply the update `m` to all nodes in the range `[l, r)`.
+
+Looking at the structure:
+- `l` and `r` have been shifted by `self.size` to be leaf indices
+- `_propagate_top_down()` has already been called
+- After the mask, `_propagate_bottom_up()` is called to update parent nodes
+
+The standard lazy segment tree range update loop iterates while `l < r`, applying the lazy update to nodes at the current level, then moving up:
+
+```python
+while l < r:
+    if l & 1:
+        lazy[l] = comp(lazy[l], m)
+        data[l] = apply(data[l], m, ?)
+        l += 1
+    if r & 1:
+        r -= 1
+        lazy[r] = comp(lazy[r], m)
+        data[r] = apply(data[r], m, ?)
+    l >>= 1
+    r >>= 1
+```
+
+But we need the length for `apply`. Looking at the `apply` lambda: `lambda x,m,l: x if m is None else m*l`, the third argument is the length of the interval.
+
+At depth `d` from the leaves, each node covers `2^d` elements. When a node index is `k`, its depth from leaves is `(k).bit_length() - 1` relative to size... Actually, the length covered by node at index `k` is `self.size // (highest bit of k relative to size)`.
+
+More precisely, if `self.size = 2^depth`, then node `k` covers `self.size // (k's level)` elements. Node at index `k` covers `self.size >> (k.bit_length() - 1)` elements... Let me think: node 1 covers `size` elements, nodes 2,3 cover `size//2`, etc. So node `k` covers `self.size >> (k.bit_length()-1)` elements... wait: node 1 (bit_length=1): `size >> 0 = size`. Node 2 (bit_length=2): `size >> 1`. Node at leaf `size` (bit_length = depth+1): `size >> depth = 1`. Yes, that's correct.
+
+So the length for node `k` is `self.size >> (k.bit_length() - 1)`.
+
+The loop should be:
+
+```python
+l0, r0 = l, r
+while l < r:
+    if l & 1:
+        length = self.size >> (l.bit_length() - 1)
+        lazy[l] = comp(lazy[l], m)
+        data[l] = apply(data[l], m, length)
+        l += 1
+    if r & 1:
+        r -= 1
+        length = self.size >> (r.bit_length() - 1)
+        lazy[r] = comp(lazy[r], m)
+        data[r] = apply(data[r], m, length)
+    l >>= 1
+    r >>= 1
+```
+
+This is the standard approach. Let me write the replacement:
+
+```python
+        l0, r0 = l, r
+        while l < r:
+            if l & 1:
+                length = self.size >> (l.bit_length() - 1)
+                lazy[l] = comp(lazy[l], m)
+                data[l] = apply(data[l], m, length)
+                l += 1
+            if r & 1:
+                r -= 1
+                length = self.size >> (r.bit_length() - 1)
+                lazy[r] = comp(lazy[r], m)
+                data[r] = apply(data[r], m, length)
+            l >>= 1
+            r >>= 1
+```

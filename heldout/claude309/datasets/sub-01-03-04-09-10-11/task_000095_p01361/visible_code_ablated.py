@@ -1,0 +1,70 @@
+sys.setrecursionlimit(10**7)
+inf = 10**20
+eps = 1.0 / 10**10
+mod = 10**9+7
+dd = [(-1,0),(0,1),(1,0),(0,-1)]
+ddn = [(-1,0),(-1,1),(0,1),(1,1),(1,0),(1,-1),(0,-1),(-1,-1)]
+return [int(x)for x in sys.stdin.readline().split()]
+return [int(x)-1for x in sys.stdin.readline().split()]
+return [float(x)for x in sys.stdin.readline().split()]
+return sys.stdin.readline().split()
+return int(sys.stdin.readline())
+return float(sys.stdin.readline())
+return input()
+return print(s, flush=True)
+    mm=-1
+    while ma > mi:
+        mm= (ma+mi)//2
+            mi=mm+1
+            ma=mm
+        return mm+1
+    return mm
+    rr= []
+        n,m=LI()
+        a= [S()for _ in range(n)]
+        t=I()
+        d= {}
+        for _ in range(t):
+            c,i=LS()
+            d[c]=int(i)
+        t=I()
+        mv= [LS()for _ in range(t)]
+        t=I()
+        p= [I()for _ in range(t)]
+        b= [[d[c]for c in s]for s in a]
+        cu= [0,0]
+        dms= []
+        for c,i in mv:
+            i=int(i)
+            for _ in range(i):
+                    cu[0]+=1
+                    cu[0]-=1
+                    cu[1]+=1
+                    cu[1]-=1
+                dm=b[cu[0]][cu[1]]
+                    dms.append(dm)
+        dl=len(dms)
+        fm= {}
+        sh=hi
+        si=dl
+        for i in range(dl):
+                si=i
+                break
+            sh-=dms[i]
+        pl=len(p)
+                return (si,sh)
+                return fm[k]
+            r= (0,sh)
+            for i in range(pl):
+                [MASK]
+            fm[k]=r
+            return r
+        r=ff(2**pl-1)
+            return'YES'
+        return'NO'
+    while True:
+        n,m=LI()
+            break
+        rr.append(f(n,m))
+    return'\n'.join(map(str,rr))
+print(main())

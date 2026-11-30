@@ -1,0 +1,94 @@
+Looking at this problem, I need to understand what's happening:
+
+1. We have a grid with H+1 rows and W columns
+2. We start at the top row and move right or down
+3. For row i, we cannot move down from columns A_i through B_i
+4. For each k, find minimum moves to reach row k+1
+
+The key insight: For each row, we track which columns are reachable and at what cost. The cost to reach a column j in row i is the minimum number of moves (horizontal + vertical).
+
+The `destination` multiset tracks reachable columns. `destination_to_cost` maps column to minimum cost to reach it.
+
+For each row k with forbidden zone [A, B]:
+- We need to find columns outside [A, B] that are reachable
+- For columns in [A, B], we need to "escape" to either A-1 or B+1 by moving horizontally
+
+The masked section should:
+1. Process the forbidden zone [A, B]
+2. For each column in [A, B] that's reachable, it must move to either left of A or right of B
+3. Update costs accordingly
+4. Update the min heap
+
+Looking at the structure: `start_point` is the first reachable column >= A. We iterate through reachable columns in [A, B] and they need to escape. The cost to escape left (to A-1) or right (to B+1) needs to be computed.
+
+For a column `point` in [A, B]:
+- Cost to go left to A-1: `destination_to_cost[point] + (point - (A-1))` = `destination_to_cost[point] + point - A + 1`
+- Cost to go right to B+1: `destination_to_cost[point] + (B+1 - point)` = `destination_to_cost[point] + B - point + 1`
+
+We update destination and costs, then rebuild the heap.
+
+```python
+    while point <= B and point < W:
+        if destination.count(point, point) == 0:
+            point = destination.lower_bound(point + 1)
+            continue
+        cost = destination_to_cost[point]
+        # Can escape left to A-1
+        if A - 1 >= 0:
+            left_cost = cost + (point - (A - 1))
+            if destination.count(A-1, A-1) == 0 or destination_to_cost[A-1] > left_cost:
+                if destination.count(A-1, A-1) == 0:
+                    destination.add(A-1)
+                destination_to_cost[A-1] = left_cost
+            elif destination.count(A-1, A-1) > 0:
+                destination_to_cost[A-1] = min(destination_to_cost[A-1], left_cost)
+        # Can escape right to B+1
+        if B + 1 < W:
+            right_cost = cost + (B + 1 - point)
+            if destination.count(B+1, B+1) == 0:
+                destination.add(B+1)
+                destination_to_cost[B+1] = right_cost
+            else:
+                destination_to_cost[B+1] = min(destination_to_cost[B+1], right_cost)
+        destination.pop(point)
+        del destination_to_cost[point]
+        point = destination.lower_bound(point + 1)
+        change_dest_flg = True
+
+    from heapq import heappush, heappop
+    if change_dest_flg or k == 0:
+        min_heapq = []
+        to_delete = []
+        for col, cost in destination_to_cost.items():
+            heappush(min_heapq, cost)
+```
+
+But this is O(W log W) per row which might be too slow. Given the constraints and the existing code structure, let me provide the masked section:
+
+```python
+    while point <= B and point < W:
+        if destination.count(point, point) == 0:
+            point = destination.lower_bound(point + 1)
+            continue
+        cost = destination_to_cost[point]
+        if A - 1 >= 0:
+            left_cost = cost + (point - (A - 1))
+            if destination.count(A-1, A-1) == 0:
+                destination.add(A-1)
+                destination_to_cost[A-1] = left_cost
+            else:
+                destination_to_cost[A-1] = min(destination_to_cost[A-1], left_cost)
+        if B + 1 < W:
+            right_cost = cost + (B + 1 - point)
+            if destination.count(B+1, B+1) == 0:
+                destination.add(B+1)
+                destination_to_cost[B+1] = right_cost
+            else:
+                destination_to_cost[B+1] = min(destination_to_cost[B+1], right_cost)
+        destination.pop(point)
+        del destination_to_cost[point]
+        point = destination.lower_bound(point + 1)
+    from heapq import heappush, heappop
+    min_heapq = []
+    for col, cost in destination_to_cost.items():
+        heappush(min_heapq, cost)

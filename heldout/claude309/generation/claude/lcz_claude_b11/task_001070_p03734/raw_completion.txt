@@ -1,0 +1,83 @@
+Looking at this problem, I need to find the maximum value from items where weights are in range [w_1, w_1+3].
+
+The key insight is that items have only 4 possible weights. I need to try all combinations of how many items to take from each weight group.
+
+Let me analyze:
+- `wi, wj, wk, wl` are the 4 possible weights (w_1, w_1+1, w_1+2, w_1+3)
+- `vl[wi]`, `vl[wj]`, etc. are sorted lists of values (descending), with 0 prepended
+- I need to pick `a` items from weight `wi`, `b` from `wj`, `c` from `wk`, `d` from `wl`
+- Such that `a*wi + b*wj + c*wk + d*wl <= W`
+- Maximize total value
+
+To get maximum value from taking `k` items from a group, I should take the top-k values. Using prefix sums (accumulate) would help.
+
+Since N ≤ 100, each group has at most 100 items. I can iterate over all combinations of counts (a, b, c, d) where each ranges from 0 to len of that group.
+
+But that's O(100^4) = 10^8 which might be too slow. Let me think of a better approach.
+
+Actually, with N=100 total items across 4 groups, the sizes are bounded. Let me use prefix sums and iterate over a, b, c and compute max d.
+
+For each (a, b, c), compute remaining weight and find max d items from wl group that fit.
+
+That's O(N^3) = 10^6 which is fine.
+
+Let me precompute prefix sums for each group's values:
+
+```python
+for i in range(len(vl[wi])):
+    # prefix sum of top-i values
+```
+
+The lists already have 0 prepended, so `vl[wi][0]=0`, `vl[wi][1]` = best value, etc.
+
+I'll use `accumulate` to get prefix sums.
+
+```python
+    pi = list(accumulate(vl[wi]))
+    pj = list(accumulate(vl[wj]))
+    pk = list(accumulate(vl[wk]))
+    pl = list(accumulate(vl[wl]))
+    
+    for a in range(len(pi)):
+        for b in range(len(pj)):
+            for c in range(len(pk)):
+                rem = W - a*wi - b*wj - c*wk
+                if rem < 0:
+                    break
+                # max d items from wl that fit
+                if wl == 0:
+                    d = len(pl) - 1
+                else:
+                    d = min(len(pl)-1, rem // wl)
+                ans = max(ans, pi[a] + pj[b] + pk[c] + pl[d])
+```
+
+Wait, but `wl` could equal `wi` if there aren't 4 distinct weights. Actually the keys are always 4 values: `wi, wi+1, wi+2, wi+3`, even if no items have those weights (the lists would just be `[0]`).
+
+Also need to handle the case where `wl > 0` always since `w_i >= 1`.
+
+The `break` optimization: if `a*wi > W`, break inner loops too. Let me add that.
+
+for a in range(len(pi)):
+    if a * wi > W:
+        break
+    for b in ...
+
+This should work. Here's the mask replacement:
+
+    pi = list(accumulate(vl[wi]))
+    pj = list(accumulate(vl[wj]))
+    pk = list(accumulate(vl[wk]))
+    pl = list(accumulate(vl[wl]))
+    for a in range(len(pi)):
+        if a * wi > W:
+            break
+        for b in range(len(pj)):
+            if a * wi + b * wj > W:
+                break
+            for c in range(len(pk)):
+                rem = W - a * wi - b * wj - c * wk
+                if rem < 0:
+                    break
+                d = min(len(pl) - 1, rem // wl)
+                ans = max(ans, pi[a] + pj[b] + pk[c] + pl[d])

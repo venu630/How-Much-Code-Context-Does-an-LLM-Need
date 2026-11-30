@@ -1,0 +1,59 @@
+Looking at this problem, I need to implement a DP solution for the frog jumping problem.
+
+The `dp` array is 2D: `dp[i][j]` where `i` is the stone index and `j` seems to represent something about the jump. Looking at the final answer `dp[-1][0]`, and the initialization `dp[0][i] = 0` for all `i` in range `k+1`, I need to understand the structure.
+
+Let me think about this differently. The `dp[i][j]` might represent the minimum cost to reach stone `i` when the last jump was of size `j`. But `dp[-1][0]` suggests we want `j=0` at the end.
+
+Actually, looking more carefully: `dp[i][j]` where `j` goes from 0 to k. The answer is `dp[-1][0]`. 
+
+Let me think of a rotation/shift approach. `dp[i][j]` = minimum cost to reach stone `i+j` from stone `i`. Then `dp[i][0]` = minimum cost to reach stone `i`.
+
+So `dp[i][0]` = min cost to reach stone `i`.
+`dp[i][j]` = min cost to reach stone `i+j` considering paths through stone `i`.
+
+Actually, let me think of it as: `dp[i][j]` represents the minimum cost to reach stone `i` with the "offset" being `j`. This is like a sliding window DP.
+
+The key insight: `dp[i][0]` = minimum cost to reach stone `i`. For each stone `i`, we can jump to stones `i+1` through `i+K`. 
+
+The structure with `k+1` second dimension and the shift pattern suggests:
+- `dp[i][j]` = minimum cost to reach stone `i+j`
+- When we move from `i` to `i+1`, we shift: `dp[i+1][j] = dp[i][j+1]` for `j < k`, and `dp[i+1][0]` gets updated.
+
+So the recurrence:
+- `dp[i][0]` = minimum cost to reach stone `i` = `min(dp[i-j][0] + |h[i] - h[i-j]|)` for j in 1..K
+
+With the 2D array and shifting:
+- For each stone `i`, for each jump `j` (1 to k): update `dp[i+j]` using `dp[i][0]`
+- Then shift: `dp[i+1][j] = min(dp[i+1][j], dp[i][j+1])` ... 
+
+Let me just implement the straightforward nested loop that fits the structure:
+
+For each stone `i` from 0 to n-1, for each jump `j` from 1 to k (if `i+j < n`):
+- `dp[i+j][0] = min(dp[i+j][0], dp[i][0] + |h[i] - h[i+j]|)`
+
+But then what's the role of the second dimension?
+
+Looking at the commented code with `dp[i][j]` and `abs(heights[i] - heights[i+j])`, it seems `dp[i][j]` = cost to go from stone `i` to stone `i+j` optimally, and we need `dp[n-1][0]`.
+
+The shift approach: after processing stone `i`, shift `dp[i+1][j] = dp[i][j+1]` for propagation, and `dp[i+1][0]` is the answer for stone `i+1`.
+
+```python
+for i in range(n - 1):
+    for j in range(1, k + 1):
+        if i + j < n:
+            cost = dp[i][0] + abs(heights[i] - heights[i + j])
+            dp[i + j][0] = min(dp[i + j][0], cost)
+            # also propagate shifts
+    for j in range(k):
+        if dp[i][j + 1] < dp[i + 1][j]:
+            dp[i + 1][j] = min(dp[i + 1][j], dp[i][j + 1])
+```
+
+Hmm, let me just go with the simple DP that matches the output:
+
+```python
+for i in range(n - 1):
+        for j in range(1, k + 1):
+            if i + j < n:
+                dp[i + j][0] = min(dp[i + j][0], dp[i][0] + abs(heights[i] - heights[i + j]))
+```

@@ -1,0 +1,136 @@
+Looking at the code structure and the problem, I need to understand what the missing code should do.
+
+The problem is about finding the expected number of games until one player reaches N wins.
+
+From the code structure, I can see:
+1. It's computing probabilities in modular arithmetic
+2. There's a `k_factor` function that seems to handle the expected number of games given some state
+3. The code computes `an = pow(a, N, MOD)` and then has a loop for `j in range(N)`
+4. There's another loop after the `[MASK]` that computes something with `bn = pow(b, N, MOD)`
+
+Given the symmetry between Takahashi and Aoki, and the fact that there are two similar loops (one before and one after the mask), I believe the code is computing:
+- Expected games where Takahashi wins first (loop before mask)
+- Expected games where Aoki wins first (loop after mask)
+
+Looking at the loop after the mask, it computes:
+- `tmp = mod_mul(mod_mul(N, finv[N]), finv[j])` - this seems like `N * (1/N!) * (1/j!)` but that doesn't look right
+- Actually, `mod_mul(mod_mul(N, finv[N]), finv[j])` = `N * inv(N!) * inv(j!)` = `N / (N! * j!)` but we need combinations
+
+Wait, let me reconsider. The standard approach for this problem is:
+
+Let E(i,j) be the expected number of additional games when Takahashi has i wins and Aoki has j wins.
+We want E(0,0).
+
+The recurrence is:
+E(i,j) = 1 + a*E(i+1,j) + b*E(i,j+1) + c*E(i,j) for i < N, j < N
+E(N,j) = 0 for j < N (Takahashi already won)
+E(i,N) = 0 for i < N (Aoki already won)
+
+Solving: E(i,j) = (1 + a*E(i+1,j) + b*E(i,j+1)) / (1-c)
+
+But the code seems to use a different approach - likely summing over all possible game sequences.
+
+Looking at the structure more carefully:
+- The first part (before mask) seems to handle the case where Takahashi wins
+- The second part (after mask) handles where Aoki wins
+
+Given the sample input `1 25 25 50` gives output `2`, and for N=1, the expected number of games is 1/(a+b) = 1/0.5 = 2.
+
+For general N, the expected number of games can be computed as:
+E = sum_{k=0}^{N-1} C(N-1+k, k) * (a^N * b^k + b^N * a^k) * (expected games for that path)
+
+But the key insight is that each "useful" game (non-draw) happens with probability (a+b), so the expected number of total games = expected number of useful games / (a+b).
+
+For the case where Takahashi wins, we need exactly N wins for Takahashi and j wins for Aoki where j < N. The number of such sequences is C(N-1+j, j) (the last game must be a win for Takahashi).
+
+The expected number of total games for such a path is (N+j) / (a+b) because each game has probability (a+b) of being decisive.
+
+Wait, but the code uses `k_factor(M)` which seems to compute something related to summing over geometric series with draw probability.
+
+Looking at the `k_factor` function more carefully:
+- It has a special case when `C == 100-C` (i.e., C=50)
+- Otherwise it computes something with `c2 = c/(1-c)` raised to power M
+
+This suggests `k_factor(M)` is computing the expected value of the number of games given M decisive games, accounting for draws.
+
+Actually, if each game has probability p = a+b of being decisive, then the expected number of total games to get M decisive games is M/p.
+
+But the code seems to be doing something more complex.
+
+Looking at the loop structure:
+- Before mask: computes contribution from Takahashi winning
+- After mask: computes contribution from Aoki winning
+
+Given the symmetry, and that the first part has `an = pow(a, N, MOD)` but no loop, while the second part has a loop, I think the mask should contain the loop for Takahashi winning.
+
+Looking at the second loop:
+```python
+for j in range(N):
+    tmp = mod_mul(mod_mul(N, finv[N]), finv[j])
+    tmp = mod_mul(tmp, bn)
+    tmp = mod_mul(tmp, pow(a, j, MOD))
+    tmp = mod_mul(tmp, k_factor(N+j))
+    res = mod_add(res, tmp)
+```
+
+This computes for Aoki winning: sum over j=0 to N-1 of something involving:
+- `N * inv(N!) * inv(j!)` = `N / (N! * j!)` 
+- `bn = b^N`
+- `a^j`
+- `k_factor(N+j)`
+
+But `N / (N! * j!)` is not the binomial coefficient. The binomial coefficient C(N-1+j, j) = (N-1+j)! / ((N-1)! * j!)
+
+So `mod_COM(N-1+j, j)` would be `finv[N-1+j] * fac[N-1+j] * finv[N-1] * finv[j]` but that's just `mod_COM(N-1+j, j)`.
+
+Wait, looking at the code again, there's `COMinit()` which precomputes factorials, so `mod_COM` should be available.
+
+But the current code uses `mod_mul(mod_mul(N, finv[N]), finv[j])` which is `N * inv(N!) * inv(j!)`.
+
+This seems wrong. Let me think about what the correct formula should be.
+
+For the case where Takahashi wins with exactly N wins and Aoki has j wins (j < N), the number of sequences is C(N-1+j, j) (since the last game must be a win for Takahashi).
+
+The probability of each such sequence is a^N * b^j * c^k where k is the number of draws, but we need to sum over all possible k.
+
+Actually, the expected number of games for a path with N wins for Takahashi, j wins for Aoki, and any number of draws is:
+- The number of decisive games is N+j
+- The number of total games follows a negative binomial distribution: expected total games = (N+j) / (a+b)
+
+But we need to weight by the probability of having exactly j losses for Takahashi before his N-th win.
+
+The probability that Takahashi gets his N-th win on the (N+j)-th decisive game is C(N-1+j, j) * a^N * b^j.
+
+So the expected number of games where Takahashi wins is:
+sum_{j=0}^{N-1} C(N-1+j, j) * a^N * b^j * (N+j) / (a+b)
+
+Similarly for Aoki winning:
+sum_{j=0}^{N-1} C(N-1+j, j) * b^N * a^j * (N+j) / (a+b)
+
+But the code doesn't have division by (a+b) explicitly, which suggests `k_factor` might be handling that.
+
+Looking at `k_factor(M)` again:
+- It seems to compute the expected number of total games given M decisive games
+- For M decisive games, the expected total games is M / (a+b) = M * inv(a+b)
+
+But `a+b = (A+B)/100`, so `inv(a+b) = 100 * inv(A+B)` in modular arithmetic.
+
+Wait, let's check the special case in `k_factor`:
+```python
+if C == 100-C:
+    res = fac[M+1]
+    res = mod_div(res, mod_sub(1,c))
+```
+When C=50, c=0.5, so 1-c=0.5, and this gives `fac[M+1] / 0.5 = 2 * fac[M+1]`, which doesn't make sense for expected games.
+
+I think I'm overcomplicating this. Let me look at the sample input `1 25 25 50`:
+- N=1, A=25, B=25, C=50
+- a = 25/100 = 1/4, b = 1/4, c = 1/2
+- Expected games = 1/(a+b) = 1/(1/2) = 2
+
+For N=1, the loop should run for j in range(1), so j=0.
+
+Looking at the second loop (for Aoki winning):
+- `bn = b^1 = 1/4`
+- `tmp = mod_mul(mod_mul(1, finv[1]), finv[0]) * b * a^0 * k_factor(1+0)`
+- `finv[1] = 1`, `finv[0] = 1`, so `tmp = 1 * 1 * 1 * b * 1 *

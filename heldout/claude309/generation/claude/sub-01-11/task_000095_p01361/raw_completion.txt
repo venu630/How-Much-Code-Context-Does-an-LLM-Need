@@ -1,0 +1,64 @@
+Looking at this problem, I need to understand what `ff(k)` is computing.
+
+The function `ff(k)` takes a bitmask `k` representing which potions have been used. It should return the best state `(si, sh)` where:
+- `si` is the index in `dms` where the agent dies (or `dl` if they survive)
+- `sh` is the HP at that point
+
+The goal is to maximize how far the agent gets (maximize `si`), and among equal `si`, maximize `sh`.
+
+The base case `ff(0)` means no potions used - agent starts with `hi` HP and takes damages until they die or finish.
+
+Wait, looking more carefully: `ff(k)` with `k=0` returns `(si, sh)` which was computed before as the state without any potions. But `si` and `sh` are computed in the outer scope...
+
+Actually, `ff(k)` should compute the best outcome using the subset of potions indicated by bitmask `k`. The recursion tries adding each potion `i` (if bit `i` is set in `k`) to the result of `ff(k without bit i)`.
+
+When we use a potion, we can use it just before entering a cell. So we'd want to use it optimally - right before we would die.
+
+The state `(si, sh)` means: agent dies at step `si` with HP `sh` (or survives all `dl` steps). We want to maximize `si`, then `sh`.
+
+When we have state `(si, sh)` and add potion `p[i]` (recover `p[i]` HP, capped at `hm`), we use it optimally at step `si` (just before dying). After using the potion, HP becomes `min(sh + p[i], hm)`, then we continue from step `si`.
+
+So the logic for adding potion `i` to state `r`:
+- Take current best state `r = (cur_si, cur_sh)`
+- Use potion `i`: new HP = `min(cur_sh + p[i], hm)`
+- Continue from `cur_si` with this new HP until dying again
+
+Let me implement this:
+
+```python
+def apply_potion(state_si, state_sh, potion_val):
+    new_hp = min(state_sh + potion_val, hm)
+    # continue from state_si
+    sh2 = new_hp
+    si2 = dl
+    for i in range(state_si, dl):
+        if dms[i] >= sh2:
+            si2 = i
+            break
+        sh2 -= dms[i]
+    else:
+        si2 = dl
+    return (si2, sh2)
+```
+
+The mask recursion: `ff(k)` = best state using potions in subset `k`. Try each potion `i` in `k`: take `ff(k ^ (1<<i))` and apply potion `i`.
+
+The replacement for `[MASK]`:
+
+```python
+                if k & (1<<i):
+                    prev = ff(k ^ (1<<i))
+                    new_hp = min(prev[1] + p[i], hm)
+                    sh2 = new_hp
+                    si2 = dl
+                    for j in range(prev[0], dl):
+                        if dms[j] >= sh2:
+                            si2 = j
+                            break
+                        sh2 -= dms[j]
+                    else:
+                        si2 = dl
+                    cand = (si2, sh2)
+                    if cand > r:
+                        r = cand
+```

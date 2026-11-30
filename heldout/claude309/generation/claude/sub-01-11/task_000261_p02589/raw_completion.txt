@@ -1,0 +1,40 @@
+Looking at this problem, I need to understand what strings can be obtained from another string using Limak's operation.
+
+The key insight is: string T can be obtained from string S if and only if T is a suffix of S, OR T can be obtained by repeatedly removing one of the first two characters.
+
+Let me think more carefully. The operation removes either the first or second character. So from string S, we can reach various strings. The reachable strings from S are all strings that can be formed by choosing a subsequence of S where we always keep the last `len(T)` characters... 
+
+Actually, let me think differently. If we process from right to left: the last character of T must equal the last character of S. Then we need to match T[:-1] from S[:-1] using the same operations. But the operation removes from the front, so the suffix is always preserved.
+
+The key insight: T can be obtained from S (|T| ≤ |S|) if and only if T's last character equals S's last character, and T[:-1] can be obtained from S[:-1]. This means T must be a "reachable suffix-like" string.
+
+Actually: the set of strings reachable from S are exactly the strings that share the same suffix AND the characters before the suffix can be reduced. More precisely, T is reachable from S iff `len(T) <= len(S)` and T can be matched by taking S's last `len(T)` characters... No.
+
+The reachable strings: at each step we remove position 0 or position 1. So the reachable strings of length k from S are all strings obtainable by deleting `len(S)-k` characters from the first `len(S)-k+1` characters of S (keeping the last k-1 always, and choosing which of the first two to delete each time).
+
+The reachable strings of length k from S: the last k-1 characters are fixed as S[-(k-1):], and the first character can be any character from S[0..len(S)-k]. So T is reachable from S iff:
+1. `len(T) <= len(S)`
+2. `T[1:] == S[-len(T)+1:]` (suffixes match except first char)
+3. `T[0]` appears in `S[0:len(S)-len(T)+1]`
+
+So for the DP: when we process string `s` of length `l`, we need to count how many previously seen strings (longer ones) can reach `s`. 
+
+The `table[l][s]` stores indices of strings of length `l` seen so far. When we move from length `shortest` to length `l < shortest`, we need to propagate: for each string `t` of length `shortest`, generate all reachable strings of length `l` and add them to `table[l]`.
+
+The mask should propagate the table from the previous shortest length down to the new length `l`:
+
+```python
+prev_shortest = shortest
+shortest = l
+new_table = defaultdict(set)
+for prev_s, idx_set in table[prev_shortest].items():
+    # generate all strings of length l reachable from prev_s
+    # suffix must be prev_s[-(l-1):] if l>1 else ""
+    suffix = prev_s[-(l-1):] if l > 1 else ""
+    prefix_chars = prev_s[:len(prev_s)-l+1]
+    for c in set(prefix_chars):
+        new_s = c + suffix
+        new_table[new_s] |= idx_set
+for key, val in new_table.items():
+    table[l][key] |= val
+```

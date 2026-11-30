@@ -1,0 +1,67 @@
+# ... 
+
+
+
+
+
+def mod_invs(max, mod):
+    """
+    逆元のリスト 0 から max まで
+    :param int max:
+    :param int mod:
+    """
+    invs = [1] * (max + 1)
+    for x in range(2, max + 1):
+        invs[x] = (-(mod // x) * invs[mod % x]) % mod
+    return invs
+
+# ... 
+
+
+
+
+ 
+    def ncr(self, n, r):
+        """
+        :param int n:
+        :param int r:
+        :rtype: int
+        """
+        if n < r:
+            return 0
+        return (
+                self._factorials[n]
+                * self._finvs[r]
+                % self._mod
+                * self._finvs[n - r]
+                % self._mod
+        )
+ 
+
+    # ... 
+
+# A = np.array(A, dtype=int)
+# vpow = np.vectorize(lambda a, b: pow(a, b, P))
+# mat = []
+
+# for i in range(P):
+#     mat.append(vpow(i, np.arange(P)))
+# print(np.array(mat).sum(axis=1) % P)
+# print(np.array(mat).sum(axis=0) % P)
+# mat = np.hstack((mat, [[a] for a in A]))
+#
+# print(mat)
+#
+ 
+
+
+# 解説AC
+
+# f(x) = 1−(x - j)^(P - 1) は、x == j のとき1、それ以外のとき0
+# A[j] == 1 である j について上記の式を足し合わせる
+comb = Combination(max=P - 1, mod=P)
+ncr = [comb.ncr(P - 1, i) for i in range(P)]
+B = [0] * P
+[MASK]
+
+    # ... 

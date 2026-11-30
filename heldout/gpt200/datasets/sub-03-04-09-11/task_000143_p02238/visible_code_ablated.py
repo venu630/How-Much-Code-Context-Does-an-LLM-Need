@@ -1,0 +1,125 @@
+"""
+http://judge.u-aizu.ac.jp/onlinejudge/description.jsp?id=ALDS1_11_B
+"""
+import itertools
+import time
+import logging
+
+    import requests
+    url="https://judgedat.u-aizu.ac.jp/testcases/ALDS1_11_B/%s/in"%number
+    res=requests.get(url)
+    input=res.text.split("\n")
+    n=int(input[0])
+    Ss= []
+    for i in range(n):
+        S=list(map(int,input[1+i].split()))
+        Ss.append(S)
+    return (n,Ss)
+
+    n=int(input())
+    Ss= []
+    for i in range(n):
+        S=list(map(int,input().split()))
+        Ss.append(S)
+    return (n,Ss)
+
+    for i in range(n):
+        vth=Ss[i][0]
+        vd=Ss[i][1]
+        adjs=Ss[i][2:]
+        row= []
+        for j in range(1, 1+n):
+            row.append(1)
+            row.append(0)
+        logging.info(" ".join(map(str,row)))
+
+        self.id=id
+        self.value=value
+        self.degree=degree
+        self.d=0
+        self.f=0
+        self.adjs=adjs
+
+        logging.debug("miso0a: visiting id(%s)"%self.id)
+            self.d=ts
+            logging.debug("visited id(%s) and ts stamped as %s"% (self.id,ts))
+            logging.info("id:%s d:%s f:%s (preorder)"% (self.id,self.d,self.f))
+            ts+=1
+            logging.debug("miso1: ts incremented as %s"%ts)
+        return ts
+
+            self.f=ts
+            logging.info("id:%s d:%s f:%s (=================)"% (self.id,self.d,self.f))
+            ts+=1
+        return ts
+
+        logging.debug ("miso9: id(%s) is_visited: %s(%s)"% (self.id,not self.d==0,self.d))
+        return (not self.d==0)
+
+        visited= [v.is_visited()for v in self.adjs]
+        logging.debug("miso5: %s"%self.adjs)
+        logging.debug("miso(visited): %s"%visited)
+        completed=all(visited)
+        logging.debug("miso(completed): %s"%completed)
+        return completed
+
+        stamped= [v.f!=0for v in self.adjs]
+        logging.debug("--- miso5 ---: %s"% [x.f for x in self.adjs])
+        logging.debug("miso(stamped): %s"%stamped)
+        completed=all(stamped)
+        logging.debug("miso(completed): %s"%completed)
+        return completed
+
+        return zip([v.id for v in self.adjs], [v.f for v in self.adjs])
+
+
+
+
+    vertex= {}
+    for v in V:
+        id=int(v[0])
+        degree=v[1]
+        adjs=v[2:]
+        vertices=Verticies(id,0,degree,adjs)
+        vertex[id]=vertices
+    for id, vertices in vertex.items():
+        vertex[id].adjs= [ vertex[i]for i in vertex[id].adjs]
+    return sorted(list(vertex.values()),key=lambda v:v.id)
+
+
+ANSWER={}
+    logging.info("dfs(v.id:%s, ts:%s, stack:%s)"% (v.id,ts, [ x.id for x in stack]))
+        ts=v.visit(ts)
+
+        v.f=ts
+        logging.warn("id:%s d:%s f:%s (=================)"% (v.id,v.d,v.f))
+        ANSWER[v.id]= (v.id,v.d,v.f)
+        ts+=1
+        stack.pop()
+        logging.info("adjs_info:%s= (========not yet =======)"% ([(a,b)for a,b in v.get_adjs_info()]))
+
+    for next_v in v.adjs:
+            stack.append(next_v)
+            break
+
+    return ts
+
+    stack= []
+    ts=1
+    fin=False
+    [MASK]
+
+
+    logging.getLogger().setLevel(logging.ERROR)
+    mode="prod"
+        (n,Ss)=input_from_txt(1)
+        show_matrix(n,Ss)
+        logging.getLogger().setLevel(logging.INFO)
+        (n,Ss)=input_array()
+
+    vertex=instanciate_vertex(Ss)
+    logging.debug(vertex)
+    dfs_all(vertex)
+    from collections import OrderedDict
+    for id, d, f in OrderedDict(sorted(ANSWER.items())).values():
+        print("%s %s %s" % (id, d, f))

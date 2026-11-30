@@ -1,0 +1,74 @@
+Looking at the code, I need to understand the algorithm being used.
+
+The function `solve_hq` uses a greedy approach with a priority queue. The idea is:
+
+1. We're on some floor and need to reach floor N
+2. We greedily move forward, collecting available healing springs into a priority queue
+3. When we can't proceed (stamina would drop to 0 or below), we use the best healing spring available (the one that gives the most healing, stored as negative in a min-heap)
+
+Let me trace through the logic:
+
+- `floor` is current floor (1-indexed)
+- We need to go from floor `i` to floor `i+1`, consuming `costs[i-1]` stamina
+- On floor `i`, we can use spring `wells[i-1]`
+
+The algorithm seems to be: advance as far as possible, collecting springs into a priority queue. When stuck, use the best spring (greedy).
+
+The `[MASK]` is right after `pq = []` and before checking `if H > 0: return ans`. This suggests we need to advance floors, collecting springs, until we either reach N or run out of stamina.
+
+The heap stores `(replenish, replenish_orig, f, orig_H)` where `replenish` seems to be negative healing (min-heap for max healing), and we track which floor the spring is on.
+
+Looking at the `heappop` result: `replenish` is used as `H = min(orig_H - replenish, MAX_H)` - so `replenish` is negative of healing amount, and `orig_H` is stamina at time of adding to heap.
+
+The mask should advance floors while possible, pushing springs to the priority queue:
+
+```python
+while floor < N:
+    cost = costs[floor - 1]
+    well = wells[floor - 1]
+    # Push current floor's spring: healing = well, replenish = -well (negated for min-heap)
+    # orig_H is current H before using spring
+    heappush(pq, (-well, well, floor, H))
+    H -= cost
+    floor += 1
+    if H > 0:
+        continue
+    break
+```
+
+Wait, but after the mask there's `if H > 0: return ans` - meaning if after the inner loop H > 0, we're done. So the mask advances until H <= 0 or floor >= N.
+
+The answer replaces `[MASK]`:
+
+```python
+        while floor < N:
+            heappush(pq, (-wells[floor - 1], wells[floor - 1], floor + 1, H))
+            H -= costs[floor - 1]
+            floor += 1
+            if H > 0:
+                break
+```
+
+Hmm, let me reconsider. After the mask, `if H > 0: return ans` - so if H > 0 after the while loop in mask, we succeeded. The mask should be a while loop that advances floors.
+
+The `replenish` in heappop: `H = min(orig_H - replenish, MAX_H)` where replenish is negative well value, so `orig_H - (-well) = orig_H + well`, capped at MAX_H. That makes sense.
+
+```python
+        while floor < N:
+            heappush(pq, (-wells[floor - 1], wells[floor - 1], floor + 1, H))
+            H -= costs[floor - 1]
+            floor += 1
+            if H > 0:
+                break
+```
+
+After using a spring, we set `H = min(orig_H + well, MAX_H)` and `floor = f` (the floor after the spring), then the outer while loop repeats.
+
+The mask code:
+
+while floor < N:
+    heappush(pq, (-wells[floor - 1], wells[floor - 1], floor + 1, H))
+    H -= costs[floor - 1]
+    floor += 1
+    if H > 0:
+        break

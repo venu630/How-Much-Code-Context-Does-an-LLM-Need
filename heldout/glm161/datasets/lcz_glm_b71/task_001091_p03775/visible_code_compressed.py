@@ -1,0 +1,100 @@
+import sys
+input = sys.stdin.readline
+
+
+
+class Factorization:	
+
+# ... 
+
+
+	
+	
+	def get_factors(self, n):
+		# [summary] 素因数分解した結果を、辞書([素因数, 指数]...)で返す
+		self.__factors.clear()
+		self.__n = n
+		
+		if n < 2:
+			# 2より小さい数の場合、素因数分解できない
+			return { n:1 }
+		else:
+			self.__factorization()
+			
+			return self.__factors
+
+
+	
+	
+	def get_divisors(self, n):
+		# [summary] 約数をリストに列挙
+		self.__factors.clear()
+		self.__n = n
+		
+		[MASK]
+
+
+
+				
+	def count_divisors(self, n):
+		# [summary] 約数の個数を返す
+		self.__factors.clear()
+		self.__n = n
+		
+		if n < 2:
+			return 1
+		else:
+			self.__factorization()
+			count = 1
+			
+			for v in self.__factors.values():
+				count *= v + 1
+			
+			return count
+
+		# 平方根以下の素数で総当たりで試し割りする
+		# (実際は、素数らしき数)
+		import math
+		sqrt_ = math.floor(math.sqrt(self.__n))
+			
+
+	# ... 
+
+					# 1が素因数に追加されることを防止
+					if self.__n > 1:
+						self.__factors.setdefault(self.__n, 1)
+				
+			if is_break:
+				break
+			else:
+				i += 30
+
+	def __divide_with(self, d):
+		count = 0
+		
+
+	# ... 
+
+
+# C - Digits in Multiplication
+
+n = int(input())
+ 
+
+lib = Factorization()
+divisors = lib.get_divisors(n)
+divisors.sort()
+ 
+ans = len(str(n))
+ 
+
+for a in divisors:
+	if a > n / 2:
+		break
+	else:
+		b = n // a
+		f = max(len(str(a)), len(str(b)))
+		ans = min(ans, f)
+ 
+
+print(ans)

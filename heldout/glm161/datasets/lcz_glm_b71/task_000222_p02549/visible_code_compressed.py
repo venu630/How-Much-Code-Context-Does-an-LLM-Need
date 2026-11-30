@@ -1,0 +1,70 @@
+#!/usr/bin/env python3
+import sys
+sys.setrecursionlimit(10**6)
+INF = 10 ** 9 + 1  # sys.maxsize # float("inf")
+MOD = 998244353
+
+# ... 
+
+
+
+
+def solve(N, K, SS):
+    count = [0] * (N + 10)
+    count[0] = 1
+    accum = [0] * (N + 10)
+    accum[0] = 1
+
+    [MASK]
+
+    # ret = f(N - 1)
+    ret = count[N - 1]
+    return ret % MOD
+
+
+ 
+
+def main():
+
+    # parse input
+    N, K = map(int, input().split())
+    SS = []
+    for i in range(K):
+        SS.append(tuple(map(int, input().split())))
+    print(solve(N, K, SS))
+ 
+
+
+# tests
+
+T1 = """
+5 2
+1 1
+3 4
+"""
+
+TEST_T1 = """
+>>> as_input(T1)
+>>> main()
+4
+"""
+ 
+
+    # ... 
+
+T3 = """
+5 1
+1 2
+"""
+
+    # ... 
+
+TEST_T4 = """
+>>> as_input(T4)
+>>> main()
+221823067
+"""
+ 
+
+    # ... 
+

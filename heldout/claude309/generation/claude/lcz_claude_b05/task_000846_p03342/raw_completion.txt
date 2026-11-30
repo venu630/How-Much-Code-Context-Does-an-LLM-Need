@@ -1,0 +1,105 @@
+I need to find pairs (l, r) where XOR equals sum. 
+
+Key insight: XOR equals sum if and only if there are no carries in binary addition, which means no two numbers in the range share a common bit (i.e., for every bit position, at most one number has that bit set).
+
+This is equivalent to: for all pairs in [l,r], A_i AND A_j = 0 for i ≠ j.
+
+The approach: use a sliding window. The XOR equals the sum if and only if the XOR of the subarray equals the sum. We can maintain a window [left, right] where this condition holds.
+
+When we extend right, if adding a[right] causes XOR ≠ sum (i.e., there's a bit collision), we need to move left forward.
+
+Actually, XOR = sum iff there are no carries, which means no bit is set in more than one element of the range. So we can use a sliding window where we track bit counts.
+
+Let me think about the sliding window approach:
+- Maintain window [left, right]
+- Track for each bit, how many numbers in window have that bit set
+- If any bit has count >= 2, the condition fails
+- For each right, find the smallest left such that condition holds
+- Count = right - left + 1 (number of valid l's for this r)
+
+Wait, but we need to count pairs where condition holds. For each valid window [left, right], all subarrays ending at right with l >= left_min are valid.
+
+Let me implement this:
+
+```python
+# sliding window approach
+# for each right, find minimum left such that [left, right] has no bit collision
+# bit_count[b] = number of elements in [left, right] with bit b set
+
+n = int(input())
+a = list(map(int, input().split()))
+
+bit_count = [0] * 60
+left = 0
+ans = 0
+
+for right in range(n):
+    # add a[right] to window
+    for b in range(60):
+        if a[right] >> b & 1:
+            bit_count[b] += 1
+    
+    # shrink from left if any bit has count >= 2
+    while any(bit_count[b] >= 2 for b in range(60)):
+        # remove a[left]
+        for b in range(60):
+            if a[left] >> b & 1:
+                bit_count[b] -= 1
+        left += 1
+    
+    ans += right - left + 1
+
+print(ans)
+```
+
+But `any(bit_count[b] >= 2 ...)` in a while loop could be slow. Let me track a counter of "bad bits":
+
+The mask to replace is the main logic after reading input. Let me write the complete replacement:
+
+```python
+bit_count = [0] * 60
+bad = 0  # number of bits with count >= 2
+left = 0
+ans = 0
+
+for right in range(n):
+    # add a[right] to window
+    for b in range(60):
+        if a[right] >> b & 1:
+            bit_count[b] += 1
+            if bit_count[b] == 2:
+                bad += 1
+    
+    # shrink from left if bad > 0
+    while bad > 0:
+        for b in range(60):
+            if a[left] >> b & 1:
+                bit_count[b] -= 1
+                if bit_count[b] == 1:
+                    bad -= 1
+        left += 1
+    
+    ans += right - left + 1
+```
+
+This replaces the `[MASK]` and also the initial setup (left=0, right=0, total, xor, ans=1 are already set but we override ans). Actually the code before sets `ans=1` and other variables, but the mask replaces the main loop. Let me just provide the sliding window that overwrites ans:
+
+bit_count = [0] * 60
+bad = 0
+left = 0
+ans = 0
+
+for right in range(n):
+    for b in range(60):
+        if a[right] >> b & 1:
+            bit_count[b] += 1
+            if bit_count[b] == 2:
+                bad += 1
+    while bad > 0:
+        for b in range(60):
+            if a[left] >> b & 1:
+                bit_count[b] -= 1
+                if bit_count[b] == 1:
+                    bad -= 1
+        left += 1
+    ans += right - left + 1

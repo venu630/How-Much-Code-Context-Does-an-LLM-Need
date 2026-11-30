@@ -1,0 +1,81 @@
+Looking at the code, I need to implement `calc_col_keys`. 
+
+By analogy with `calc_row_keys` (which likely computes keys for rows based on column selections), `calc_col_keys` should compute keys for columns based on row selections.
+
+Looking at how `col_keys` is used:
+- `col_keys[sel_rows]` returns an array indexed by column `j`
+- It's used to compare columns when checking symmetry
+
+The function needs to enumerate subsets of rows and compute a key for each column based on those rows.
+
+Looking at the pattern: `calc_col_keys(sel=0, count=0, last=-1)` suggests it's a recursive function that builds subsets of rows.
+
+The key for a column `j` given a row selection `sel_rows` would be a hash/encoding of the letters in column `j` for the selected rows.
+
+Looking at `calc_row_keys` by analogy, it likely builds `row_keys[sel_cols]` = array of keys per row.
+
+For `calc_col_keys`, it should build `col_keys[sel_rows]` = array of keys per column.
+
+The key for column `j` with selected rows `sel_rows` should encode the multiset of characters in that column for those rows.
+
+A natural encoding: for each column j, count the frequency of each letter among selected rows, then encode as a tuple/number.
+
+Looking at the usage: `keys[j]` and `keys2[j]` are compared, and multiplied by `p12`, suggesting they're integers.
+
+A reasonable implementation: for each subset `sel_rows`, compute for each column `j` a key that's a hash of the character frequencies in that column restricted to `sel_rows`.
+
+The recursive approach builds subsets incrementally:
+
+```python
+def calc_col_keys(sel = 0, count = 0, last = -1):
+    if sel not in col_keys:
+        keys = array.array('l', [0] * w)
+        for j in range(w):
+            freq = [0] * 26
+            for i in range(h):
+                if sel & (2 ** i):
+                    freq[ta[j][i]] += 1
+            key = 0
+            for c in range(26):
+                key = key * (h + 1) + freq[c]
+            keys[j] = key
+        col_keys[sel] = keys
+    for i in range(last + 1, h):
+        calc_col_keys(sel | (2 ** i), count + 1, i)
+```
+
+But this seems inefficient. A better incremental approach:
+
+```python
+def calc_col_keys(sel = 0, count = 0, last = -1):
+    if sel == 0:
+        col_keys[0] = array.array('l', [0] * w)
+    for i in range(last + 1, h):
+        p2i = 2 ** i
+        new_sel = sel | p2i
+        if new_sel not in col_keys:
+            prev = col_keys[sel]
+            keys = array.array('l', [0] * w)
+            for j in range(w):
+                keys[j] = prev[j] + (ta[j][i] + 1) * (27 ** count)
+            col_keys[new_sel] = keys
+        calc_col_keys(new_sel, count + 1, i)
+```
+
+This incrementally builds the key by adding contributions from each new row. The key encodes the multiset of characters.
+
+```python
+def calc_col_keys(sel = 0, count = 0, last = -1):
+    if sel == 0:
+        col_keys[0] = array.array('l', [0] * w)
+    for i in range(last + 1, h):
+        p2i = 2 ** i
+        new_sel = sel | p2i
+        if new_sel not in col_keys:
+            prev = col_keys[sel]
+            keys = array.array('l', [0] * w)
+            for j in range(w):
+                keys[j] = prev[j] + (ta[j][i] + 1) * (27 ** count)
+            col_keys[new_sel] = keys
+        calc_col_keys(new_sel, count + 1, i)
+```

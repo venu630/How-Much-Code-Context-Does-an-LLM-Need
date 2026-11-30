@@ -1,0 +1,117 @@
+# input()
+# int(input())
+# map(int, input().split())
+# list(map(int, input().split()))
+# list(map(int, list(input()))) # スペースがない数字リストを読み込み
+import math
+import fractions
+import sys
+import bisect
+import heapq  # 優先度付きキュー(最小値取り出し)
+import collections
+from collections import Counter
+from collections import deque
+import pprint
+import itertools
+
+sr = lambda: input()
+ir = lambda: int(sr())
+lr = lambda: list(map(int, sr().split()))
+
+"""nを素因数分解"""
+"""2以上の整数n => [[素因数, 指数], ...]の2次元リスト"""
+
+
+ 
+
+def factorization(n):
+
+    # ... 
+
+    if temp != 1:
+        arr.append([temp, 1])
+ 
+
+    # ... 
+
+    return arr
+ 
+
+
+# a^n
+
+# ... 
+
+
+def kaijo(n, l, mod):
+    if n == 0:
+        return 1
+    a = n
+    tmp = n - 1
+    while (tmp >= l):
+        a = a * tmp % mod
+        tmp -= 1
+    return a
+
+# Union Find
+
+# ... 
+
+
+    def __init__(self, n):
+        self.n = n
+        self.parents = [-1] * n
+
+# ... 
+
+
+
+
+    def size(self, x):
+        return -self.parents[self.find(x)]
+
+# ... 
+
+
+
+
+
+
+
+    def __str__(self):
+        return '\n'.join('{}: {}'.format(r, self.members(r)) for r in self.roots())
+
+# 約数生成
+
+
+def make_divisors(n):
+
+    # ... 
+
+    divisors.sort()
+    return divisors
+ 
+
+
+inf = 10 ** 18
+mod = 10 ** 9 + 7
+ 
+h,w = lr()
+
+a = [sr() for i in range(h)]
+count = 0
+for i in range(h):
+    for j in range(w):
+        if a[i][j] == '#':
+            count+=1
+
+
+def dfs():
+    q = deque([[0,0]])
+    ret = 1
+    [MASK]
+    return ret
+if dfs()==count:
+    print('Possible')
+else:
+    print('Impossible')

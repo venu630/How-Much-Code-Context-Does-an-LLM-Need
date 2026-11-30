@@ -1,0 +1,48 @@
+Looking at the code, I need to understand what's happening in the `K <= N` branch.
+
+The approach is:
+- We compute `u[i] = (prefix_sum[i] - i) % K`
+- We want pairs `(i, j)` with `i < j` such that `u[i] == u[j]`
+- This is a sliding window approach when `K <= N`
+
+The code initializes a counter with the first `K` elements (`u[0]` to `u[K-1]`), then starts counting pairs. It adds `current_count[u[0]] - 1` for index 0 (counting how many elements in the window equal `u[0]`, minus itself).
+
+The mask should continue this process: for each subsequent index, we need to:
+1. Add the next element to the counter (slide the window)
+2. Remove the current element from the counter
+3. Count pairs
+
+Wait, let me re-read. The window is `u[:K]` (indices 0 to K-1). Then for `i=0`, it counts `current_count[u[0]] - 1`.
+
+The pattern seems to be: for each index `i`, count how many elements with the same value exist at indices `> i`. This is done by maintaining a counter of remaining elements.
+
+After processing index 0, we need to:
+- Remove `u[0]` from counter
+- Add `u[K]` to counter (if it exists)
+- Count `current_count[u[1]] - 1` for index 1
+- Continue...
+
+So the mask replaces a loop from `i=1` to `N`:
+
+```python
+        for i in range(1, N+1):
+            counter.decrement(u[i-1])
+            if i + K - 1 <= N:
+                counter.add(u[i + K - 1])
+            ans += (current_count.get(u[i], 0) - 1) if current_count.get(u[i], 0) > 0 else 0
+```
+
+Wait, but `current_count` is the dict reference, so it updates automatically. Let me reconsider.
+
+The window of size K slides: initially contains indices 0..K-1. For index i, we count elements in indices i+1..i+K-1 (within bounds) that equal u[i]. But that's not quite right either.
+
+Actually, the simpler interpretation: we want all pairs. The counter starts with u[0..K-1]. For i=0, we count matches (subtract 1 for self). Then remove u[0], add u[K], process i=1, etc.
+
+```python
+        for i in range(1, N+1):
+            counter.decrement(u[i-1])
+            if i + K - 1 <= N:
+                counter.add(u[i + K - 1])
+            if u[i] in current_count and current_count[u[i]] > 0:
+                ans += (current_count[u[i]] - 1)
+```

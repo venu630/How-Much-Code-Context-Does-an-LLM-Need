@@ -1,0 +1,65 @@
+# ... 
+
+
+
+def scores(c, s, t, t_days):
+    last = [0] * 26
+    D = len(t)
+    t_score = []
+    # print([s[d*26+i] for d, i in enumerate(t)])
+    s_score = sum([s[d*26+i] for d, i in enumerate(t)])
+    [MASK]
+    # print(t_score)
+    return s_score - sum(t_score)
+
+
+ 
+
+def main():
+
+    # ... 
+
+        # 削除することで増える分
+        da = days_bq[bqi+1] - days_bq[bqi-1] - 1
+        db1 = days_bq[bqi+1] - days_bq[bqi] - 1
+        db2 = days_bq[bqi] - days_bq[bqi-1] - 1
+        bqp = da * (da + 1) - (db1*(db1+1) + db2*(db2+1))
+        # 追加することで減る分
+        db = days_q[qi] - days_q[qi-1] - 1
+        da1 = days_q[qi] - d - 1
+        da2 = d - days_q[qi-1] - 1
+        qp = db * (db + 1) - (da1*(da1+1) + da2*(da2+1))
+ 
+
+        # print((bqp * c[bq] // 2))
+        # print((qp * c[q] // 2))
+        delta = (qp * c[q] // 2) - (bqp * c[bq] // 2)
+ 
+
+        # print(days_bq, days_q)
+        insort_left(days_q, d)
+        del(days_bq[bqi])
+        # print(days_bq, days_q)
+        v += delta
+        # print(v, delta)
+        ans.append(v)
+        # t_days[bq].remove(bq)
+ 
+
+        # qの不満度が減る分
+ 
+
+    # ... 
+
+        # last = 0
+        # score = 0
+        # for d in t_days[q] + [D+1]:
+        #     delta = d - last - 1
+        #     # print(i, d, delta)
+        #     score += delta * (delta + 1)
+        #     last = d
+        # # print(i, score)
+        # score = score * c[q] // 2
+ 
+
+    # ... 

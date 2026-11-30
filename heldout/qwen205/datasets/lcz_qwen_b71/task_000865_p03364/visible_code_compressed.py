@@ -1,0 +1,105 @@
+import sys
+import math
+import copy
+import random
+from heapq import heappush, heappop, heapify
+from functools import cmp_to_key
+from bisect import bisect_left, bisect_right
+from collections import defaultdict, deque, Counter
+# sys.setrecursionlimit(1000000)
+
+# input aliases
+input = sys.stdin.readline
+getS = lambda: input().strip()
+getN = lambda: int(input())
+getList = lambda: list(map(int, input().split()))
+getZList = lambda: [int(x) - 1 for x in input().split()]
+
+INF = float("inf")
+MOD = 10**9 + 7
+divide = lambda x: pow(x, MOD-2, MOD)
+
+
+
+def nck(n, k, kaijyo):
+    return (npk(n, k, kaijyo) * divide(kaijyo[k])) % MOD
+
+
+
+def npk(n, k, kaijyo):
+    if k == 0 or k == n:
+        return n % MOD
+    return (kaijyo[n] * divide(kaijyo[n-k])) % MOD
+
+
+
+def fact_and_inv(SIZE):
+    inv = [0] * SIZE  # inv[j] = j^{-1} mod MOD
+    fac = [0] * SIZE  # fac[j] = j! mod MOD
+    finv = [0] * SIZE  # finv[j] = (j!)^{-1} mod MOD
+    inv[1] = 1
+    fac[0] = fac[1] = 1
+    finv[0] = finv[1] = 1
+    for i in range(2, SIZE):
+        inv[i] = MOD - (MOD // i) * inv[MOD % i] % MOD
+        fac[i] = fac[i - 1] * i % MOD
+        finv[i] = finv[i - 1] * inv[i] % MOD
+
+    return fac, finv
+
+
+
+def renritsu(A, Y):
+    # example 2x + y = 3, x + 3y = 4
+    # A = [[2,1], [1,3]])
+    # Y = [[3],[4]] または [3,4]
+    A = np.matrix(A)
+    Y = np.matrix(Y)
+    Y = np.reshape(Y, (-1, 1))
+    X = np.linalg.solve(A, Y)
+
+    # [1.0, 1.0]
+    return X.flatten().tolist()[0]
+
+# ... 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+def solve():
+    n = getN()
+    g = []
+    for i in range(n):
+        g.append(getS())
+
+
+    ans = 0
+    [MASK]
+
+    print(ans)
+
+
+
+
+
+def main():
+    n = getN()
+    for _ in range(n):
+        s = "".join([random.choice(["F", "T"]) for i in range(20)])
+        print(s)
+        solve(s, 1, 0)
+
+    return
+if __name__ == "__main__":
+    # main()
+    solve()

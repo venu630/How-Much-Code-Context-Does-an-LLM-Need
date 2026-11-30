@@ -1,0 +1,94 @@
+# ... 
+
+
+
+class LCA:
+    N = 0
+    depth = []
+    table = []
+
+
+    
+    def init(N, par):
+        LCA.N = N
+        LCA.depth = [-1] * (N+1)
+        max_depth = 0
+        
+
+        # set depth
+        [MASK]
+                
+
+    # ... 
+
+        for i in range(1, t_size):
+            for j in range(1, N+1):
+                LCA.table[i][j] = LCA.table[i-1][LCA.table[i-1][j]]
+
+
+                
+    def move(v, m):
+        # v の m代の祖先
+        i = 0
+        while m:
+            if m % 2: v = LCA.table[i][v]
+            i += 1
+            m //= 2
+        return v
+
+
+    
+    def same(v, u):
+        # v　と uのLCA
+        v_d = LCA.depth[v]
+        u_d = LCA.depth[u]
+        
+
+    # ... 
+
+        u = LCA.move(u, diff)
+        
+
+        if v == u: return v
+        
+
+    # ... 
+
+            v_p = LCA.move(v, mid)
+            u_p = LCA.move(u, mid)
+            
+
+            if v_p == u_p: r = mid
+            else: l = mid+1
+        
+
+        return LCA.move(v, l)
+
+
+    
+    def same2(v, u):
+        # v の祖先に u がいるか
+        if v == u: return True
+        
+        v_d = LCA.depth[v]
+        u_d = LCA.depth[u]
+        
+        if v_d <= u_d: return False
+        
+        if LCA.move(v, v_d-u_d) == u: return True
+        else: return False
+
+N = int(input())
+par = [i for i in range(N+1)]
+
+for i in range(N):
+    c = list(map(int, input().split()))
+
+    for j in c[1:]:
+        par[j] = i
+
+LCA.init(N, par)
+
+for i in range(int(input())):
+    a, b = list(map(int, input().split()))
+    print(LCA.same(a, b))

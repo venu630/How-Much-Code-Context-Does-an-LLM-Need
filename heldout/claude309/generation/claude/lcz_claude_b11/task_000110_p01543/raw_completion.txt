@@ -1,0 +1,93 @@
+Looking at the code, I need to fill in the Bellman-Ford algorithm within the `flow` method of `MinCostFlow`, and also handle the part where we track which cells were written (the `written` set).
+
+Let me analyze the structure:
+
+1. The `flow` method uses Bellman-Ford (since there are negative costs)
+2. After finding shortest path, it needs to update flow and track the path
+3. The `written` set needs to be populated by examining the flow graph
+
+Looking at the code flow:
+- The `[MASK]` is inside the `while f:` loop, after initializing `dist`, `dist[s] = 0`, and `update = True`
+- It needs to run Bellman-Ford, then augment flow along the shortest path
+- After the `flow` method, we need to populate `written`
+
+The mask replaces the Bellman-Ford loop and flow augmentation, plus the `written` set population. But since there's only ONE `[MASK]`, I need to figure out exactly what it replaces.
+
+Looking at the indentation and context - the `[MASK]` is inside the `while f:` loop after `update = True`. The `if dist[t] == INF: return -1` comes after. So the mask is the Bellman-Ford relaxation loop plus the path augmentation.
+
+After the `flow` call, we need to populate `written`. The comment `# ... ` after `res = erasesm + mcf.flow(s, t, N)` and `written = set()` suggests the written population happens there, but it's outside the mask.
+
+Wait, re-reading: the `[MASK]` is inside `flow()`. The `written` population must happen after `mcf.flow()` by examining `mcf.G`. Let me write the Bellman-Ford + augmentation, and the written set population must be in the main code after the mask comment `# ...`.
+
+But there's only one `[MASK]`. The `written` set population code with `# ... ` comment is separate. So the mask is just the Bellman-Ford part inside `flow`.
+
+```python
+            while update:
+                update = False
+                for v in range(N):
+                    if dist[v] == INF:
+                        continue
+                    for i, (to, cap, cost, _) in enumerate(G[v]):
+                        if cap > 0 and dist[v] + cost < dist[to]:
+                            dist[to] = dist[v] + cost
+                            prv_v[to] = v
+                            prv_e[to] = i
+                            update = True
+            if dist[t] == INF:
+                return -1
+            d = f
+            v = t
+            while v != s:
+                d = min(d, G[prv_v[v]][prv_e[v]][1])
+                v = prv_v[v]
+            f -= d
+            res += d * dist[t]
+            v = t
+            while v != s:
+                G[prv_v[v]][prv_e[v]][1] -= d
+                G[v][G[prv_v[v]][prv_e[v]][3]][1] += d
+                v = prv_v[v]
+        return res
+
+    def __init__(self, N):
+        self.N = N
+        self.G = [[] for _ in range(N)]
+
+def list2d(H, W, v, _type=None):
+    return [[v]*W for _ in range(H)]
+
+# populate written set
+for i in range(N):
+    for e in mcf.G[i]:
+        j = e[0] - N
+        if 0 <= j < N and e[1] == 0:  # capacity used
+            if grid[i][j] == 'o' or write[i][j] >= 0:
+                written.add((i, j))
+```
+
+Given the single mask constraint and indentation:
+
+```python
+            while update:
+                update = False
+                for v in range(N):
+                    if dist[v] == INF: continue
+                    for i, (to, cap, cost, _) in enumerate(G[v]):
+                        if cap > 0 and dist[v] + cost < dist[to]:
+                            dist[to] = dist[v] + cost; prv_v[to] = v; prv_e[to] = i; update = True
+            if dist[t] == INF: return -1
+            d = f
+            v = t
+            while v != s: d = min(d, G[prv_v[v]][prv_e[v]][1]); v = prv_v[v]
+            f -= d; res += d * dist[t]
+            v = t
+            while v != s: G[prv_v[v]][prv_e[v]][1] -= d; G[v][G[prv_v[v]][prv_e[v]][3]][1] += d; v = prv_v[v]
+        return res
+    def __init__(self, N):
+        self.N = N; self.G = [[] for _ in range(N)]
+def list2d(H, W, v, t=None): return [[v]*W for _ in range(H)]
+for i in range(N):
+    for e in mcf.G[i]:
+        j = e[0] - N
+        if 0 <= j < N and e[1] == 0: written.add((i, j))
+```

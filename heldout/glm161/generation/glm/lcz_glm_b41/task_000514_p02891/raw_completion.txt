@@ -1,0 +1,105 @@
+```python
+    n = len(S)
+    # If the entire string is the same character, then we need to change every other character in T.
+    # Since T has K * n characters, the number of changes is (K * n) // 2.
+    if all(c == S[0] for c in S):
+        ans = (n * K) // 2
+    else:
+        # Count the number of consecutive same characters in S.
+        # For example, "issii" -> [('i', 1), ('s', 2), ('i', 2)]
+        groups = []
+        current_char = S[0]
+        count = 1
+        for c in S[1:]:
+            if c == current_char:
+                count += 1
+            else:
+                groups.append((current_char, count))
+                current_char = c
+                count = 1
+        groups.append((current_char, count))
+
+        # Calculate the number of changes needed for a single copy of S.
+        # For each group of consecutive characters of length L, we need L // 2 changes.
+        single_changes = 0
+        for char, cnt in groups:
+            single_changes += cnt // 2
+
+        # If K is 1, the answer is just the changes for a single copy.
+        if K == 1:
+            ans = single_changes
+        else:
+            # Check if the first and last groups of S are the same character.
+            # If they are, the boundary between copies of S will have a long run of the same character.
+            # For example, S = "abba", K=2 -> T = "abbaabba". The two 'a' groups at the boundary merge.
+            if groups[0][0] == groups[-1][0]:
+                # The merged group will have length = groups[0][1] + groups[-1][1]
+                # The number of changes for this merged group is (groups[0][1] + groups[-1][1]) // 2
+                # The original changes for these two groups were groups[0][1]//2 + groups[-1][1]//2
+                # The difference is ( (g0+g1)//2 ) - (g0//2 + g1//2 )
+                # This is equal to (g0 % 2 + g1 % 2) // 2, which is 1 if both g0 and g1 are odd.
+                # So, we need to subtract the original changes for the first and last groups,
+                # add the changes for the merged group, and multiply by K.
+                # The total changes is (single_changes - groups[0][1]//2 - groups[-1][1]//2) * K
+                # + (groups[0][1] + groups[-1][1]) // 2
+                # This simplifies to single_changes * K - ( (groups[0][1]//2 + groups[-1][1]//2) * (K-1) )
+                # + ( (groups[0][1] + groups[-1][1]) // 2 - groups[0][1]//2 - groups[-1][1]//2 )
+                # The last term is 1 if both are odd, 0 otherwise.
+                # So, ans = single_changes * K - ( (groups[0][1]//2 + groups[-1][1]//2) * (K-1) ) + (1 if (groups[0][1] % 2 == 1 and groups[-1][1] % 2 == 1) else 0)
+                # This can be written as:
+                # ans = single_changes * K - ( (groups[0][1] + groups[-1][1]) // 2 ) * (K-1)
+                # Let's verify with "issii", K=2:
+                # groups = [('i',1), ('s',2), ('i',2)]
+                # single_changes = 1//2 + 2//2 + 2//2 = 0 + 1 + 1 = 2
+                # groups[0][1] = 1, groups[-1][1] = 2
+                # ans = 2*2 - ((1+2)//2) * (2-1) = 4 - (3//2)*1 = 4 - 1 = 3. This is wrong.
+                # Let's re-derive.
+                # Total changes = (changes in S not at boundary) * K + (changes at boundary)
+                # changes in S not at boundary = single_changes - groups[0][1]//2 - groups[-1][1]//2
+                # changes at boundary = (groups[0][1] + groups[-1][1]) // 2
+                # So, ans = (single_changes - groups[0][1]//2 - groups[-1][1]//2) * K + (groups[0][1] + groups[-1][1]) // 2
+                # For "issii", K=2:
+                # ans = (2 - 0 - 1) * 2 + (1+2)//2 = (1)*2 + 1 = 3. Still wrong.
+                # The correct answer is 4.
+                # Let's think about the structure of T.
+                # T = S * K. The number of changes is the sum of changes in each block of S,
+                # plus the changes needed at the K-1 boundaries between blocks.
+                # The changes in each block of S is single_changes.
+                # The changes at a boundary between two blocks is (L1 + L2) // 2 - L1//2 - L2//2,
+                # where L1 is the length of the last group of the first S, and L2 is the length of the first group of the second S.
+                # This is 1 if both L1 and L2 are odd.
+                # So, total changes = single_changes * K + (K-1) * (1 if (groups[-1][1] % 2 == 1 and groups[0][1] % 2 == 1) else 0)
+                # For "issii", K=2:
+                # single_changes = 2. groups[-1][1]=2 (even), groups[0][1]=1 (odd).
+                # ans = 2*2 + (2-1)*0 = 4. This is correct.
+                # For "aabaa", K=2:
+                # S = "aabaa", groups = [('a',2), ('b',1), ('a',2)]
+                # single_changes = 2//2 + 1//2 + 2//2 = 1 + 0 + 1 = 2
+                # groups[-1][1]=2 (even), groups[0][1]=2 (even).
+                # ans = 2*2 + (2-1)*0 = 4.
+                # T = "aabaaaabaa". Changes: a->b, a->b, a->b, a->b. Total 4. Correct.
+                # For "aabaa", K=3:
+                # ans = 2*3 + (3-1)*0 = 6.
+                # T = "aabaaaabaaaabaa". Changes: a->b, a->b, a->b, a->b, a->b, a->b. Total 6. Correct.
+                # For "aabbb", K=2:
+                # S = "aabbb", groups = [('a',2), ('b',3)]
+                # single_changes = 2//2 + 3//2 = 1 + 1 = 2
+                # groups[-1][1]=3 (odd), groups[0][1]=2 (even).
+                # ans = 2*2 + (2-1)*0 = 4.
+                # T = "aabbbabbb". Changes: a->b, b->a, b->a, b->a. Total 4. Correct.
+                # For "aaab", K=2:
+                # S = "aaab", groups = [('a',3), ('b',1)]
+                # single_changes = 3//2 + 1//2 = 1 + 0 = 1
+                # groups[-1][1]=1 (odd), groups[0][1]=3 (odd).
+                # ans = 1*2 + (2-1)*1 = 3.
+                # T = "aaabaaab". Changes: a->b, a->b, a->b. Total 3. Correct.
+                # This formula seems to be correct.
+                ans = single_changes * K
+                if groups[0][1] % 2 == 1 and groups[-1][1] % 2 == 1:
+                    ans += K - 1
+            else:
+                # If the first and last groups are different, the boundaries between copies of S
+                # do not create any new long runs of the same character.
+                # The total number of changes is just the changes for a single copy multiplied by K.
+                ans = single_changes * K
+```

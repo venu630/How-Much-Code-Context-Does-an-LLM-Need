@@ -1,0 +1,138 @@
+# coding: utf-8
+import re
+import math
+from collections import defaultdict
+import itertools
+from copy import deepcopy
+import random
+from heapq import heappop,heappush
+import time
+import os
+import queue
+import sys
+import datetime
+from functools import lru_cache
+#@lru_cache(maxsize=None)
+readline=sys.stdin.readline
+sys.setrecursionlimit(2000000)
+#import numpy as np
+alphabet="abcdefghijklmnopqrstuvwxyz"
+mod=int(10**9+7)
+inf=int(10**20)
+
+# ... 
+
+
+
+
+
+    def __init__(self,n):
+        self.n=n
+        self.P=[a for a in range(N)]
+        self.rank=[0]*n
+
+# ... 
+
+
+
+
+ 
+    def unite(self,x,y):
+        self.link(self.find(x),self.find(y))
+
+
+ 
+    def size(self):
+        S=set()
+        for a in range(self.n):
+            S.add(self.find(a))
+        return len(S)
+
+
+def is_power(a,b):#aはbの累乗数か
+    now=b
+    while now<a:
+        now*=b
+    if now==a:return True
+    else:return False
+
+
+def bin_(num,size):
+    A=[0]*size
+    for a in range(size):
+        if (num>>(size-a-1))&1==1:
+            A[a]=1
+        else:
+            A[a]=0
+    return A
+
+
+def get_facs(n,mod_=0):
+    A=[1]*(n+1)
+    for a in range(2,len(A)):
+        A[a]=A[a-1]*a
+        if(mod>0):A[a]%=mod_
+    return A
+
+
+def comb(n,r,mod,fac):
+    if(n-r<0):return 0
+    return (fac[n]*pow(fac[n-r],mod-2,mod)*pow(fac[r],mod-2,mod))%mod
+
+# ... 
+
+
+def get_primes(n,type="int"):
+    A=[True]*(n+1)
+    A[0]=False
+    A[1]=False
+    for a in range(2,n+1):
+        if A[a]:
+            for b in range(a*2,n+1,a):
+                A[b]=False
+    if(type=="bool"):return A
+    B=[]
+    for a in range(n+1):
+        if(A[a]):B.append(a)
+    return B
+
+# ... 
+
+
+
+def join(A,c=""):
+    n=len(A)
+    A=list(map(str,A))
+    s=""
+    for a in range(n):
+        s+=A[a]
+        if(a<n-1):s+=c
+    return s
+
+# ... 
+
+
+
+
+def hani(x,min_,max_):
+    ret=x
+    if x<min_:ret=min_
+    if x>max_:ret=max_
+    return ret
+
+
+def seifu(x):
+    return x//abs(x)
+###################################################
+
+
+
+def main():
+    W,H,N=map(int,input().split())
+    X=[1]*(W)
+    Y=[1]*(H)
+    for i in range(N):
+        x,y,a=map(int,input().split())
+        [MASK]
+    print(Y.count(1)*X.count(1))
+main()

@@ -1,0 +1,116 @@
+```python
+    n = len(S)
+    # If the entire string is the same character, then we need to change every other character in each copy.
+    # Total operations = (K * n) // 2
+    if all(c == S[0] for c in S):
+        ans = (n * K) // 2
+    else:
+        # Count the number of consecutive same characters in the original string S.
+        # For example, for "issii", the groups are [('i',1), ('s',2), ('i',2)].
+        groups = []
+        current_char = S[0]
+        count = 1
+        for char in S[1:]:
+            if char == current_char:
+                count += 1
+            else:
+                groups.append((current_char, count))
+                current_char = char
+                count = 1
+        groups.append((current_char, count))
+
+        # Calculate the cost for a single copy of S.
+        # This is the sum of (length of group - 1) // 2 for each group.
+        # For "issii", this is (1-1)//2 + (2-1)//2 + (2-1)//2 = 0 + 0 + 0 = 0.
+        # This is not the right way. The right way is to count the number of adjacent duplicates.
+        # For "issii", there are 3 adjacent duplicates: 's','s' and 'i','i'.
+        # So cost for one S is 3.
+        # Let's recalculate the groups and the cost.
+        groups = []
+        cost = 0
+        for i in range(1, n):
+            if S[i] == S[i-1]:
+                cost += 1
+        # Now, if K=1, the answer is just the cost of S.
+        # If K>1, we need to consider the concatenation.
+        # The total cost is K * cost - (K-1) * overlap.
+        # The overlap is the number of adjacent duplicates at the junction of two S's.
+        # For "issii" + "issii", the junction is 'i' and 'i', so overlap is 1.
+        # Total cost = 2 * 3 - 1 * 1 = 5. But sample output is 4.
+        # This formula is not quite right.
+
+        # Let's try another approach.
+        # The problem is similar to coloring a line of beads.
+        # The cost is the number of adjacent beads of the same color.
+        # For T = S * K, the total cost is the sum of costs within each S,
+        # plus the cost at the K-1 junctions between S's.
+        # The cost within one S is the number of adjacent duplicates in S.
+        # The cost at a junction is 1 if the last char of S is the same as the first char of S.
+        # So total_cost = K * (cost_in_S) - (K-1) * (1 if S[0] == S[-1] else 0)
+        # For "issii", cost_in_S = 3. S[0] = 'i', S[-1] = 'i'. So overlap is 1.
+        # total_cost = 2 * 3 - 1 * 1 = 5. Still not 4.
+
+        # Let's re-examine the sample.
+        # S = "issii", K = 2. T = "issiiissii".
+        # Adjacent duplicates in T: (s,s), (i,i), (i,i), (i,i). Total 4.
+        # The cost_in_S is 3 (from "iss" and "ii").
+        # The junction is "i" and "i", which adds one more.
+        # So total cost is 3 + 1 = 4.
+        # This means the formula is: total_cost = cost_in_S + (K-1) * (1 if S[0] == S[-1] else 0)
+        # No, that's not right either. For K=3, T = "issiiissiiissii".
+        # Adjacent duplicates: (s,s), (i,i), (i,i), (i,i), (i,i), (i,i). Total 6.
+        # cost_in_S = 3. Junctions are 2. Each adds 1. So 3 + 2 = 5. Not 6.
+
+        # Let's try to find a pattern.
+        # For S = "issii", groups of consecutive chars are [('i',1), ('s',2), ('i',2)].
+        # Let the groups be g1, g2, ..., gm.
+        # The cost for one S is sum(g_i - 1 for i in 1..m).
+        # For T = S*K, the groups at the junctions will merge if S[0] == S[-1].
+        # For example, "issii" + "issii" -> groups are [('i',1), ('s',2), ('i',4)].
+        # The cost is (1-1) + (2-1) + (4-1) = 0 + 1 + 3 = 4.
+        # For K=3, groups are [('i',1), ('s',2), ('i',6)].
+        # The cost is (1-1) + (2-1) + (6-1) = 0 + 1 + 5 = 6.
+        # So the formula is:
+        # total_cost = sum(g_i - 1 for i in 1..m-1) + (g_m + g_1 + (K-2)*(g_m+g_1) - 1) // 2
+        # No, that's too complicated.
+
+        # Let's try a simpler formula.
+        # total_cost = K * cost_in_S - (K-1) * (g_m + g_1 - 1) // 2
+        # For "issii", cost_in_S = 3. g1=1, gm=2.
+        # For K=2: 2*3 - 1*(1+2-1)//2 = 6 - 1 = 5. Not 4.
+        # For K=3: 3*3 - 2*(1+2-1)//2 = 9 - 2 = 7. Not 6.
+
+        # Let's go back to the group merging idea.
+        # For S = "issii", groups are [1, 2, 2].
+        # For T = S*K, the groups become [1, 2, 2*K].
+        # The cost is (1-1) + (2-1) + (2*K-1) = 0 + 1 + 2*K - 1 = 2*K.
+        # For K=2, cost = 4. This matches the sample.
+        # For K=3, cost = 6. This matches our manual calculation.
+        # So the formula is:
+        # If S[0] != S[-1], total_cost = K * cost_in_S.
+        # If S[0] == S[-1], total_cost = K * cost_in_S - (K-1) * (g1 + gm - 1) // 2.
+        # Let's test this.
+        # For "issii", S[0] == S[-1]. cost_in_S = 3. g1=1, gm=2.
+        # total_cost = K*3 - (K-1)*(1+2-1)//2 = 3K - (K-1).
+        # For K=2: 6 - 1 = 5. Not 4.
+        # This is still not right.
+
+        # Let's try to derive the formula again.
+        # For S = "issii", groups are [1, 2, 2].
+        # cost_in_S = (1-1) + (2-1) + (2-1) = 0 + 1 + 1 = 2.
+        # For T = S*K, groups are [1, 2, 2*K].
+        # cost_T = (1-1) + (2-1) + (2*K-1) = 0 + 1 + 2*K - 1 = 2*K.
+        # For K=2, cost_T = 4. This matches the sample.
+        # For K=3, cost_T = 6. This matches our manual calculation.
+        # So the formula is:
+        # If S[0] != S[-1], total_cost = K * cost_in_S.
+        # If S[0] == S[-1], total_cost = K * cost_in_S - (K-1) * (g1 + gm - 1) // 2.
+        # Let's test this with the new cost_in_S.
+        # For "issii", cost_in_S = 2. g1=1, gm=2.
+        # total_cost = K*2 - (K-1)*(1+2-1)//2 = 2K - (K-1).
+        # For K=2: 4 - 1 = 3. Not 4.
+        # This is still not right.
+
+        # Let's try to find the correct formula.
+        # For S = "issii", groups are [1, 2, 2].
+        # cost_in

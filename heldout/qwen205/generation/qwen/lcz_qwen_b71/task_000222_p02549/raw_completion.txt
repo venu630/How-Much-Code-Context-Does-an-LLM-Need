@@ -1,0 +1,70 @@
+```python
+MOD = 998244353
+
+# ... 
+
+
+
+
+def solve(N, K, SS):
+    count = [0] * (N + 10)
+    count[0] = 1
+    accum = [0] * (N + 10)
+    accum[0] = 1
+
+    # Preprocess segments: sort and merge into a list of (L, R)
+    segments = sorted(SS)
+    
+    # Build a difference array for efficient range updates
+    diff = [0] * (N + 10)
+    for L, R in segments:
+        if L <= N:
+            diff[L] = (diff[L] + 1) % MOD
+            if R + 1 <= N:
+                diff[R + 1] = (diff[R + 1] - 1) % MOD
+    
+    # Convert difference array to prefix sums to get number of valid steps at each position
+    valid_steps = [0] * (N + 10)
+    for i in range(1, N + 1):
+        valid_steps[i] = (valid_steps[i-1] + diff[i]) % MOD
+    
+    # DP with prefix sums for optimization
+    for i in range(1, N):
+        # count[i] = sum of count[j] for all j such that i - j is in S
+        # i.e., j = i - d where d in S, so j >= 0 and d = i - j in S
+        # So count[i] = sum_{d in S, d <= i} count[i - d]
+        # Using prefix sums: if we had all d in S, we could do range query
+        # But S is union of segments, so we can use the valid_steps array to know which d are valid
+        
+        # Instead, use the fact that for each position i, the valid steps d are those in S
+        # So count[i] = sum_{d in S, d <= i} count[i - d]
+        # = sum_{d=1}^{min(i, N)} valid_steps[d] * count[i - d]  (but valid_steps[d] is 1 if d in S, else 0)
+        
+        # But we can compute this efficiently using prefix sums of count array
+        # Let's maintain prefix sums of count: prefix[i] = count[0] + count[1] + ... + count[i]
+        # Then for each segment [L, R], the contribution is prefix[i - L] - prefix[i - R - 1] (if indices valid)
+        
+        total = 0
+        for L, R in segments:
+            # For segment [L, R], valid d are from L to R
+            # We need i - d >= 0 => d <= i, so effective range is [L, min(R, i)]
+            low = L
+            high = min(R, i)
+            if low <= high:
+                # sum of count[i - d] for d in [low, high] = sum of count[j] for j in [i - high, i - low]
+                j_low = i - high
+                j_high = i - low
+                if j_low <= j_high:
+                    # Use prefix sum array
+                    total = (total + accum[j_high] - accum[j_low - 1]) % MOD
+        
+        count[i] = total % MOD
+        accum[i] = (accum[i - 1] + count[i]) % MOD
+
+    # ret = f(N - 1)
+    ret = count[N - 1]
+    return ret % MOD
+
+
+ 
+```

@@ -1,0 +1,50 @@
+Looking at the code, I need to understand what's happening in the `K <= N` branch.
+
+The approach is using prefix sums modulo K. For a subarray from index l to r (0-indexed), the sum mod K equals (v[r+1] - v[l]) mod K. We want this to equal (r - l + 1) (the length). So we transform: u[i] = (v[i] - i) % K, and we want u[r+1] == u[l] for valid pairs where r+1 > l.
+
+When K <= N, we use a sliding window of size K. The key insight is that among any K+1 consecutive u values, by pigeonhole, at least two must be equal. The sliding window approach counts pairs within windows.
+
+Looking at the existing code:
+- It initializes a counter with the first K elements (indices 0 to K-1)
+- It computes `ans += (current_count[u[0]] - 1)` for i=0 (counting pairs with u[0])
+
+The loop needs to slide the window: for each new position i (from 1 to N), add u[i+K-1] (if within bounds) and remove u[i-1], then add the count for u[i].
+
+Wait, let me re-read. The counter starts with `s = u[:K]` (indices 0..K-1). Then `ans += current_count[u[0]] - 1` counts how many of the other K-1 elements equal u[0].
+
+The mask should be a loop that slides from i=1 to N, updating the window and accumulating counts.
+
+For each i from 1 to N:
+- Add u[i + K - 1] if i + K - 1 <= N
+- Remove u[i - 1]  
+- Add current_count[u[i]] - 1 to ans (pairs where u[i] matches something else in window)
+
+```python
+for i in range(1, N+1):
+            if i + K - 1 <= N:
+                counter.add(u[i + K - 1])
+            counter.decrement(u[i-1])
+            ans += (current_count.get(u[i], 0) - 1) if u[i] in current_count and current_count[u[i]] > 0 else 0
+```
+
+Wait, but `current_count` is `counter.get_dict()` which is the same dict object, so it updates automatically.
+
+```python
+for i in range(1, N+1):
+            if i + K - 1 <= N:
+                counter.add(u[i + K - 1])
+            counter.decrement(u[i-1])
+            ans += (current_count[u[i]] - 1)
+```
+
+But we need to handle the case where u[i] might not be in current_count or count is 0. Since u[i] is always in the window (window is i to i+K-1, and i is included), u[i] should always be present with count >= 1.
+
+The answer for each position i is: how many j < i in the window have u[j] == u[i], which is current_count[u[i]] - 1 (subtracting itself).
+
+```python
+for i in range(1, N+1):
+            if i + K - 1 <= N:
+                counter.add(u[i + K - 1])
+            counter.decrement(u[i-1])
+            ans += (current_count[u[i]] - 1)
+```

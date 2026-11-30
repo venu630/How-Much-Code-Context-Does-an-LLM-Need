@@ -1,0 +1,58 @@
+import sys
+import math
+import string
+import fractions
+import random
+from operator import itemgetter
+import itertools
+from collections import deque
+import copy
+import heapq
+import bisect
+
+MOD = 10 ** 9 + 7
+INF = float('inf')
+input = lambda: sys.stdin.readline().strip()
+
+
+
+
+def minimum_spanning_tree(n, info):
+    """
+    頂点の数:nと辺の情報i:infoから最小全域木([[辺の始点の頂点,辺の終点の頂点, 重み], ...])を返す。
+    info:[[辺の始点の頂点,辺の終点の頂点, 重み], ...](bellman_ford()の入力形式)
+    """
+    ans = []
+    info.sort(key=itemgetter(2))
+
+# ... 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+def digit_print(num, digit):  # digitは小数何桁まで表示するか。 >= 0
+    if digit == 0:
+        if type(num) is int:
+            return num
+        else:
+            num = str(num)
+            return num[:num.index(".")]
+    else:
+        if type(num) is int:
+            return str(num) + "." + "0" * digit
+        else:
+            num = str(num) + "0" * digit
+            return num[:num.index(".") + digit + 1]
+
+
+[MASK]

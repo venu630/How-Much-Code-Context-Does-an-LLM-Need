@@ -1,0 +1,96 @@
+import math
+#import sys
+#input = sys.stdin.readline
+
+
+
+def make_divisors(n):
+    divisors = []
+    for i in range(1, int(n**0.5)+1):
+        if n % i == 0:
+            divisors.append(i)
+            if i != n // i:
+                divisors.append(n//i)
+
+    # divisors.sort()
+    return divisors
+
+# ... 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    def __init__(self, n):
+        self.par = [i for i in range(n+1)]
+        self.rank = [0] * (n+1)
+
+    # 検索
+
+
+    def find(self, x):
+        if self.par[x] == x:
+            return x
+        else:
+            self.par[x] = self.find(self.par[x])
+            return self.par[x]
+
+    # 併合
+
+# ... 
+
+
+
+def cmb(n, r, p):
+    if (r < 0) or (n < r):
+        return 0
+    r = min(r, n - r)
+    return fact[n] * factinv[r] * factinv[n-r] % p
+
+p = 2
+N = 10 ** 6 + 2
+fact = [1, 1]  # fact[n] = (n! mod p)
+factinv = [1, 1]  # factinv[n] = ((n!)^(-1) mod p)
+inv = [0, 1]  # factinv 計算用
+
+for i in range(2, N + 1):
+    fact.append((fact[-1] * i) % p)
+    inv.append((-inv[p % i] * (p // i)) % p)
+    factinv.append((factinv[-1] * inv[-1]) % p)
+
+'''
+
+
+
+def rl(x):
+    return range(len(x))
+
+# a = list(map(int, input().split()))
+
+#################################################
+#################################################
+#################################################
+#################################################
+
+#31-
+
+n = int(input())
+a = list(map(int, input().split()))
+
+left=0
+right=0
+total = a[0]
+xor = a[0]
+ans=1
+[MASK]
+
+print(ans)

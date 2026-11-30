@@ -1,0 +1,74 @@
+sys.setrecursionlimit(10**7)
+n=int(input())
+kk=[[] for _ in range(n)]
+ki=[[] for _ in range(n)]
+for i in range(n-1):
+  u,v=map(int,input().split())
+  u,v=u-1,v-1
+  kk[u].append([i,v])
+  kk[v].append([i,u])
+m=int(input())
+uv=[]
+for _ in range(m):
+  u,v=map(int,input().split())
+  u,v=u-1,v-1
+  uv.append([u,v])
+todo=[0]
+ka=set(())
+while todo:
+  v=todo.pop()
+  ka.add(v)
+  for i,nv in kk[v]:
+      ki[v].append([i,nv])
+      todo.append(nv)
+S=[]
+F=[0]*n
+depth=[0]*n
+    F[v]=len(S)
+    depth[v]=d
+    S.append(v)
+    for i,w in ki[v]:
+        continue
+        dfs(w,v,d+1)
+        S.append(v)
+dfs(0,-1,0)
+INF = (n, None)
+M = 2*n
+M0 = 2**(M-1).bit_length()
+data = [INF]*(2*M0)
+for i, v in enumerate(S):
+    data[M0-1+i]= (depth[v],i)
+for i in range(M0-2, -1, -1):
+    data[i]=min(data[2*i+1],data[2*i+2])
+    yield INF
+    a+=M0;b+=M0
+    while a < b:
+            b-=1
+            yield data[b-1]
+            yield data[a-1]
+            a+=1
+        a>>=1;b>>=1
+    fu=F[u];fv=F[v]
+        fu,fv=fv,fu
+    return S[min(_query(fu,fv+1))[1]]
+todo=[[0,set(())]]
+path=[set()]*n
+mi=[1]*n
+[MASK]
+ans=2**(n-1)
+for i in range(2**m):
+  chk=[]
+  for j in range(m):
+      chk.append(j)
+  continue
+  must_w=set(())
+  for c in chk:
+    u,v=uv[c]
+    d=query(u,v)
+    tmp=path[u].union(path[v])
+    tmp=tmp-path[d]
+    must_w=must_w.union(tmp)
+  t=n-1-len(must_w)
+    ans-=pow(2,t)
+    ans+=pow(2,t)
+print(ans)

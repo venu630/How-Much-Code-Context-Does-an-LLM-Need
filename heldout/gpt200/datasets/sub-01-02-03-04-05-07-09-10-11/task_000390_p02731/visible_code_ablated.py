@@ -1,0 +1,140 @@
+     
+    prime= [True for _ in range(n+1)]
+    p=3
+                prime[i]=False
+        p+=2
+    r= [2]
+            r.append(p)
+     
+    divisors= []
+                divisors.append(i)
+                divisors.extend([i,n//i])
+     
+    divs_number=1
+             
+        t=1
+            t+=1
+            n//=i
+        divs_number*=t
+    left=right=-1
+            left=i
+            right=i
+         
+         
+    res=1
+    b=b%m
+            res=(res*b)%m
+        b=(b*b)%m
+        p>>=1
+     
+     
+    res=1
+         
+        r=n-r
+    p,k=1,1
+        res=((res%m)*(((n%m)*mod_inv(r,m))%m))%m
+        n-=1
+        r-=1
+     
+     
+    vis[u]=True
+    lis.append(u)
+            lis=dfs(v,lis)
+     
+    cnc=[]
+            tmp=[]
+            cnc.append(dfs(i,tmp))
+     
+    q=deque()
+    q.append(s)
+    vis[s]=True
+        u=q.popleft()
+                q.append(v)
+                vis[v]=True
+                prev[v]=u
+    prev=[False for i in range(n+1)]
+    bfs(s,prev)
+    at=e
+    res=[]
+        res.append(at)
+        at=prev[at]
+    res.reverse()
+         
+         
+  
+ input()
+ input()
+ input()
+ 
+print(sep.join(map(str, a)))
+ 
+ 
+ 
+	newlines=0
+		self._fd=file.fileno()
+		self.buffer=BytesIO()
+		self.writable="x"in file.mode or"r"not in file.mode
+		self.write=self.buffer.write if self.writable else None
+					b=os.read(self._fd, max(os.fstat(self._fd).st_size, BUFSIZE))
+							
+					ptr=self.buffer.tell()
+					self.buffer.seek(0,2),self.buffer.write(b),self.buffer.seek(ptr)
+			self.newlines=0
+			 self.buffer.read()
+					b=os.read(self._fd, max(os.fstat(self._fd).st_size, BUFSIZE))
+					self.newlines=b.count(b"\n")+ (not b)
+					ptr=self.buffer.tell()
+					self.buffer.seek(0,2),self.buffer.write(b),self.buffer.seek(ptr)
+			self.newlines-=1
+			 self.buffer.readline()
+					os.write(self._fd, self.buffer.getvalue())
+					self.buffer.truncate(0),self.buffer.seek(0)
+			self.buffer=FastIO(file)
+			self.flush=self.buffer.flush
+			self.writable=self.buffer.writable
+			self.write=lambda s:self.buffer.write(s.encode("ascii"))
+			self.read=lambda:self.buffer.read().decode("ascii")
+			self.readline=lambda:self.buffer.readline().decode("ascii")
+sys.stdin.readline()
+'''def isPalindrome(s):
+    return s==s[::-1]
+for _ in range(ii()):
+    s=input()
+    n=len(s)
+    d=ddl()
+    for i in range(n):
+        d[s[i]].append(i)
+    a=''
+    idx=-1
+    for i in range(len(s)):
+        if s[i]==s[n-1-i]:
+            a+=s[i]
+        else:
+            idx=i
+            break
+    if idx==-1:
+        print(s)
+        continue
+    idx2,idx3=-1,-1
+    ch1,ch2=s[idx],s[n-idx-1]
+    f1,f2=False,False
+    if len(d[ch1])>1:
+        for i in range(1,len(d[ch1])-1):
+            if d[ch1][i+1]
+    if idx2!=-1:
+        f1=isPalindrome(s[idx:idx2+1])
+    if idx3!=-1:
+        f2=isPalindrome(s[idx3:n-idx])
+    l1,l2=idx2-idx+1,n-idx-idx3
+    if f1 and f2 and l1>=l2:
+        print(a+s[idx:idx2+1]+a[::-1])
+    elif f1 and f2 and l1<l2:
+        print(a+s[idx3:n-idx]+a[::-1])
+    elif f1:
+        print(a+s[idx:idx2+1]+a[::-1])
+    elif f2:
+        print(a+s[idx3:n-idx]+a[::-1])
+    else:
+        print(a+s[idx]+a[::-1])'''
+[MASK]
+print(mx)

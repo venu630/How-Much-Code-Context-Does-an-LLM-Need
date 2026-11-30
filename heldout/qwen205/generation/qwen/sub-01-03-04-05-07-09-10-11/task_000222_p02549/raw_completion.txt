@@ -1,0 +1,121 @@
+```python
+def solve(N, K, SS):
+    # Sort segments by L_i (though they are non-intersecting, order may not be sorted)
+    SS.sort()
+    # Build the set S as a list of possible steps (but avoid storing too many if ranges are large)
+    # However, K <= 10, and each segment [L_i, R_i] may be up to N, but N <= 2e5, so worst-case total size could be large.
+    # Instead, use difference array / prefix sums for DP with range updates.
+    
+    # dp[i] = number of ways to reach cell i+1 (since 0-indexed: cell 1 is index 0)
+    # We want dp[N-1]
+    dp = [0] * N
+    dp[0] = 1  # starting at cell 1 (index 0)
+    
+    # prefix sum array for dp to allow range queries in O(1)
+    # accum[i] = dp[0] + dp[1] + ... + dp[i-1], with accum[0] = 0, accum[1] = dp[0], etc.
+    # But in the given skeleton, accum[0] = 1, count[0] = 1, so likely they use 1-indexed.
+    # Let's adapt to 1-indexed as in skeleton: count[i] = dp for cell i (i from 1..N)
+    # So count[1] = 1, count[i] = sum_{d in S, i-d >=1} count[i-d]
+    
+    # We'll use 1-indexed arrays: count[1..N]
+    count = [0] * (N + 1)
+    count[1] = 1
+    # prefix sum: accum[i] = count[1] + count[2] + ... + count[i]
+    accum = [0] * (N + 2)  # 0-indexed: accum[i] = sum_{j=1}^{i} count[j]
+    accum[1] = 1
+    
+    for i in range(2, N + 1):
+        total = 0
+        for (L, R) in SS:
+            # valid previous cells: j = i - d, where d in [L, R] => j in [i - R, i - L]
+            j_low = max(1, i - R)
+            j_high = i - L
+            if j_high < 1:
+                continue
+            j_low = max(1, j_low)
+            j_high = min(j_high, i - 1)
+            if j_low <= j_high:
+                # sum of count[j] for j from j_low to j_high
+                total = (total + accum[j_high] - accum[j_low - 1]) % MOD
+        count[i] = total % MOD
+        accum[i] = (accum[i - 1] + count[i]) % MOD
+    
+    return count[N] % MOD
+
+# But the skeleton has:
+#   count= [0]* (N+10)
+#   count[0]=1
+#   accum= [0]* (N+10)
+#   accum[0]=1
+#   [MASK]
+#   ret=count[N-1]
+# So they use 0-indexed: cell 1 is index 0, cell N is index N-1.
+
+# Let's rewrite to match skeleton's indexing.
+
+def solve(N, K, SS):
+    MOD = 998244353
+    count = [0] * (N + 10)
+    count[0] = 1  # cell 1 is index 0
+    # accum[i] = sum_{j=0}^{i-1} count[j]  (prefix sum up to index i-1)
+    # But skeleton says accum[0]=1, so likely accum[i] = sum_{j=0}^{i} count[j]
+    # Let's define accum such that accum[i] = count[0] + ... + count[i]
+    accum = [0] * (N + 10)
+    accum[0] = 1  # count[0] = 1, so accum[0] = 1
+    
+    for i in range(1, N):  # i from 1 to N-1 (cell i+1)
+        total = 0
+        for (L, R) in SS:
+            # from cell j, we jump d in [L,R] to cell j + d = i => j = i - d
+            # so j in [i - R, i - L], and j >= 0, j < i
+            j_low = i - R
+            j_high = i - L
+            if j_high < 0:
+                continue
+            j_low = max(0, j_low)
+            j_high = min(j_high, i - 1)
+            if j_low <= j_high:
+                # sum of count[j] for j in [j_low, j_high]
+                # accum[j_high+1] = count[0]+...+count[j_high]
+                # accum[j_low] = count[0]+...+count[j_low-1]
+                # so sum = accum[j_high+1] - accum[j_low]
+                total = (total + accum[j_high + 1] - accum[j_low]) % MOD
+        count[i] = total % MOD
+        accum[i] = (accum[i - 1] + count[i]) % MOD  # but we need accum[i] = sum up to i, so:
+        # Actually, better to maintain accum such that accum[i] = sum_{j=0}^{i} count[j]
+        # So after computing count[i], do accum[i] = accum[i-1] + count[i]
+        # But in loop we need accum for indices up to i, so update after.
+    
+    # However, the above loop updates accum[i] using accum[i-1], but we need accum for j_high+1 <= i
+    # So we should update accum after setting count[i]
+    # But in the loop, for cell i, we need accum up to index i (for j_high+1 <= i), so we can update accum[i] at end of loop.
+    # But note: in the loop for i, we use accum[j_high+1] where j_high+1 <= i, and we have computed accum for indices < i already.
+    # So we need to compute accum[i] after count[i] is set.
+    
+    # Let's restructure: compute count[i] using existing accum (which has values up to i-1), then set accum[i] = accum[i-1] + count[i]
+    # But in the code above, we used accum[j_high+1] where j_high+1 <= i, but if j_high+1 == i, then accum[i] is not computed yet.
+    # So we need accum to be prefix sum that includes up to current index, but for j_high+1 <= i, and j_high+1 <= i-1? 
+    # j_high = i - L, L >=1 => j_high <= i-1, so j_high+1 <= i, but when j_high+1 = i, we need accum[i] which is not computed yet.
+    # So better to define accum such that accum[i] = sum_{j=0}^{i-1} count[j] (i.e., prefix sum up to but not including i)
+    # Then sum from j_low to j_high = accum[j_high+1] - accum[j_low]
+    # And we can maintain accum[0]=0, accum[1]=count[0], accum[2]=count[0]+count[1], etc.
+    # But skeleton says accum[0]=1, count[0]=1, so maybe they use a different convention.
+    
+    # Let's follow the skeleton's initial setup: count[0]=1, accum[0]=1.
+    # Suppose accum[i] = sum_{j=0}^{i} count[j]
+    # Then for range [j_low, j_high], sum = accum[j_high] - accum[j_low-1] if j_low>0, else accum[j_high]
+    # To avoid if, use accum[-1]=0, so sum = accum[j_high] - (accum[j_low-1] if j_low>=1 else 0)
+    # But easier: define a prefix array P where P[i] = sum_{j=0}^{i-1} count[j], so P[0]=0, P[1]=count[0], P[2]=count[0]+count[1], ...
+    # Then sum_{j=a}^{b} count[j] = P[b+1] - P[a]
+    # In skeleton, they set accum[0]=1, which doesn't match P[0]=0, so likely they use 1-indexed in accum.
+    
+    # Given the skeleton has:
+    #   count= [0]* (N+10)
+    #   count[0]=1
+    #   accum= [0]* (N+10)
+    #   accum[0]=1
+    # and then [MASK], and ret=count[N-1]
+    # It's likely they want:
+    #   accum[i] = count[0] + count[1] + ... + count[i]
+    # So for i=0, accum[0]=count[0]=1.
+    # Then

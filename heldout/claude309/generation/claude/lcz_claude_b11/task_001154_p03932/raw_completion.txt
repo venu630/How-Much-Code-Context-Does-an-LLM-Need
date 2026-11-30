@@ -1,0 +1,60 @@
+Looking at the code, I need to implement the Dijkstra's algorithm part inside the `MinCost` method. The `[MASK]` is inside a while loop that processes a priority queue `q` starting with `source`.
+
+The code uses a priority queue (heap) approach. Looking at the structure:
+- `q = [source]` - but this should be a heap with `(dist, node)` format
+- The mask `(1 << 20) - 1` suggests encoding `(cost, node)` into a single integer for the heap
+
+Let me analyze the pattern: `mask = (1 << 20) - 1` is used to pack/unpack `(dist, node)` as a single integer where node is in the lower 20 bits and dist is in the upper bits.
+
+The Dijkstra loop should:
+1. Pop from heap
+2. Skip if already processed with better distance
+3. Relax edges considering the potential H for reduced costs
+
+```python
+            heappush(q, source)  # Actually q starts as [source], need to reinitialize
+```
+
+Wait, `q = [source]` means source is just an integer (node index) with dist 0. The mask trick packs `dist * (mask+1) + node` into one integer.
+
+The initialization should be `q = [source]` where source encodes as `0 * (mask+1) + source = source` (since dist=0).
+
+The Dijkstra body:
+
+```python
+            while q:
+                d_v = heappop(q)
+                v = d_v & mask
+                d = d_v >> 20
+                if d > dist[v]:
+                    continue
+                for i,(to,cap,cost,_) in enumerate(G[v]):
+                    if cap > 0:
+                        new_cost = dist[v] + cost + H[v] - H[to]
+                        if new_cost < dist[to]:
+                            dist[to] = new_cost
+                            prev_v[to] = v
+                            prev_e[to] = i
+                            heappush(q, (new_cost << 20) | to)
+```
+
+But I need to check the graph structure. Given `add_edge` and `G` usage, edges are stored as adjacency lists.
+
+The answer replacing `[MASK]`:
+
+```python
+            while q:
+                d_v = heappop(q)
+                v = d_v & mask
+                d = d_v >> 20
+                if d > dist[v]:
+                    continue
+                for i, (to, cap, cost, _) in enumerate(G[v]):
+                    if cap > 0:
+                        new_cost = dist[v] + cost + H[v] - H[to]
+                        if new_cost < dist[to]:
+                            dist[to] = new_cost
+                            prev_v[to] = v
+                            prev_e[to] = i
+                            heappush(q, (new_cost << 20) | to)
+```

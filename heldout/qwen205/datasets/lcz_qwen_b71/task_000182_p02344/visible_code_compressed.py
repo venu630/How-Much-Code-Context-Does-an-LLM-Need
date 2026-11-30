@@ -1,0 +1,204 @@
+# ... 
+
+
+
+
+
+
+
+
+
+def LSR(n):
+
+    l = [None for i in range(n)]
+    for i in range(n):l[i] = SR()
+    return l
+sys.setrecursionlimit(1000000)
+mod = 1000000007
+ 
+
+#1:set
+#1_A
+"""
+
+    # ... 
+
+#1_B 重み付きunionfind
+
+
+def root(x):
+    if par[x] == x:
+        return x
+    r = root(par[x])
+    w[x] += w[par[x]]
+    par[x] = r
+    return par[x]
+
+# ... 
+
+
+
+def unite(x,y,z):
+    z += w[x]-w[y]
+    x = root(x)
+    y = root(y)
+    if rank[x] < rank[y]:
+        par[x] = y
+        w[x] = -z
+    else:
+        par[y] = x
+        w[y] = z
+        if rank[x] == rank[y]:
+            rank[x] += 1
+n,Q = LI()
+par = [i for i in range(n)]
+rank = [0 for i in range(n)]
+w = [0 for i in range(n)]
+for _ in range(Q):
+    q = LI()
+    [MASK]
+#2:range quary
+#2_A rmq
+"""
+
+
+def rmq(a,b,k,l,r):
+
+    # ... 
+
+n,Q = LI()
+n1 = 1
+while n1 <= n:
+    n1 *= 2
+n = n1
+inf = pow(2,31)-1
+st = [inf for i in range(2*n-1)]
+for _ in range(Q):
+    q = LI()
+    if not q[0]:
+        x,y = q[1:]
+        i = n+x-1
+        st[i] = y
+        while i > 0:
+            i = (i-1)//2
+            st[i] = min(st[2*i+1],st[2*i+2])
+    else:
+        a,b = q[1:]
+        print(rmq(a,b+1,0,0,n))
+"""
+
+ 
+#2_B rsq
+
+    # ... 
+
+
+
+def ruq(a,b,k,l,r,z):
+
+    # ... 
+
+n,Q = LI()
+n1 = 1
+while n1 <= n:
+    n1 *= 2
+n = n1
+d = pow(2,31)-1
+st = [d for i in range(2*n-1)]
+for _ in range(Q):
+    q = LI()
+    if not q[0]:
+        x,y,z = q[1:]
+        ruq(x,y+1,0,0,n,z)
+    else:
+"""
+
+#2_E
+ 
+#2_F
+ 
+
+#2_G
+ 
+
+#2_H
+ 
+
+#2_I
+ 
+
+
+#3:sliding window
+
+#3_A
+"""
+
+    # ... 
+
+#3_B
+"""
+n,k = MI()
+a = LI()
+l = 0
+r = 0
+ans = float("inf")
+fl = [0 for i in range(k+1)]
+s = 0
+if k == 1 and a[0] == 1:
+    print(1)
+    quit()
+if a[0] <= k:
+    fl[a[0]] = 1
+    s = 1
+while r < n-1:
+    r += 1
+    if a[r] <= k:
+        if not fl[a[r]]:
+            s += 1
+        fl[a[r]] += 1
+    if s == k:
+        while s == k:
+            l += 1
+            if a[l-1] <= k:
+                if fl[a[l-1]] == 1:
+                    s -= 1
+                fl[a[l-1]] -= 1
+        ans = min(ans, r-l+2)
+if ans == float("inf"):
+    print(0)
+    quit()
+print(ans)
+"""
+ 
+
+#3_C
+"""
+
+    # ... 
+
+
+#3_D
+"""
+
+    # ... 
+
+n,t = map(int, input().split(" "))
+num = [0 for i in range(t)]
+for i in range(n):
+    l,r = map(int, input().split(" "))
+    num[l] += 1
+    if r < t:
+        num[r] -= 1
+for i in range(1,t):
+    num[i] += num[i-1]
+print(max(num))
+"""
+ 
+
+#5_B
+"""
+
+    # ... 
+
+print(ans)
+"""

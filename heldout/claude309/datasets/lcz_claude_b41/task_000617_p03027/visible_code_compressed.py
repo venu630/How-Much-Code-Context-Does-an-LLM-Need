@@ -1,0 +1,75 @@
+#!usr/bin/env python3
+from collections import defaultdict
+from collections import deque
+from heapq import heappush, heappop
+import sys
+import math
+import bisect
+import random
+
+
+def LI(): return list(map(int, sys.stdin.readline().split()))
+
+
+def I(): return int(sys.stdin.readline())
+
+
+def LS():return list(map(list, sys.stdin.readline().split()))
+
+# ... 
+
+
+
+
+
+
+
+
+
+def D():
+
+    n = I()
+    v = [[] for i in range(n)]
+    f = [[0,i] for i in range(n)]
+    for i in range(n-1):
+        a,b = LI()
+
+        a -= 1
+        b -= 1
+        v[a].append(b)
+        v[b].append(a)
+        f[a][0] += 1
+        f[b][0] += 1
+    f.sort(key = lambda x:-x[0])
+    s = f[0][1]
+    c = LI()
+
+    # ... 
+
+#E
+
+
+def E():
+
+    mod = 1000003
+    f = [None for i in range(2*mod+1)]
+    f[0] = 1
+    for i in range(2*mod):
+        f[i+1] = (i+1)*f[i]%mod
+    inv_f = [0 for i in range(2*mod+1)]
+    inv_f[mod-1] = pow(f[mod-1],mod-2,mod)
+    for i in range(mod-1)[::-1]:
+        inv_f[i] = inv_f[i+1]*(i+1)%mod
+    q = I()
+    for _ in range(q):
+        x,d,n = LI()
+
+        if x == 0:
+            print(0)
+        [MASK]
+
+    # ... 
+
+#F
+
+# ... 

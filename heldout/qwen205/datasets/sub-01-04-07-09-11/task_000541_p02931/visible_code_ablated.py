@@ -1,0 +1,69 @@
+
+
+sys.setrecursionlimit(2147483647)
+INF = 10 ** 13
+def LI():  sys.stdin.buffer.readline()
+def I():  sys.stdin.buffer.readline()
+def LS():  sys.stdin.buffer.readline()
+def S():  sys.stdin.buffer.readline()
+def IR(n):     
+def LIR(n):     
+def SR(n):     
+def LSR(n):     
+def SRL(n):     
+def MSRL(n):        
+mod = 1000000007
+
+
+
+class UnionFind:
+    def __init__(self, n):
+        self.table= [-1]*n
+        self.size= [1]*n
+        self.cycle= [0]*n
+        self.group_num=n
+
+    def root(self, x):
+             
+            self.table[x]=self.root(self.table[x])
+             
+
+    def is_same(self, x, y):
+         
+
+    def get_size(self, x):
+         
+
+    def unite(self, x, y):
+        r1=self.root(x)
+        r2=self.root(y)
+            
+        d1=self.table[r1]
+        d2=self.table[r2]
+        [MASK]
+        self.group_num-=1
+
+
+    def get_cycle(self, x):
+         
+
+    def add_cycle(self, x):
+        self.cycle[self.root(x)]+=1
+        
+
+
+n, h, w = LI()
+uf = UnionFind(h + w)
+ans = 0
+rca = sorted(LIR(n), key=lambda x:x[2], reverse=True)
+for r, c, a in rca:
+    r-=1;c-=1
+            
+            uf.add_cycle(r)
+            ans+=a
+            
+            uf.unite(r,h+c)
+            ans+=a
+
+
+print(ans)

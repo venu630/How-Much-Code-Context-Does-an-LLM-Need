@@ -1,0 +1,63 @@
+Looking at this problem, I need to find the maximum number of operations (moves right or down) for pieces on a board.
+
+This is a min-cost max-flow problem where:
+- Each piece needs to be routed from its starting position to some final position
+- The cost is negative of the number of moves (we want to maximize moves)
+- We use successive shortest paths (Dijkstra-based) to find min cost flow
+
+Looking at the code structure:
+- `EGGS` contains all piece positions
+- `start` connects to each piece node (N*M + i for piece i)
+- Each board cell connects to `goal`
+- The `cost` function computes edge weights based on Manhattan distance
+
+The missing piece needs to:
+1. Connect each piece (node N*M+i) to all reachable empty/valid cells on the board
+2. Set up the graph edges from piece nodes to board cell nodes
+
+Looking at the code flow:
+- `EDGE[start].add(N*M+i)` - start connects to each piece
+- `EDGE[M*i+j].add(goal)` - each cell connects to goal
+- The `cost` function handles edges from piece nodes (x >= N*M) to cell nodes, and reverse edges
+
+The missing code should connect each piece node to all valid board cells (not obstacles, not other pieces' starting positions... actually looking at the cost function, it seems pieces can go to any non-obstacle cell).
+
+Wait, looking more carefully - the cost function computes Manhattan distance between piece starting position and destination cell. This suggests each piece node connects to every reachable cell (non-obstacle).
+
+The missing code should add edges from each piece node (N*M+i) to all valid board cells:
+
+```python
+for i in range(EGGNUM):
+    for j in range(N):
+        for k in range(M):
+            if MAP[j][k] != '#':
+                EDGE[N*M+i].add(M*j+k)
+```
+
+But wait - pieces can only move right or down, so a piece at (z0,w0) can only reach cells (z1,w1) where z1>=z0 and w1>=w0 and the path is clear. However, the cost function uses `3000-(z1-z0+w1-w0)` which is Manhattan distance, suggesting we're modeling this as: each piece goes to exactly one final cell, and the number of moves is the Manhattan distance to that cell (assuming no obstacles block the path).
+
+Actually for this problem with the given constraints and the approach used, the mask likely just connects piece nodes to valid (non-obstacle) cells that are reachable (z1>=z0, w1>=w0):
+
+```python
+for i in range(EGGNUM):
+    z0,w0=EGGS[i]
+    for j in range(N):
+        for k in range(M):
+            if MAP[j][k]!='#' and j>=z0 and k>=w0:
+                EDGE[N*M+i].add(M*j+k)
+```
+
+This makes sense because:
+- Pieces can only move right or down
+- Destination must have j>=z0 and k>=w0
+- Destination must not be an obstacle
+- The number of moves equals Manhattan distance (z1-z0+w1-w0)
+
+```python
+for i in range(EGGNUM):
+    z0,w0=EGGS[i]
+    for j in range(N):
+        for k in range(M):
+            if MAP[j][k]!='#' and j>=z0 and k>=w0:
+                EDGE[N*M+i].add(M*j+k)
+```

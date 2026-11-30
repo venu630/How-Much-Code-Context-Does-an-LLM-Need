@@ -1,0 +1,55 @@
+Looking at the code, I need to implement a Dijkstra-based shortest path algorithm for the MinCostFlow class. The context shows it's using a priority queue approach with a bitmask trick.
+
+Let me analyze the surrounding code:
+- It's a minimum cost flow implementation
+- `q = [source]` suggests a heap/queue
+- `mask = (1 << 20) - 1` is used for encoding priority queue entries
+- The function needs to find shortest paths using potentials (Johnson's algorithm style)
+
+The standard approach for min-cost flow with Dijkstra using potentials:
+
+```python
+while q:
+    d, v = divmod(heapq.heappop(q), 1 << 20)
+    if dist[v] < d: continue
+    for i, (to, cap, cost, _) in enumerate(G[v]):
+        if cap > 0:
+            nd = dist[v] + cost + H[v] - H[to]
+            if nd < dist[to]:
+                dist[to] = nd
+                prev_v[to] = v; prev_e[to] = i
+                heapq.heappush(q, nd * (1 << 20) + to)
+```
+
+But looking at the mask `(1 << 20) - 1` and `q = [source]` (initialized with just source, not a tuple), it seems like the encoding packs `(dist << 20) | vertex`.
+
+The initial push should be `0 * (1<<20) + source = source`, which matches `q = [source]`.
+
+Here's the replacement code:
+
+```python
+            while q:
+                d, v = divmod(heapq.heappop(q), 1 << 20)
+                if dist[v] < d: continue
+                for i, (to, cap, cost, _) in enumerate(G[v]):
+                    if cap > 0:
+                        nd = dist[v] + cost + H[v] - H[to]
+                        if nd < dist[to]:
+                            dist[to] = nd
+                            prev_v[to] = v; prev_e[to] = i
+                            heapq.heappush(q, nd * (1 << 20) + to)
+            if dist[sink] == INF: break
+            for v in range(N): H[v] += dist[v]
+            d = flow; v = sink
+            while v != source:
+                d = min(d, G[prev_v[v]][prev_e[v]][1])
+                v = prev_v[v]
+            flow -= d
+            mincost += d * H[sink]
+            v = sink
+            while v != source:
+                G[prev_v[v]][prev_e[v]][1] -= d
+                G[v][G[prev_v[v]][prev_e[v]][3]][1] += d
+                v = prev_v[v]
+        return mincost
+```

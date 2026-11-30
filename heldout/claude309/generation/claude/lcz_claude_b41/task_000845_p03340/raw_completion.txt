@@ -1,0 +1,62 @@
+Looking at this problem, I need to find pairs (l, r) where XOR equals SUM of the subarray.
+
+Key insight: XOR equals SUM if and only if there are no carries in binary addition, which means no bit position has more than one '1' across all elements in the range. In other words, for every bit position, at most one element in the range has that bit set.
+
+Using the cumulative bit counts, for a range [l, r], the count of elements with bit `bi` set is `cumulativebit[r][bi] - cumulativebit[l-1][bi]`. For XOR to equal SUM, each bit count must be 0 or 1.
+
+I'll use a two-pointer / sliding window approach: maintain a window [l, r] where the condition holds. For each r, find the smallest valid l.
+
+Actually, let me think about this with a sliding window where I expand r and shrink l when any bit has count > 1.
+
+For each right endpoint r, I want to count valid l values. I'll maintain the leftmost valid l for each r.
+
+```python
+r = 0
+ans = 0
+l = 0
+for r in range(n):
+    # check if adding a[r] violates condition with current l
+    # find minimum l such that [l, r] is valid
+    # For each bit in a[r], if cumulativebit[r][bi] - cumulativebit[l-1][bi] > 1, move l right
+    for bi in range(bitlength):
+        # count of bit bi in [l, r] = cumulativebit[r][bi] - cumulativebit[l-1][bi]
+        while l <= r and cumulativebit[r][bi] - (cumulativebit[l-1][bi] if l > 0 else 0) > 1:
+            l += 1
+    ans += r - l + 1
+```
+
+Wait, but moving l for one bit might break the condition for another bit. I need to be more careful - when I move l forward, I need to recheck all bits.
+
+Let me restructure: for each r, find the minimum valid l by checking all bits:
+
+```python
+for r in range(n):
+    # l needs to satisfy: for all bi, cumulativebit[r][bi] - cumulativebit[l-1][bi] <= 1
+    # Increase l until valid
+    changed = True
+    while changed:
+        changed = False
+        for bi in range(bitlength):
+            prev = cumulativebit[l-1][bi] if l > 0 else 0
+            while l <= r and cumulativebit[r][bi] - prev > 1:
+                l += 1
+                prev = cumulativebit[l-1][bi] if l > 0 else 0
+                changed = True
+    ans += r - l + 1
+```
+
+This should work since l only moves forward overall.
+
+for r in range(n):
+    changed = True
+    while changed:
+        changed = False
+        for bi in range(bitlength):
+            prev = cumulativebit[l-1][bi] if l > 0 else 0
+            if cumulativebit[r][bi] - prev > 1:
+                # find new l
+                # move l until this bit count <= 1
+                while l <= r and cumulativebit[r][bi] - (cumulativebit[l-1][bi] if l > 0 else 0) > 1:
+                    l += 1
+                changed = True
+    ans += r - l + 1

@@ -1,0 +1,65 @@
+Looking at the code, I need to understand what's happening in the `K <= N` branch.
+
+The problem reduces to: count pairs (i, j) where i < j and u[i] == u[j], where u[i] = (prefix_sum[i] - i) % K.
+
+In the `K <= N` branch, the code uses a sliding window approach based on the fact that u values are periodic with period K (since we're working mod K, and subtracting i mod K cycles with period K).
+
+Let me trace through the logic:
+- `s = u[:K]` takes the first K elements
+- A counter is built for these K elements
+- `ans += (current_count[u[0]] - 1)` counts pairs where u[0] matches something in the window
+
+The pattern seems to be: for each starting position, slide the window of size K through the array, counting matches.
+
+Actually, looking more carefully: the window slides one element at a time. For each position `i` from 1 to N, we:
+1. Remove u[i-1+K] if it exists (slide out old element... wait, let me reconsider)
+
+Actually the window is `u[i:i+K]` for i from 0 to N-K. For each i, we count how many elements in `u[i+1:i+K]` equal `u[i]` (pairs where u[i] is the left endpoint).
+
+The initial window is `u[0:K]`, and `ans += current_count[u[0]] - 1` counts pairs with u[0] as left element.
+
+Then for i=1 to N-K+1... wait, let me look at what the mask should do:
+
+For i from 1 to N (or similar), we need to:
+- Remove u[i-1] from counter (slide window left boundary out)
+- Add u[i+K-1] if within bounds (slide window right boundary in)  
+- Add count of u[i] matches
+
+Actually the window stays size K. When moving from i to i+1:
+- Remove u[i-1] (left element leaving)
+- Add u[i+K] (right element entering, if valid)
+- Count matches for u[i]: `current_count[u[i]] - 1`
+
+```python
+for i in range(1, N+1):
+            if i + K - 1 <= N:
+                counter.add(u[i + K - 1])
+            counter.decrement(u[i - 1])
+            if u[i] in current_count and current_count[u[i]] >= 1:
+                ans += current_count[u[i]] - 1
+```
+
+Wait, but `current_count` is `counter.get_dict()` which is a reference to the dict, so it updates automatically.
+
+But we need to be careful: when counting pairs for u[i], u[i] itself is in the window, so we subtract 1.
+
+Also need to check bounds - only count when i <= N (we have N+1 elements u[0]..u[N]).
+
+```python
+for i in range(1, N - K + 2):
+            counter.add(u[i + K - 1])
+            counter.decrement(u[i - 1])
+            if u[i] in current_count:
+                ans += current_count[u[i]] - 1
+```
+
+But this doesn't handle i > N-K+1. Let me reconsider - for i from 1 to N, window shrinks:
+
+```python
+for i in range(1, N + 1):
+            if i + K - 1 <= N:
+                counter.add(u[i + K - 1])
+            counter.decrement(u[i - 1])
+            if u[i] in current_count and current_count[u[i]] >= 1:
+                ans += current_count[u[i]] - 1
+```
