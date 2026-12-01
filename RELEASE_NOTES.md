@@ -1,5 +1,25 @@
 # Release notes
 
+## Reorganisation of 2026-11-30
+
+The repository was rearranged so that the dataset is easy to find; no result file was changed.
+
+* `benchmark/` became `dataset_pipeline/`. The models' completions and verdicts on the pool (`generation/`, `judge/`,
+  `configs/`, `audits/`, `results/judge_*.jsonl`, the generation and judging logs) moved to `baseline_results/`, with a
+  copy of `final588_tables.{md,json}`. `benchmark/README.txt` is now `dataset_pipeline/pool_1212_export_note.txt`.
+* `dataset_pipeline/corpus_filtering_and_masking/` is new: scripts 00 to 07 of the filtering and masking stages, their
+  stage reports and `pipeline_config.json`, copied from the server with the same path placeholders as the rest of the
+  package (the name of the server's project disk was replaced by "the project disk").
+* `final_dataset/` is new: the 588 accepted problems, copied from `dataset_pipeline/` by
+  `dataset_pipeline/scripts/assemble_final_dataset.py`, which was written for the release and verifies every copy.
+* `ablation/common95/kit/` became `common_dataset/`.
+* `README.md` was rewritten to follow the sections, tables and figures of the paper. The notes below and many file
+  names, logs and scripts number sections as in the long-form report; README, "Paper item to file", gives the mapping.
+* `paper_values/` is new: Table 4 with whole-number counts (Claude and GPT: the ten-run mean rounded half up) and the
+  common-solved-set selections and validation recomputed with those error rates from the stored runs, written by
+  `paper_values/build_paper_values.py`. No model was called and no stored record was edited.
+* `CITATION.cff` now names the authors. `MANIFEST.csv` and `CHECKSUMS.sha256` were rebuilt.
+
 ## Provenance
 
 The package was assembled on 2026-11-24/25 by copying files from the experiment roots on the project server
@@ -48,10 +68,10 @@ follows the same convention, with `matched_rates_tmeb_bench95_asrun.csv` beside 
   "Compressed files". Their checksums in `CHECKSUMS.sha256` are those of the compressed files.
 * **Secret scan.** The tree was scanned for API keys, tokens, private keys, credentials files, e-mail addresses
   and host names before publication; none of the project's credentials or host names are present. One upstream
-  CodeNet submission (problem p03175, `benchmark/tasks/task_000727_p03175/` and its mutants and judge records)
+  CodeNet submission (problem p03175, `dataset_pipeline/tasks/task_000727_p03175/` and its mutants, judge records and `final_dataset` copy)
   carries its original author's e-mail address in a source comment; it is part of the public CodeNet dataset and
   was left unchanged so that the benchmark programs stay byte-identical to the originals.
-* **Build caches and backups.** A `.hypothesis/` example cache and a `.bak_run0/` backup folder under `benchmark/` were dropped; in the update of 2026-11-29 the `.hypothesis/` cache under `dead_regions/` and the per-unit evaluation directories of `longcodezip/beta71/` (same reason as below) likewise.
+* **Build caches and backups.** A `.hypothesis/` example cache and a `.bak_run0/` backup folder under `benchmark/` (now `dataset_pipeline/`) were dropped; in the update of 2026-11-29 the `.hypothesis/` cache under `dead_regions/` and the per-unit evaluation directories of `longcodezip/beta71/` (same reason as below) likewise.
 
 ## What was intentionally left out
 
@@ -62,8 +82,8 @@ follows the same convention, with `matched_rates_tmeb_bench95_asrun.csv` beside 
 | Virtual environments (`venv_prog`, `venv_tr`, `venv_highs`, the laptop kit environment) | Rebuilt from the versions in README (Python 3.12.3, numpy 2.5.4, scipy 1.18.1, numba 0.68.1, networkx 3.7, sortedcontainers; highspy for the MILP; anthropic 0.115.0, openai 2.43.0 for the API clients). |
 | Model weights, the Ollama blobs, the Hugging Face cache (Qwen2.5-Coder-7B-Instruct scorer, tokenizers) | Downloadable from the providers; identities and digests are in the configs. |
 | The LongCodeZip clone | Public at https://github.com/YerbaPage/LongCodeZip (commit 617a30b4); the patches applied to it are in `longcodezip/library_patches/`. |
-| `benchmark/logs/tar_members.txt` (664 MB listing of the CodeNet archive members) | Size; it is a plain listing of the upstream archive. |
-| Pilot and superseded runs of the benchmark (`*_pilot10_run0`, `inputs_superseded_venvtr_run0`, `strategies_superseded_run0`, `mutation_run_c_loaded`, the Devstral trial) | Not used by the paper. Their summaries are in `benchmark/pilot/`. |
+| `dataset_pipeline/logs/tar_members.txt` (664 MB listing of the CodeNet archive members) | Size; it is a plain listing of the upstream archive. |
+| Pilot and superseded runs of the benchmark (`*_pilot10_run0`, `inputs_superseded_venvtr_run0`, `strategies_superseded_run0`, `mutation_run_c_loaded`, the Devstral trial) | Not used by the paper. Their summaries are in `dataset_pipeline/pilot/`. |
 | Superseded optimisation grids (`results_grid1_old`, `milp_grid1_old`, `budget_selection_5tier_old`) | Replaced by the final grids reported in the paper. |
 | Backup copies (`*.bak*`, `*_before_*`) and shard files of the judge results | Working copies; the rebuilt `results/judge_<family>.jsonl` are the released ones. |
 | `__pycache__`, `*.pyc`, `*.pid` | Build artefacts. |

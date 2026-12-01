@@ -1,354 +1,337 @@
 # How Much Code Context Does an LLM Need?
 
-Reproducibility package for the paper *How Much Code Context Does an LLM Need?*: a 588-problem
-fill-in-the-middle (FIM) Python benchmark with differential-testing oracles, an eleven-category context
-ablation on four code models, two context-selection problems (TMEB and EMTT) solved by greedy heuristics and
-an exact MILP, frontier-based budget selection, empirical validation of the selected strategies, budget-aware
-selection of the error-model parameter β, and a comparison with LongCodeZip.
+Data and code for the paper *How Much Code Context Does an LLM Need? Measuring and Optimizing Input-Token
+Compression for Code Completion*.
 
-Everything in this repository is released material: the files were copied from the experiment roots on the
-project server without re-running, re-fitting or recomputing anything. Every number in the paper can be
-traced to a file here.
+The package contains FIM, a fill-in-the-middle benchmark of 588 Python programs with 200 covering test inputs
+each, the eleven-strategy context ablation on four models, the two selection problems TMEB and EMTT with their
+heuristics and exact MILP, the execution of every selected strategy combination, the constraint-aware selection
+of β, and the comparison with LongCodeZip in sample and on held-out problems.
 
-## Contents at a glance
+The files were copied from the experiment directories on the project server. Nothing was re-run or recomputed
+for the release; `RELEASE_NOTES.md` lists the few edits made after copying (path placeholders, compression,
+the layout of this repository).
 
-| Directory | Paper section | What is in it |
+## Where to start
+
+| You want | Go to |
+|---|---|
+| The benchmark itself | [`final_dataset/`](final_dataset/): 588 problems, one folder each |
+| How the benchmark was built | [`dataset_pipeline/`](dataset_pipeline/): corpus filtering, mask construction, covering inputs, mutation testing |
+| The 95 problems every model solves | [`common_dataset/`](common_dataset/) |
+| A number from the paper | The table under "Paper item to file" below |
+
+## Layout
+
+| Directory | Paper | Contents |
 |---|---|---|
-| `benchmark/` | 1 | The 1,212-program pool, the 588-problem benchmark, input generators, kept inputs with expected outputs, mutants and mutation scores, oracle tiers, the four models' completions and per-task verdicts. |
-| `ablation/` | 2 | The eleven-category ownership maps and atomic ablation datasets, run 1 on the 95 common-solved problems (`common95/`) and on each model's own solved set (`per_model/`), the 13 repetition runs, token counts, audits. |
-| `optimization/` | 3, 4, Appendix | TMEB and EMTT heuristics, the HiGHS MILP comparison, the exhaustive 2,048-subset frontiers and the budget-selection rule, for the common set and per model; `runtime/` holds the MILP-versus-heuristic timing of the appendix. |
-| `empirical_validation/` | 5 | The 240 (common) and 200 (per model) executed configurations: combined ablation datasets, completions, per-task verdicts, token counts, audits. `results/` carries the single-strategy convention of the paper, `results_asrun/` the values as executed (see RELEASE_NOTES, "Single-strategy convention"). |
-| `beta_selection/` | 6, 9 | Budget-aware selection of β from the stored runs, for TMEB (Section 6) and EMTT (Section 9); no model calls. |
-| `longcodezip/` | 7, 10 | The LongCodeZip library patches, calibrated retention rates, compressed programs, completions and verdicts (`common95/`), and the 71 pp comparison across β (`beta71/`). |
-| `timeouts/` | 8, 12 | The unresolved-timeout bounds behind the 16 pp exceedances (`e16/`) and the per-unit timeout accounting of both empirical studies (`overview/`); derived from stored records, no model calls. |
-| `dead_regions/` | 11 | Coverage runs and classification of the 526 masked regions that never execute, dead-code prevalence in the benchmark, AST-exact proxy. |
-| `heldout/` | 13 | Held-out validation: the common-95 TMEB selections and LongCodeZip rates applied unchanged to each model's remaining solved problems (110 / 214 / 105 / 66 tasks); combined datasets, compressed programs, completions, verdicts, token counts, audits. |
-| `paper_artifacts/` | all | Every table (`.tex`) and figure (`.pdf`) of the paper as generated, and the scripts that generated them. |
-| `MANIFEST.csv`, `CHECKSUMS.sha256` | | Path, size, SHA-256 and group of every file; verify with `sha256sum -c CHECKSUMS.sha256`. |
-| `RELEASE_NOTES.md` | | Provenance, what was intentionally left out and why, model identities. |
+| `dataset_pipeline/` | Section 3, Figure 1 | Every stage of the construction: the filtering and masking scripts with their stage reports, the 1,212-program pool, problem statements, input generators, kept inputs, mutants and mutation scores, logs. |
+| `final_dataset/` | Section 3 | The 588-problem FIM benchmark, self-contained. Each problem has the original and masked programs, the ground truth, the problem statement, the prompt, the input generator, 200 inputs with expected outputs, and its mutants with the mutation results. |
+| `common_dataset/` | Section 4.3 | The common-solved set: the 95 problems that all four models solve with full context, with prompts, tests, the four baseline completions, and the evaluation scripts. |
+| `baseline_results/` | Section 4, Table 2 | The four models' completions on all 1,212 pool programs, per-task verdicts on the 200 inputs, generation configs, determinism audits. |
+| `dead_regions/` | Sections 3.2 and 12.3 | Coverage runs and classification of the 526 masked regions that never execute. |
+| `ablation/` | Sections 5 and 6, Tables 3 to 5 | Character-level ownership maps, the eleven ablated variants of every task, completions and verdicts on the common-solved set (`common95/`) and on each model's own solved set (`per_model/`), token counts, audits. |
+| `optimization/` | Sections 7 to 9, Figures 2 to 5, Tables 6, 7 and 10 | TMEB and EMTT heuristics, the HiGHS MILP comparison, the 2,048-subset frontiers and the budget selection; `runtime/` holds the solver timing. |
+| `empirical_validation/` | Sections 10.1 and 10.2, Table 8, Figures 6 to 9 | The 240 and 200 executed configurations: combined variants, completions, verdicts, token counts, audits. |
+| `timeouts/` | Sections 10 and 10.1 | The per-unit timeout accounting behind the sensitivity analysis. |
+| `beta_selection/` | Sections 7.4 and 10.3 | Algorithms 3 and 4 applied to the stored runs; no model calls. |
+| `longcodezip/` | Section 10.4 | Library patches, calibrated retention rates, compressed programs, completions and verdicts; `beta71/` is the comparison at the 71-point budget across β. |
+| `heldout/` | Section 10.5 | The frozen TMEB selections and LongCodeZip rates applied to each model's remaining solved problems. |
+| `paper_values/` | Tables 4, 5 and 8, Figures 2, 3, 6 and 8 | Table 4 with whole-number counts and the common-solved-set selections recomputed with them, derived from the stored runs by `build_paper_values.py`. |
+| `paper_artifacts/` | | Tables and figures generated from the result files for the long-form technical report that the paper condenses, with their generator scripts. |
+| `MANIFEST.csv`, `CHECKSUMS.sha256` | | Path, size, SHA-256 and group of every file. |
+| `RELEASE_NOTES.md` | | Provenance, redaction, what was left out, known residue. |
 
-## The models and the generation settings
+## Models and settings
 
-| Family key | Model | How it was served |
+| Key | Model | Serving |
 |---|---|---|
-| `qwen` | Qwen3-Coder-Next (Q8_0) | `llama-server` bundled with Ollama 0.34.4, launched directly on four L40S GPUs, prompt cache disabled |
+| `qwen` | Qwen3-Coder-Next (Q8_0) | `llama-server` bundled with Ollama 0.34.4, four NVIDIA L40S GPUs, prompt cache disabled |
 | `glm` | GLM-4.5-Air (Q5_K_M, `MichelRosselli/GLM-4.5-Air:Q5_K_M`) | same |
-| `claude` | Claude Sonnet 4.6 | Anthropic API |
-| `gpt` | GPT-5.4-mini | OpenAI API |
+| `claude` | Claude Sonnet 4.6 (`claude-sonnet-4-6`) | Anthropic API |
+| `gpt` | GPT-5.4-mini (`gpt-5.4-mini`) | OpenAI API |
 
-All generations use temperature 0, seed 42, top-k 1 and top-p 1 where the provider supports them, a
-32,768-token context and a 2,048-token output limit. Every `configs/*.json` file records the model identifier,
-the exact request parameters, the client library and, for the local models, the server binary and model blob.
-Every `generation/<family>/<set>/<task>/generation_metadata.json` records the parameters that were actually
-sent, the prompt digest and the timing of that one request.
+All generations use temperature 0, a 32,768-token context and a 2,048-token output limit, with seed 42, top-k 1
+and top-p 1 where the provider supports them. Each `configs/*.json` records the model identifier, the request
+parameters, the client library and, for the local models, the server binary and model blob. Each
+`generation/<family>/<set>/<task>/generation_metadata.json` records what was sent for that one request.
 
-## Program execution environment
+Programs are executed with Python 3.12.3, numpy 2.5.4, scipy 1.18.1, numba 0.68.1, networkx 3.7 and
+sortedcontainers, `PYTHONHASHSEED=0`, one thread per numerical pool and an 8-second limit per input.
 
-Every program execution in the study (generator validation, input drawing, mutation, judging, ablation
-evaluation) used one dedicated interpreter: Python 3.12.3 with numpy 2.5.4, scipy 1.18.1, numba 0.68.1,
-networkx 3.7 and sortedcontainers, `PYTHONHASHSEED=0`, all numerical thread pools limited to one thread, an
-8-second limit per input. Re-evaluations that must reproduce the stored verdicts byte for byte should use the
-same versions.
+The strategies are numbered as in Table 3. File and folder names use the longer forms on the right.
+
+| # | Paper | Name in the files |
+|---|---|---|
+| 01 | Imports | `01_no_import_statements` |
+| 02 | Globals | `02_no_global_declarations` |
+| 03 | Signatures | `03_no_function_class_signatures` |
+| 04 | Conditionals | `04_no_conditional_headers` |
+| 05 | Loops | `05_no_loop_headers` |
+| 06 | I/O | `06_no_io_statements` |
+| 07 | Control | `07_no_return_control_transfer` |
+| 08 | Operations | `08_no_assignment_expression_operations` |
+| 09 | Comments | `09_no_comments` |
+| 10 | Blanks | `10_no_blank_lines` |
+| 11 | Whitespace | `11_no_whitespace_formatting` |
 
 ---
 
-## 1. `benchmark/` — the 588-problem differential-testing benchmark
+## `dataset_pipeline/`: how FIM was built
 
-Built from Project CodeNet Python submissions (one program per problem, 100–500 lines, one masked `if`, `for`
-or `while` statement of 10–20 lines). The pool has 1,212 programs; 588 of them received an accepted input
-generator whose inputs execute the masked lines and 200 kept inputs, and form the benchmark.
+The stages follow Figure 1.
 
-| Path | Contents |
-|---|---|
-| `manifest.jsonl` | One record per pool task: CodeNet problem id, masked node type, mask position, line counts. |
-| `prompts_manifest.jsonl` | Prompt text digest and token counts per task. |
-| `tasks/<task>/` | `original.py`, `masked.py` (one `[MASK]` block), `ground_truth.py`, `statement.txt`, `metadata.json`, `prompt.txt`. |
-| `statements/` | The official CodeNet problem statements (`codenet_statements_1212_en.jsonl`), the 76 translations and `translation_report.json`. |
-| `seeds/` | The CodeNet sample input/output per problem and the problem time limits. |
-| `strategies/<pid>/` | The input generator written by Claude Opus 5.5: `strategy.py` (an `EXAMPLES` list and a Hypothesis strategy), the raw model responses, `record.json` and the validation records (`validation*.json`). |
-| `inputs/<pid>/` | `inputs.jsonl`: the kept inputs with the original program's expected output (200 per benchmark problem); `summary.json`: draws, kept, rejected, covering counts. |
-| `mutation/<pid>/` | `mutants/mNNN.py` (up to 30 mutants of the masked region), `results.json` (first killing input per mutant), `summary.json` (mutation score). |
-| `generation/<family>/<task>/` | `raw_completion.txt` and `generation_metadata.json` for all 1,212 pool tasks and four models. |
-| `judge/<family>/<task>/` | `result.json` (best extraction variant, the 200-input agreement vector, `verdict_at_k` for k = 5, 10, 20, 50, 100, 200, timeout rechecks) and the spliced solution program. |
-| `results/` | `judge_<family>.jsonl` (rebuilt from the per-task files), `bench588_pids.txt` (the 588 problem ids), `final588_tables.json` and `.md` (every number of Section 1). |
-| `logs/seed_check_all_venvprog.json` | The oracle-tier classification of every pool problem (sample reproduced, runs but differs, raises, no sample). |
-| `audits/` | Determinism re-generations of the local models on the idle server. |
-| `pilot/`, `configs/`, `scripts/` | Pilot summaries, per-model generation configs, and the pipeline scripts (statement extraction and translation, strategy writing and validation, input drawing, mutation scoring, generation, judging, tables). |
+```
+dataset_pipeline/
+  corpus_filtering_and_masking/   Phases "Corpus filtering" and "Mask construction"
+    scripts/                      00_make_config.py ... 07_build_masked_tasks.py, pipeline_io.py
+    reports/                      one report per stage (.json and .txt) with the surviving counts
+    pipeline_config.json          thresholds: 100-500 lines, 10-20 line If/For/While masks, the eleven required strategies
+  manifest.jsonl                  the 1,212 pool programs: CodeNet problem and submission, mask type, position, line counts
+  tasks/<task>/                   original.py, masked.py, ground_truth.py, statement.txt, metadata.json, prompt.txt
+  statements/                     official CodeNet statements, the 76 translations, translation_report.json
+  seeds/                          CodeNet sample input and output per problem, problem time limits
+  strategies/<pid>/               input generator written by Claude Opus 5.5 (strategy.py), raw responses, validation records
+  inputs/<pid>/                   inputs.jsonl (kept inputs with the original program's output), summary.json
+  mutation/<pid>/                 mutants/, results.json (first killing input per mutant), summary.json
+  results/                        bench588_pids.txt, final588_tables.{md,json}
+  logs/, pilot/, scripts/         run logs, pilot summaries, and the scripts of the covering-input phase
+```
 
-Pipeline order (all in `benchmark/scripts/`): `extract_statements_1212.py` → `translate_statements_opus.py` →
-`export_tasks_1212.py` → `build_prompts_1212.py` → `extract_seeds_1212.py` → `write_strategies_opus.py` +
-`validate_strategy.py` → `gen_inputs_1212.py` → `mutation_score_1212.py` → `generate_1212.py` →
-`judge_1212.py` → `final_tables_588.py`.
+Stage counts (in `corpus_filtering_and_masking/reports/`): 3,286,314 `.py` files, 3,160,467 parse, 31,602
+have 100 to 500 lines, 20,049 contain all eleven strategies, 13,272 have a valid mask, 13,041 keep all eleven
+strategies after masking, 1,212 remain at one program per problem (the one-per-problem selection, script 03, ran last). The scripts numbered 08 and above of that
+directory on the server belong to an earlier test-generation procedure that this benchmark does not use; they are
+not included.
 
-## 2. `ablation/` — single-category context ablation
+Covering-input phase, in `scripts/`: `extract_statements_1212.py`, `translate_statements_opus.py`,
+`export_tasks_1212.py`, `build_prompts_1212.py`, `extract_seeds_1212.py`, `write_strategies_opus.py` with
+`validate_strategy.py`, `gen_inputs_1212.py`, `mutation_score_1212.py`, then `generate_1212.py`,
+`judge_1212.py` and `final_tables_588.py` for the baseline. `assemble_final_dataset.py` copies the 588 accepted
+problems into `final_dataset/` and verifies them.
 
-Eleven mutually exclusive categories partition the visible code: 01 import statements, 02 global
-declarations, 03 function/class signatures, 04 conditional headers, 05 loop headers, 06 I/O statements,
-07 return/control transfer, 08 assignment/expression operations, 09 comments, 10 blank lines, 11 whitespace
-formatting. One category is removed at a time; the completion is judged against the *original* program on the
-200 inputs.
+The funnel from 1,212 to 588 is in `results/final588_tables.md` and `logs/seed_check_all_venvprog.json`: 526
+masks never execute, 86 programs fail in the execution environment, 4 generators fail validation, 8 problems
+yield fewer than 200 qualifying inputs.
+
+## `final_dataset/`: the FIM benchmark
+
+```
+final_dataset/
+  manifest.jsonl                  one record per problem
+  problem_ids.txt                 the 588 CodeNet problem ids
+  problems/<task>/
+    original.py                   the accepted CodeNet solution
+    masked.py                     the same program with one [MASK] line
+    ground_truth.py               the removed lines
+    statement.txt, prompt.txt     the problem statement and the full-context prompt
+    metadata.json                 mask type, position, line numbers, digests
+    input_generator.py            EXAMPLES list and Hypothesis strategy
+    inputs.jsonl                  200 inputs, each with expected_output and the masked lines it executes
+    inputs_summary.json           draws, kept, rejected
+    mutation/                     mutants/mNNN.py, results.json, summary.json
+```
+
+215 `If`, 216 `For` and 157 `While` masks; 179, 145 and 264 in the first, middle and last third of the program.
+Replacing the `[MASK]` line of `masked.py` by `ground_truth.py` reproduces `original.py` byte for byte;
+`python dataset_pipeline/scripts/assemble_final_dataset.py --verify` checks this and the 200 inputs of every
+problem. A completion is correct when the completed program gives `expected_output` on all 200 inputs.
+
+## `common_dataset/`: the common-solved set
+
+The 95 problems solved by all four models (32 `If`, 34 `For`, 29 `While`).
+
+```
+common_dataset/
+  dataset/tasks/<task>/           original.py, masked.py, ground_truth.py, prompt.txt, tests.json (the 200 inputs), metadata.json
+  dataset/manifest.jsonl, provenance.json
+  prompts/, manifest_with_prompts.jsonl
+  baseline_generations/<family>/<task>/    the completion that solves the task
+  configs/, scripts/              evaluate_kit.py, self_check.py, generate_*.py, evaluate_*.py, build_kit_bench95.py, token counting
+```
+
+`python common_dataset/scripts/self_check.py` re-evaluates the baseline completions and must report 95/95 for
+every model. Each model's own solved set (205, 309, 200 and 161 problems) has the same layout under
+`ablation/per_model/kits/<famN>/`.
+
+## `baseline_results/`: the four models on the full benchmark
+
+`generation/<family>/<task>/` holds the raw completion and request metadata for all 1,212 pool programs,
+`judge/<family>/<task>/result.json` the agreement vector on the 200 inputs with `verdict_at_k` for
+k = 5, 10, 20, 50, 100, 200, and `results/judge_<family>.jsonl` the same records in one file per model.
+`results/final588_tables.md` gives Table 2, the verdict-at-k counts and the cross-model overlap.
+`audits/` holds the determinism re-generations of the two local models.
+
+## `ablation/`: one strategy removed at a time
 
 ```
 ablation/
-  common95/                      the 95 problems solved by all four models
-    kit/                         the frozen task kit: dataset/tasks/<task>/ (original, masked, ground truth, tests.json
-                                 with the 200 inputs, metadata), prompts/, manifest_with_prompts.jsonl (digests),
-                                 baseline_generations/<family>/<task>/, configs/, scripts/ (evaluate_kit.py, self_check.py,
-                                 generate_*.py, evaluate_*.py, build_kit_bench95.py, token counting)
-    construction/                ownership/ (character-level ownership map per task, carve-outs), datasets/<variant>/<task>/
-                                 (ablated prompt and visible code), manifests/, audits/ (mutual exclusivity, isolation, source
-                                 integrity), token_counts_v1/ (per-category token shares with each model's own tokenizer),
-                                 scripts/ and the construction logs
-    execution_run1/              run 1: generation/<family>/<variant>/<task>/, evaluation/<family>/<variant>/summary.json,
-                                 results/ (ablation_results_long.jsonl = one record per unit with the per-input outcomes,
-                                 category_error_summary.csv, failure_modes.csv, token_reduction_vs_error.csv, ...),
-                                 reports/, audits/ (preflight, generation and evaluation integrity, determinism,
-                                 baseline reproduction), logs/chain.log (timeline, timeout triage), configs/, scripts/
-    repetitions/                 claude_gpt_rep02..rep10 (nine further Claude/GPT runs) and qwen_glm_rep02..rep05 (four
-                                 further Qwen/GLM runs), each with the run-1 layout plus baseline_generation/;
-                                 aggregate/ (per_run_overall.csv, category_stats.csv, unit_verdicts.csv, unit_flip_summary.csv,
-                                 repetition_report.txt)
-    kit_repetitions/             the kit copy used by the repetition runs, with the regenerated-baseline screening results
-  per_model/                     each model's own solved set: qwen205, claude309, gpt200, glm161
-    kits/<famN>/                 same layout as common95/kit
-    construction/<famN>/         same layout as common95/construction
-    execution_run1/<famN>/       same layout as common95/execution_run1
-    combined/                    per_model_category_summary.csv, per_model_ablation_table.tex, per_model_failure_modes.tex,
-                                 per_model_ablation_report.txt
+  common95/
+    construction/        ownership/ (character-level ownership map per task), datasets/<variant>/<task>/ (ablated prompt
+                         and visible code), manifests/, audits/, token_counts_v1/, scripts/, logs
+    execution_run1/      run 1: generation/, evaluation/, results/ (ablation_results_long.jsonl, category_error_summary.csv, ...),
+                         reports/, audits/, logs/, configs/, scripts/
+    repetitions/         claude_gpt_rep02..rep10 and qwen_glm_rep02..rep05, each with the run-1 layout;
+                         aggregate/ (per_run_category_counts.csv, category_stats.csv, unit_verdicts.csv, repetition_report.txt)
+    kit_repetitions/     the task kit used by the repetition runs
+  per_model/
+    kits/<famN>/         each model's own solved set, same layout as common_dataset/
+    construction/<famN>/ same layout as common95/construction
+    execution_run1/<famN>/
+    combined/            per_model_category_summary.csv (Table 5)
 ```
 
-The authoritative per-unit record is `results/ablation_results_long.jsonl` of each execution root: task,
-variant, model, prompt digest, extracted completion, tests passed of 200, failure classification, the 200
-per-input outcomes, timing. The paper's Table 10 uses run 1 for Qwen, run 2 for GLM and the 10-run means for
-Claude and GPT (`repetitions/aggregate/`).
+The per-unit record is `results/ablation_results_long.jsonl` of each execution directory: task, variant, model,
+prompt digest, extracted completion, tests passed of 200, failure classification, the 200 per-input outcomes.
 
-## 3–4. `optimization/` — strategy selection and budgets
+Runs stored for the common-solved set: five for Qwen and for GLM, ten for Claude and for GPT.
+`repetitions/aggregate/per_run_category_counts.csv` has the count of every run. The Table 4 columns, collected in `paper_values/table4_common95.csv`, are:
+
+| Model | Source of the correct counts |
+|---|---|
+| Qwen | Run 1. The five runs are identical. |
+| GLM | Runs 2 to 5, which are identical. Run 1 was served with a different GPU layer placement and differs in six strategies; its total is the same, 743. |
+| Claude, GPT | The mean over the ten runs (`repetitions/aggregate/category_stats.csv`, column `mean_correct`), printed in the paper rounded to whole problems. |
+
+Each model's own solved set was run once (`per_model/execution_run1/`).
+
+## `optimization/`: selecting combinations
 
 ```
 optimization/
-  common95/   inputs/ (<family>_strategy_inputs.csv: e_i and t_i per category; instance_data.json with the per-run counts)
-              results/ (<family>_{tmeb,emtt}_heuristic_results.csv and the selection, token and error matrices)
-              milp/ (milp_vs_heuristic_all.csv: heuristic set, solver set, all optimal sets and agreement flags for the
-                     240 configurations; milp_summary.json)
-              frontier/ (all_subsets.csv: the 2,048 subsets x 5 beta x 4 models; pareto_frontiers.csv; knees.csv)
-              budget_selection/ (selected_budgets.json, tiers_reference_beta.csv, sensitivity_other_betas.csv,
-                                 solutions_at_selected_budgets.csv, heuristics_on_selected_grid.csv)
-              scripts/ (build_inputs_bench95.py, run_heuristics_bench95.py, milp_bench95.py, frontier_bench95.py,
-                        select_budgets_bench95.py), audits/, logs/
-  per_model/  the same, with N = 205/309/200/161 and the per-model grid (scripts ported with the per-model N)
+  common95/    inputs/ (<family>_strategy_inputs.csv: e_i and t_i per strategy)
+               results/ (<family>_{tmeb,emtt}_heuristic_results.csv, selection, token and error matrices)
+               milp/ (milp_vs_heuristic_all.csv: heuristic set, solver set, all optimal sets, agreement flags; milp_summary.json)
+               frontier/ (all_subsets.csv: 2,048 subsets x 5 beta x 4 models; pareto_frontiers.csv; knees.csv)
+               budget_selection/ (selected_budgets.json, tiers_reference_beta.csv, ...)
+               scripts/, audits/, logs/
+  per_model/   the same with N = 205/309/200/161 and the per-model grid
+  runtime/     time_milp_vs_heuristic.py, runtime_milp_vs_heuristic.csv (Table 10)
 ```
 
-The error model is E_β(S) = (1−β)·max_i e_i + β·Σ_i e_i over the removed categories S, with
-β ∈ {0, 0.4, 0.6, 0.8, 1}. TMEB (Ceiling-Sweep Greedy) maximises the token reduction under an error budget E;
-EMTT₂ (delete-only greedy plus a swap pass) minimises the error under a token target T. The MILP uses HiGHS
-through `highspy`. Budgets: common set E ∈ {5, 7, 11, 19, 41, 71} pp and T ∈ {3, 7, 14, 18, 33, 48} %;
-per model E ∈ {5, 7, 16, 48, 80} pp and T ∈ {5, 7, 13, 27, 42} %.
+The error model is E_β(S) = (1−β)·max e_i + β·Σ e_i with β ∈ {0, 0.4, 0.6, 0.8, 1}. Budgets and targets:
+common-solved set E ∈ {5, 7, 11, 19, 41, 71} points and T ∈ {3, 7, 14, 18, 33, 48} %; own solved sets
+E ∈ {5, 7, 16, 48, 80} points and T ∈ {5, 7, 13, 27, 42} %. The EMTT heuristic in the scripts is Marginal-Cost
+Greedy Covering with the cleanup pass followed by an exchange pass; file and column names call it `EMTT2`, and
+`milp_summary.json` also reports the variant without the exchange pass (`delete_only_*`).
 
-## 5. `empirical_validation/` — the selected strategies executed
+## `empirical_validation/`: the selections executed
 
 ```
 empirical_validation/
-  common95/            selection/ (configurations.csv: the 240 configurations; unique_combinations.csv; model_subsets.json)
-                       datasets/<set>/<task>/ (combined prompt and visible_code_ablated.py), manifests/, configs/
-                       generation/<family>/<set>/<task>/ (raw completion + metadata)
-                       evaluation/<family>/<set>/results.jsonl (one record per unit, per-input outcomes) and summary.json
-                       results/ (empirical_error_per_configuration.csv, empirical_error_per_subset.csv,
-                                 <family>_final_results_{tmeb,emtt}.csv, summary_final_tables.json; single-strategy
-                                 convention, with a Source column: "ablation run" or "re-executed")
-                       results_asrun/ (the same files with every set at its re-executed value)
-                       token_counts/, audits/, logs/ (generation and evaluation chains, timeout triage and recheck lists),
-                       scripts/, figures/, tables/
-  per_model/<famN>/    the same layout; results/first_pass_*.csv and logs/first_pass_final_counts.txt keep the verdicts
-                       before the timeout recheck, logs/recheck_*.log the per-unit rechecks
-  scripts/             canonize_singletons.py: rewrites results_asrun/ into results/ (a single-category set takes the
-                       value of the Section 2 ablation table; multi-category sets keep their measured value)
+  common95/         selection/ (configurations.csv, unique_combinations.csv), datasets/<set>/<task>/, manifests/, configs/,
+                    generation/<family>/<set>/<task>/, evaluation/<family>/<set>/results.jsonl,
+                    results/ (<family>_final_results_{tmeb,emtt}.csv, empirical_error_per_configuration.csv,
+                              summary_final_tables.json), results_asrun/, token_counts/, audits/, logs/, scripts/
+  per_model/<famN>/ the same layout
+  scripts/          canonize_singletons.py
 ```
 
-A single-category set is byte-identical to the corresponding ablation variant, so the paper reports one value for it
-everywhere (the Section 2 ablation value); the re-executed value of the same set is kept in `results_asrun/` and the
-difference (GPU layer placement for the local models, unresolved timeouts in the per-model study) is discussed in the paper.
+A selection of one strategy is the same prompt as the ablation variant, so `results/` gives it the ablation
+value (column `Source`: "ablation run"), and `results_asrun/` keeps the value measured when the set was executed
+again. Selections of several strategies carry their measured value in both.
 
-Timeouts were handled in three steps everywhere: units with no passing input are probed on their first input
-on the idle machine; units with a partial timeout are fully re-evaluated with fewer parallel evaluators; the
-remaining timeouts keep their verdict, so every empirical error is an upper bound. The logs record each step.
+Timeouts: units with no passing input are probed on their first input on the idle machine, units with a partial
+timeout are re-evaluated with fewer parallel evaluators, and the rest keep their verdict and count as failures.
+`timeouts/overview/` has one row per unit with this history.
 
-## 6. `beta_selection/` — budget-aware selection of β
+## `beta_selection/`, `longcodezip/`, `heldout/`, `timeouts/`, `dead_regions/`
 
-`scripts/beta_selection_bench95_tmeb.py <family>` reads the Section 2, 3 and 5 artefacts and writes
-`results/<family>/{candidates,chosen}_paper_grid.csv`, the fine-grid variant (β in steps of 0.1),
-`failure_sets.csv` and `summary.json`. `scripts/beta_selection_bench95_emtt.py <family>` does the same for EMTT
-(Section 9) and writes `results/<family>/emtt_{candidates,chosen}_{paper,fine}_grid.csv` and `emtt_summary.json`.
-No model was called for these sections.
-
-## 7. `longcodezip/` — comparison with LongCodeZip
-
-```
-longcodezip/
-  library_patches/   PATCH_forcekeep_v2.diff (keep the chunk and lines around [MASK]), PATCH_return4.diff,
-                     PORT_transformers5.diff, the original __init__.py and the pilot scripts; apply to LongCodeZip
-                     commit 617a30b4 (https://github.com/YerbaPage/LongCodeZip)
-  common95/          selection/ (matched_rates_tmeb_bench95.csv: the 24 model-budget targets; calibrated_rates_<family>.csv;
-                     curve_<family>.csv; lcz_configurations.csv), compression/ (per-configuration scorer logs, trials),
-                     datasets/<config>/<task>/ (visible_code_compressed.py, prompt.txt, lcz_result.json),
-                     datasets_trials/ (every calibration trial), manifests/, configs/, generation/, evaluation/ (results.jsonl,
-                     summary.json per family and configuration), results/ (lcz_error_per_configuration.csv,
-                     lcz_error_by_mask_type.csv, lcz_tokens_per_configuration.csv, lcz_tokens_long.csv), audits/, logs/, scripts/
-  beta71/            Section 10: the same layout for the sixteen configurations lcz_<family>_b71_beta<00|06|08|10>
-                     (one per model and β at the 71 pp budget; the β = 0.4 pairs are those of common95/). selection/
-                     holds the sixteen targets, compression/ the calibration trials, results/ the error and token tables,
-                     analysis/lcz71_beta_pairs.csv the twenty pairs of the paper, scripts/ the port and the table generator.
-```
-
-The scorer is Qwen2.5-Coder-7B-Instruct (not included; downloaded from Hugging Face by the library).
-
-## 8 and 12. `timeouts/` — execution timeouts
-
-```
-timeouts/
-  e16/        Section 8: scripts/timeout_bounds_e16.py reads the per-model results and recheck lists and writes
-              analysis/timeout_bounds_e16.{csv,json} (lower and upper bounds of the sixteen 16 pp configurations)
-  overview/   Section 12: scripts/extract_units.py (run on the server) writes server/results/units_{common95,permodel}.csv,
-              one row per evaluated unit with its timeout history (first-input probe, pass 1, pass 2);
-              scripts/timeouts_overview.py aggregates them into analysis/timeouts_overview.{json,csv}
-```
-
-## 11. `dead_regions/` — the 526 masked regions that never execute
-
-```
-dead_regions/
-  scripts/    run_w7.sh (driver), draw_inputs.py and run_cov.py (inputs and line coverage of the original programs),
-              classify_dead_regions.py, refine.py, compare_sets.py, dead_code_prevalence.py, ast_exact_proxy.py,
-              write_section_w7.py (table generator)
-  cov/<pid>/  inputs.json and coverage.json of every program whose masked region never executed
-  results/    dead_regions.csv (one row per region with its cause), refinements.{csv,json}, set_comparison.json,
-              dead_code_prevalence.{csv,json}, ast_exact_<family>.csv and ast_exact_summary.json
-  logs/
-```
-
-## 13. `heldout/` — held-out validation
-
-```
-heldout/
-  <famN>/            one root per model (qwen205, claude309, gpt200, glm161), the layout of empirical_validation/per_model/<famN>/:
-                     selection/ (heldout_task_ids.txt: the model's solved problems outside the common 95; configurations.csv: the 24
-                     model-budget configurations with their source: new run, reused Section 5.2 run, Section 2.2 ablation value, or
-                     empty selection; frozen_rates_<family>.csv: the LongCodeZip rates frozen from longcodezip/common95/), datasets/<set>/<task>/
-                     (combined prompt and visible_code_ablated.py for the newly executed TMEB sets; visible_code_compressed.py, prompt.txt and
-                     lcz_result.json for the six LongCodeZip configurations lcz_<family>_bXX), compression/ (scorer logs at the frozen rates),
-                     manifests/, configs/, generation/, evaluation/<family>/<set>/results.jsonl, token_counts/, audits/, logs/, scripts/
-  reference/         heldout_units.csv (one row per executed held-out unit with its timeout history), reference_units.csv and
-                     reference_tokens.csv (the Section 2.2 and Section 5.2 units and token counts restricted to the held-out tasks, used for
-                     the single-category and reused configurations), extract scripts
-  analysis/          heldout_pairs.csv (the 24 pairs: in-sample and held-out error and reduction of both methods), heldout_summary.json
-  scripts/           build, frozen-rate compression, manifests, chains, analysis and the table generator
-```
-
-Only the multi-category TMEB selections not already executed on the model's own set in Section 5.2 were run here (1,419 units);
-the six LongCodeZip configurations per model were compressed at the frozen rates and run on every held-out task (2,970 units).
-Single-category selections take their held-out value from the Section 2.2 ablation and reused selections from the Section 5.2 run,
-restricted to the held-out tasks; nothing was re-executed.
-
-## Appendix. `optimization/runtime/`
-
-`time_milp_vs_heuristic.py` timed the HiGHS MILP against the two heuristics on the Section 3 instances
-(`runtime_milp_vs_heuristic.csv`, environment in `runtime_env.json`); `make_runtime_table.py` writes the appendix table.
-
-## `paper_artifacts/`
-
-`tables/` holds every `\input` table of the paper as generated, `figures/` every figure, and `generators/`
-the scripts that produced them from the `results/` files of the directories above (they were run on a laptop
-copy of those files and carry the laptop paths; the mapping is one line per script).
+* `beta_selection/scripts/beta_selection_bench95_{tmeb,emtt}.py <family>` write
+  `results/<family>/{candidates,chosen}_paper_grid.csv` and the `emtt_*` equivalents from the stored failure sets.
+* `longcodezip/library_patches/` applies to LongCodeZip commit 617a30b4 (https://github.com/YerbaPage/LongCodeZip).
+  `common95/selection/` has the matched targets and calibrated rates, `common95/results/` the error and token
+  tables, `beta71/analysis/lcz71_beta_pairs.csv` the twenty pairs at the 71-point budget. The scorer,
+  Qwen2.5-Coder-7B-Instruct, is downloaded by the library.
+* `heldout/<famN>/` has the layout of `empirical_validation/per_model/<famN>/`; `heldout/analysis/heldout_pairs.csv`
+  and `heldout_summary.json` give the 24 pairs.
+* `timeouts/e16/analysis/timeout_bounds_e16.csv` gives the bounds at the 16-point budget;
+  `timeouts/overview/analysis/timeouts_overview.json` the counts for both studies.
+* `dead_regions/results/` has `dead_regions.csv` (one row per region with its cause), `dead_code_prevalence.json`,
+  `set_comparison.json` and `ast_exact_summary.json`.
 
 ---
 
-## How to use the package
+## Paper item to file
 
-### Verify the download
-
-```
-sha256sum -c CHECKSUMS.sha256 | grep -v ': OK$'      # prints nothing when every file is intact
-```
-
-### Compressed files
-
-Seventeen files larger than 40 MB were gzip-compressed so that the package stays within GitHub's per-file limit;
-they carry the `.gz` suffix and `CHECKSUMS.sha256` lists them in compressed form. Decompress in place with
-`gunzip -k <file>.gz` (or `find . -name '*.gz' -exec gunzip -k {} +` for all of them). They are:
-
-* `ablation/common95/execution_run1/results/ablation_results_long.jsonl.gz` and the same file in the repetition
-  runs `claude_gpt_rep05`, `claude_gpt_rep07` and `qwen_glm_rep02..05` (the other repetition copies are below the threshold and uncompressed);
-* `ablation/per_model/execution_run1/<famN>/results/ablation_results_long.jsonl.gz` for the four models;
-* `ablation/per_model/construction/claude309/ownership/baseline_ownership.jsonl.gz`;
-* `ablation/per_model/kits/{claude309,glm161,gpt200}/dataset/tasks/task_000764_p03230/tests.json.gz` (151 MB each
-  uncompressed; the 200 kept inputs of problem p03230 are long);
-* `benchmark/inputs/p03230/inputs.jsonl.gz`.
-
-Scripts that read these files expect the uncompressed name.
-
-### Look up a number from the paper
-
-* Section 1 tables: `benchmark/results/final588_tables.md` (human readable) and `.json`.
-* Section 2 tables: `ablation/common95/execution_run1/results/category_error_summary.csv`,
-  `ablation/common95/repetitions/aggregate/category_stats.csv`, `ablation/per_model/combined/per_model_category_summary.csv`.
-* Sections 3–4: `optimization/*/results/`, `optimization/*/milp/milp_vs_heuristic_all.csv`, `optimization/*/budget_selection/`.
-* Section 5: `empirical_validation/*/results/`.
-* Section 6: `beta_selection/results/<family>/chosen_paper_grid.csv`.
-* Section 7: `longcodezip/common95/results/`.
-* Section 8: `timeouts/e16/analysis/timeout_bounds_e16.csv`.
-* Section 9: `beta_selection/results/<family>/emtt_chosen_paper_grid.csv`.
-* Section 10: `longcodezip/beta71/analysis/lcz71_beta_pairs.csv` and `longcodezip/beta71/results/`.
-* Section 11: `dead_regions/results/dead_regions_summary.json`, `dead_code_prevalence.json`, `ast_exact_summary.json`.
-* Section 12: `timeouts/overview/analysis/timeouts_overview.json`.
-* Section 13: `heldout/analysis/heldout_pairs.csv` and `heldout_summary.json`.
-* Appendix: `optimization/runtime/runtime_milp_vs_heuristic.csv`.
-* Every table of the paper, as a `.tex` file: `paper_artifacts/tables/`.
-
-### Re-evaluate a stored completion
-
-A completion is correct when, spliced into the masked program by the unified extractor, it reproduces the
-original program's output on all 200 inputs. Everything needed is stored:
-
-1. the prompt and the masked program (`ablation/common95/kit/dataset/tasks/<task>/masked.py`, or the ablated
-   variant under `construction/datasets/`),
-2. the 200 inputs with expected outputs (`.../tasks/<task>/tests.json`, the same inputs as `benchmark/inputs/<pid>/inputs.jsonl`),
-3. the raw completion (`.../generation/<family>/<set>/<task>/raw_completion.txt`),
-4. the extraction and splicing rules (`ablation/common95/kit/scripts/common_kit.py` and `evaluate_kit.py`; the
-   execution roots' `scripts/evaluate_*_v1.py` use the same rules through their `*_kit_v1.py` module).
-
-`python ablation/common95/kit/scripts/self_check.py` re-evaluates the baseline generations of the kit and must
-report 95/95 for every model with the execution environment above.
-
-### Re-run the optimisation
-
-```
-python optimization/common95/scripts/run_heuristics_bench95.py     # TMEB / EMTT on the stored inputs
-python optimization/common95/scripts/milp_bench95.py               # needs highspy
-python optimization/common95/scripts/frontier_bench95.py           # 2,048-subset enumeration
-python optimization/common95/scripts/select_budgets_bench95.py
-python beta_selection/scripts/beta_selection_bench95_tmeb.py qwen  # budget-aware beta
-```
-
-These scripts need only Python 3 with pandas/numpy (and `highspy` for the MILP).
-
-### Regenerate completions
-
-The `generate_*.py` scripts of each root call the models with the stored configs. They need API keys
-(`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`) or a `llama-server` instance of the quantised local models with the
-prompt cache disabled (`--no-cache-prompt --cache-ram 0`, see the `server_environment` block of the configs).
-The local models are deterministic only for a fixed GPU layer placement; `audits/determinism*` document the
-passes that were run.
-
-### Paths inside the scripts
-
-The scripts, configs, manifests and logs were produced in place on the project server and contain absolute
-paths. Before release, the server's project directory was replaced everywhere by the literal placeholder
-`<SERVER_ROOT>`, its parent directory by `<SERVER_PARENT>` and the account's home directory by `/home/<user>`;
-no other content was changed. The server roots under `<SERVER_ROOT>/` map to this repository as follows:
-
-| Server root | Repository path |
+| Paper | File |
 |---|---|
-| `benchmark_1212_v1/` | `benchmark/` |
-| `common_solved_kit_bench95/` | `ablation/common95/kit/` |
+| Figure 1, Section 3.1 counts | `dataset_pipeline/corpus_filtering_and_masking/reports/` |
+| Section 3.2: funnel 1,212 to 588, mutation score, inputs | `dataset_pipeline/results/final588_tables.md` |
+| Section 3.2: the 526 unverified masks; Section 12.3 | `dead_regions/results/` |
+| Table 2, Section 4.3 | `baseline_results/results/final588_tables.md`, `judge_<family>.jsonl` |
+| Table 4 as printed | `paper_values/table4_common95.csv` |
+| Table 4, the runs behind it | `ablation/common95/execution_run1/results/category_error_summary.csv` (run 1), `ablation/common95/repetitions/aggregate/per_run_category_counts.csv`, `category_stats.csv` |
+| Table 4 and 5, token shares | `ablation/*/construction/**/token_counts_v1/` |
+| Table 5 | `paper_values/table5_own_solved.csv`, `ablation/per_model/combined/per_model_category_summary.csv` |
+| Section 7.5 | `optimization/*/frontier/`, `optimization/*/budget_selection/` |
+| Figures 2 and 3 | `paper_values/common95_selections_whole_number.csv` |
+| Figures 4 and 5, Section 7.6 | `optimization/*/results/` |
+| Tables 6 and 7, Section 9 | `optimization/*/milp/milp_vs_heuristic_all.csv`, `milp_summary.json` |
+| Table 8 and Figures 6 and 8, common-solved set | `paper_values/table8_common95_whole_number.csv`, `common95_selections_whole_number.csv` |
+| Table 8 and Figures 7 and 9, own solved sets; per-unit records of both | `empirical_validation/*/results/`, `evaluation/` |
+| Section 10.1, timeouts | `timeouts/overview/analysis/timeouts_overview.json`, `timeouts/e16/analysis/timeout_bounds_e16.csv` |
+| Section 10.3 | `beta_selection/results/<family>/chosen_paper_grid.csv`, `emtt_chosen_paper_grid.csv` |
+| Section 10.4 | `longcodezip/common95/results/`, `longcodezip/beta71/analysis/lcz71_beta_pairs.csv` |
+| Section 10.5 | `heldout/analysis/heldout_pairs.csv`, `heldout_summary.json` |
+| Table 9 | the `configs/` folder of each directory |
+| Table 10 | `optimization/runtime/runtime_milp_vs_heuristic.csv` |
+
+The files under `optimization/`, `empirical_validation/`, `beta_selection/` and `longcodezip/` for the
+common-solved set were computed from the unrounded ten-run means of Claude and GPT. The paper uses the
+whole-number counts of Table 4; `paper_values/` holds Table 4 as printed and the common-solved-set selections
+and validation recomputed with those error rates from the stored runs.
+
+Older file names, logs, scripts and `RELEASE_NOTES.md` number sections as in the long-form report. They map to
+the paper as follows: 1 is Sections 3 and 4; 2 is Sections 5 and 6; 3 and 4 are Sections 7 to 9; 5 is Sections
+10.1 and 10.2; 6 and 9 are Section 10.3; 7 and 10 are Section 10.4; 8 and 12 are the timeout analysis of
+Section 10.1; 11 is Section 3.2; 13 is Section 10.5.
+
+## Using the package
+
+**Verify the download.** `sha256sum -c CHECKSUMS.sha256 | grep -v ': OK$'` prints nothing when every file is
+intact.
+
+**Compressed files.** Seventeen files larger than 40 MB are gzip-compressed and carry the `.gz` suffix;
+`CHECKSUMS.sha256` lists them in compressed form. `find . -name '*.gz' -exec gunzip -k {} +` restores all of
+them; scripts expect the uncompressed name. They are `ablation_results_long.jsonl.gz` in
+`ablation/common95/execution_run1/results/`, in the repetition runs `claude_gpt_rep05`, `claude_gpt_rep07` and
+`qwen_glm_rep02..05`, and in `ablation/per_model/execution_run1/<famN>/results/`;
+`ablation/per_model/construction/claude309/ownership/baseline_ownership.jsonl.gz`; and the 200 long inputs of
+problem p03230 in `dataset_pipeline/inputs/p03230/inputs.jsonl.gz`,
+`final_dataset/problems/task_000764_p03230/inputs.jsonl.gz` and
+`ablation/per_model/kits/{claude309,glm161,gpt200}/dataset/tasks/task_000764_p03230/tests.json.gz`.
+
+**Re-evaluate a stored completion.** Take the masked program and the 200 inputs from `final_dataset/` or
+`common_dataset/dataset/tasks/<task>/`, the raw completion from the `generation/` folder of the experiment, and
+the extraction and splicing rules in `common_dataset/scripts/common_kit.py` and `evaluate_kit.py`. The
+`evaluate_*_v1.py` scripts of each experiment use the same rules.
+
+**Re-run the optimization.** These need Python 3 with pandas and numpy, and `highspy` for the MILP.
+
+```
+python optimization/common95/scripts/run_heuristics_bench95.py
+python optimization/common95/scripts/milp_bench95.py
+python optimization/common95/scripts/frontier_bench95.py
+python optimization/common95/scripts/select_budgets_bench95.py
+python beta_selection/scripts/beta_selection_bench95_tmeb.py qwen
+```
+
+**Regenerate completions.** The `generate_*.py` scripts call the models with the stored configs. They need
+`ANTHROPIC_API_KEY` and `OPENAI_API_KEY`, or a `llama-server` instance of the quantised local models with the
+prompt cache disabled (`--no-cache-prompt --cache-ram 0`). The local models are deterministic only for a fixed
+GPU layer placement; the `audits/determinism*` files document the passes that were run.
+
+**Paths inside the scripts.** Scripts, configs, manifests and logs contain the absolute paths of the server.
+The project directory is replaced by `<SERVER_ROOT>`, its parent by `<SERVER_PARENT>` and the home directory by
+`/home/<user>`. To run a script in place, point `<SERVER_ROOT>` at a directory holding the server-named
+directories, for example symbolic links to the paths below.
+
+| Server directory | Repository path |
+|---|---|
+| `<SERVER_PARENT>/dataset/` (scripts 00 to 07, reports, config) | `dataset_pipeline/corpus_filtering_and_masking/` |
+| `benchmark_1212_v1/` | `dataset_pipeline/`, with `generation/`, `judge/`, `configs/`, `audits/`, `results/judge_*.jsonl` and the generation and judging logs under `baseline_results/` |
+| `common_solved_kit_bench95/` | `common_dataset/` |
 | `common_solved_kit_bench95_reps/` | `ablation/common95/kit_repetitions/` |
 | `ablation_dataset_bench95/` | `ablation/common95/construction/` |
 | `ablation_dataset_bench95/rq1_bench95_ablation_execution_v1/` | `ablation/common95/execution_run1/` |
@@ -359,23 +342,16 @@ no other content was changed. The server roots under `<SERVER_ROOT>/` map to thi
 | `ablation_dataset_bench_<famN>/` | `ablation/per_model/construction/<famN>/` |
 | `ablation_dataset_bench_<famN>/rq1_bench_<famN>_ablation_execution_v1/` | `ablation/per_model/execution_run1/<famN>/` |
 | `ablation_dataset_per_model_results_bench/` | `ablation/per_model/combined/` |
-| `heuristics_bench95_v1/` | `optimization/common95/` |
-| `heuristics_permodel_bench_v1/` | `optimization/per_model/` |
-| `empirical_bench95_v1/` | `empirical_validation/common95/` |
-| `empirical_bench_<famN>_v1/` | `empirical_validation/per_model/<famN>/` |
-| `longcodezip_v1/` | `longcodezip/library_patches/` |
-| `longcodezip_bench95_v1/` | `longcodezip/common95/` |
-
-To run a script in place, replace `<SERVER_ROOT>` by a directory that contains the server-named roots (for
-example a directory of symbolic links to the repository paths above), e.g.
-`sed -i 's#<SERVER_ROOT>#/data/Code_Context_Reduction#g' script.py`.
+| `heuristics_bench95_v1/`, `heuristics_permodel_bench_v1/` | `optimization/common95/`, `optimization/per_model/` |
+| `empirical_bench95_v1/`, `empirical_bench_<famN>_v1/` | `empirical_validation/common95/`, `empirical_validation/per_model/<famN>/` |
+| `longcodezip_v1/`, `longcodezip_bench95_v1/`, `longcodezip_bench95_beta71_v1/` | `longcodezip/library_patches/`, `longcodezip/common95/`, `longcodezip/beta71/` |
+| `heldout_<famN>_v1/` | `heldout/<famN>/` |
 
 ## Licence and attribution
 
-The programs in `benchmark/tasks/` are derived from Project CodeNet (IBM, CDLA-Permissive-2.0); the problem
-statements are those of the AIZU Online Judge as distributed with CodeNet. Model completions are released
-under the terms of the respective providers. The code and data of this package are released under CC BY 4.0
-(see `LICENSE`).
+The programs are derived from Project CodeNet (IBM, CDLA-Permissive-2.0); the problem statements are those
+distributed with CodeNet. Model completions are released under the terms of
+the respective providers. The code and data of this package are released under CC BY 4.0 (see `LICENSE`).
 
 ## Citation
 

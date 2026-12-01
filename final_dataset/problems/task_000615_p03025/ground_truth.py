@@ -1,0 +1,10 @@
+for j in range(N):
+    tmp = mod_mul(mod_mul(N, finv[N]), finv[j])
+    # print(tmp)
+    tmp = mod_mul(tmp, an)
+    # print(tmp)
+    tmp = mod_mul(tmp, pow(b, j, MOD))
+    # print(tmp)
+    tmp = mod_mul(tmp, k_factor(N+j))
+    # print(tmp)
+    res = mod_add(res, tmp)
