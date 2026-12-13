@@ -31,6 +31,7 @@ the layout of this repository).
 | `baseline_results/` | Section 4, Table 2 | The four models' completions on all 1,212 pool programs, per-task verdicts on the 200 inputs, generation configs, determinism audits. |
 | `dead_regions/` | Sections 3.2 and 12.3 | Coverage runs and classification of the 526 masked regions that never execute. |
 | `ablation/` | Sections 5 and 6, Tables 3 to 5 | Character-level ownership maps, the eleven ablated variants of every task, completions and verdicts on the common-solved set (`common95/`) and on each model's own solved set (`per_model/`), token counts, audits. |
+| `execution_environment/` | Appendix A | The execution environment, the per-model identifiers and decoding parameters, and the MILP and heuristic runtimes, as tables. |
 | `optimization/` | Sections 7 to 9, Figures 2 to 5, Tables 6, 7 and 10 | TMEB and EMTT heuristics, the HiGHS MILP comparison, the 2,048-subset frontiers and the budget selection; `runtime/` holds the solver timing. |
 | `empirical_validation/` | Sections 10.1 and 10.2, Table 8, Figures 6 to 9 | The 240 and 200 executed configurations: combined variants, completions, verdicts, token counts, audits. |
 | `timeouts/` | Sections 10 and 10.1 | The per-unit timeout accounting behind the sensitivity analysis. |
@@ -274,6 +275,7 @@ timeout are re-evaluated with fewer parallel evaluators, and the rest keep their
 | Section 10.3 | `beta_selection/results/<family>/chosen_paper_grid.csv`, `emtt_chosen_paper_grid.csv` |
 | Section 10.4 | `longcodezip/common95/results/`, `longcodezip/beta71/analysis/lcz71_beta_pairs.csv` |
 | Section 10.5 | `heldout/analysis/heldout_pairs.csv`, `heldout_summary.json` |
+| Appendix A, both tables as text | `execution_environment/README.md` |
 | Table 9 | the `configs/` folder of each directory |
 | Table 10 | `optimization/runtime/runtime_milp_vs_heuristic.csv` |
 
