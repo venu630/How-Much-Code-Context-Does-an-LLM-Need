@@ -6,11 +6,12 @@ Compression for Code Completion*.
 The package contains FIM, a fill-in-the-middle benchmark of 588 Python programs with 200 covering test inputs
 each, the eleven-strategy context ablation on four models, the two selection problems TMEB and EMTT with their
 heuristics and exact MILP, the execution of every selected strategy combination, the constraint-aware selection
-of β, and the comparison with LongCodeZip in sample and on held-out problems.
+of β, and the comparison with LongCodeZip.
 
-The files were copied from the experiment directories on the project server. Nothing was re-run or recomputed
-for the release; `RELEASE_NOTES.md` lists the few edits made after copying (path placeholders, compression,
-the layout of this repository).
+The experiment files were copied from the experiment directories on the project server; no experiment was
+re-run for the release. `paper_values/` holds the tables and figure data as the paper prints them, computed from
+those files by two scripts that call no model. `RELEASE_NOTES.md` lists the edits made after copying (path
+placeholders, compression, the layout of this repository).
 
 ## Where to start
 
@@ -19,27 +20,26 @@ the layout of this repository).
 | The benchmark itself | [`final_dataset/`](final_dataset/): 588 problems, one folder each |
 | How the benchmark was built | [`dataset_pipeline/`](dataset_pipeline/): corpus filtering, mask construction, covering inputs, mutation testing |
 | The 95 problems every model solves | [`common_dataset/`](common_dataset/) |
-| A number from the paper | The table under "Paper item to file" below |
+| A table, a figure or a number from the paper | [`paper_values/`](paper_values/) and the table under "Paper item to file" below |
+| The execution environment and model settings | [`execution_environment/`](execution_environment/) |
 
 ## Layout
 
 | Directory | Paper | Contents |
 |---|---|---|
-| `dataset_pipeline/` | Section 3, Figure 1 | Every stage of the construction: the filtering and masking scripts with their stage reports, the 1,212-program pool, problem statements, input generators, kept inputs, mutants and mutation scores, logs. |
-| `final_dataset/` | Section 3 | The 588-problem FIM benchmark, self-contained. Each problem has the original and masked programs, the ground truth, the problem statement, the prompt, the input generator, 200 inputs with expected outputs, and its mutants with the mutation results. |
-| `common_dataset/` | Section 4.3 | The common-solved set: the 95 problems that all four models solve with full context, with prompts, tests, the four baseline completions, and the evaluation scripts. |
-| `baseline_results/` | Section 4, Table 2 | The four models' completions on all 1,212 pool programs, per-task verdicts on the 200 inputs, generation configs, determinism audits. |
-| `dead_regions/` | Sections 3.2 and 12.3 | Coverage runs and classification of the 526 masked regions that never execute. |
-| `ablation/` | Sections 5 and 6, Tables 3 to 5 | Character-level ownership maps, the eleven ablated variants of every task, completions and verdicts on the common-solved set (`common95/`) and on each model's own solved set (`per_model/`), token counts, audits. |
-| `execution_environment/` | Appendix A | The execution environment, the per-model identifiers and decoding parameters, and the MILP and heuristic runtimes, as tables. |
-| `optimization/` | Sections 7 to 9, Figures 2 to 5, Tables 6, 7 and 10 | TMEB and EMTT heuristics, the HiGHS MILP comparison, the 2,048-subset frontiers and the budget selection; `runtime/` holds the solver timing. |
-| `empirical_validation/` | Sections 10.1 and 10.2, Table 8, Figures 6 to 9 | The 240 and 200 executed configurations: combined variants, completions, verdicts, token counts, audits. |
-| `timeouts/` | Sections 10 and 10.1 | The per-unit timeout accounting behind the sensitivity analysis. |
-| `beta_selection/` | Sections 7.4 and 10.3 | Algorithms 3 and 4 applied to the stored runs; no model calls. |
-| `longcodezip/` | Section 10.4 | Library patches, calibrated retention rates, compressed programs, completions and verdicts; `beta71/` is the comparison at the 71-point budget across β. |
-| `heldout/` | Section 10.5 | The frozen TMEB selections and LongCodeZip rates applied to each model's remaining solved problems. |
-| `paper_values/` | Tables 4, 5 and 8, Figures 2, 3, 6 and 8 | Table 4 with whole-number counts and the common-solved-set selections recomputed with them, derived from the stored runs by `build_paper_values.py`. |
-| `paper_artifacts/` | | Tables and figures generated from the result files for the long-form technical report that the paper condenses, with their generator scripts. |
+| `dataset_pipeline/` | Section 4.1, Figure 2 | Every stage of the construction: the filtering and masking scripts with their stage reports, the 1,212-program pool, problem statements, input generators, kept inputs, mutants and mutation scores, logs. |
+| `final_dataset/` | Section 4.1 | The 588-problem FIM benchmark, self-contained. Each problem has the original and masked programs, the ground truth, the problem statement, the prompt, the input generator, 200 inputs with expected outputs, and its mutants with the mutation results. |
+| `common_dataset/` | Section 4.4 | The common-solved set: the 95 problems that all four models solve with full context, with prompts, tests, the four baseline completions, and the evaluation scripts. |
+| `baseline_results/` | Section 4.4, Table 2 | The four models' completions on all 1,212 pool programs, per-task verdicts on the 200 inputs, generation configs, determinism audits. |
+| `dead_regions/` | Sections 4.1.2 and 10.3 | Coverage runs and classification of the 526 masked regions that never execute. |
+| `ablation/` | Section 5, Tables 3 and 4 | Character-level ownership maps, the eleven ablated variants of every task, completions and verdicts on the common-solved set (`common95/`) and on each model's own solved set (`per_model/`), token counts, audits. |
+| `execution_environment/` | Sections 4.2 and 7.3 | The execution environment, the per-model identifiers and decoding parameters, and the MILP and heuristic runtimes, as tables. |
+| `optimization/` | Sections 6 and 7, Table 5 | TMEB and EMTT heuristics, the HiGHS MILP comparison, the 2,048-subset frontiers and the budget selection; `runtime/` holds the solver timing. |
+| `empirical_validation/` | Sections 8.1 and 8.2, Table 6, Figure 4 | The 240 and 200 executed configurations: combined variants, completions, verdicts, token counts, audits. |
+| `timeouts/` | Sections 8 and 8.1 | The per-unit timeout accounting behind the sensitivity analysis. |
+| `beta_selection/` | Sections 6.4 and 8.3 | Algorithms 3 and 4 applied to the stored runs; no model calls. |
+| `longcodezip/` | Section 8.4 | Library patches, calibrated retention rates, compressed programs, completions and verdicts; `beta71/` is the comparison at the 71-point budget across β. |
+| `paper_values/` | Tables 2, 4, 5 and 6, Figures 3 and 4, the numbers quoted in the text | The tables and figure data as printed, derived from the folders above by `build_paper_values.py`, and `paper_numbers.csv`, which lists the numbers quoted in the paper next to the values recomputed by `check_paper_numbers.py`. |
 | `MANIFEST.csv`, `CHECKSUMS.sha256` | | Path, size, SHA-256 and group of every file. |
 | `RELEASE_NOTES.md` | | Provenance, redaction, what was left out, known residue. |
 
@@ -80,7 +80,7 @@ The strategies are numbered as in Table 3. File and folder names use the longer 
 
 ## `dataset_pipeline/`: how FIM was built
 
-The stages follow Figure 1.
+The stages follow Figure 2.
 
 ```
 dataset_pipeline/
@@ -173,20 +173,22 @@ ablation/
     execution_run1/      run 1: generation/, evaluation/, results/ (ablation_results_long.jsonl, category_error_summary.csv, ...),
                          reports/, audits/, logs/, configs/, scripts/
     repetitions/         claude_gpt_rep02..rep10 and qwen_glm_rep02..rep05, each with the run-1 layout;
-                         aggregate/ (per_run_category_counts.csv, category_stats.csv, unit_verdicts.csv, repetition_report.txt)
+                         aggregate/ (per_run_category_counts.csv, per_run_overall.csv, category_stats.csv,
+                         unit_verdicts.csv, repetition_report.txt)
     kit_repetitions/     the task kit used by the repetition runs
   per_model/
     kits/<famN>/         each model's own solved set, same layout as common_dataset/
     construction/<famN>/ same layout as common95/construction
     execution_run1/<famN>/
-    combined/            per_model_category_summary.csv (Table 5)
+    combined/            per_model_category_summary.csv (Table 4, columns Own)
 ```
 
 The per-unit record is `results/ablation_results_long.jsonl` of each execution directory: task, variant, model,
 prompt digest, extracted completion, tests passed of 200, failure classification, the 200 per-input outcomes.
 
 Runs stored for the common-solved set: five for Qwen and for GLM, ten for Claude and for GPT.
-`repetitions/aggregate/per_run_category_counts.csv` has the count of every run. The Table 4 columns, collected in `paper_values/table4_common95.csv`, are:
+`repetitions/aggregate/per_run_category_counts.csv` has the count of every run. The Com columns of Table 4,
+collected in `paper_values/table4_single_strategy.csv`, are:
 
 | Model | Source of the correct counts |
 |---|---|
@@ -194,7 +196,7 @@ Runs stored for the common-solved set: five for Qwen and for GLM, ten for Claude
 | GLM | Runs 2 to 5, which are identical. Run 1 was served with a different GPU layer placement and differs in six strategies; its total is the same, 743. |
 | Claude, GPT | The mean over the ten runs (`repetitions/aggregate/category_stats.csv`, column `mean_correct`), printed in the paper rounded to whole problems. |
 
-Each model's own solved set was run once (`per_model/execution_run1/`).
+Each model's own solved set was run once (`per_model/execution_run1/`); it gives the Own columns of Table 4.
 
 ## `optimization/`: selecting combinations
 
@@ -207,7 +209,7 @@ optimization/
                budget_selection/ (selected_budgets.json, tiers_reference_beta.csv, ...)
                scripts/, audits/, logs/
   per_model/   the same with N = 205/309/200/161 and the per-model grid
-  runtime/     time_milp_vs_heuristic.py, runtime_milp_vs_heuristic.csv (Table 10)
+  runtime/     time_milp_vs_heuristic.py, runtime_milp_vs_heuristic.csv, runtime_env.json (Section 7.3)
 ```
 
 The error model is E_β(S) = (1−β)·max e_i + β·Σ e_i with β ∈ {0, 0.4, 0.6, 0.8, 1}. Budgets and targets:
@@ -236,7 +238,7 @@ Timeouts: units with no passing input are probed on their first input on the idl
 timeout are re-evaluated with fewer parallel evaluators, and the rest keep their verdict and count as failures.
 `timeouts/overview/` has one row per unit with this history.
 
-## `beta_selection/`, `longcodezip/`, `heldout/`, `timeouts/`, `dead_regions/`
+## `beta_selection/`, `longcodezip/`, `timeouts/`, `dead_regions/`
 
 * `beta_selection/scripts/beta_selection_bench95_{tmeb,emtt}.py <family>` write
   `results/<family>/{candidates,chosen}_paper_grid.csv` and the `emtt_*` equivalents from the stored failure sets.
@@ -244,12 +246,33 @@ timeout are re-evaluated with fewer parallel evaluators, and the rest keep their
   `common95/selection/` has the matched targets and calibrated rates, `common95/results/` the error and token
   tables, `beta71/analysis/lcz71_beta_pairs.csv` the twenty pairs at the 71-point budget. The scorer,
   Qwen2.5-Coder-7B-Instruct, is downloaded by the library.
-* `heldout/<famN>/` has the layout of `empirical_validation/per_model/<famN>/`; `heldout/analysis/heldout_pairs.csv`
-  and `heldout_summary.json` give the 24 pairs.
 * `timeouts/e16/analysis/timeout_bounds_e16.csv` gives the bounds at the 16-point budget;
   `timeouts/overview/analysis/timeouts_overview.json` the counts for both studies.
 * `dead_regions/results/` has `dead_regions.csv` (one row per region with its cause), `dead_code_prevalence.json`,
   `set_comparison.json` and `ast_exact_summary.json`.
+
+## `paper_values/`: the paper's tables, figure data and quoted numbers
+
+```
+paper_values/
+  build_paper_values.py                 writes the table and figure files below from the stored runs
+  check_paper_numbers.py                recomputes the numbers quoted in the text; writes paper_numbers.csv
+  table2_baseline_accuracy.csv          Table 2
+  table4_single_strategy.csv            Table 4 (Err% and Tok%, Com and Own), with the counts behind each value
+  table4_baseline_tokens.csv            baseline token counts and aggregate errors of Section 5.3
+  table5_heuristic_vs_milp.csv          Table 5
+  table6_empirical_validation.csv       Table 6
+  selections_common_solved.csv          the 240 configurations: strategies, predicted and measured error and tokens
+  selections_own_solved.csv             the 200 configurations
+  figure3_selection_results.csv         the points of Figure 3
+  figure4_measured_minus_predicted.csv  the points of Figure 4
+  section83_beta_selection.csv          the 48 selections of the constraint-aware rules
+  section84_longcodezip_pairs.csv       the 24 matched pairs
+  paper_numbers.csv                     every checked number: where it is quoted, printed value, recomputed value, source
+```
+
+`python paper_values/build_paper_values.py && python paper_values/check_paper_numbers.py` regenerates all of it
+with the Python standard library. `paper_values/README.md` states the conventions.
 
 ---
 
@@ -257,37 +280,40 @@ timeout are re-evaluated with fewer parallel evaluators, and the rest keep their
 
 | Paper | File |
 |---|---|
-| Figure 1, Section 3.1 counts | `dataset_pipeline/corpus_filtering_and_masking/reports/` |
-| Section 3.2: funnel 1,212 to 588, mutation score, inputs | `dataset_pipeline/results/final588_tables.md` |
-| Section 3.2: the 526 unverified masks; Section 12.3 | `dead_regions/results/` |
-| Table 2, Section 4.3 | `baseline_results/results/final588_tables.md`, `judge_<family>.jsonl` |
-| Table 4 as printed | `paper_values/table4_common95.csv` |
-| Table 4, the runs behind it | `ablation/common95/execution_run1/results/category_error_summary.csv` (run 1), `ablation/common95/repetitions/aggregate/per_run_category_counts.csv`, `category_stats.csv` |
-| Table 4 and 5, token shares | `ablation/*/construction/**/token_counts_v1/` |
-| Table 5 | `paper_values/table5_own_solved.csv`, `ablation/per_model/combined/per_model_category_summary.csv` |
-| Section 7.5 | `optimization/*/frontier/`, `optimization/*/budget_selection/` |
-| Figures 2 and 3 | `paper_values/common95_selections_whole_number.csv` |
-| Figures 4 and 5, Section 7.6 | `optimization/*/results/` |
-| Tables 6 and 7, Section 9 | `optimization/*/milp/milp_vs_heuristic_all.csv`, `milp_summary.json` |
-| Table 8 and Figures 6 and 8, common-solved set | `paper_values/table8_common95_whole_number.csv`, `common95_selections_whole_number.csv` |
-| Table 8 and Figures 7 and 9, own solved sets; per-unit records of both | `empirical_validation/*/results/`, `evaluation/` |
-| Section 10.1, timeouts | `timeouts/overview/analysis/timeouts_overview.json`, `timeouts/e16/analysis/timeout_bounds_e16.csv` |
-| Section 10.3 | `beta_selection/results/<family>/chosen_paper_grid.csv`, `emtt_chosen_paper_grid.csv` |
-| Section 10.4 | `longcodezip/common95/results/`, `longcodezip/beta71/analysis/lcz71_beta_pairs.csv` |
-| Section 10.5 | `heldout/analysis/heldout_pairs.csv`, `heldout_summary.json` |
-| Appendix A, both tables as text | `execution_environment/README.md` |
-| Table 9 | the `configs/` folder of each directory |
-| Table 10 | `optimization/runtime/runtime_milp_vs_heuristic.csv` |
+| Figure 2, Section 4.1.1 counts | `dataset_pipeline/corpus_filtering_and_masking/reports/` |
+| Section 4.1.2: funnel 1,212 to 588, mutation score, inputs | `dataset_pipeline/results/final588_tables.md` |
+| Section 4.1.2 and Data Availability: agreement of each original program with the CodeNet sample output | `dataset_pipeline/logs/seed_check_all_venvprog.json`; `seed_check_*` in `dataset_pipeline/results/final588_tables.json` |
+| Section 4.1.2: the 526 masks that never execute; Section 10.3 | `dead_regions/results/`, `dead_regions/analysis/text_numbers.json` |
+| Section 4.2: environment, model identifiers, decoding parameters | `execution_environment/README.md`; the `configs/` folder of each experiment |
+| Table 2, Section 4.4 | `paper_values/table2_baseline_accuracy.csv`; `baseline_results/results/final588_tables.md`, `judge_<family>.jsonl` |
+| Table 3, Section 5.1 | `ablation/common95/construction/ownership/`, `scripts/` |
+| Section 5.2 audits | `ablation/common95/construction/audits/` |
+| Table 4 as printed | `paper_values/table4_single_strategy.csv` |
+| Table 4, the runs behind it | `ablation/common95/execution_run1/results/category_error_summary.csv` (run 1), `ablation/common95/repetitions/aggregate/per_run_category_counts.csv`, `category_stats.csv`; `ablation/per_model/combined/per_model_category_summary.csv` |
+| Table 4, token shares | `ablation/*/construction/**/token_counts_v1/` |
+| Section 6.5 | `optimization/*/frontier/`, `optimization/*/budget_selection/` |
+| Figure 3, Section 6.6 | `paper_values/figure3_selection_results.csv`, `selections_common_solved.csv`, `selections_own_solved.csv` |
+| Table 5, Section 7.2 | `paper_values/table5_heuristic_vs_milp.csv`; `optimization/*/milp/milp_vs_heuristic_all.csv`, `milp_summary.json` |
+| Section 7.3 | `execution_environment/README.md`, `optimization/runtime/runtime_milp_vs_heuristic.csv` |
+| Table 6, Figure 4, Sections 8.1 and 8.2 | `paper_values/table6_empirical_validation.csv`, `figure4_measured_minus_predicted.csv`, `selections_*.csv` |
+| The executed sets and their per-unit records | `empirical_validation/*/results_asrun/`, `evaluation/` |
+| Section 8.1, timeouts | `timeouts/overview/analysis/timeouts_overview.json`, `timeouts/e16/analysis/timeout_bounds_e16.csv` |
+| Section 8.3 | `paper_values/section83_beta_selection.csv`; `beta_selection/results/<family>/chosen_paper_grid.csv`, `emtt_chosen_paper_grid.csv` |
+| Section 8.4 | `paper_values/section84_longcodezip_pairs.csv`; `longcodezip/common95/results/`, `longcodezip/beta71/analysis/lcz71_beta_pairs.csv` |
+| Numbers quoted in Sections 4 to 10 | `paper_values/paper_numbers.csv` |
 
-The files under `optimization/`, `empirical_validation/`, `beta_selection/` and `longcodezip/` for the
-common-solved set were computed from the unrounded ten-run means of Claude and GPT. The paper uses the
-whole-number counts of Table 4; `paper_values/` holds Table 4 as printed and the common-solved-set selections
-and validation recomputed with those error rates from the stored runs.
+Two sets of error rates are in use for Claude and GPT on the common-solved set. Table 4 prints whole problems (the
+ten-run mean rounded to a whole problem), and Table 6, Figures 3 and 4 and Sections 6.6, 8.1 and 8.2 use those
+rates; `paper_values/` holds them. The budget grid of Section 6.5, the MILP comparison of Section 7, the β selection
+of Section 8.3 and the LongCodeZip comparison of Section 8.4 were computed from the unrounded ten-run means, as
+stored under `optimization/common95/`, `beta_selection/` and `longcodezip/`. Qwen and GLM have whole-number counts
+in both. The own solved sets have one set of rates.
 
-Older file names, logs, scripts and `RELEASE_NOTES.md` number sections as in the long-form report. They map to
-the paper as follows: 1 is Sections 3 and 4; 2 is Sections 5 and 6; 3 and 4 are Sections 7 to 9; 5 is Sections
-10.1 and 10.2; 6 and 9 are Section 10.3; 7 and 10 are Section 10.4; 8 and 12 are the timeout analysis of
-Section 10.1; 11 is Section 3.2; 13 is Section 10.5.
+Scripts, logs and a few column values were written for an earlier technical report and number its sections. They
+map to the paper as follows: 1 is Section 4; 2 is Section 5; 3 and 4 are Sections 6 and 7; 5 is Sections 8.1 and
+8.2; 6 and 9 are Section 8.3; 7 and 10 are Section 8.4; 8 and 12 are the timeout analysis of Section 8.1; 11 is
+Sections 4.1.2 and 10.3. "Table 10" in those files is the common-solved half of Table 4. File and column names
+call the EMTT heuristic `EMTT2` or `EMTT_2`.
 
 ## Using the package
 
@@ -319,6 +345,9 @@ python optimization/common95/scripts/select_budgets_bench95.py
 python beta_selection/scripts/beta_selection_bench95_tmeb.py qwen
 ```
 
+The scripts carry the server paths (see "Paths inside the scripts"). `paper_values/build_paper_values.py` and
+`check_paper_numbers.py` use repository paths and run as they are.
+
 **Regenerate completions.** The `generate_*.py` scripts call the models with the stored configs. They need
 `ANTHROPIC_API_KEY` and `OPENAI_API_KEY`, or a `llama-server` instance of the quantised local models with the
 prompt cache disabled (`--no-cache-prompt --cache-ram 0`). The local models are deterministic only for a fixed
@@ -347,7 +376,6 @@ directories, for example symbolic links to the paths below.
 | `heuristics_bench95_v1/`, `heuristics_permodel_bench_v1/` | `optimization/common95/`, `optimization/per_model/` |
 | `empirical_bench95_v1/`, `empirical_bench_<famN>_v1/` | `empirical_validation/common95/`, `empirical_validation/per_model/<famN>/` |
 | `longcodezip_v1/`, `longcodezip_bench95_v1/`, `longcodezip_bench95_beta71_v1/` | `longcodezip/library_patches/`, `longcodezip/common95/`, `longcodezip/beta71/` |
-| `heldout_<famN>_v1/` | `heldout/<famN>/` |
 
 ## Licence and attribution
 

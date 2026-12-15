@@ -1,4 +1,4 @@
-# Dataset pipeline (Section 3, Figure 1)
+# Dataset pipeline (Section 4.1, Figure 2)
 
 How the 588-problem FIM benchmark was built from Project CodeNet. The finished benchmark is in
 `final_dataset/`; this folder keeps every intermediate stage, including the 624 pool programs that were not

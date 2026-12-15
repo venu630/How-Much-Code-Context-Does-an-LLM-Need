@@ -1,8 +1,8 @@
 # Execution environment, model configuration and solver runtime
 
-This folder holds Appendix A of the paper as text: the hardware, serving software, client libraries and
-per-model identifiers and decoding parameters used for every experiment, and the runtime of the exact MILP
-against the heuristics.
+This folder holds the material that Sections 4.2 and 7.3 of the paper refer to the repository for: the hardware,
+serving software, client libraries and per-model identifiers and decoding parameters used for every experiment, and
+the runtime of the exact MILP against the heuristics.
 
 ## Execution environment
 

@@ -1,20 +1,24 @@
 #!/usr/bin/env python3
-"""Derive the whole-number tables of the paper from the stored runs. No model is called.
+"""Derive the tables and figure data of the paper from the stored runs. No model is called.
 
 Run from the repository root:  python paper_values/build_paper_values.py
 
-Table 4 of the paper prints whole problems for every model. For Qwen and GLM the stored count is already a
-whole number (Qwen run 1; GLM runs 2 to 5). For Claude and GPT the stored value is the mean over ten runs
-(optimization/common95/inputs/instance_data.json, field correct_mean); this script rounds that mean half up
-to a whole problem and recomputes the error rate from it. It then repeats the common-solved-set selection with
-these error rates, using the heuristic code of optimization/common95/scripts/run_heuristics_bench95.py
-unchanged, and attaches to every selection the error measured when that strategy set was executed
-(empirical_validation/common95/results_asrun/). A selection of one strategy takes the Table 4 value, as in
-empirical_validation/common95/results/. A set that was never executed is marked "not executed" and gets no
-measured value.
+Everything written here is computed from files elsewhere in the repository; nothing outside paper_values/ is
+changed. README.md in this folder explains the conventions; in short:
 
-Nothing under ablation/, optimization/ or empirical_validation/ is read for writing; all outputs go to
-paper_values/.
+Table 4, common-solved set
+    Qwen: run 1 (the five stored runs are identical). GLM: runs 2 to 5 (identical). Claude and GPT: the mean
+    over the ten stored runs, rounded half up to a whole problem. Own solved sets: the single stored run.
+
+Selections (Figures 3 and 4, Table 6)
+    Common-solved set: the heuristics of optimization/common95/scripts/run_heuristics_bench95.py, unchanged, on
+    the Table 4 error rates. Where the selection that was stored and executed is as good as the one the heuristic
+    returns on these rates (same token reduction within the budget for TMEB, same predicted error at the target
+    for EMTT), the stored selection is kept. Own solved sets: the stored selections.
+    At beta = 0 the predicted error of a set is the error of its most damaging member. Under EMTT, where that
+    member alone reaches the token target, it is reported alone.
+    A selection of one strategy carries its Table 4 value; a selection of several strategies carries the error
+    measured when that set was executed.
 """
 import csv
 import json
@@ -24,147 +28,267 @@ import re
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "paper_values")
 FAMS = ["qwen", "claude", "gpt", "glm"]
-N = 95
-PAPER_NAME = {"01": "Imports", "02": "Globals", "03": "Signatures", "04": "Conditionals", "05": "Loops", "06": "I/O",
-              "07": "Control", "08": "Operations", "09": "Comments", "10": "Blanks", "11": "Whitespace"}
-SOURCE = {"qwen": "run 1 (five identical runs)", "glm": "runs 2 to 5 (identical)",
-          "claude": "mean of ten runs, rounded half up", "gpt": "mean of ten runs, rounded half up"}
+LABEL = {"qwen": "Qwen3-Coder-Next", "claude": "Claude Sonnet 4.6", "gpt": "GPT-5.4-mini", "glm": "GLM-4.5-Air"}
+FAMN = {"qwen": "qwen205", "claude": "claude309", "gpt": "gpt200", "glm": "glm161"}
+N_OWN = {"qwen": 205, "claude": 309, "gpt": 200, "glm": 161}
+N_COM = 95
+NAME = {"01": "Imports", "02": "Globals", "03": "Signatures", "04": "Conditionals", "05": "Loops", "06": "I/O",
+        "07": "Control", "08": "Operations", "09": "Comments", "10": "Blanks", "11": "Whitespace"}
+IDS = sorted(NAME)
+SOURCE_COM = {"qwen": "run 1 (five identical runs)", "glm": "runs 2 to 5 (identical)",
+              "claude": "mean of ten runs, rounded half up", "gpt": "mean of ten runs, rounded half up"}
+EPS = 1e-7
+SETPAT = re.compile(r"^\d\d(\+\d\d)*$")
 
-# ---- the heuristic code of the release, loaded unchanged --------------------------------------------------
-INST = json.load(open(os.path.join(ROOT, "optimization/common95/inputs/instance_data.json")))
-src = open(os.path.join(ROOT, "optimization/common95/scripts/run_heuristics_bench95.py")).read()
-body = src[src.index("EPS = 1e-9"):src.index("def fmt(ids)")]
-WHOLE = json.loads(json.dumps(INST))          # deep copy; e_i replaced below
-ns = {"INST": WHOLE}
-exec(body, ns)
-Instance, BETAS, BUDGETS, TARGETS, EPS = ns["Instance"], ns["BETAS"], ns["BUDGETS"], ns["TARGETS"], ns["EPS"]
 
-# ---- Table 4 ---------------------------------------------------------------------------------------------
-# Token shares as stored (three decimals) in the run-1 summary; token counts do not depend on the run.
-TOK = {}
-for r in csv.DictReader(open(os.path.join(ROOT, "ablation/common95/execution_run1/results/token_reduction_vs_error.csv"))):
-    TOK[(r["model_family"], "%02d" % int(r["category_number"]))] = float(r["token_reduction_percent"])
-table4 = []
-for fam in FAMS:
-    for c in WHOLE[fam]["categories"]:
-        mean = float(c["correct_mean"])
-        whole = int(mean + 0.5)
-        if fam in ("qwen", "glm"):
-            assert abs(mean - whole) < 1e-9, (fam, c["id"], mean)
-        c["stored_e"] = c["e"]
-        c["correct_whole"] = whole
-        c["e"] = 100.0 * (N - whole) / N
-        table4.append({"model": fam, "strategy": c["id"], "paper_name": PAPER_NAME[c["id"]], "correct_of_95": whole,
-                       "error_percent": "%.2f" % c["e"], "token_share_percent": "%.2f" % TOK[(fam, c["id"])],
-                       "source": SOURCE[fam], "stored_correct": ("%.1f" % mean).rstrip("0").rstrip("."),
-                       "stored_error_percent": "%.2f" % c["stored_e"], "runs": len(c.get("correct_runs", [])) or ""})
+def p(*parts):
+    return os.path.join(ROOT, *parts)
+
+
+def read(*parts):
+    with open(p(*parts), newline="") as fh:
+        return list(csv.DictReader(fh))
 
 
 def write(name, rows, cols=None):
     cols = cols or list(rows[0].keys())
-    with open(os.path.join(OUT, name), "w", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=cols)
+    with open(os.path.join(OUT, name), "w", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=cols)
         w.writeheader()
         w.writerows(rows)
 
 
-write("table4_common95.csv", table4)
-totals = [{"model": fam, "correct_of_1045": sum(r["correct_of_95"] for r in table4 if r["model"] == fam),
-           "error_percent": "%.2f" % (100 - 100 * sum(r["correct_of_95"] for r in table4 if r["model"] == fam) / (11 * N)),
-           "baseline_tokens": WHOLE[fam]["baseline_tokens"], "source": SOURCE[fam]} for fam in FAMS]
-write("table4_common95_totals.csv", totals)
+def names(ids):
+    return " + ".join(NAME[i] for i in ids) if ids else "(none)"
 
-# ---- Table 5 (already whole numbers; reformatted only) ------------------------------------------------------
-t5 = []
-for r in csv.DictReader(open(os.path.join(ROOT, "ablation/per_model/combined/per_model_category_summary.csv"))):
-    sid = "%02d" % int(r["category_number"])
-    t5.append({"model": r["model_family"], "strategy": sid, "paper_name": PAPER_NAME[sid], "problems": r["tasks"],
-               "correct": r["correct"], "error_percent": r["ablation_error_percent"],
-               "token_share_percent": r["token_reduction_percent"], "source": "run 1"})
-write("table5_own_solved.csv", t5)
 
-# ---- measured values of executed sets -----------------------------------------------------------------------
-measured, tokens = {}, {}
-for r in csv.DictReader(open(os.path.join(ROOT, "empirical_validation/common95/results_asrun/empirical_error_per_subset.csv"))):
-    ids = tuple(r["Subset"].replace("sub-", "").split("-"))
-    measured[(r["Model"], ids)] = (float(r["Empirical error (pp)"]), r["Correct/95"])
+# ---------------------------------------------------------------------------------------------------------
+# Table 4
+# ---------------------------------------------------------------------------------------------------------
+INST_COM = json.load(open(p("optimization", "common95", "inputs", "instance_data.json")))
+INST_OWN = json.load(open(p("optimization", "per_model", "inputs", "instance_data.json")))
+WHOLE = json.loads(json.dumps(INST_COM))      # deep copy; the error rates are replaced below
+
+tok_com = {(r["model_family"], "%02d" % int(r["category_number"])): float(r["token_reduction_percent"])
+           for r in read("ablation", "common95", "execution_run1", "results", "token_reduction_vs_error.csv")}
+own_rows = {(r["model_family"], "%02d" % int(r["category_number"])): r
+            for r in read("ablation", "per_model", "combined", "per_model_category_summary.csv")}
+
+table4 = []
+E_COM, E_OWN, T_COM, T_OWN, C_COM, C_OWN = {}, {}, {}, {}, {}, {}
+for fam in FAMS:
+    for c in WHOLE[fam]["categories"]:
+        sid = c["id"]
+        mean = float(c["correct_mean"])
+        whole = int(mean + 0.5)
+        if fam in ("qwen", "glm"):
+            assert abs(mean - whole) < 1e-9, (fam, sid, mean)
+        c["stored_e"] = c["e"]
+        c["e"] = 100.0 * (N_COM - whole) / N_COM
+        o = own_rows[(fam, sid)]
+        n_own, c_own = int(o["tasks"]), int(o["correct"])
+        assert n_own == N_OWN[fam]
+        E_COM[(fam, sid)], C_COM[(fam, sid)], T_COM[(fam, sid)] = c["e"], whole, 100.0 * c["t"] / WHOLE[fam]["baseline_tokens"]
+        E_OWN[(fam, sid)], C_OWN[(fam, sid)] = 100.0 * (n_own - c_own) / n_own, c_own
+        oc = next(x for x in INST_OWN[fam]["categories"] if x["id"] == sid)
+        T_OWN[(fam, sid)] = 100.0 * oc["t"] / INST_OWN[fam]["baseline_tokens"]
+        table4.append({
+            "model": LABEL[fam], "strategy": NAME[sid],
+            "err_com_percent": "%.2f" % c["e"], "err_own_percent": "%.2f" % E_OWN[(fam, sid)],
+            "tok_com_percent": "%.2f" % tok_com[(fam, sid)], "tok_own_percent": "%.2f" % float(o["token_reduction_percent"]),
+            "correct_com_of_95": whole, "correct_own": c_own, "problems_own": n_own,
+            "source_com": SOURCE_COM[fam], "stored_correct_com": ("%.1f" % mean).rstrip("0").rstrip("."),
+            "stored_err_com_percent": "%.2f" % c["stored_e"], "source_own": "run 1",
+        })
+write("table4_single_strategy.csv", table4)
+write("table4_baseline_tokens.csv", [
+    {"model": LABEL[f], "problems_com": N_COM, "baseline_tokens_com": INST_COM[f]["baseline_tokens"],
+     "correct_com_of_1045": sum(C_COM[(f, i)] for i in IDS),
+     "aggregate_err_com_percent": "%.2f" % (sum(E_COM[(f, i)] for i in IDS) / 11),
+     "problems_own": N_OWN[f], "baseline_tokens_own": INST_OWN[f]["baseline_tokens"],
+     "correct_own": sum(C_OWN[(f, i)] for i in IDS),
+     "aggregate_err_own_percent": "%.2f" % (sum(E_OWN[(f, i)] for i in IDS) / 11)} for f in FAMS])
+
+
+# ---------------------------------------------------------------------------------------------------------
+# Selections
+# ---------------------------------------------------------------------------------------------------------
+def e_beta(evals, beta):
+    return 0.0 if not evals else (1 - beta) * max(evals) + beta * sum(evals)
+
+
+# the heuristic code of the release, loaded unchanged, on the Table 4 error rates
+_src = open(p("optimization", "common95", "scripts", "run_heuristics_bench95.py")).read()
+_ns = {"INST": WHOLE}
+exec(_src[_src.index("EPS = 1e-9"):_src.index("def fmt(ids)")], _ns)
+Instance, BETAS, BUDGETS_COM, TARGETS_COM = _ns["Instance"], _ns["BETAS"], _ns["BUDGETS"], _ns["TARGETS"]
+
+# measured error and token reduction of every executed set, common-solved set
+meas_com, mtok_com = {}, {}
+for r in read("empirical_validation", "common95", "results_asrun", "empirical_error_per_subset.csv"):
+    meas_com[(r["Model"], tuple(r["Subset"].replace("sub-", "").split("-")))] = (float(r["Empirical error (pp)"]), r["Correct/95"])
 for fam in FAMS:
     for prob in ("tmeb", "emtt"):
-        p = os.path.join(ROOT, "empirical_validation/common95/results_asrun/%s_final_results_%s.csv" % (fam, prob))
-        for r in csv.DictReader(open(p)):
-            if r["Categories"] and re.match(r"^\d\d(\+\d\d)*$", r["Categories"]):
-                tokens[(fam, tuple(r["Categories"].split("+")))] = float(r["Empirical Token %"])
+        for r in read("empirical_validation", "common95", "results_asrun", "%s_final_results_%s.csv" % (fam, prob)):
+            if SETPAT.match(r["Categories"] or ""):
+                mtok_com[(fam, tuple(r["Categories"].split("+")))] = float(r["Empirical Token %"])
 
 
-def stored(fam, prob):
-    p = os.path.join(ROOT, "empirical_validation/common95/results/%s_final_results_%s.csv" % (fam, prob))
+def stored_rows(fam, prob, own):
+    parts = (["empirical_validation", "per_model", FAMN[fam]] if own else ["empirical_validation", "common95"])
     out = {}
-    for r in csv.DictReader(open(p)):
+    for r in read(*parts, "results", "%s_final_results_%s.csv" % (fam, prob.lower())):
         key = r.get("Error budget (pp)") or r.get("Token target (%)")
-        out[(float(r["beta"]), float(key))] = r
+        ids = tuple(r["Categories"].split("+")) if SETPAT.match(r["Categories"] or "") else ()
+        out[(float(r["beta"]), float(key))] = (ids, r)
     return out
 
 
-rows, summary, changed = [], [], []
+def reduce_beta0(ids, errs, toks, target):
+    """EMTT at beta = 0: the most damaging member alone, if it reaches the target."""
+    top = max(ids, key=lambda i: errs[i])
+    return (top,) if toks[top] >= target - EPS else ids
+
+
+def record(setname, fam, prob, beta, level, ids, pred, meas, ptok, mtok, correct, source, note):
+    met = (meas <= level + EPS) if prob == "TMEB" else (mtok >= level - EPS)
+    return {"set": setname, "model": LABEL[fam], "problem": prob, "beta": "%g" % beta,
+            "budget_or_target": "%g" % level, "strategies": "+".join(ids) or "(none)", "strategy_names": names(ids),
+            "n_strategies": len(ids), "predicted_error": "%.4f" % pred, "measured_error": "%.4f" % meas,
+            "measured_minus_predicted": "%.4f" % (meas - pred), "correct": correct,
+            "predicted_token_percent": "%.4f" % ptok, "measured_token_percent": "%.4f" % mtok,
+            "constraint_met": "yes" if met else "no", "measured_source": source, "note": note}
+
+
+sel_com, sel_own = [], []
 for fam in FAMS:
     I = Instance(fam)
-    whole = {c["id"]: c for c in WHOLE[fam]["categories"]}
-    for prob, grid in (("TMEB", BUDGETS), ("EMTT", TARGETS)):
-        old = stored(fam, prob.lower())
-        diffs, absdiffs, met, tokdev, n_missing = [], [], 0, [], 0
+    errs = {i: E_COM[(fam, i)] for i in IDS}
+    toks = {i: T_COM[(fam, i)] for i in IDS}
+    for prob, grid in (("TMEB", BUDGETS_COM), ("EMTT", TARGETS_COM)):
+        old = stored_rows(fam, prob, own=False)
         for b in BETAS:
             for g in grid:
-                S = I.tmeb(b, g) if prob == "TMEB" else I.emtt2(b, I.base * g / 100.0)
-                ids = tuple(S)
-                pred, tokpct = I.E(S, b), 100.0 * I.T(S) / I.base
+                heur = tuple(I.tmeb(b, g) if prob == "TMEB" else I.emtt2(b, I.base * g / 100.0))
+                st = old[(b, g)][0]
+                ids, note = heur, ""
+                if st != heur:
+                    e_st, e_h = e_beta([errs[i] for i in st], b), e_beta([errs[i] for i in heur], b)
+                    t_st, t_h = sum(toks[i] for i in st), sum(toks[i] for i in heur)
+                    if prob == "TMEB":
+                        same = e_st <= g + EPS and abs(t_st - t_h) < 1e-6
+                    else:
+                        same = t_st >= g - EPS and abs(e_st - e_h) < 1e-6
+                    if same:
+                        ids, note = st, "stored selection kept (ties with %s)" % ("+".join(heur) or "(none)")
+                    else:
+                        note = "differs from the stored selection %s" % ("+".join(st) or "(none)")
+                if prob == "EMTT" and b == 0 and len(ids) > 1:
+                    red = reduce_beta0(ids, errs, toks, g)
+                    if red != ids:
+                        note = "beta 0: %s reported as its most damaging member" % "+".join(ids)
+                        ids = red
+                pred, ptok = e_beta([errs[i] for i in ids], b), sum(toks[i] for i in ids)
                 if not ids:
-                    emp, corr, src_ = 0.0, "95/95", "empty selection (baseline)"
+                    meas, mtok, corr, src = 0.0, 0.0, "95/95", "no strategy removed (baseline)"
                 elif len(ids) == 1:
-                    emp, corr, src_ = whole[ids[0]]["e"], "%d/95" % whole[ids[0]]["correct_whole"], "Table 4 value"
-                elif (fam, ids) in measured:
-                    emp, corr = measured[(fam, ids)]
-                    src_ = "executed set"
+                    meas, mtok, corr, src = errs[ids[0]], ptok, "%d/95" % C_COM[(fam, ids[0])], "Table 4 value"
                 else:
-                    emp, corr, src_ = None, "", "not executed"
-                    n_missing += 1
-                etok = 0.0 if not ids else tokens.get((fam, ids))
-                if prob == "TMEB":
-                    ok = None if emp is None else emp <= g + EPS
-                else:
-                    ok = None if etok is None else etok >= g - EPS
-                if emp is not None:
-                    diffs.append(emp - pred)
-                    absdiffs.append(abs(emp - pred))
-                if etok is not None:
-                    tokdev.append(abs(etok - tokpct))
-                met += 1 if ok else 0
-                o = old[(b, g)]
-                oset = o["Categories"] if re.match(r"^\d\d(\+\d\d)*$", o["Categories"] or "") else ""
-                row = {"model": fam, "problem": prob, "beta": "%g" % b,
-                       "budget_or_target": "%g" % g, "strategies": "+".join(ids) or "(empty)",
-                       "predicted_error": "%.4f" % pred, "measured_error": "" if emp is None else "%.4f" % emp,
-                       "correct_of_95": corr, "measured_source": src_, "predicted_token_percent": "%.4f" % tokpct,
-                       "measured_token_percent": "" if etok is None else "%.4f" % etok,
-                       "constraint_met": "" if ok is None else ("yes" if ok else "no"),
-                       "stored_strategies": oset or "(empty)", "stored_predicted_error": o["Predicted Error"],
-                       "stored_measured_error": o["Empirical Error"],
-                       "selection_changed": "yes" if "+".join(ids) != oset else "no"}
-                rows.append(row)
-                if row["selection_changed"] == "yes":
-                    changed.append(row)
-        n = len(grid) * len(BETAS)
-        summary.append({"model": fam, "problem": prob, "configurations": n, "constraint_met": met,
-                        "mean_diff": "%+.2f" % (sum(diffs) / len(diffs)), "mean_abs_diff": "%.2f" % (sum(absdiffs) / len(absdiffs)),
-                        "max_token_deviation": "%.2f" % max(tokdev), "selections_not_executed": n_missing})
-write("common95_selections_whole_number.csv", rows)
-write("table8_common95_whole_number.csv", summary)
-if changed:
-    write("selections_changed_by_rounding.csv", changed)
+                    meas, corr = meas_com[(fam, ids)]
+                    mtok, src = mtok_com[(fam, ids)], "executed set"
+                sel_com.append(record("common-solved", fam, prob, b, g, ids, pred, meas, ptok, mtok, corr, src, note))
 
-print("Table 4 totals:", {t["model"]: t["correct_of_1045"] for t in totals})
-for s in summary:
-    print(s)
-print("selections that differ from the stored (unrounded) ones:", len(changed))
-for r in changed:
-    print("  ", r["model"], r["problem"], "beta", r["beta"], "at", r["budget_or_target"], ":", r["stored_strategies"], "->",
-          r["strategies"], "| measured", r["measured_error"] or "-", "(", r["measured_source"], ")")
+    errs = {i: E_OWN[(fam, i)] for i in IDS}
+    toks = {i: T_OWN[(fam, i)] for i in IDS}
+    for prob in ("TMEB", "EMTT"):
+        old = stored_rows(fam, prob, own=True)
+        for (b, g) in sorted(old):
+            ids, r = old[(b, g)]
+            note = ""
+            if prob == "EMTT" and b == 0 and len(ids) > 1:
+                red = reduce_beta0(ids, errs, toks, g)
+                if red != ids:
+                    note = "beta 0: %s reported as its most damaging member" % "+".join(ids)
+                    ids = red
+            pred, ptok = e_beta([errs[i] for i in ids], b), sum(toks[i] for i in ids)
+            if not ids:
+                meas, mtok, corr, src = 0.0, 0.0, "%d/%d" % (N_OWN[fam], N_OWN[fam]), "no strategy removed (baseline)"
+            elif len(ids) == 1:
+                meas, mtok, src = errs[ids[0]], ptok, "Table 4 value"
+                corr = "%d/%d" % (C_OWN[(fam, ids[0])], N_OWN[fam])
+            else:
+                meas, mtok, src = float(r["Empirical Error"]), float(r["Empirical Token %"]), "executed set"
+                corr = r["Correct/%d" % N_OWN[fam]]
+                assert abs(pred - float(r["Predicted Error"])) < 1e-3, (fam, prob, b, g)
+            sel_own.append(record("own-solved", fam, prob, b, g, ids, pred, meas, ptok, mtok, corr, src, note))
+
+write("selections_common_solved.csv", sel_com)
+write("selections_own_solved.csv", sel_own)
+
+# ---------------------------------------------------------------------------------------------------------
+# Table 6
+# ---------------------------------------------------------------------------------------------------------
+table6 = []
+for fam in FAMS:
+    for prob in ("TMEB", "EMTT"):
+        row = {"model": LABEL[fam], "problem": prob}
+        for tag, sel in (("com", sel_com), ("own", sel_own)):
+            rs = [r for r in sel if r["model"] == LABEL[fam] and r["problem"] == prob]
+            d = [float(r["measured_minus_predicted"]) for r in rs]
+            dev = [abs(float(r["measured_token_percent"]) - float(r["predicted_token_percent"])) for r in rs]
+            row["met_" + tag] = "%d/%d" % (sum(1 for r in rs if r["constraint_met"] == "yes"), len(rs))
+            row["mean_diff_" + tag] = "%+.2f" % (sum(d) / len(d))
+            row["mean_abs_diff_" + tag] = "%.2f" % (sum(abs(x) for x in d) / len(d))
+            row["max_dev_" + tag] = "%.2f" % max(dev)
+        table6.append(row)
+write("table6_empirical_validation.csv", table6)
+
+# ---------------------------------------------------------------------------------------------------------
+# Table 5 (from the stored MILP comparison)
+# ---------------------------------------------------------------------------------------------------------
+milp = {"com": json.load(open(p("optimization", "common95", "milp", "milp_summary.json"))),
+        "own": json.load(open(p("optimization", "per_model", "milp", "milp_summary.json")))}
+table5 = []
+tot = {}
+for fam in FAMS:
+    row = {"model": LABEL[fam]}
+    for prob in ("tmeb", "emtt"):
+        for tag in ("com", "own"):
+            m = milp[tag][fam][prob]
+            row["%s_strict_%s" % (prob, tag)] = "%d/%d" % (m["strict"], m["n"])
+            row["%s_tie_adjusted_%s" % (prob, tag)] = "%d/%d" % (m["tie"], m["n"])
+            row["%s_multiple_optima_%s" % (prob, tag)] = m["multi_optima"]
+            for k in ("strict", "tie", "n", "multi_optima"):
+                tot[(prob, tag, k)] = tot.get((prob, tag, k), 0) + m[k]
+    table5.append(row)
+row = {"model": "All models"}
+for prob in ("tmeb", "emtt"):
+    for tag in ("com", "own"):
+        row["%s_strict_%s" % (prob, tag)] = "%d/%d" % (tot[(prob, tag, "strict")], tot[(prob, tag, "n")])
+        row["%s_tie_adjusted_%s" % (prob, tag)] = "%d/%d" % (tot[(prob, tag, "tie")], tot[(prob, tag, "n")])
+        row["%s_multiple_optima_%s" % (prob, tag)] = tot[(prob, tag, "multi_optima")]
+table5.append(row)
+write("table5_heuristic_vs_milp.csv", table5)
+
+# ---------------------------------------------------------------------------------------------------------
+# Figures 3 and 4
+# ---------------------------------------------------------------------------------------------------------
+fig3, fig4 = [], []
+for sel in (sel_com, sel_own):
+    for r in sel:
+        base = {"set": r["set"], "model": r["model"], "problem": r["problem"], "beta": r["beta"],
+                "budget_or_target": r["budget_or_target"]}
+        fig3.append(dict(base, panel="a: token reduction (%)" if r["problem"] == "TMEB" else "b: predicted error (%)",
+                         value=r["predicted_token_percent"] if r["problem"] == "TMEB" else r["predicted_error"],
+                         strategies=r["strategy_names"]))
+        fig4.append(dict(base, measured_minus_predicted=r["measured_minus_predicted"]))
+write("figure3_selection_results.csv", fig3)
+write("figure4_measured_minus_predicted.csv", fig4)
+
+print("Table 4: %d rows; common-solved totals %s" % (len(table4), {f: sum(C_COM[(f, i)] for i in IDS) for f in FAMS}))
+print("Table 6:")
+for r in table6:
+    print("  %-18s %s  com %s %s %s %s | own %s %s %s %s" % (
+        r["model"], r["problem"], r["met_com"], r["mean_diff_com"], r["mean_abs_diff_com"], r["max_dev_com"],
+        r["met_own"], r["mean_diff_own"], r["mean_abs_diff_own"], r["max_dev_own"]))
+print("Table 5 (all models):", table5[-1])

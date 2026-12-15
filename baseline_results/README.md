@@ -1,4 +1,4 @@
-# Baseline results (Section 4)
+# Baseline results (Section 4.4)
 
 The four models' full-context completions on the 1,212 pool programs and their verdicts. The 588 benchmark
 problems are those listed in `final_dataset/problem_ids.txt`.
