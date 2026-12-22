@@ -1,0 +1,100 @@
+from collections import deque
+from string import ascii_lowercase, ascii_uppercase, digits
+import sys
+readline = sys.stdin.readline
+write = sys.stdout.write
+
+D = [
+    (1, 5, 2, 3, 0, 4), 
+    (3, 1, 0, 5, 4, 2), 
+    (4, 0, 2, 3, 5, 1), 
+    (2, 1, 5, 0, 4, 3), 
+]
+p_dice = (0, 0, 0, 1, 1, 2, 2, 3)*3
+
+ss = digits + ascii_uppercase + ascii_lowercase
+L = len(ss)
+
+    return [L[e] for e in D[k]]
+      
+    for k in p_dice:
+        yield L
+              
+       
+            
+               
+    return DA, G
+
+        readline()
+      readline()    
+
+       
+             
+
+      
+          
+    for i in range(H):
+        for j in range(W):
+            if S[i][j] == '.' or used[i][j]:
+                continue
+              
+                
+              
+            [MASK]
+            if D.count(L) != 3:
+                continue
+            for e in enumerate_dice(D):
+                if e[3] == e[4] == e[5] == L:
+                    if e[0] != e[1] and e[1] != e[2] and e[2] != e[0]:
+                        DS.append(e[:3])
+                    break
+      
+          
+          
+          
+          
+          
+          
+          
+          
+    
+    DS.sort()
+      
+        if i == 8:
+            return 1
+          
+          
+        for j in range(M):
+            if used[j]:
+                continue
+              
+              
+            for b in range(3):
+                for k in range(3):
+                      
+                    if state[p] == -1:
+                        if used_c[d[-b+k]]:
+                            break
+                    else:
+                        if state[p] != d[-b+k]:
+                            break
+                else:
+                    for k in range(3):
+                          
+                        if state[p] == -1:
+                              
+                            
+                    if dfs(i+1, used, used_c, state):
+                        return 1
+                    for k in range(3):
+                          
+                          
+                        if state[p] == -1:
+                              
+              
+        return 0
+    if M >= 8 and dfs(0, [0]*M, [0]*L, [-1]*6):
+        write("Yes\n")
+    else:
+        write("No\n")
+solve()

@@ -1,0 +1,228 @@
+```python
+import sys
+import collections
+import operator
+import itertools
+import bisect
+
+sys.setrecursionlimit(100000)
+
+def read_ints():
+    return list(map(int, input().split()))
+
+def read_ints_map():
+    return map(int, input().split())
+
+def read_int():
+    return int(input())
+
+def run_length_encode(x):
+    a = []
+    if not x:
+        return a
+    aa = x[0]
+    su = 1
+    for i in range(len(x) - 1):
+        if aa != x[i + 1]:
+            a.append([aa, su])
+            aa = x[i + 1]
+            su = 1
+        else:
+            su += 1
+    a.append([aa, su])
+    return a
+
+def join_str(x):
+    return " ".join(map(str, x))
+
+def max_2d(x):
+    return max(map(max, x))
+
+def bisect_contains(a, x):
+    k = bisect.bisect_left(a, x)
+    if k != len(a) and a[k] == x:
+        return True
+    else:
+        return False
+
+class UnionFind:
+    def __init__(self, x=None):
+        self.parent = collections.defaultdict(lambda: None)
+        self.rank = collections.defaultdict(int)
+        self.size = collections.defaultdict(lambda: 1)
+        if x is not None:
+            for elem in range(x):
+                self.parent[elem] = elem
+                self.rank[elem] = 0
+                self.size[elem] = 1
+
+    def find(self, x):
+        if self.parent[x] is None:
+            self.parent[x] = x
+            return x
+        if self.parent[x] == x:
+            return x
+        else:
+            self.parent[x] = self.find(self.parent[x])
+            return self.parent[x]
+
+    def union(self, x, y):
+        x = self.find(x)
+        y = self.find(y)
+        if not self.are_same(x, y):
+            xx = self.size[x]
+            yy = self.size[y]
+            if self.rank[x] < self.rank[y]:
+                self.parent[x] = y
+                self.size[y] += xx
+            else:
+                self.parent[y] = x
+                self.size[x] += yy
+            if self.rank[x] == self.rank[y]:
+                self.rank[x] += 1
+
+    def get_size(self, x):
+        return self.size[self.find(x)]
+
+    def are_same(self, x, y):
+        return self.find(x) == self.find(y)
+
+    def get_groups(self):
+        roots = [(x, self.find(x)) for x in self.parent.keys()]
+        root = operator.itemgetter(1)
+        for _, group in itertools.groupby(sorted(roots, key=root), root):
+            yield [x for x, _ in group]
+
+def main():
+    global H, W
+    H, W = read_ints()
+    grid = [input().strip() for _ in range(H)]
+
+    uf_black = UnionFind()
+    uf_white = UnionFind()
+
+    # Directions: up, down, left, right
+    directions = [(-1, 0), (1, 0), (0, -1), (0, 1)]
+
+    # Assign unique IDs to black and white cells
+    black_ids = []
+    white_ids = []
+    id_map = {}
+    current_id = 0
+    for i in range(H):
+        for j in range(W):
+            if grid[i][j] == '#':
+                id_map[(i, j)] = current_id
+                black_ids.append(current_id)
+                current_id += 1
+            else:
+                id_map[(i, j)] = current_id
+                white_ids.append(current_id)
+                current_id += 1
+
+    total_ids = H * W
+    uf_black = UnionFind(total_ids)
+    uf_white = UnionFind(total_ids)
+
+    # Build the bipartite graph using Union-Find
+    for i in range(H):
+        for j in range(W):
+            if grid[i][j] == '#':
+                # Current is black, connect to adjacent white cells
+                for di, dj in directions:
+                    ni, nj = i + di, j + dj
+                    if 0 <= ni < H and 0 <= nj < W and grid[ni][nj] == '.':
+                        uf_white.union(id_map[(i, j)], id_map[(ni, nj)])
+            else:
+                # Current is white, connect to adjacent black cells
+                for di, dj in directions:
+                    ni, nj = i + di, j + dj
+                    if 0 <= ni < H and 0 <= nj < W and grid[ni][nj] == '#':
+                        uf_black.union(id_map[(i, j)], id_map[(ni, nj)])
+
+    # Group black and white cells
+    black_groups = collections.defaultdict(list)
+    white_groups = collections.defaultdict(list)
+
+    for i in range(H):
+        for j in range(W):
+            cell_id = id_map[(i, j)]
+            if grid[i][j] == '#':
+                root = uf_white.find(cell_id)
+                black_groups[root].append(cell_id)
+            else:
+                root = uf_black.find(cell_id)
+                white_groups[root].append(cell_id)
+
+    # Calculate the answer
+    ans = 0
+    # For each black component, find the connected white components
+    # and sum the products of their sizes
+    processed_white_roots = set()
+    for black_root, black_cells in black_groups.items():
+        # The white cells connected to this black component are those
+        # whose black root is the same as the black_root of any black cell
+        # This is a bit tricky. Let's re-think.
+        # The condition is: a path c1 (black) -> c2 (white) exists.
+        # This means c1 and c2 are in the same "bipartite component".
+        # The bipartite component is defined by the white UF.
+        # All black cells in a white UF component are connected to all white cells in that same white UF component.
+        # So, for a white UF component, the number of valid pairs is (number of black cells in it) * (number of white cells in it).
+        # We need to find all white UF components that contain at least one black cell.
+        # Then, for each such component, add (black_count * white_count) to the answer.
+        # But we must be careful not to double-count.
+        # Let's iterate through white components and check if they contain any black cell.
+        pass
+
+    # Alternative approach:
+    # The condition is equivalent to: c1 and c2 are in the same "bipartite component".
+    # The bipartite component is a set of nodes connected by alternating paths.
+    # We can model this with two UFs, but a simpler way is to use a single BFS/DFS that alternates colors.
+    # However, H, W can be 400, so a full BFS/DFS for every node is O((HW)^2) which is 160000^2 = 25.6e9, too slow.
+
+    # Let's go back to the UF idea.
+    # The key insight is that two cells (c1, c2) are connected if:
+    # - If c1 is black and c2 is white, they must be in the same white-UF component.
+    # - If c1 is white and c2 is black, they must be in the same black-UF component.
+    # But the problem asks for pairs (c1 black, c2 white).
+    # So, we only care about the white-UF components.
+
+    # Let's re-examine the white UF.
+    # When we do `uf_white.union(black_id, white_id)`, we are connecting a black and a white cell.
+    # This means that in the white UF, a black cell and a white cell can be in the same component.
+    # The size of a white-UF component is the number of nodes (black or white) in it.
+    # The number of black cells in a white-UF component is the number of original black cells whose id is in that component.
+    # The number of white cells is the number of original white cells whose id is in that component.
+    # The number of valid pairs for this component is (num_black_in_component * num_white_in_component).
+
+    # So, the plan is:
+    # 1. Build the white-UF as described.
+    # 2. For each component in the white-UF:
+    #    a. Count how many of its nodes are originally black cells.
+    #    b. Count how many are originally white cells.
+    #    c. Add (count_black * count_white) to the answer.
+    # 3. Print the answer.
+
+    # Let's implement this.
+    white_uf_components = collections.defaultdict(list)
+    for cell_id in range(total_ids):
+        root = uf_white.find(cell_id)
+        white_uf_components[root].append(cell_id)
+
+    ans = 0
+    for component_root, component_cells in white_uf_components.items():
+        black_count = 0
+        white_count = 0
+        for cell_id in component_cells:
+            i, j = cell_id // W, cell_id % W
+            if grid[i][j] == '#':
+                black_count += 1
+            else:
+                white_count += 1
+        ans += black_count * white_count
+
+    print(ans)
+
+if __name__ == '__main__':
+    main()
+```

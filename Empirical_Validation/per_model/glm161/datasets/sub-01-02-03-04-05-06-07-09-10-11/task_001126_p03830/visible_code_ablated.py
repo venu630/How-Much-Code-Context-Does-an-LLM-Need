@@ -1,0 +1,52 @@
+    
+ 
+    
+ 
+        
+        
+        
+        
+sys.setrecursionlimit(1000000)
+    n=I()
+    
+    n=I()
+    
+        [MASK]
+    n=I()
+        
+        quit()
+    f=defaultdict(lambda:0)
+        fact=factor(i)
+                f[j]+=k
+                f[j]%=mod
+    ans=1
+        ans*= (i+1)
+        ans%=mod
+    
+    
+             
+        par[x]=root(par[x])
+         
+        x=root(x)
+        y=root(y)
+            par[x]=y
+            par[y]=x
+                rank[x]+=1
+    n,a,b=LI()
+    par= [i for i in range(n)]
+    rank= [0]*n
+    x=LI()
+            unite(i,i+1)
+    ans=0
+    f= [1]*n
+    f[0]=0
+            ans+=b
+            f[root(i)]=0
+            ans+=a*(x[i]-x[i-1])
+    
+    
+    n=I()
+    
+    n=I()
+    
+    C()

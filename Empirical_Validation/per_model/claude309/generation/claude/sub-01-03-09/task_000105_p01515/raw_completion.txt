@@ -1,0 +1,44 @@
+Looking at the code, I need to understand what's happening in the parsing loop. The code is building a list `V` of tokens and a list `O` of operators with their ranks and positions.
+
+Let me analyze the context:
+- `V` is a list of tokens
+- `O` is a list of operators with priority information
+- `rank` tracks parenthesis depth
+- `op` maps operators to their precedence
+- The loop iterates over tokens from the split string
+
+The `[MASK]` is inside a `for s in S.split():` loop. It needs to:
+1. Handle opening parentheses (increase rank)
+2. Handle closing parentheses (decrease rank)
+3. Add tokens to `V`
+4. Add operators to `O` with their rank and position
+
+Looking at how `O` is used later: `O` contains tuples `(_, _, i)` where `i` is an index into `V`, and `V[i]` is the operator. The operators are sorted by rank (lower rank = higher in tree = processed first... actually sorted ascending so lower rank operators are processed first, meaning they have higher precedence in the tree building).
+
+The rank increases with parentheses depth. Operators at higher rank (deeper nesting) should be processed later (they're inner nodes). Wait, `O = sorted(O)` sorts ascending, so lower rank operators are processed first - but inner operators should be children... Let me reconsider.
+
+Actually, operators at deeper nesting are processed last when building the tree bottom-up, meaning they become children. The sort puts lower-rank (outer) operators first, so they become parents. That makes sense.
+
+The tuple should be `(rank, op_priority, index)` or similar to handle ordering.
+
+For the loop body:
+- If `s == "("`: increase rank
+- If `s == ")"`: decrease rank  
+- Otherwise: append `s` to `V`, and if it's an operator, append `(-rank, op[s], len(V)-1)` to `O` (negative rank so outer operators sort higher... or positive rank)
+
+Looking at the sort: `O = sorted(O)` - for the tree to work correctly, operators at lower depth (outer) should be processed first to become roots/parents. So we want lower rank first, meaning we store `(rank, ...)` and sort ascending - lower rank = outer = processed first = becomes parent.
+
+But wait, within same rank, we need `op` priority to distinguish `*` vs `+`. Actually looking at the `op` dict, `-` has priority 1 and others have 2. The `-` (unary) should be processed after binary ops at same level.
+
+The tuple is likely `(rank, op_priority, index)`:
+
+```python
+        if s == "(":
+            rank += 1
+        elif s == ")":
+            rank -= 1
+        else:
+            V.append(s)
+            if s in op:
+                O.append((rank, op[s], len(V)-1))
+```

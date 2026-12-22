@@ -1,0 +1,41 @@
+Every input reaches the region of interest (lines 119-137). With `max_or_min = 0`, `filewrite = 0` and `iter = 1`, the `elif` branch always runs and calls `main()` once, so no biasing is needed.
+
+The 20 timeouts all came from inputs with N at or near 5000. The program runs a particle swarm search: 200 particles over 2000 generations, done twice. That work is roughly fixed, but the run time appears to grow with the search range. My guess is that wide ranges keep velocities pinned at the cap of 10, which adds work. I haven't confirmed this, but every failing input had N ≥ 4999, so the fix shrinks the range. The second pass searches over the first pass's result, which can reach about N times the largest price ratio. So the generator now keeps N ≤ 20 and every exchange price ≤ 10, which caps the second-pass range at about 200. These limits still cover the edge cases: minimum values, equal prices at both exchanges, very unequal ratios, and A prices above N, where the first pass ends with 0 acorns and the second pass starts from n = 0.
+
+```python
+import math
+import string
+import itertools
+from hypothesis import strategies as st
+
+EXAMPLES = [
+    "1\n1 1 1\n1 1 1\n",
+    "20\n10 10 10\n10 10 10\n",
+    "20\n1 1 1\n10 10 10\n",
+    "1\n10 10 10\n1 1 1\n",
+    "10\n3 5 7\n4 6 9\n",
+    "20\n1 2 3\n3 2 1\n",
+    "19\n2 3 5\n7 9 10\n",
+    "10\n7 3 4\n1 1 1\n",
+]
+
+
+def _val():
+    return st.one_of(
+        st.integers(1, 5),
+        st.integers(1, 10),
+        st.sampled_from([1, 2, 9, 10]),
+    )
+
+
+@st.composite
+def _gen(draw):
+    n = draw(st.one_of(st.integers(1, 10), st.integers(1, 20), st.sampled_from([1, 20])))
+    a = [draw(_val()) for _ in range(3)]
+    b = [draw(_val()) for _ in range(3)]
+    return "%d\n%d %d %d\n%d %d %d\n" % (n, a[0], a[1], a[2], b[0], b[1], b[2])
+
+
+def inputs():
+    return _gen()
+```

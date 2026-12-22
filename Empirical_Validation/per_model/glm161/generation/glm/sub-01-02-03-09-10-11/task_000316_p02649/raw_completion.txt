@@ -1,0 +1,177 @@
+```python
+def popcount64(x):
+    x = x - ((x >> 1) & 0x55555555)
+    x = (x & 0x33333333) + ((x >> 2) & 0x33333333)
+    return (((x + (x >> 4) & 0xF0F0F0F) * 0x1010101) & 0xffffffff) >> 24
+
+MOD = 10**9+7
+limit = 55
+def precompute_factorials(limit, MOD):
+    frac = [1] * limit
+    for i in range(2, limit):
+        frac[i] = i * frac[i-1] % MOD
+    fraci = [None] * limit
+    fraci[-1] = pow(frac[-1], MOD-2, MOD)
+    for i in range(-2, -limit-1, -1):
+        fraci[i] = fraci[i+1] * (limit+i+1) % MOD
+    return frac, fraci
+
+frac, fraci = precompute_factorials(limit, MOD)
+def nCr(a, b, frac, fraci, MOD):
+    if not a >= b >= 0:
+        return 0
+    return frac[a] * fraci[b] % MOD * fraci[a-b] % MOD
+
+def popcount(x):
+    x = (x & fila1) + ((x & filb1) >> 1)
+    x = (x & fila2) + ((x & filb2) >> 2)
+    x = (x & fila3) + ((x & filb3) >> 4)
+    x = (x & fila4) + ((x & filb4) >> 8)
+    x = (x & fila5) + ((x & filb5) >> 16)
+    x = (x & fila6) + ((x & filb6) >> 32)
+    return x
+
+# Precompute popcount for numbers up to 2^18
+popcount_table = [0] * (1 << 18)
+for i in range(1 << 18):
+    popcount_table[i] = popcount64(i)
+
+# Precompute calc array: calc[n] = sum_{j=0}^{min(n, K)} C(n, j)
+# This is used to count the number of subsets of size <= K from a set of size n.
+calc = [0] * limit
+for n in range(limit):
+    for j in range(K+1):
+        calc[n] += nCr(n, j, frac, fraci, MOD)
+    calc[n] %= MOD
+
+import sys
+data = sys.stdin.read().split()
+N = int(data[0])
+K = int(data[1])
+S = int(data[2])
+T = int(data[3])
+A = list(map(int, data[4:4+N]))
+
+# Precompute masks for popcount function
+# These are magic numbers for a fast 64-bit popcount.
+# We only need up to 18 bits, but the function is general.
+fila1 = 0x5555555555555555
+filb1 = 0x5555555555555555
+fila2 = 0x3333333333333333
+filb2 = 0x3333333333333333
+fila3 = 0x0F0F0F0F0F0F0F0F
+filb3 = 0x0F0F0F0F0F0F0F0F
+fila4 = 0x00FF00FF00FF00FF
+filb4 = 0x00FF00FF00FF00FF
+fila5 = 0x0000FFFF0000FFFF
+filb5 = 0x0000FFFF0000FFFF
+fila6 = 0x00000000FFFFFFFF
+filb6 = 0x00000000FFFFFFFF
+
+# Check if S is a subset of T. If not, no solution.
+if (S & T) != S:
+    print(0)
+    exit()
+
+# Create a table for each bit i (0 to 17):
+# table[i] = 1 if T has the bit set (must be set in chosen numbers)
+# table[i] = 0 if S has the bit not set (must not be set in chosen numbers)
+# table[i] = -1 if the bit is "free" (can be 0 or 1, but must be consistent)
+table = [-1] * 18
+for i in range(18):
+    if (T >> i) & 1:
+        if (S >> i) & 1:
+            table[i] = 1
+        else:
+            table[i] = -1
+    else:
+        if (S >> i) & 1:
+            # This case is impossible: S has a bit not in T.
+            print(0)
+            exit()
+        else:
+            table[i] = 0
+
+# Filter the numbers A.
+# A number is valid if:
+# - For every bit i where table[i] = 1, the number has the bit set.
+# - For every bit i where table[i] = 0, the number does not have the bit set.
+# The bits where table[i] = -1 are ignored for filtering.
+B = []
+for num in A:
+    valid = True
+    for i in range(18):
+        if table[i] == 1 and not (num >> i) & 1:
+            valid = False
+            break
+        if table[i] == 0 and (num >> i) & 1:
+            valid = False
+            break
+    if valid:
+        B.append(num)
+
+# Now, we only care about the "free" bits.
+# Let Jm be the number of free bits.
+Jm = table.count(-1)
+L = len(B)
+
+# If there are no free bits (Jm = 0), then the AND and OR are fixed.
+# The only valid set is the set of all numbers that passed the filter.
+# We must choose a non-empty subset of them.
+if Jm == 0:
+    if L == 0:
+        print(0)
+    else:
+        # The number of non-empty subsets of size <= K.
+        # This is sum_{j=1}^{min(L, K)} C(L, j)
+        ans = 0
+        for j in range(1, min(L, K) + 1):
+            ans = (ans + nCr(L, j, frac, fraci, MOD)) % MOD
+        print(ans)
+    exit()
+
+# For each number in B, we create a new representation 'res'
+# that only includes the free bits.
+# The bit positions in 'res' are re-indexed from 0 to Jm-1.
+B_reduced = []
+for num in B:
+    res = 0
+    for i in range(18):
+        if table[i] == -1:
+            if (num >> i) & 1:
+                # Find the index of this free bit
+                # This is inefficient but Jm is small (<=18)
+                # A better way is to precompute a mapping from original bit index to new index.
+                # Let's create a list of free bit indices.
+                pass
+    # Let's create a list of free bit indices first.
+    free_bit_indices = [i for i in range(18) if table[i] == -1]
+    # Now, map the original bits to the new representation.
+    res = 0
+    for new_idx, old_idx in enumerate(free_bit_indices):
+        if (num >> old_idx) & 1:
+            res |= (1 << new_idx)
+    B_reduced.append(res)
+
+# Now, the problem is transformed:
+# We have L numbers B_reduced, each with Jm bits.
+# We want to choose a non-empty subset of size <= K such that:
+# - The bitwise AND of the chosen numbers is 0 (because S has 0 in all free bits).
+# - The bitwise OR of the chosen numbers is (1<<Jm)-1 (because T has 1 in all free bits).
+
+# Let's build a graph G where G[i][j] is a bitmask representing which bits
+# are the same between B_reduced[i] and B_reduced[j].
+# This is used in the inclusion-exclusion principle.
+# G[i][j] will have a bit set at position k if B_reduced[i] and B_reduced[j]
+# have the same value at the k-th free bit.
+# This is equivalent to (B_reduced[i] ^ B_reduced[j]) ^ ((1<<Jm)-1)
+# Or more simply, (B_reduced[i] & B_reduced[j]) | (~B_reduced[i] & ~B_reduced[j])
+# Let's use the definition from the original code: G[i][j] = res where res is a bitmask
+# of indices jdx > idx such that B_reduced[idx] and B_reduced[jdx] have the same value
+# at bit i. This seems to be for a different purpose. Let's re-evaluate.
+
+# The original code's G matrix seems to be for a different inclusion-exclusion.
+# Let's try to understand the logic.
+# The goal is to count subsets where the AND is 0 and OR is (1<<Jm)-1.
+# This is equivalent to: for every free bit, at least one number has it 0 (for AND=0)
+#

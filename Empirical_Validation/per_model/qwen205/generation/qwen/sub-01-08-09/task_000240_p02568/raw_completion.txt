@@ -1,0 +1,95 @@
+```python
+        self.N = N = len(A)
+        self.MOD = MOD = 998244353
+        self.N0 = 1 << (N - 1).bit_length() if N > 0 else 1
+        self.data = [0] * (2 * self.N0)
+        self.lazy = [None] * (2 * self.N0)
+        self.fx = fx
+        self.ex = ex
+        self.fm = fm
+        
+        if initialize:
+            for i in range(N):
+                self.data[self.N0 + i] = A[i] % MOD
+            for i in range(self.N0 - 1, 0, -1):
+                self.data[i] = fx(self.data[2*i], self.data[2*i+1])
+        else:
+            pass
+    
+    def fa(self, ope, idx):
+        """
+        TO WRITE
+        """
+        k = (idx & -idx).bit_length()
+        return (ope[0]*self.data[idx] + (self.N0>>(k-1))*ope[1]) % MOD
+    
+    def __repr__(self):
+        s = []
+        l = []
+        for i in range(self.N0.bit_length()):
+            s.append(' '.join(map(str, self.data[1<<i:2<<i])))
+            l.append(' '.join(map(str, self.lazy[1<<i:2<<i])))
+        return '\n'.join((s, l))
+    
+    def _ascend(self, k):
+        while k > 1:
+            k //= 2
+            self.data[k] = self.fx(self.data[2*k], self.data[2*k+1])
+    
+    def _descend(self, k):
+        if self.lazy[k] is None:
+            return
+        c = (k & -k).bit_length()
+        for j in range(1, c+1):
+            idx = k >> (j-1)
+            if self.lazy[idx] is None:
+                continue
+            ope = self.lazy[idx]
+            self.lazy[2*idx] = ope if self.lazy[2*idx] is None else self.fm(ope, self.lazy[2*idx])
+            self.lazy[2*idx+1] = ope if self.lazy[2*idx+1] is None else self.fm(ope, self.lazy[2*idx+1])
+            self.data[2*idx] = self.fa(ope, 2*idx)
+            self.data[2*idx+1] = self.fa(ope, 2*idx+1)
+            self.lazy[idx] = None
+            
+    def query(self, l, r):
+        if l >= r:
+            return self.ex
+        L = l + self.N0
+        R = r + self.N0
+        sl = sr = self.ex
+        self._descend(L)
+        self._descend(R-1)
+        while L < R:
+            if R & 1:
+                R -= 1
+                sr = self.fx(self.data[R], sr)
+            if L & 1:
+                sl = self.fx(sl, self.data[L])
+                L += 1
+            L >>= 1
+            R >>= 1
+        return self.fx(sl, sr)
+    
+    def operate(self, l, r, x):
+        if l >= r:
+            return
+        Li = l + self.N0
+        Ri = r + self.N0
+        l0 = Li
+        r0 = Ri
+        while Li < Ri:
+            if Li & 1:
+                self.lazy[Li] = x if self.lazy[Li] is None else self.fm(x, self.lazy[Li])
+                self.data[Li] = self.fa(x, Li)
+                Li += 1
+            if Ri & 1:
+                Ri -= 1
+                self.lazy[Ri] = x if self.lazy[Ri] is None else self.fm(x, self.lazy[Ri])
+                self.data[Ri] = self.fa(x, Ri)
+            Li >>= 1
+            Ri >>= 1
+        self._descend(l0)
+        self._descend(r0-1)
+        self._ascend(l0)
+        self._ascend(r0-1)
+```

@@ -1,0 +1,89 @@
+```python
+    n = len(S)
+    # If the entire string is the same character, then we need to change every other character in T.
+    # Since T has K * n characters, the number of changes is (K * n) // 2.
+    if all(c == S[0] for c in S):
+        ans = (n * K) // 2
+    else:
+        # Count the number of consecutive same characters in S.
+        # For example, for "issii", the groups are [('i', 1), ('s', 2), ('i', 2)].
+        groups = []
+        current_char = S[0]
+        count = 1
+        for c in S[1:]:
+            if c == current_char:
+                count += 1
+            else:
+                groups.append((current_char, count))
+                current_char = c
+                count = 1
+        groups.append((current_char, count))
+
+        # Calculate the number of changes needed for a single copy of S.
+        # This is the sum of (length of group - 1) // 2 for each group.
+        single_changes = 0
+        for char, cnt in groups:
+            single_changes += (cnt - 1) // 2
+
+        # If K is 1, the answer is just the changes for a single copy.
+        if K == 1:
+            ans = single_changes
+        else:
+            # Check if the first and last groups of S are the same character.
+            # If they are, the concatenation will merge these groups.
+            # For example, "issii" + "issii" -> "issiiissii", merging the trailing 'i's and leading 'i's.
+            if groups[0][0] == groups[-1][0]:
+                # The merged group will have a length of (first group length) + (last group length).
+                # The number of changes in this merged group is (merged_length - 1) // 2.
+                # The total changes for K copies is:
+                # (changes in the middle K-2 copies) + (changes in the first and last copies, minus the overlapping part) + (changes in the merged group)
+                # = (K-2) * single_changes + (single_changes - (groups[0][1]-1)//2 - (groups[-1][1]-1)//2) + ((groups[0][1] + groups[-1][1] - 1) // 2)
+                # This simplifies to:
+                # (K-1) * single_changes + ((groups[0][1] + groups[-1][1] - 1) // 2 - (groups[0][1]-1)//2 - (groups[-1][1]-1)//2)
+                # Let a = groups[0][1], b = groups[-1][1]
+                # The term in parenthesis is: (a+b-1)//2 - (a-1)//2 - (b-1)//2
+                # If a and b are both even: (a+b-1)//2 = (a+b)/2 - 1, (a-1)//2 = a/2 - 1, (b-1)//2 = b/2 - 1.
+                # Term = (a+b)/2 - 1 - (a/2 - 1) - (b/2 - 1) = (a+b)/2 - 1 - a/2 + 1 - b/2 + 1 = 1.
+                # If a is even, b is odd: (a+b-1)//2 = (a+b-1)/2, (a-1)//2 = a/2 - 1, (b-1)//2 = (b-1)/2.
+                # Term = (a+b-1)/2 - (a/2 - 1) - (b-1)/2 = (a+b-1)/2 - a/2 + 1 - (b-1)/2 = (a+b-1 -a -b +1)/2 + 1 = 0 + 1 = 1.
+                # If a is odd, b is even: same as above, term is 1.
+                # If a and b are both odd: (a+b-1)//2 = (a+b-1)/2, (a-1)//2 = (a-1)/2, (b-1)//2 = (b-1)/2.
+                # Term = (a+b-1)/2 - (a-1)/2 - (b-1)/2 = (a+b-1 -a +1 -b +1)/2 = 1/2. This is not an integer.
+                # Let's re-derive.
+                # Total changes = (K-2) * single_changes + (changes in first copy) + (changes in last copy) - (overlap changes) + (changes in merged group)
+                # = (K-2) * single_changes + (groups[0][1]-1)//2 + (groups[-1][1]-1)//2 + (groups[0][1] + groups[-1][1] - 1) // 2
+                # This is not correct.
+                # Let's think differently.
+                # Total changes = (K * single_changes) - (overlap savings)
+                # The overlap savings is the number of changes saved by merging the first and last groups.
+                # Without merging, the changes for the first and last groups are (a-1)//2 and (b-1)//2.
+                # With merging, the changes for the new group is (a+b-1)//2.
+                # The savings is (a-1)//2 + (b-1)//2 - (a+b-1)//2.
+                # Let a = 2, b = 2. Savings = 0 + 0 - (3//2) = 0 - 1 = -1. This means we need 1 more change.
+                # Let a = 1, b = 1. Savings = 0 + 0 - (1//2) = 0 - 0 = 0.
+                # Let a = 3, b = 3. Savings = 1 + 1 - (5//2) = 2 - 2 = 0.
+                # Let a = 2, b = 3. Savings = 0 + 1 - (4//2) = 1 - 2 = -1.
+                # The formula for savings is: (a-1)//2 + (b-1)//2 - (a+b-1)//2
+                # This can be simplified to (a % 2 == 1 and b % 2 == 1) ? 0 : -1
+                # Let's check:
+                # a=2(e), b=2(e): (1+1-3//2)= (2-1)=1. Savings is -1. Formula gives 0. No.
+                # a=1(o), b=1(o): (0+0-1//2)=0. Savings is 0. Formula gives 0. Yes.
+                # a=3(o), b=3(o): (1+1-5//2)= (2-2)=0. Savings is 0. Formula gives 0. Yes.
+                # a=2(e), b=3(o): (0+1-4//2)= (1-2)=-1. Savings is -1. Formula gives 0. No.
+                # The savings is actually: (a+b-1)//2 - (a-1)//2 - (b-1)//2
+                # a=2,b=2: 3//2 - 1//2 - 1//2 = 1 - 0 - 0 = 1. Savings is 1.
+                # a=1,b=1: 1//2 - 0 - 0 = 0. Savings is 0.
+                # a=3,b=3: 5//2 - 2//2 - 2//2 = 2 - 1 - 1 = 0. Savings is 0.
+                # a=2,b=3: 4//2 - 1//2 - 2//2 = 2 - 0 - 1 = 1. Savings is 1.
+                # This seems to be the correct savings.
+                # So, total changes = K * single_changes - savings
+                # = K * single_changes - ((a+b-1)//2 - (a-1)//2 - (b-1)//2)
+                a = groups[0][1]
+                b = groups[-1][1]
+                savings = (a + b - 1) // 2 - (a - 1) // 2 - (b - 1) // 2
+                ans = K * single_changes - savings
+            else:
+                # If the first and last groups are different, there is no merging effect.
+                # The total changes is simply K times the changes for a single copy.
+                ans = K * single_changes
+```

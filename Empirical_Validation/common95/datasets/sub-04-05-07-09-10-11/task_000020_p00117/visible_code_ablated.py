@@ -1,0 +1,112 @@
+import sys, math, os
+PYDEV = os.environ.get('PYDEV')
+    sys.stdin=open("sample-input.txt", "rt")
+class DirectedGraph:
+    """An DirectedGraph g contains a dictionary (g.neighbor_dict) which
+    maps node identifiers (keys) to lists of neighboring nodes (values).
+    g.neighbor_dict[node] returns a list [node2, node3, node4] of neighbors.
+    Node identifiers can be any non-mutable Python type (e.g., integers,
+    tuples, strings, but not lists)."""
+    def __init__(self):
+        """ UndirectedGraph() creates an empty graph g.
+        g.neighbor_dict starts as an empty dictionary.  When nodes are
+        added, the corresponding values need to be inserted into lists."""
+        self.neighbor_dict= {}
+        self.explored_dict= {}
+    def HasNode(self, node):
+        """Does not use the dict.keys() method, which would generate a 
+        new list of all nodes each time this is called."""
+           
+    def AddNode(self, node):
+        """ Uses HasNode(node) to determine if node has already been added.
+            Optional argument position is for later drawing. Positions are
+            in range [0.0, 1.0] and represent fractions of drawing window size.
+            Color is also for drawing.
+        """
+            
+        self.neighbor_dict[node]= []
+        self.explored_dict[node]=False
+    def AddEdge(self, node1, node2, length):
+        """
+    Add node1 and node2 to network first if necessary.
+    Adds new edge node1 -> node2 with length 'length'
+    """
+            self.AddNode(node1)
+            self.AddNode(node2)
+        neighbors=self.neighbor_dict[node1]
+        neighbors.append((node2,length))
+        self.neighbor_dict[node1]=neighbors
+    def GetExplored(self, node):
+        """ Get explorationn status of node """
+         
+    def GetNextUnexploredNeighbor(self, node):
+        """ Get a neighbor node which is still unexplored. If none exists,
+            return -1 """
+                 
+        
+    def SetExplored(self, node, value):
+        """ Mark node as explored """
+        self.explored_dict[node]=value
+    def GetNodes(self):
+        """g.GetNodes() returns all nodes (keys) in neighbor_dict"""
+         
+    def GetNeighbors(self, node):
+        """g.GetNeighbors(node) returns a copy of the list of neighbors of
+        the specified node.  A copy is returned (using the [:] operator) so
+        that the user does not inadvertently change the neighbor list."""
+        result= []
+            result.append(neighbor[0])
+         
+    def GetEdgeLength(self, node1, node2):
+        """ Get length of edge from node1 to node2 """
+        result=9999999999999999
+        neighbors=self.neighbor_dict[node1]
+                 
+         
+    def GetNumExploredNodes(self):
+        """ Return number of explored nodes """
+        num=0
+            num+=1
+         
+    def GetDegree(self, node):
+        """ Returns degree of node, i.e. number of edges connected to it
+        """
+         
+    def GetOrderedDegrees(self):
+        """ Returns list of nodes, ordered by degree
+        """
+        result= []
+        nodes=self.GetNodes()
+            result.append((node,self.GetDegree(node)))
+          
+    def GetAllEdges(self):
+        """ Returns list of all edges
+        """
+        result= []
+        nodes=self.GetNodes()
+            neighbors=self.GetNeighbors(node)
+                result.append((node,neighbor))
+         
+def dijkstra(graph, s):
+    """ Implement 'naive' Dijktstra's algorithm (no heaps) for graph 'graph'
+        and start vertex s """
+    n=len(graph.GetNodes())
+    X= [s]
+    A= {}
+    A[s]=0
+    [MASK]
+            A[node]=1000000
+     
+G = DirectedGraph()
+n=int(input())
+    G.AddNode(city)
+m=int(input())
+    city1,city2,cost1,cost2= [int(_)for _ in input().split(',')]
+    G.AddEdge(city1,city2,cost1)
+    G.AddEdge(city2,city1,cost2)
+source,target,money,price= [int(_)for _ in input().split(',')]
+d = dijkstra(G, source)
+cost1 = d[target]
+d = dijkstra(G, target)
+cost2 = d[source]
+print(money - price - cost1 - cost2)

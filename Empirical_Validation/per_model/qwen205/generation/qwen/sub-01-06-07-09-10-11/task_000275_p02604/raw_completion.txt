@@ -1,0 +1,131 @@
+```python
+input = sys.stdin.buffer.readline
+def RD():  
+    return sys.stdin.buffer.readline().rstrip()
+def II():  
+    return int(RD())
+def MI():  
+    return map(int, RD().split())
+def MF():  
+    return float(RD())
+def LI():  
+    return list(map(int, RD().split()))
+def LF():  
+    return list(map(float, RD().split()))
+def TI():  
+    return tuple(map(int, RD().split()))
+def main():
+    n = II()
+    dx = [defaultdict(lambda: -1) for _ in range(n)]
+    dy = [defaultdict(lambda: -1) for _ in range(n)]
+    X = []
+    Y = []
+    P = []
+    for _ in range(n):
+        x, y, p = MI()
+        X.append(x)
+        Y.append(y)
+        P.append(p)
+    
+    # Precompute base cost (K=0): sum of min(|x|, |y|) * p for each citizen
+    # But actually for K=0, only the two main streets exist (x=0 and y=0), so distance = min(|x|, |y|)
+    # However, the problem says railroads are only along East-West Main Street (y=0) and North-South Main Street (x=0)
+    # So walking distance = min(|x_i|, |y_i|)
+    
+    # For general K, we choose K streets (some x-coordinates and some y-coordinates) to build railroads
+    # For each citizen at (x_i, y_i), distance = min( min_{x in chosen_x} |x_i - x|, min_{y in chosen_y} |y_i - y| )
+    
+    # We'll compute answers for K=0,1,...,n
+    ans = [0] * (n + 1)
+    
+    # For K=0: only x=0 and y=0 exist
+    base = 0
+    for i in range(n):
+        base += min(abs(X[i]), abs(Y[i])) * P[i]
+    ans[0] = base
+    
+    # For K >= 1, we consider all ways to choose K streets (some vertical x-lines and some horizontal y-lines)
+    # Since n <= 15, we can iterate over all subsets of residential areas and consider building railroads
+    # at their x-coordinates and y-coordinates
+    
+    # But note: we can build railroads at any integer coordinates, not just at the residential areas.
+    # However, it's known in such problems that optimal railroads are always at coordinates of existing points
+    # (because the cost function is piecewise linear and minima occur at data points)
+    
+    # So we consider all subsets of residential areas to choose which x-coordinates and y-coordinates to use
+    
+    # Let's try all possible ways to choose a subset S of residential areas, and for each, decide how many
+    # vertical (x) and horizontal (y) railroads to build from S, such that |S| = k (total railroads)
+    
+    # Actually, the problem asks for each K from 0 to n, the minimum S.
+    # We'll compute for each possible subset of railroads (represented by choosing some x's and y's)
+    # and then take the minimum for each K.
+    
+    # Since n is small (<=15), we can iterate over all 3^n possibilities? 
+    # But better: iterate over all subsets of residential areas to choose which ones provide coordinates.
+    # For each subset T of residential areas, we can build railroads at some of their x-coordinates and y-coordinates.
+    # But note: building at the same coordinate multiple times is redundant.
+    
+    # Alternative approach: iterate over all possible subsets of residential areas to choose which ones to "cover" by x-railroads
+    # and which by y-railroads, but with the constraint that each citizen is covered by the closer railroad.
+    
+    # Actually, the standard solution for this problem is:
+    # For each subset S of residential areas, consider building railroads at all x-coordinates of S and all y-coordinates of S.
+    # But that would be 2^n * 2^n = 4^n which is too big for n=15 (4^15 ~ 1e9).
+    
+    # Better: iterate over all possible splits: for each subset A of residential areas, we assign each citizen to be covered
+    # by either an x-railroad or a y-railroad. But the railroads are built at coordinates of some areas.
+    
+    # Known solution approach for this problem (from similar problems in AtCoder):
+    # For each subset of residential areas to choose as "x-locations", and subset for "y-locations", but ensuring
+    # that the total number of distinct coordinates is <= n, and we want to minimize cost for each total count.
+    
+    # Since n is only 15, we can iterate over all 3^n assignments: for each citizen, assign to be covered by x, by y, or by both.
+    # But actually, we choose a set of x-coordinates and y-coordinates, and then each citizen's cost is min(dist to x-set, dist to y-set).
+    
+    # We can iterate over all subsets of residential areas for x-coordinates and all subsets for y-coordinates, but that's O(3^n) if we allow overlap.
+    # Actually, we can iterate over all subsets X_coords (from the set of all X_i) and Y_coords (from all Y_i), but the number of distinct X_i and Y_i is at most n.
+    
+    # Since n <= 15, the number of distinct x-coordinates is at most 15, same for y. So total subsets: 2^15 * 2^15 = 2^30 ~ 1e9 which is too big.
+    
+    # Better: iterate over all subsets of residential areas to choose which ones provide x-coordinates and which provide y-coordinates, but allowing overlap.
+    # For each residential area i, it can be:
+    #   - not used at all
+    #   - used for x-coordinate only
+    #   - used for y-coordinate only
+    #   - used for both x and y coordinates
+    # So 4^n possibilities, which for n=15 is 4^15 = 2^30 ~ 1e9, too big.
+    
+    # However, note that we don't need to consider all 4^n: we only care about the total number of distinct railroads (K), and we want min cost for each K.
+    # We can use DP over subsets.
+    
+    # Standard solution for this problem (as seen in similar problems):
+    # Let dp[mask] = (min_cost, min_k) or rather, for each mask (subset of residential areas), 
+    # we consider building railroads at all x-coordinates of areas in mask and all y-coordinates of areas in mask.
+    # But then the number of railroads is |{X_i for i in mask}| + |{Y_i for i in mask}| - |{common coordinates}|? 
+    # Actually, no: if an area i is in mask, we build railroads at x_i and y_i, so total railroads = number of distinct x_i in mask + number of distinct y_i in mask.
+    
+    # But note: the same x-coordinate might appear for multiple areas, so we need to count distinct coordinates.
+    
+    # Alternative known solution (from ABC321 F, but this is a different problem):
+    # Actually, this problem is known as "Railroad and City" or similar.
+    
+    # Insight: For a fixed set of x-railroads and y-railroads, the cost for citizen i is:
+    #   min( min_{x in X} |x_i - x|, min_{y in Y} |y_i - y| )
+    # We want to minimize the total cost for each total number of railroads = |X| + |Y|.
+    
+    # Since n is small, we can iterate over all possible subsets of residential areas for X and Y, but we can do better by iterating over all subsets of residential areas and then for each subset, 
+    # consider building railroads at all x-coordinates of the subset and all y-coordinates of the subset. Then the number of railroads is the number of distinct x-coordinates in the subset plus the number of distinct y-coordinates in the subset.
+    
+    # But note: we might not need to build at all coordinates of the subset; however, if we build at a subset of the coordinates, the cost might be higher, so for a given subset of areas, building at all their coordinates is optimal for that subset.
+    
+    # Actually, the optimal solution for a given cost function will use coordinates that are in the set of X_i and Y_i, and for a given set of coordinates, the cost is fixed.
+    
+    # We can do:
+    #   Let X_all = sorted(set(X))
+    #   Let Y_all = sorted(set(Y))
+    #   But the number of distinct coordinates might be up to 15, so 2^15 * 2^15 is too big.
+    
+    # Another idea: iterate over all possible numbers of x-railroads and y-railroads, but that doesn't help directly.
+    
+    # Known solution from similar problems (e.g., ABC321 F is different, but there's a problem called "Railroad" in past contests):

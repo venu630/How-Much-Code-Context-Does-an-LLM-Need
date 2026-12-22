@@ -1,0 +1,90 @@
+The region of interest is the Miller–Rabin witness loop in `is_prime_mr`. That method is only called when `is_prime(n)` gets an `n` with `n >= 2000000` that has no prime factor at or below 97. The first such call happens on `S` itself, inside `find_factors`.
+
+**Primes as the main target.**
+- A prime `S` in [2·10^6, 10^8] runs the witness loop.
+- `find_factors` then returns immediately without entering the Pollard-rho loop.
+- The rest of `solve` stays fast: `powmod` takes O(log S) steps.
+
+The generator therefore draws a random start in that range and walks to the nearest prime by trial division. It walks upward first and falls back to searching downward near 10^8.
+
+**Avoiding the `return False` branch.** That branch would need a composite whose prime factors are all above 97, such as 1009·2003. On such inputs the reference's Pollard rho uses a linear map, and I couldn't confirm it finishes quickly. So the generator avoids those composites, and also uses no fully random large `S`.
+
+**Remaining draws.** Small `S` values (1–1000 and 1–36018) cover the general logic and the samples.
+
+**EXAMPLES.** They include the samples, 99999989 (the largest prime below 10^8), 10000019 (the smallest 8-digit prime) and 9999991 (the largest 7-digit prime). I'm less sure that 99999971 and 2000003 are prime. If either isn't, it is still a valid input.
+
+```python
+from hypothesis import strategies as st
+
+
+def _is_prime(n):
+    if n < 2:
+        return False
+    if n % 2 == 0:
+        return n == 2
+    i = 3
+    while i * i <= n:
+        if n % i == 0:
+            return False
+        i += 2
+    return True
+
+
+def _nearest_prime(start):
+    lo = 2000000
+    hi = 100000000
+    n = start
+    while n <= hi:
+        if _is_prime(n):
+            return n
+        n += 1
+    n = start
+    while n >= lo:
+        if _is_prime(n):
+            return n
+        n -= 1
+    return 99999989
+
+
+EXAMPLES = [
+    "1\n",
+    "2\n",
+    "123\n",
+    "36018\n",
+    "1000\n",
+    "99999989\n",
+    "10000019\n",
+    "9999991\n",
+    "99999971\n",
+    "2000003\n",
+]
+
+
+@st.composite
+def _large_prime(draw):
+    start = draw(st.integers(min_value=2000000, max_value=100000000))
+    p = _nearest_prime(start)
+    return "%d\n" % p
+
+
+@st.composite
+def _small(draw):
+    s = draw(st.integers(min_value=1, max_value=1000))
+    return "%d\n" % s
+
+
+@st.composite
+def _medium(draw):
+    s = draw(st.integers(min_value=1, max_value=36018))
+    return "%d\n" % s
+
+
+def inputs():
+    return st.one_of(
+        _large_prime(),
+        _large_prime(),
+        _large_prime(),
+        _small(),
+        _medium(),
+    )
+```

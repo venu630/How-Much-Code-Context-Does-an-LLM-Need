@@ -1,0 +1,154 @@
+```python
+import sys
+import collections
+import operator
+import itertools
+import bisect
+
+sys.setrecursionlimit(100000)
+
+def read_ints():
+    return list(map(int, input().split()))
+
+def read_ints_map():
+    return map(int, input().split())
+
+def read_int():
+    return int(input())
+
+def run_length_encode(x):
+    a = []
+    if not x:
+        return a
+    aa = x[0]
+    su = 1
+    for i in range(len(x) - 1):
+        if x[i] == x[i+1]:
+            su += 1
+        else:
+            a.append([aa, su])
+            aa = x[i+1]
+            su = 1
+    a.append([aa, su])
+    return a
+
+def join_str(x):
+    return " ".join(map(str, x))
+
+def max_matrix(x):
+    return max(map(max, x))
+
+class UnionFind:
+    def __init__(self):
+        self.parent = collections.defaultdict(lambda: None)
+        self.rank = collections.defaultdict(int)
+        self.size = collections.defaultdict(lambda: 1)
+
+    def _ensure_init(self, x):
+        if self.parent[x] is None:
+            self.parent[x] = x
+            self.rank[x] = 0
+            self.size[x] = 1
+
+    def find(self, x):
+        self._ensure_init(x)
+        if self.parent[x] != x:
+            self.parent[x] = self.find(self.parent[x])
+        return self.parent[x]
+
+    def union(self, x, y):
+        x = self.find(x)
+        y = self.find(y)
+        if x == y:
+            return
+        if self.rank[x] < self.rank[y]:
+            self.parent[x] = y
+            self.size[y] += self.size[x]
+        else:
+            self.parent[y] = x
+            self.size[x] += self.size[y]
+            if self.rank[x] == self.rank[y]:
+                self.rank[x] += 1
+
+    def get_size(self, x):
+        self._ensure_init(x)
+        return self.size[self.find(x)]
+
+    def is_connected(self, x, y):
+        return self.find(x) == self.find(y)
+
+    def get_roots(self):
+        roots = [(x, self.find(x)) for x in self.parent.keys()]
+        root = operator.itemgetter(1)
+        for _, group in itertools.groupby(sorted(roots, key=root), root):
+            yield [x for x, _ in group]
+
+def main():
+    H, W = read_ints()
+    grid = [input().strip() for _ in range(H)]
+
+    # We will create two separate grids for black and white nodes
+    # and connect them based on the alternating path condition.
+    # The idea is to use a bipartite graph and count pairs (u, v) where u is in black set, v is in white set,
+    # and they are in the same connected component.
+
+    # We'll use two Union-Find structures: one for black nodes and one for white nodes.
+    # But a more efficient way is to use a single structure and differentiate nodes by (i, j, color)
+    # or use a single structure and connect nodes of opposite colors.
+
+    # Let's use a single Union-Find structure. We'll represent a black cell at (i, j) as (i, j, 0)
+    # and a white cell at (i, j) as (i, j, 1). This way, we can ensure that we only connect
+    # nodes of opposite colors.
+
+    uf = UnionFind()
+    directions = [(0, 1), (1, 0), (0, -1), (-1, 0)]
+
+    for i in range(H):
+        for j in range(W):
+            if grid[i][j] == '#':
+                current_color = 0
+            else:
+                current_color = 1
+
+            for di, dj in directions:
+                ni, nj = i + di, j + dj
+                if 0 <= ni < H and 0 <= nj < W:
+                    if grid[ni][nj] == '#':
+                        neighbor_color = 0
+                    else:
+                        neighbor_color = 1
+
+                    if current_color != neighbor_color:
+                        # Connect current cell with neighbor
+                        # We use (i, j, current_color) and (ni, nj, neighbor_color)
+                        # But since current_color != neighbor_color, we can just use (i, j) and (ni, nj)
+                        # and rely on the fact that they are different colors.
+                        # However, to be safe, we can use a tuple (i, j) as the key.
+                        uf.union((i, j), (ni, nj))
+
+    # Now, we need to count the number of pairs (black_cell, white_cell) that are in the same component.
+    # We will group all cells by their root in the Union-Find structure.
+    # For each component, we count the number of black cells (B) and white cells (W).
+    # The number of valid pairs in this component is B * W.
+    # The total answer is the sum of B * W for all components.
+
+    component_black = collections.defaultdict(int)
+    component_white = collections.defaultdict(int)
+
+    for i in range(H):
+        for j in range(W):
+            root = uf.find((i, j))
+            if grid[i][j] == '#':
+                component_black[root] += 1
+            else:
+                component_white[root] += 1
+
+    ans = 0
+    for root in component_black:
+        ans += component_black[root] * component_white[root]
+
+    print(ans)
+
+if __name__ == '__main__':
+    main()
+```

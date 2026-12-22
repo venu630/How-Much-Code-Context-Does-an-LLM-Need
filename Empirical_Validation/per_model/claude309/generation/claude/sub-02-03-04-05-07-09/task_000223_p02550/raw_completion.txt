@@ -1,0 +1,58 @@
+Looking at the problem, I need to find the sum of the first N terms of the sequence where A_1 = X and A_{n+1} = (A_n^2) % M.
+
+The key insight is that since values are bounded by M ≤ 10^5, the sequence must eventually cycle. I need to detect the cycle and use it to compute the sum efficiently for large N.
+
+Looking at the code structure:
+- Before the `[MASK]`, there's a loop that builds `seen` (mapping value to cumulative sum and step) and `stepsseen` (mapping step to cumulative sum)
+- The loop runs while X hasn't been seen before (implied by the structure)
+- After the mask, there's a print and timing code
+
+The `[MASK]` needs to handle the case where:
+1. N became 0 (we computed all N terms without finding a cycle) → print `ans`
+2. A cycle was detected → use the cycle to compute remaining sum
+
+Let me reconstruct the full logic. The loop before `[MASK]` runs while N > 0 and X not in seen. After the loop exits, either N == 0 or X is in seen (cycle detected).
+
+```python
+if N == 0:
+    print(ans)
+else:
+    # cycle detected
+    # seen[X] = (cumulative_sum_before_X, step_when_X_was_first_seen)
+    cycle_start_sum, cycle_start_step = seen[X]
+    # current step is `steps`, cycle length is steps - cycle_start_step
+    cycle_length = steps - cycle_start_step
+    # sum of one full cycle
+    cycle_sum = ans - cycle_start_sum
+    # remaining steps needed: N
+    full_cycles = N // cycle_length
+    remainder = N % cycle_length
+    ans += full_cycles * cycle_sum
+    if remainder > 0:
+        # sum from cycle_start_step to cycle_start_step + remainder - 1
+        # stepsseen[cycle_start_step + remainder] - stepsseen[cycle_start_step] ... 
+        # stepsseen[s] = cumulative sum up to but not including step s
+        ans += stepsseen[cycle_start_step + remainder] - cycle_start_sum
+    print(ans)
+```
+
+Wait, let me re-examine. `seen[X] = (ans, steps)` is set before updating X, so `ans` at that point is the cumulative sum including X's contribution at step `steps`. Actually `ans += X` happens first, then `seen[X] = (ans, steps)`.
+
+So `seen[X]` stores the cumulative sum after adding X, and the step index when X was first encountered.
+
+When cycle is detected: X has been seen before at `cycle_start_step`. The sum from step `cycle_start_step` to current `steps-1` is `ans - cycle_start_sum`. That's one cycle of length `cycle_length = steps - cycle_start_step`.
+
+The remaining N terms all fall within cycles. `stepsseen[s]` = cumulative sum after step s.
+
+if N == 0:
+    print(ans)
+else:
+    cycle_start_sum, cycle_start_step = seen[X]
+    cycle_length = steps - cycle_start_step
+    cycle_sum = ans - cycle_start_sum
+    full_cycles = N // cycle_length
+    remainder = N % cycle_length
+    ans += full_cycles * cycle_sum
+    if remainder > 0:
+        ans += stepsseen[cycle_start_step + remainder] - cycle_start_sum
+    print(ans)

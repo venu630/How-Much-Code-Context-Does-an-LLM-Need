@@ -1,0 +1,148 @@
+```python
+sys.setrecursionlimit(10**7)
+import sys
+input = sys.stdin.readline
+
+def LI():
+    return list(map(int, input().split()))
+
+class Ruiwa:
+    def __init__(self, a):
+        h = len(a)
+        w = len(a[0])
+        self.H = h
+        self.W = w
+        self.R = [row[:] for row in a]
+        r = self.R
+        for i in range(h):
+            for j in range(w):
+                if j > 0:
+                    r[i][j] += r[i][j-1]
+                if i > 0:
+                    r[i][j] += r[i-1][j]
+                if i > 0 and j > 0:
+                    r[i][j] -= r[i-1][j-1]
+    
+    def search(self, x1, y1, x2, y2):
+        r = self.R
+        x1, y1, x2, y2 = x1, y1, x2, y2
+        res = r[y2][x2]
+        if x1 > 0:
+            res -= r[y2][x1-1]
+        if y1 > 0:
+            res -= r[y1-1][x2]
+        if x1 > 0 and y1 > 0:
+            res += r[y1-1][x1-1]
+        return res
+
+def solve():
+    while True:
+        n, m, s = map(int, input().split())
+        if n == 0 and m == 0 and s == 0:
+            break
+        a = [LI() for _ in range(n)]
+        ruiwa = Ruiwa(a)
+        total = ruiwa.R[-1][-1]
+        fm = {}
+        
+        def _f(x1, y1, x2, y2):
+            key = (x1, y1, x2, y2)
+            if key in fm:
+                return fm[key]
+            
+            t = ruiwa.search(x1, y1, x2, y2)
+            # If total demand of this region is <= s, we can have it as a single group
+            if t <= s:
+                fm[key] = (1, s - t)
+                return fm[key]
+            
+            # Try all possible vertical and horizontal splits
+            r = (1, t)  # worst case: one group with demand t (which exceeds s, so invalid)
+            best = None
+            
+            # Try vertical splits
+            for x in range(x1, x2):
+                r1 = _f(x1, y1, x, y2)
+                r2 = _f(x+1, y1, x2, y2)
+                if r1[0] == -1 or r2[0] == -1:
+                    continue
+                total_groups = r1[0] + r2[0]
+                max_suppressed = min(r1[1], r2[1])
+                # The suppressed demand is the max of the two regions' suppressed demands
+                # But actually, when we have multiple groups, the suppressed demand is total - min_group_demand
+                # However, the problem defines suppressed demand as the greatest total demand of all but one group
+                # So for a grouping, the suppressed demand = total_demand - min_group_demand
+                # But in our recursive structure, we need to track the minimum group demand in the subtree
+                # Actually, looking at the problem again: "maximum suppressed demand" = max over all groups of (total_demand - group_demand)
+                # = total_demand - min_group_demand
+                
+                # But in our DP, we want to track the minimum group demand in the region, and the number of groups
+                # However, the current code seems to track (num_groups, min_suppressed_demand) where suppressed_demand = s - (total - min_group_demand)
+                # Actually, the reserve power is s - max_suppressed_demand = s - (total - min_group_demand) = (s - total + min_group_demand)
+                # But the problem says reserve power = s - max_suppressed_demand
+                
+                # Let's reinterpret: for a region, if we split into groups, the max suppressed demand is total_demand - min_group_demand
+                # So reserve power = s - (total_demand - min_group_demand)
+                # But we want to maximize number of groups, then maximize reserve power
+                
+                # In the DP state, we should track (num_groups, min_group_demand) for the region
+                # Then suppressed demand = total_demand - min_group_demand
+                # Reserve power = s - (total_demand - min_group_demand)
+                
+                # But the current code uses (num_groups, min_suppressed_demand) which seems to be s - suppressed_demand = reserve_power
+                # So min_suppressed_demand = reserve_power = s - (total_demand - min_group_demand)
+                # => min_group_demand = total_demand - (s - min_suppressed_demand) = total_demand - s + min_suppressed_demand
+                
+                # Actually, looking at the sample: 
+                # First sample: 3x3 grid, s=33, total=4+4+2+2+9+6+6+5+3=41
+                # Output: 4 groups, reserve=1 => max_suppressed=32 => min_group_demand=41-32=9
+                # So reserve = s - max_suppressed = 33-32=1
+                
+                # In the DP, for a region, we want to track (num_groups, min_group_demand)
+                # Then for the whole region, max_suppressed = total_demand - min_group_demand
+                # Reserve = s - (total_demand - min_group_demand)
+                
+                # But the current code uses (num_groups, reserve_power) where reserve_power = s - max_suppressed
+                # So reserve_power = s - (total_demand - min_group_demand)
+                # => min_group_demand = total_demand - s + reserve_power
+                
+                # However, the current code has:
+                #   r = (1, t)  # t is the total demand of the region
+                #   Then when combining: tr = (r1[0]+r2[0], min(r1[1], r2[1]))
+                #   So it's tracking reserve_power in the second component
+                
+                # But if a region has total demand t, and we keep it as one group, then:
+                #   max_suppressed = t - t = 0? No, that's not right.
+                # Actually, if there's only one group, then the "all but one group" is empty, so suppressed demand = 0?
+                # But the problem says: "the greatest total demand of the all but one group"
+                # If there's only one group, then there's no "all but one group" — but the problem likely means that when there's only one group, 
+                # the suppressed demand is the total demand of the other groups, which is 0.
+                # But that doesn't match the sample.
+                
+                # Let me re-read: "the maximum suppressed demand of the grouping, which is the greatest total demand of the all but one group"
+                # So if there are k groups, for each group i, suppressed_i = total_demand - group_i_demand
+                # max_suppressed = max_i suppressed_i = total_demand - min_i group_i_demand
+                
+                # For a single group: k=1, suppressed_1 = total_demand - group_1_demand = 0
+                # So reserve_power = s - 0 = s
+                # But in the sample, if we had 1 group, reserve_power would be 33 - (41-41) = 33, but that's not the case.
+                
+                # Actually, the problem states: "the supply capacity is less than the total demand of the area"
+                # So with 1 group, suppressed demand = total_demand - group_demand = 0? That doesn't make sense.
+                
+                # I think I misinterpreted. Let me read again: "the greatest total demand of the all but one group"
+                # "all but one group" means the sum of all groups except one.
+                # So for group i, the demand of "all but group i" = total_demand - group_i_demand
+                # So max_suppressed = max_i (total_demand - group_i_demand) = total_demand - min_i group_i_demand
+                
+                # For the whole area with 1 group: total_demand = 41, group_1_demand = 41, so suppressed = 41-41=0
+                # But the problem says the supply capacity is less than total demand, so 0 <= s is always true, but that's not the constraint.
+                
+                # The constraint is: "the maximum suppressed demand of the grouping ... is no more than the supply capacity"
+                # So 0 <= s is always true, but that can't be because then we could have 1 group always.
+                # But the problem says: "the supply capacity is less than the total demand", so with 1 group, suppressed=0 <= s is always true.
+                # But the sample output has 4 groups, not 1.
+                
+                # The key is condition 3: "The grouping has the largest number of groups among the groupings that satisfy the above conditions 1 and 2."
+                # So we want as many groups as possible, but condition 2: max_suppressed <= s.
+                # With more groups, min_group_demand decreases, so max_sup

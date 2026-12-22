@@ -1,0 +1,63 @@
+Looking at this problem, I need to understand what's happening:
+
+1. We have a grid with H+1 rows and W columns
+2. For each row i, columns A_i through B_i are blocked (can't move down from them)
+3. For each k, find minimum moves to reach row k+1 from the top
+
+The code uses a `MultisetBIT` to track reachable destination columns, and `destination_to_cost` maps column to minimum cost to reach it.
+
+The `[MASK]` section needs to:
+1. For each reachable column in the current row, if it's in the blocked range [A, B], we need to move right to get past B, or left to get before A
+2. Update destinations and costs accordingly
+3. Build the min_heapq
+
+Looking at the logic:
+- `start_point` is the first reachable column >= A (lower_bound of A)
+- We need to handle columns in [A, B] that are blocked - they need to move right to B+1
+- Columns outside [A, B] can move down directly
+
+The key insight: for blocked columns in [A, B], the cheapest way is to move right to B+1 (cost = B+1 - col) or left to A-1 (cost = col - (A-1)).
+
+For each column in [A, B] that's reachable, we update destination B+1 with cost = destination_to_cost[col] + (B+1 - col), if B+1 <= W-1.
+
+Then rebuild min_heapq from remaining destinations.
+
+```python
+    from heapq import heappush, heappop
+    
+    # Process blocked columns [A, B]
+    # For columns in [A, B], they must move right to B+1
+    new_cost_at_B1 = None
+    
+    point = start_point
+    while point is not None and point <= B:
+        col_cost = destination_to_cost[point]
+        # Cost to move right from point to B+1
+        if B + 1 <= W - 1:
+            move_cost = col_cost + (B + 1 - point)
+            if new_cost_at_B1 is None or move_cost < new_cost_at_B1:
+                new_cost_at_B1 = move_cost
+        destination.remove(point)
+        del destination_to_cost[point]
+        change_dest_flg = True
+        point = destination.lower_bound(A) if destination.count_range(A, B) > 0 else None
+        if point is not None and point > B:
+            break
+        if destination.count_range(A, B) == 0:
+            break
+        point = destination.lower_bound(A)
+    
+    if new_cost_at_B1 is not None:
+        if B + 1 <= W - 1:
+            if B + 1 not in destination_to_cost or destination_to_cost[B + 1] > new_cost_at_B1:
+                if B + 1 in destination_to_cost:
+                    destination.remove(B + 1)
+                destination_to_cost[B + 1] = new_cost_at_B1
+                destination.add(B + 1)
+    
+    # Rebuild min_heapq
+    min_heapq = []
+    to_delete = []
+    for col, cost in destination_to_cost.items():
+        heappush(min_heapq, cost)
+```

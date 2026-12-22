@@ -1,0 +1,56 @@
+sys.setrecursionlimit(10**6)
+
+    print(*x, file=sys.stderr)
+    table= [0]* (K+1)
+    for i in range(XS[0] + 1):
+        table[i]=1
+    for i in range(1, N):
+        v=0
+        newtable= [0]* (K+1)
+        accum= [0]* (K+1)
+        acc=0
+        for j in range(K + 1):
+            acc+=table[j]
+            accum[j]=acc
+        [MASK]
+        table=newtable
+    return table[K]
+    N,K=map(int,input().split())
+    XS=list(map(int,input().split()))
+    print(solve(N, K, XS))
+    """
+    >>> as_input(T1)
+    >>> main()
+    5
+    """
+    """
+    >>> as_input(T2)
+    >>> main()
+    0
+    """
+    """
+    >>> as_input(T3)
+    >>> main()
+    1
+    """
+    doctest.testmod()
+    "use in test, use given string as input file"
+    global read,input
+    f=io.StringIO(s.strip())
+        return bytes(f.readline(),"ascii")
+        return bytes(f.read(),"ascii")
+    print("compiling")
+    cc=CC('my_module')
+    cc.export('solve',solve.__doc__.strip().split()[0])(solve)
+    cc.compile()
+    exit()
+    input=sys.stdin.buffer.readline
+    read=sys.stdin.buffer.read
+        pass  
+        print("testing")
+        _test()
+        sys.exit()
+        input_as_file=open(sys.argv[1])
+        input=input_as_file.buffer.readline
+        read=input_as_file.buffer.read
+    main()

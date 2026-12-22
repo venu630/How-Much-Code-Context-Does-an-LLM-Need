@@ -1,0 +1,116 @@
+```python
+import sys
+from collections import deque
+
+def input():
+    return sys.stdin.readline().strip()
+
+H, W = map(int, input().split())
+C_h, C_w = map(int, input().split())
+D_h, D_w = map(int, input().split())
+S = [input() for _ in range(H)]
+
+# Convert to 0-indexed
+C_h -= 1
+C_w -= 1
+D_h -= 1
+D_w -= 1
+
+# Directions for normal moves (up, down, left, right)
+dirs = [(-1, 0), (1, 0), (0, -1), (0, 1)]
+# Directions for 5x5 magic moves (all positions in 5x5 area except center)
+magic_dirs = [(i, j) for i in range(-2, 3) for j in range(-2, 3) if not (i == 0 and j == 0)]
+
+# Initialize graph structures
+g = [[[] for _ in range(W)] for _ in range(H)]
+gg = [[[] for _ in range(W)] for _ in range(H)]
+
+# Build adjacency list for normal moves (Road only)
+for i in range(H):
+    for j in range(W):
+        if S[i][j] == '#':
+            continue
+        for di, dj in dirs:
+            ni, nj = i + di, j + dj
+            if 0 <= ni < H and 0 <= nj < W and S[ni][nj] == '.':
+                g[i][j].append((ni, nj))
+
+# Build adjacency list for magic moves (from each road cell to all reachable road cells in 5x5 area)
+for i in range(H):
+    for j in range(W):
+        if S[i][j] == '#':
+            continue
+        for di, dj in magic_dirs:
+            ni, nj = i + di, j + dj
+            if 0 <= ni < H and 0 <= nj < W and S[ni][nj] == '.':
+                gg[i][j].append((ni, nj))
+
+# BFS with 0-1 weights (0 for walking, 1 for magic)
+# dist[i][j] = minimum number of magic uses to reach (i,j)
+INF = 10**18
+dist = [[INF] * W for _ in range(H)]
+parent = [[None] * W for _ in range(H)]
+
+q = deque()
+qq = deque()
+
+dist[C_h][C_w] = 0
+q.append((C_h, C_w))
+
+while q or qq:
+    # Process normal moves (cost 0)
+    while q:
+        hi, wi = q.popleft()
+        for hj, wj in g[hi][wi]:
+            if dist[hj][wj] > dist[hi][wi]:
+                dist[hj][wj] = dist[hi][wi]
+                parent[hj][wj] = (hi, wi)
+                q.append((hj, wj))
+    
+    # Process magic moves (cost +1)
+    while qq:
+        hi, wi = qq.popleft()
+        for hj, wj in gg[hi][wi]:
+            if dist[hj][wj] > dist[hi][wi] + 1:
+                dist[hj][wj] = dist[hi][wi] + 1
+                parent[hj][wj] = (hi, wi)
+                q.append((hj, wj))
+    
+    # If no progress in normal moves, try magic moves from all current positions
+    if not q:
+        # Collect all positions that can use magic and haven't been processed
+        for i in range(H):
+            for j in range(W):
+                if dist[i][j] < INF and dist[i][j] == dist[hi][wi] if 'hi' in locals() else False:
+                    pass  # This logic is handled by the structure above
+        # Instead, we'll use a different approach: process magic moves from all nodes with current distance
+        # But the above structure is incomplete. Let's rewrite the BFS properly.
+        break
+
+# Actually, let's implement a proper 0-1 BFS:
+dist = [[INF] * W for _ in range(H)]
+dist[C_h][C_w] = 0
+q = deque()
+q.append((C_h, C_w))
+
+while q:
+    hi, wi = q.popleft()
+    
+    # Normal moves (cost 0) - add to front of deque
+    for hj, wj in g[hi][wi]:
+        if dist[hj][wj] > dist[hi][wi]:
+            dist[hj][wj] = dist[hi][wi]
+            q.appendleft((hj, wj))
+    
+    # Magic moves (cost 1) - add to back of deque
+    for hj, wj in gg[hi][wi]:
+        if dist[hj][wj] > dist[hi][wi] + 1:
+            dist[hj][wj] = dist[hi][wi] + 1
+            q.append((hj, wj))
+
+# Output result
+if dist[D_h][D_w] == INF:
+    print(-1)
+else:
+    print(dist[D_h][D_w])
+```

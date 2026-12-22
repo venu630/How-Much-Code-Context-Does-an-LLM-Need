@@ -1,0 +1,179 @@
+```python
+def main():
+    import sys
+    data = sys.stdin.read().split()
+    if not data:
+        return
+    
+    N = int(data[0])
+    K = int(data[1])
+    S = int(data[2])
+    T = int(data[3])
+    A = list(map(int, data[4:4+N]))
+    
+    MOD = 10**9 + 7
+    limit = 55
+    
+    # Precompute factorial, inverse factorial
+    frac = [1] * limit
+    for i in range(1, limit):
+        frac[i] = i * frac[i-1] % MOD
+        
+    fraci = [1] * limit
+    fraci[limit-1] = pow(frac[limit-1], MOD-2, MOD)
+    for i in range(limit-2, -1, -1):
+        fraci[i] = fraci[i+1] * (i+1) % MOD
+        
+    def nCr(a, b):
+        if a < 0 or b < 0 or a < b:
+            return 0
+        return frac[a] * fraci[b] % MOD * fraci[a-b] % MOD
+
+    # Precompute popcount for numbers up to 2^18
+    # Using a simple lookup table for numbers up to 2^18
+    max_bit = 1 << 18
+    popcount_table = [0] * max_bit
+    for i in range(max_bit):
+        popcount_table[i] = bin(i).count('1')
+    
+    # Precompute calc[n] = sum_{j=1}^{min(n, K)} C(n, j)
+    calc = [0] * (N + 1)
+    for n in range(N + 1):
+        total = 0
+        for j in range(1, min(n, K) + 1):
+            total = (total + nCr(n, j)) % MOD
+        calc[n] = total
+
+    # Filter numbers that satisfy (x & S) == S and (x | T) == T
+    B = []
+    for num in A:
+        if (num & S) == S and (num | T) == T:
+            B.append(num)
+            
+    L = len(B)
+    if L == 0:
+        print(0)
+        return
+        
+    # We need to find subsets of B with size between 1 and K
+    # such that the AND of the subset is S and the OR is T.
+    # Let's transform the numbers.
+    # Let x_i = B[i] ^ S. Then the condition on AND becomes:
+    # AND(x_i) = 0.
+    # The condition on OR becomes:
+    # OR(x_i) = T ^ S.
+    # Let U = T ^ S.
+    # So we need subsets where AND(x_i) = 0 and OR(x_i) = U.
+    
+    U = T ^ S
+    x_list = [num ^ S for num in B]
+    
+    # We will use inclusion-exclusion on the bits of U.
+    # Let F(mask) be the number of subsets of size 1..K
+    # such that OR(x_i) is a superset of mask and AND(x_i) is 0.
+    # The answer is F(U).
+    
+    # Let's define for each bit j in U, the set of numbers x_list that have the j-th bit set.
+    # We need to choose at least one number from each of these sets (for OR to cover U)
+    # and no number has a bit outside U (because OR must be exactly U, not more).
+    # Also, the AND of all chosen numbers must be 0.
+    
+    # Let's first filter numbers that have bits outside U.
+    valid_x_list = []
+    for x in x_list:
+        if (x | U) != U:
+            continue
+        valid_x_list.append(x)
+        
+    L_valid = len(valid_x_list)
+    if L_valid == 0:
+        print(0)
+        return
+        
+    # Now, we need to count subsets of valid_x_list of size 1..K
+    # such that the AND is 0 and the OR is U.
+    
+    # Let's use inclusion-exclusion on the bits of U.
+    # Let F(mask) be the number of subsets of size 1..K
+    # such that the AND is 0 and the OR is a superset of mask.
+    # The answer is F(U).
+    
+    # F(mask) can be computed by:
+    # For each bit j not in mask, we can ignore it.
+    # For each bit j in mask, we must choose at least one number with the j-th bit set.
+    # Also, the AND of all chosen numbers must be 0.
+    
+    # Let's define for each mask, the set of numbers x in valid_x_list
+    # such that (x & mask) == mask. This is not quite right.
+    # We need (x & U) must cover mask.
+    # So for each x, (x & U) must be a superset of mask.
+    # So x must have all bits in mask set.
+    
+    # So for a given mask, the numbers that can be chosen are those x where (x & mask) == mask.
+    # Let's call this set C(mask).
+    # The size of C(mask) is cnt[mask].
+    
+    # Now, the condition that the AND of the subset is 0 means that for every bit j in U,
+    # at least one number in the subset does not have the j-th bit set.
+    # This is equivalent to saying that the subset is not entirely contained in
+    # the set of numbers that have the j-th bit set, for any j.
+    
+    # So for a fixed mask, we want to count subsets of C(mask) of size 1..K
+    # such that for every bit j in U, the subset is not entirely contained in
+    # the set of numbers in C(mask) that have the j-th bit set.
+    
+    # This is getting complicated. Let's try another approach.
+    
+    # Let's think about the bits in U.
+    # For the OR to be U, for each bit j in U, at least one number in the subset must have the j-th bit set.
+    # For the AND to be 0, for each bit j in U, at least one number in the subset must not have the j-th bit set.
+    
+    # So for each bit j in U, the subset must contain at least one number with the j-th bit set
+    # and at least one number without the j-th bit set.
+    
+    # This is only possible if U is not 0. If U is 0, then the OR condition is trivially satisfied,
+    # and the AND condition is that the AND of the subset is 0.
+    # So for U=0, the answer is the number of non-empty subsets of size <=K
+    # such that the AND is 0.
+    
+    # Let's handle U=0 separately.
+    if U == 0:
+        # We need to count subsets of size 1..K with AND 0.
+        # Total subsets of size 1..K is sum_{k=1}^K C(L_valid, k).
+        # Subtract the subsets where the AND is not 0.
+        # For each non-zero mask, the number of subsets where all numbers have the mask set is C(cnt[mask], k).
+        # By inclusion-exclusion, the answer is:
+        # sum_{mask} (-1)^popcount(mask) * sum_{k=1}^K C(cnt[mask], k)
+        # where cnt[mask] is the number of x in valid_x_list such that (x & mask) == mask.
+        
+        ans = 0
+        full_mask = U
+        for mask in range(0, 1 << 18):
+            if (mask & U) != mask:
+                continue
+            cnt = 0
+            for x in valid_x_list:
+                if (x & mask) == mask:
+                    cnt += 1
+            # The number of subsets of size 1..K is calc[cnt]
+            # The sign is (-1)^popcount(mask)
+            sign = -1 if popcount_table[mask] % 2 == 1 else 1
+            ans = (ans + sign * calc[cnt]) % MOD
+        print(ans)
+        return
+        
+    # Now, U != 0.
+    # We need to count subsets where for each bit j in U, the subset contains at least one number with the j-th bit set
+    # and at least one number without the j-th bit set.
+    
+    # Let's denote the bits of U as b_1, b_2, ..., b_m.
+    # For each bit b_j, let A_j be the set of numbers in valid_x_list that have the b_j-th bit set.
+    # Let B_j be the set of numbers in valid_x_list that do not have the b_j-th bit set.
+    # We need to choose a subset that intersects every A_j and every B_j.
+    
+    # This is equivalent to choosing a subset that is not contained in the complement of A_j for any j,
+    # and not contained in the complement of B_j for any j.
+    # The complement of A_j is the set of numbers without the b_j-th bit set.
+    # The complement of B_j is the set of numbers with the b_j-th bit set.
+    
+    # So the forbidden subsets are those that are entirely contained in B_j for

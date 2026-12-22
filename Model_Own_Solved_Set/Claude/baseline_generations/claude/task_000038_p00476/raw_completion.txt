@@ -1,0 +1,62 @@
+Looking at the code, I need to understand the algorithm:
+
+1. We're on floor `floor` with stamina `H`, trying to reach floor `N`
+2. We use a priority queue to greedily choose the best healing spring to use
+3. The key insight: we simulate moving forward, adding springs we pass to the priority queue, and when we can't proceed (H <= 0 after consuming costs), we use the best spring available
+
+Let me trace through the logic:
+
+- `floor` starts at 1, we need to reach floor N
+- We move forward consuming stamina via `costs`
+- When stamina drops to 0 or below, we need to use a spring (greedily pick the best one we've passed)
+- The priority queue stores springs by how much they can replenish (negative, since it's a min-heap)
+
+The `[MASK]` section needs to:
+1. Advance `floor` forward while `H > 0` (stamina positive after consuming costs)
+2. Add springs encountered to the priority queue
+3. Stop when either we reach N or stamina becomes <= 0
+
+Looking at the code after the mask:
+- `if H > 0: return ans` - if after the loop H > 0, we reached N
+- Then it pops from pq to use a spring
+
+The pq stores `(replenish, replenish_orig, f, orig_H)` where:
+- `replenish` = negative of healing amount (min-heap trick) or amount needed
+- After popping: `H = min(orig_H - replenish, MAX_H)` and `floor = f`
+
+So `replenish` seems to be `orig_H - min(orig_H + well, MAX_H)` = `max(orig_H + well - MAX_H, 0) - well`... 
+
+Actually: `H = min(orig_H - replenish, MAX_H)` means `replenish = orig_H - new_H`. To maximize new_H, minimize `replenish`. So `replenish = orig_H - min(orig_H + well_i, MAX_H)`.
+
+We want to minimize `replenish` (most healing), so we push `(orig_H - min(orig_H + hi, MAX_H), ...)`.
+
+The loop should advance floor, subtract costs, add springs to heap, and stop when H <= 0 or floor >= N:
+
+```python
+        while floor < N and H > 0:
+            heappush(pq, (H - min(H + wells[floor-1], MAX_H), H - min(H + wells[floor-1], MAX_H) - (H - min(H + wells[floor-1], MAX_H)), floor, H))
+```
+
+Wait, let me re-read. `replenish_orig` and `orig_H` suggest we store the state when we were at that floor. Let me reconsider:
+
+When at floor `f` with stamina `orig_H`, using spring gives `min(orig_H + hi, MAX_H)`. The "replenish" = `orig_H - min(orig_H + hi, MAX_H)` (negative = gain). To minimize replenish = maximize healing.
+
+```python
+        while floor < N and H > 0:
+            hi = wells[floor - 1]
+            replenish = H - min(H + hi, MAX_H)  # negative of actual gain
+            heappush(pq, (replenish, replenish, floor, H))
+            H -= costs[floor - 1]
+            floor += 1
+```
+
+But `replenish_orig` seems unused in the pop. Let me just fill it correctly:
+
+```python
+        while floor < N and H > 0:
+            hi = wells[floor - 1]
+            replenish = H - min(H + hi, MAX_H)
+            heappush(pq, (replenish, replenish, floor, H))
+            H -= costs[floor - 1]
+            floor += 1
+```

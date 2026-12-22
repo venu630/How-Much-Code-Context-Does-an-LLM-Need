@@ -1,0 +1,46 @@
+The loop in lines 98–107 runs only when `d = (n-1)(n-2)/2 - k` is positive, so it needs `k < (n-1)(n-2)/2`. Larger values of `d` also drive the `m == n` wrap-around branch, including the special `l == 1` jump.
+
+- **Generator bias:** about 75% of draws pick `k` below that limit, and some of those use `k = 0` or a small `k` to make `d` large. The remaining draws cover `k` at or above the limit, which prints `-1`, or any `k` in the full valid range.
+- **`n = 2` case:** the limit is 0, so `d` is never positive and the loop cannot run there. That size still appears in the examples as a boundary case.
+- **Size:** the largest output is `n = 100, k = 0`, about 4950 edges, which is still fast.
+
+```python
+from hypothesis import strategies as st
+
+EXAMPLES = [
+    "5 3\n",
+    "5 8\n",
+    "2 0\n",
+    "2 1\n",
+    "3 0\n",
+    "3 1\n",
+    "4 0\n",
+    "100 0\n",
+    "100 4851\n",
+    "100 4850\n",
+    "50 100\n",
+]
+
+
+@st.composite
+def _gen(draw):
+    n = draw(st.integers(min_value=2, max_value=100))
+    lim = (n - 1) * (n - 2) // 2
+    full = n * (n - 1) // 2
+    mode = draw(st.integers(min_value=0, max_value=9))
+    if mode <= 6 and lim > 0:
+        # region of interest: d > 0
+        k = draw(st.integers(min_value=0, max_value=lim - 1))
+    elif mode == 7 and lim > 0:
+        # large d, many wrap-arounds
+        k = draw(st.integers(min_value=0, max_value=min(lim - 1, 5)))
+    elif mode == 8:
+        k = draw(st.integers(min_value=lim, max_value=full))
+    else:
+        k = draw(st.integers(min_value=0, max_value=full))
+    return f"{n} {k}\n"
+
+
+def inputs():
+    return _gen()
+```

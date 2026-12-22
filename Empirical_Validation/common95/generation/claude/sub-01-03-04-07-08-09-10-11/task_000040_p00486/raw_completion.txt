@@ -1,0 +1,84 @@
+Looking at this problem, I need to:
+
+1. Find the optimal landing intersection to minimize total travel time
+2. Santa goes from landing point to each house and back (except the last trip doesn't need to return)
+3. Total time = sum of 2 * manhattan_distance(landing, house_i) for all i, minus the maximum distance (since last trip doesn't need return)
+
+So: total_time = 2 * sum(dist(p, house_i)) - max(dist(p, house_i))
+
+For Manhattan distance from point (px, py):
+- sum of |px - xi| + |py - yi| = sum|px-xi| + sum|py-yi|
+- These are separable!
+
+For a fixed px, sum|px-xi| can be computed efficiently using sorted x coordinates.
+Similarly for py.
+
+The optimal px minimizes sum|px-xi| (median), and optimal py minimizes sum|py-yi| (median).
+
+But we also subtract max(dist), which couples x and y. The maximum distance from (px,py) to any house is max(|px-xi| + |py-yi|).
+
+The candidate landing points: since the optimal x is the median of x-coordinates and optimal y is median of y-coordinates, but due to the max term, we need to check candidates. The maximum distance is achieved at one of the N houses, so we can iterate over each house as the "farthest" one.
+
+For each house i being the farthest, we want to minimize:
+2*(sum_dist_x(px) + sum_dist_y(py)) - (|px-xi| + |py-yi|)
+
+This separates into x and y:
+minimize [2*sum|px-xj| - |px-xi|] + [2*sum|py-yj| - |py-yi|]
+
+For each house i, I can find optimal px and py independently.
+
+For the x-part with fixed xi: minimize f(px) = 2*sum|px-xj| - |px-xi|
+This is piecewise linear, optimal at one of the x-coordinates.
+
+Given N up to 1e5, and for each house we need O(log N) to evaluate, total O(N log N).
+
+Let me implement the evaluation using prefix sums on sorted arrays.
+
+```python
+import bisect
+
+def sum_abs(sorted_lst, cum_sum, total, p):
+    idx = bisect.bisect_left(sorted_lst, p)
+    left = idx * p - (cum_sum[idx] if idx > 0 else 0)
+    right = (total - (cum_sum[idx] if idx > 0 else 0) - p * (len(sorted_lst) - idx))
+    return left + right
+
+def best_coord(sorted_lst, cum_sum, total, xi, W_or_H):
+    # minimize 2*sum|p-xj| - |p-xi|, p in [1, W_or_H]
+    # check candidates: sorted_lst values near median-ish
+    # Actually check all sorted_lst values
+    best_val = INF
+    best_p = 10**10
+    for p in sorted_lst:
+        val = 2 * sum_abs(sorted_lst, cum_sum, total, p) - abs(p - xi)
+        if val < best_val or (val == best_val and p < best_p):
+            best_val = val
+            best_p = p
+    return best_val, best_p
+```
+
+Wait, this would be O(N^2). I need to find optimal p analytically for each i.
+
+The function g(p) = 2*sum|p-xj| - |p-xi| is piecewise linear with breakpoints at xj values. The slope changes at each xj. The minimum is at one of the breakpoints.
+
+But checking all N breakpoints for each of N houses is O(N^2). For N=1e5 this might be too slow in Python but let me try with the structure given.
+
+Looking at the masked section - it's inside the `for i in range(n)` loop. The answer update logic should be there.
+
+```python
+import bisect
+def eval_coord(sorted_lst, cum_sum, total, p):
+    idx = bisect.bisect_left(sorted_lst, p)
+    left = idx * p - (cum_sum[idx] if idx > 0 else 0)
+    right = total - (cum_sum[idx] if idx > 0 else 0) - p * (len(sorted_lst) - idx)
+    return left + right
+```
+
+The [MASK] is the answer update. Based on context, it should be:
+
+```python
+if val < ans or (val == ans and (cx < ansx or (cx == ansx and cy < ansy))):
+            ans = val
+            ansx = cx
+            ansy = cy
+```

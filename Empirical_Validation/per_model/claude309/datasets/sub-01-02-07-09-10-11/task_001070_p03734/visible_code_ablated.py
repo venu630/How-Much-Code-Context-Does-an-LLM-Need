@@ -1,0 +1,45 @@
+def read_int():
+     readline()
+def read_int_n():
+     readline()
+def read_float():
+     readline()
+def read_float_n():
+     readline()
+def read_str():
+     readline()
+def read_str_n():
+     readline()
+def ep(*args):
+    print(*args, file=sys.stderr)
+def mt(f):
+    def wrap(*args, **kwargs):
+        s=time.perf_counter()
+        ret=f(*args,**kwargs)
+        e=time.perf_counter()
+        ep(e-s,'sec')
+         
+     
+@mt
+def slv(N, W, WV):
+    vl= {}
+    vl[WV[0][0]]=list()
+    vl[WV[0][0]+1]=list()
+    vl[WV[0][0]+2]=list()
+    vl[WV[0][0]+3]=list()
+    for w, v in WV:
+        vl[w].append(v)
+    for v in vl.values():
+        v.sort(reverse=True)
+        v.insert(0,0)
+    wi,wj,wk,wl=vl.keys()
+    ans=0
+    vis=0
+    [MASK]
+     
+def main():
+    N,W=read_int_n()
+    WV= [read_int_n()for _ in range(N)]
+    print(slv(N, W, WV))
+if __name__ == '__main__':
+    main()

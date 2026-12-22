@@ -1,0 +1,45 @@
+Looking at this problem, I need to find the minimum spanning tree of a grid graph where:
+- Vertical edges (connecting (i,j) to (i+1,j)) have cost p_i, and there are (H+1) such edges for each i
+- Horizontal edges (connecting (i,j) to (i,j+1)) have cost q_j, and there are (W+1) such edges for each j
+
+Key insight: For a vertical edge with cost p_i, we need to pick H+1 columns worth... wait, let me think again.
+
+Actually, the MST insight: We need to connect (W+1)*(H+1) nodes. We need (W+1)*(H+1)-1 edges.
+
+For each p_i (vertical road between x=i and x=i+1), if we use it, we use it for ALL H+1 values of j (cost p_i each), giving total cost p_i*(H+1). But we only need ONE such vertical connection to connect the two columns... 
+
+The key insight for this problem: Sort all p_i and q_j together. Use Kruskal's algorithm but treat each p_i as connecting "all rows at x=i to x=i+1" and each q_j as connecting "all columns at y=j to y=j+1".
+
+When we add a vertical edge p_i, it connects (H+1) pairs but in MST context, we need to think about how many components it merges. 
+
+The standard approach: Think of it as MST where we have (W+1) vertical "strips" and (H+1) horizontal "strips". When we add p_i, it merges two adjacent x-strips across all y values. The number of edges actually added = number of connected components merged = (H+1) if no horizontal edges added yet between those strips.
+
+Actually the correct approach: Sort all edges. When adding a p_i edge, it contributes p_i * (current number of horizontal groups) to the cost. When adding q_j, it contributes q_j * (current number of vertical groups).
+
+Initially: cnt_p = H+1 (horizontal segments count), cnt_q = W+1 (vertical segments count).
+
+Each time we use a p_i edge, cost += p_i * cnt_p, then cnt_q decreases by 1 (we merged two vertical groups).
+Each time we use a q_j edge, cost += q_j * cnt_q, then cnt_p decreases by 1.
+
+We sort all p and q together and greedily pick smallest, tracking counts.
+
+The mask replaces the missing part in the main logic. Looking at the code structure with heapq and the push of `[q,,]` (which has a bug suggesting `q_j` and index), the mask likely fills in the heappush for q:
+
+`heapq.heappush(PQ,[q,j,1])`
+
+But looking more carefully at the overall structure, the [MASK] seems to be the main computation block. Given the surrounding code context with PQ being a priority queue mixing p and q values, the mask is likely the core MST computation:
+
+```python
+cnt_p = H + 1
+cnt_q = W + 1
+ans = 0
+while PQ:
+    val, idx, typ = heapq.heappop(PQ)
+    if typ == 0:  # p edge
+        ans += val * cnt_p
+        cnt_q -= 1
+    else:  # q edge
+        ans += val * cnt_q
+        cnt_p -= 1
+print(ans)
+```

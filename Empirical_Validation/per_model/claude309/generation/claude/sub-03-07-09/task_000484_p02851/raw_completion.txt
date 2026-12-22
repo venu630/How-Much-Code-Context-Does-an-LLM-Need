@@ -1,0 +1,53 @@
+Looking at the code, I need to understand the sliding window approach being used when `K <= N`.
+
+The algorithm uses a sliding window of size K over the array `u` (which contains prefix sums mod K, adjusted by index). We need to count pairs `(i, j)` where `i < j` and `u[i] == u[j]`, which means the subarray from `i+1` to `j` satisfies the condition.
+
+When `K <= N`, we use a sliding window counter of size K. The window slides from position `[0..K-1]` to `[1..K]`, etc.
+
+Looking at the initialization:
+- `s = u[:K]` - first K elements
+- Counter is initialized with these K elements
+- `ans += (current_count[u[0]] - 1)` - counts pairs where `u[0]` matches something in the window (excluding itself)
+
+The sliding window moves: at each step, we remove `u[i]` (the leftmost element going out) and add `u[i+K]` (the new rightmost element coming in). We count how many times `u[i]` appears in the remaining window.
+
+Wait, let me reconsider. The window of size K represents: for each starting index `i`, we look at elements `u[i], u[i+1], ..., u[i+K-1]`. We want pairs within distance K (since subarray length must be between 1 and K... actually no).
+
+Actually, since `u[i] = prefix_sum[i] - i mod K`, two indices `i < j` give a valid subarray if `u[i] == u[j]` AND `(j - i) mod K == 0`... No wait.
+
+Re-reading: `u[i] = (prefix[i] - i) % K`. A subarray from `i+1` to `j` has sum `prefix[j] - prefix[i]`, length `j - i`. Condition: `(prefix[j] - prefix[i]) % K == j - i`, i.e., `(prefix[j] - j) % K == (prefix[i] - i) % K`, i.e., `u[j] == u[i]`.
+
+So we just need all pairs with equal `u` values. The `else` branch (K > N) does this directly. The `if K <= N` branch uses a sliding window of size K - but why?
+
+Looking more carefully at the sliding window: it processes windows of size K. For each window position starting at index `i` (from 0 to N-K), it counts pairs. But this seems to double-count...
+
+Actually the pattern seems to be: for each `i` from 0 to N-K, the window is `[i, i+K)`. We count how many elements in `[i+1, i+K)` equal `u[i]`, then slide.
+
+The mask should:
+- Slide the window from position 1 to N-K+1
+- Remove old element, add new element
+- Count matches for the new leftmost element
+
+for i in range(1, N-K+1):
+    counter.remove(u[i-1])
+    counter.add(u[i+K-1])
+    current_count = counter.get_dict()
+    ans += (current_count[u[i]] - 1)
+
+Wait, but `counter.remove` decrements - need to check if that method exists. The code shows `self.dict[x] -= 1`.
+
+for i in range(1, N-K+1):
+    counter.remove(u[i-1])
+    counter.add(u[i+K-1])
+    current_count = counter.get_dict()
+    ans += (current_count.get(u[i], 0) - 1)
+
+But looking at the ans calculation pattern with `current_count[u[0]] - 1` (counts of u[i] minus 1 for itself):
+
+```python
+for i in range(1, N-K+1):
+    counter.remove(u[i-1])
+    counter.add(u[i+K-1])
+    current_count = counter.get_dict()
+    ans += (current_count[u[i]] - 1)
+```

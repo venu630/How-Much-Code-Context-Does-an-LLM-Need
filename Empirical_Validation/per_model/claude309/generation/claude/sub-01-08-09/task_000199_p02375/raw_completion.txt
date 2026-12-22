@@ -1,0 +1,72 @@
+Looking at the code, I need to understand what `heavylight_decomposition` should do.
+
+In Heavy-Light Decomposition, for each node we need to:
+1. Find the heavy child (child with largest subtree)
+2. Assign positions in the HLD order
+3. Set `head` for each chain
+
+Looking at the surrounding code structure:
+- `self.order` contains nodes in BFS order from `setroot`
+- `self.size` is computed in `setroot` (in the reverse order loop)
+- `heavylight_decomposition` needs to set up `self.head` and reorder positions
+
+The method needs to:
+1. Initialize `head` array
+2. For each node in order, find heavy child and assign it to continue the chain
+3. Update `self.order` to map node → position in HLD
+
+The `range_hld` uses `self.order[u]` as position and `self.head[u]` to find chain heads. So `self.order` maps node ID → HLD position.
+
+The decomposition traverses from root, assigning positions. Heavy child continues the chain (same head), light children start new chains.
+
+```python
+self.head = [0] * self.n
+pos = [0] * self.n
+cur = 0
+for node in self.order:
+    pos[node] = cur
+    cur += 1
+    heavy = -1
+    max_size = 0
+    for adj in self.tree[node]:
+        if self.parent[node] == adj:
+            continue
+        if self.size[adj] > max_size:
+            max_size = self.size[adj]
+            heavy = adj
+    if heavy != -1:
+        self.head[heavy] = self.head[node]
+    for adj in self.tree[node]:
+        if self.parent[node] == adj:
+            continue
+        if adj != heavy:
+            self.head[adj] = adj
+self.order = pos
+```
+
+Wait, but the BFS order doesn't guarantee heavy child comes first. HLD requires DFS with heavy child first. Let me reconsider - the `setroot` uses a stack (DFS), and `self.order` is DFS order. If we process heavy child last in the stack (so it's popped first), heavy children get consecutive positions.
+
+Actually, looking more carefully, the simplest correct implementation for the mask:
+
+self.head = [0] * self.n
+pos = [0] * self.n
+cur = 0
+for node in self.order:
+    pos[node] = cur
+    cur += 1
+    heavy = -1
+    max_size = 0
+    for adj in self.tree[node]:
+        if self.parent[node] == adj:
+            continue
+        if self.size[adj] > max_size:
+            max_size = self.size[adj]
+            heavy = adj
+    if heavy != -1:
+        self.head[heavy] = self.head[node]
+    for adj in self.tree[node]:
+        if self.parent[node] == adj:
+            continue
+        if adj != heavy:
+            self.head[adj] = adj
+self.order = pos

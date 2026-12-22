@@ -1,0 +1,36 @@
+class mymath:
+    pi=3.14159265358979323846264338
+    def pnum_eratosthenes(self, n):
+        ptable= [0for i in range(n+1)]
+        plist= []
+                plist.append(i)
+                    ptable[j]=1
+         
+    def gcd(self, a, b):
+             
+         
+    def lcm(self, a, b):
+         
+    def mul(self, A, B):
+        ans= []
+            c=0
+                c+=row*B[j]
+            ans.append(c)
+         
+class output:
+    def list(self, l):
+        l=list(l)
+            print(num, end="")
+                print(" ", end="")
+        print()
+def get_input():
+    N= []
+        try:
+            N.append(input())
+        except EOFError:
+            
+     
+input()
+input()
+    P.append([x for x in input().split()])
+    [MASK]

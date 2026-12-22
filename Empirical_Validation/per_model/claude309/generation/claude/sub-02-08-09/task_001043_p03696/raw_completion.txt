@@ -1,0 +1,60 @@
+Looking at this problem, I need to find the shortest correct bracket sequence that contains S as a subsequence (by insertion), and among shortest, find the lexicographically smallest.
+
+Let me think about the approach:
+
+1. First, I need to find the minimum insertions needed to make S a valid bracket sequence.
+2. Then find the lexicographically smallest such sequence.
+
+For minimum length: scan through S, track balance. If balance goes negative, we need to insert `(` at the front. At the end, if balance > 0, we need to insert `)` at the end.
+
+Actually, let me think more carefully. We need to insert characters into S (not just prepend/append).
+
+For lexicographically smallest shortest sequence:
+- We want to minimize length first, then minimize lexicographically.
+- To fix unmatched `)`, we prepend `(` characters.
+- To fix unmatched `(`, we append `)` characters.
+
+Let me verify with examples:
+- `())`: scan: `(` balance=1, `)` balance=0, `)` balance=-1. Need 1 `(` prepended. Unmatched `(` at end = 0. Result: `(())` ✓
+- `)))())`: balance goes -1,-2,-3,-2,-3,-2. Min balance = -3, need 3 `(` prepended. After prepending 3 `(`, final balance = 3 + (-2) = 1... wait let me recalculate.
+
+After prepending k `(` where k = max deficit, then scan again to find remaining unmatched `(`.
+
+For `)))())`: min_balance = -3 (need 3 `(` prepended). New string: `((()))())`. Now scan: balance ends at... `(((` +3, `)))` 0, `(` 1, `)` 0, `)` -1. Hmm that's wrong.
+
+Let me reconsider. Prepend 3 `(`: `(((`+`)))())` = `((()))())`. Scan: 1,2,3,2,1,0,1,0,-1. Still goes negative. Need one more `(`.
+
+Actually the standard approach: count how many `(` to prepend = number of times balance goes negative (track minimum), and `)` to append = remaining open brackets.
+
+For `)))())`: running balance: -1,-2,-3,-2,-3,-2. Need to prepend 3 `(`. After prepending 3, effective balances: 2,1,0,1,0,1... wait: start with 3, then `)` →2, `)` →1, `)` →0, `(` →1, `)` →0, `)` →-1. Still -1! Need 4 prepended.
+
+Let me just simulate properly: prepend enough `(` so minimum balance + prepended >= 0.
+
+min_balance = -3, so prepend 3. But then rescan with 3 added... the issue is the last `)` makes it go to -1 again with only 3 prepended. So need 4.
+
+The correct approach: prepend = abs(min running balance when it goes below 0, tracked cumulatively).
+
+Actually: track balance, whenever it goes negative, increment `need_open` and reset balance to 0. At end, `need_close` = balance.
+
+For `)))())`: `)` bal=-1→need_open=1,bal=0; `)` →-1→need_open=2,bal=0; `)` →-1→need_open=3,bal=0; `(` →1; `)` →0; `)` →-1→need_open=4,bal=0. need_close=0. Prepend 4 `(`, append 0. Result length = 6+4 = 10. `((((` + `)))())` = `((((` `)))())`. But expected `(((()))())` length 10. ✓
+
+For lexicographic smallest with prepended `(` and appended `)`, the result is just `(` * need_open + S + `)` * need_close.
+
+```python
+N = Scanner.int()
+S = Scanner.string()
+
+need_open = 0
+balance = 0
+for c in S:
+    if c == '(':
+        balance += 1
+    else:
+        balance -= 1
+    if balance < 0:
+        need_open += 1
+        balance = 0
+
+need_close = balance
+ans = '(' * need_open + S + ')' * need_close
+```

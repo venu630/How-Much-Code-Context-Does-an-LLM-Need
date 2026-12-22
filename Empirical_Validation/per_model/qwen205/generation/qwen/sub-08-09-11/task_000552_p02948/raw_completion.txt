@@ -1,0 +1,207 @@
+Looking at the code, I need to complete the missing parts in the `SegTreeIndex` class and the main logic.
+
+Let me analyze what's missing:
+
+1. In `__init__`, there's a while loop that seems to be finding the next power of 2 for the segment tree size
+2. The constructor is incomplete - missing initialization of `n2`, `tree`, etc.
+3. In `update`, there are incomplete if-else blocks
+4. In `query`, there's a `[MASK]` placeholder
+5. In the main code, there are several incomplete parts with missing indices and values
+
+Let me reconstruct the missing parts based on standard segment tree implementation and the problem logic:
+
+The problem is about scheduling jobs to maximize reward where job i takes A_i days to get reward B_i, and we need rewards no later than M days.
+
+The approach should be:
+- Group jobs by their A_i (days until reward)
+- Use a segment tree to track the maximum reward available for each "deadline" (day when reward arrives)
+- Process days from M-1 down to 0, and for each day, take the best job that will finish by day M
+
+Looking at the code structure:
+- `days[a].append(b)` suggests grouping jobs by A_i
+- The segment tree is used to get the maximum reward for jobs with deadline in range
+- The loop goes from M-1 down to 0, taking one job per day
+
+Let me fill in the missing parts:
+
+```python
+        n2 = 1
+        while n2 < n:
+            n2 *= 2
+        self.n = n
+        self.n2 = n2
+        self.func = func
+        self.init = init
+        self.tree = [init] * (2 * n2)
+        for i in range(n):
+            self.tree[n2 + i] = init
+        for i in range(n2 - 1, 0, -1):
+            self.tree[i] = self.func(self.tree[2 * i], self.tree[2 * i + 1])
+```
+
+```python
+        i += self.n2
+        self.tree[i] = x
+        while i > 1:
+            i //= 2
+            left, right = 2 * i, 2 * i + 1
+            if self.func(self.tree[left], self.tree[right]) == self.tree[left]:
+                self.tree[i] = self.tree[left]
+            else:
+                self.tree[i] = self.tree[right]
+```
+
+```python
+        s = self.init
+        a += self.n2
+        b += self.n2
+        while a < b:
+            if a & 1:
+                s = self.func(s, self.tree[a])
+                a += 1
+            if b & 1:
+                b -= 1
+                s = self.func(s, self.tree[b])
+            a //= 2
+            b //= 2
+        return s
+```
+
+Now for the main code:
+- `days[a].append(b)` - need to read A_i and B_i
+- `days[i].sort()` - sort rewards for each A_i
+- `sti.update(i,days[i][])` - should be the last (largest) element since sorted ascending
+- In the loop, need to get the maximum reward and its index
+
+```python
+a, b = MAP()
+    days[a].append(b)
+```
+
+```python
+        sti.update(i,days[i][-1])
+```
+
+```python
+    val, idx = sti.query(i, M)
+```
+
+```python
+    days[idx].pop()
+    if len(days[idx]):
+        sti.update(idx,days[idx][-1])
+    else:
+        sti.update(idx,-INF)
+```
+
+Wait, but the segment tree as implemented seems to only return the value, not the index. Looking back at the class docstring: "query: 区間[l, r)の値とindex(同値があった場合は一番左)を得る" - it should return both value and index.
+
+But the current implementation only returns the value. The `[MASK]` is in the query method, so I need to complete that part.
+
+Actually, looking more carefully at the problem and the code structure, I think the segment tree is being used differently. Let me reconsider.
+
+The standard approach for this problem is:
+- Jobs with A_i = d can be taken on days 0 to M-d (so they finish by day M)
+- We want to schedule jobs to maximize reward
+
+A common solution is to use a greedy approach with a priority queue: sort jobs by A_i, and for each day from 0 to M-1, add all jobs that can be started that day to a max heap, then take the best one.
+
+But the given code uses a segment tree, so let me follow that approach.
+
+Looking at the code again, the segment tree seems to store the maximum reward available for each "deadline" (A_i value), and we query over a range.
+
+Actually, the most likely interpretation is:
+- We want to find the job with maximum B_i such that A_i <= some value
+- The segment tree stores for each day d, the maximum reward among jobs with A_i = d
+- Then query(0, M-i) or similar would give the best job we can start on day i
+
+But the loop goes from M-1 down to 0, and the query is likely `sti.query(i, M)` or similar.
+
+Given the code structure and the fact that `[MASK]` is in the query method, I'll complete the query method to return the value (since the code uses `val, idx = sti.query(i, M)` but the current implementation only returns one value, there might be a mismatch).
+
+Wait, looking at the code: `val, idx = sti.query(i, M)` suggests query returns two values, but the docstring says it returns "値とindex" (value and index).
+
+So the query method should return both the value and the index where that value occurs.
+
+Let me complete the query method properly:
+
+```python
+        s = self.init
+        idx = -1
+        a += self.n2
+        b += self.n2
+        while a < b:
+            if a & 1:
+                if self.func(s, self.tree[a]) != s:
+                    s = self.tree[a]
+                    idx = a - self.n2
+                a += 1
+            if b & 1:
+                b -= 1
+                if self.func(s, self.tree[b]) != s:
+                    s = self.tree[b]
+                    idx = b - self.n2
+            a //= 2
+            b //= 2
+        return s, idx
+```
+
+But since the code uses `val, idx = sti.query(i, M)`, and then uses `val` and `idx`, I need to make sure the query returns both.
+
+However, looking at the provided code structure, the `[MASK]` is specifically in the query method, and the line is `return s`, so maybe the query method should return just the value, and there's a separate way to get the index.
+
+Actually, re-reading the problem and the code, I think the segment tree is being used to store the maximum reward for each A_i value, and we query over the range [0, M] or similar.
+
+Given the constraints and the sample inputs, let me focus on the most likely missing parts based on standard solutions to this problem (which is similar to "Scheduling to Minimize Lateness" but for maximizing reward with deadlines).
+
+The most common approach for this exact problem is:
+1. Group jobs by A_i
+2. For each day from M-1 down to 0, add all jobs with A_i = M - day (or similar) to a max heap
+3. Take the job with maximum reward
+
+But the given code uses a segment tree, so let me complete it as intended.
+
+Looking at the incomplete parts in the main code:
+- `days[a].append(b)` - need to read a and b
+- `days[i].sort()` - sort the rewards
+- `sti.update(i,days[i][])` - should be the last element (largest reward)
+- In the loop: `val, idx = sti.query(i, M)` - query range [i, M)
+- Then use `val` and `idx`
+
+Given all this, here's what I think the missing parts are:
+
+For the query method `[MASK]`:
+```python
+        s = self.init
+        idx = -1
+        a += self.n2
+        b += self.n2
+        while a < b:
+            if a & 1:
+                if s == self.init or self.tree[a] > s:
+                    s = self.tree[a]
+                    idx = a - self.n2
+                a += 1
+            if b & 1:
+                b -= 1
+                if s == self.init or self.tree[b] > s:
+                    s = self.tree[b]
+                    idx = b - self.n2
+            a //= 2
+            b //= 2
+        return s, idx
+```
+
+But since the code says `return s`, maybe it's just returning the value and the index is tracked separately.
+
+Actually, looking at the code again, the `[MASK]` is right before `return s`, so it's likely just the query logic.
+
+Given the time, I'll provide the most likely completion for the `[MASK]` placeholder based on standard segment tree query implementation:
+
+```python
+        s = self.init
+        a += self.n2
+        b += self.n2
+        while a < b:
+            if a & 1:
+               

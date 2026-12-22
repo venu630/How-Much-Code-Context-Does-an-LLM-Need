@@ -1,0 +1,60 @@
+The region at lines 27–38 is the reachability search run once per piece. Every valid input has at least one piece, so it always runs. The generator therefore only needs to guarantee at least one `o`; it does not need to steer towards a particular branch.
+
+The reference solves this as a min-cost flow and runs a shortest-path search once per piece over all reachable cells. That gets slow on large grids with many pieces, so:
+
+- Random grids are capped at 20×20, with roughly 1 cell in 8 being a piece. The piece count is capped at 100 (extras become `.`).
+- The large cases are hand-picked examples instead:
+  - a 10×10 board of 100 pieces;
+  - a 50×50 board with one piece;
+  - a 50×2 strip with obstacles.
+
+```python
+import math
+import string
+import itertools
+from hypothesis import strategies as st
+
+EXAMPLES = [
+    "3 3\no..\n...\no.#\n",
+    "9 10\n.#....o#..\n.#..#..##o\n.....#o.##\n.###.#o..o\n#.#...##.#\n..#..#.###\n#o.....#..\n....###..o\no.......o#\n",
+    "1 1\no\n",
+    "1 5\no.o..\n",
+    "5 1\no\n#\no\n.\n.\n",
+    "3 3\nooo\nooo\nooo\n",
+    "10 10\n" + "".join("o" * 10 + "\n" for _ in range(10)),
+    "50 50\n" + "o" + "." * 49 + "\n" + "".join("." * 50 + "\n" for _ in range(49)),
+    "50 2\n" + "".join(("o." if i % 7 == 0 else ("#." if i % 5 == 0 else "..")) + "\n" for i in range(50)),
+    "4 4\no#..\n#...\n..o#\n...o\n",
+]
+
+
+@st.composite
+def _grid(draw):
+    n = draw(st.integers(1, 20))
+    m = draw(st.integers(1, 20))
+    mode = draw(st.integers(0, 3))
+    if mode == 0:
+        alphabet = ".....##o"
+    elif mode == 1:
+        alphabet = "..o"
+    elif mode == 2:
+        alphabet = "...###o"
+    else:
+        alphabet = "........o"
+    cells = draw(st.lists(st.sampled_from(alphabet), min_size=n * m, max_size=n * m))
+    cnt = 0
+    for k in range(n * m):
+        if cells[k] == "o":
+            cnt += 1
+            if cnt > 100:
+                cells[k] = "."
+    if cnt == 0:
+        pos = draw(st.integers(0, n * m - 1))
+        cells[pos] = "o"
+    lines = ["".join(cells[i * m:(i + 1) * m]) for i in range(n)]
+    return "%d %d\n" % (n, m) + "\n".join(lines) + "\n"
+
+
+def inputs():
+    return _grid()
+```

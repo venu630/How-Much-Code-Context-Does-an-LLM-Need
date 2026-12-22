@@ -1,0 +1,106 @@
+Looking at the problem, I need to understand what's happening:
+
+1. We have N points in a line (vertices 1 to N)
+2. For each operation (L_i, R_i, C_i), we add edges of length C_i between every pair (s, t) where L_i ≤ s < t ≤ R_i
+3. We need to find the shortest path from vertex 1 to vertex N
+
+The issue with the current code is that it's not correctly handling the edge additions. The current code only adds edges between consecutive vertices (i and i+1) with weight 0, but it's missing the actual operations that add edges for ranges.
+
+However, adding all edges explicitly would be O(N²) per operation, which is too slow for N, M up to 10^5.
+
+The key insight is that for a range [L, R] with cost C, we don't need to add all O((R-L)²) edges. Instead, we can use a technique where we add edges only between consecutive vertices within the range with weight C, but we need to be careful because the problem states edges are added for ALL pairs (s,t) with s < t in the range.
+
+But wait - if we have edges for all pairs (s,t) in [L,R] with cost C, then the shortest path between any two vertices in this range would be C (since we can go directly). However, we might have multiple operations with different costs.
+
+Actually, for a given range [L,R] with cost C, the direct edge between any two vertices in the range has cost C. So for vertices i and j in [L,R], we have an edge of cost C.
+
+But we can optimize: if we have multiple operations covering the same pair, we want the minimum cost.
+
+However, the current code structure suggests we're building an adjacency list. The problem is that the current input parsing is wrong - it's reading u,v,a but the input format is L,R,C for operations that add edges for ALL pairs in the range.
+
+Let me re-read the input parsing:
+```
+for i in range(m):
+    u,v,a=map(int,input().split())
+    u,v=u-1,v-1
+    route_map[u][v]=a
+```
+
+This only adds a single edge from u to v, but we need to add edges for ALL pairs in [L,R].
+
+But with N and M up to 10^5, we can't explicitly add all edges (that could be O(N²M) edges).
+
+The correct approach is to use a more efficient method. One common technique is to use "virtual nodes" or to use the fact that for range operations, we can use segment trees or other data structures.
+
+However, looking at the Dijkstra class and the overall structure, I think the intended solution might be simpler. Let me reconsider:
+
+Actually, for the shortest path from 1 to N, we only care about the minimum cost to reach each vertex. For any operation (L,R,C), if we can reach any vertex s in [L,R], then we can reach all vertices t in [L,R] with cost dist[s] + C.
+
+But this is still complex.
+
+Wait, let me think about the sample: 
+- Operation 1: [1,3] cost 2 → edges (1,2)=2, (1,3)=2, (2,3)=2
+- Operation 2: [2,4] cost 3 → edges (2,3)=3, (2,4)=3, (3,4)=3  
+- Operation 3: [1,4] cost 6 → edges (1,2)=6, (1,3)=6, (1,4)=6, (2,3)=6, (2,4)=6, (3,4)=6
+
+The shortest path 1→2→4: cost 2 + 3 = 5.
+
+Notice that for consecutive vertices i and i+1, the minimum cost edge between them is the minimum C_i over all operations that cover both i and i+1.
+
+So for edge (i, i+1), we can compute min_cost[i] = min{C_j | L_j ≤ i and i+1 ≤ R_j}.
+
+Then the graph effectively has edges (i, i+1) with weight min_cost[i] for i=1..N-1.
+
+But is that sufficient? Let's check: if we have edges between consecutive vertices with the minimum cost for each consecutive pair, can we get the same shortest paths?
+
+Consider going from vertex 1 to vertex 3. We could go 1→3 directly with cost C (if there's an operation covering [1,3]), or 1→2→3 with cost min_cost[1] + min_cost[2]. But if there's an operation [1,3] with cost C, then min_cost[1] ≤ C and min_cost[2] ≤ C, so min_cost[1] + min_cost[2] ≤ 2C, which might be less than C. But that's not right because the direct edge should be available.
+
+Actually, the direct edge 1→3 with cost C is available, but we might not need it if 1→2→3 is cheaper. However, if min_cost[1] + min_cost[2] > C, then the direct edge would be better.
+
+So just having consecutive edges isn't sufficient.
+
+But here's a key insight: if we have an operation [L,R] with cost C, then for any s,t in [L,R], we have an edge of cost C. This means that within the interval [L,R], all vertices are connected with cost C for direct jumps. However, for shortest paths, we can always decompose a jump from s to t (where s < t) into consecutive jumps s→s+1→...→t, and the cost of this decomposition would be the sum of the minimum costs for each consecutive edge.
+
+But the direct edge might be cheaper than the sum of consecutive edges.
+
+However, there's a better approach: use the fact that if we have an operation [L,R] with cost C, then for any vertex i in [L,R), we can add an edge from i to i+1 with cost C. Why? Because if we have edges for all consecutive pairs with cost C, then we can get from any s to any t in [L,R] with cost (t-s)*C, but the direct edge has cost C. So this is not equivalent.
+
+Wait, I think I need to reconsider the problem. The problem says "add an edge of length C_i between Vertex s and Vertex t" for every pair (s,t) with L_i ≤ s < t ≤ R_i. So it's not that we add multiple edges between the same pair (which would be a multigraph), but rather for each pair, we add one edge of length C_i. If multiple operations cover the same pair, we have multiple edges, and we take the minimum.
+
+But the key insight for efficiency is that we don't need to add all edges. We can use the following approach:
+
+1. For each vertex i, we want to know the minimum cost to reach vertex i.
+2. When processing an operation (L,R,C), if we can reach any vertex s in [L,R] with cost d, then we can reach all vertices t in [L,R] with cost d + C.
+
+This suggests using a segment tree or a priority queue with lazy propagation.
+
+But looking at the given code structure, it seems like they expect a simpler solution. Let me look at the input parsing again:
+
+```python
+for i in range(m):
+    u,v,a=map(int,input().split())
+    u,v=u-1,v-1
+    route_map[u][v]=a
+```
+
+This is clearly wrong because it only reads one pair per operation, but the operation should add edges for all pairs in [L,R].
+
+However, the problem might be that the intended solution is to realize that for the shortest path, we only need to consider edges between consecutive vertices. Why? Because if you have an edge from s to t (s < t) with cost C, then you can always go through consecutive vertices s→s+1→...→t, and if the consecutive edges have cost at most C, then the path through consecutive vertices would be cheaper or equal.
+
+Actually, no. If consecutive edges have cost higher than C, then the direct edge is better.
+
+But here's a crucial observation: if we have an operation [L,R] with cost C, then for any s,t in [L,R], we have an edge of cost C. This means that within [L,R], the graph is a complete graph with all edges cost C. In such a graph, the shortest path between any two vertices is C (just take the direct edge).
+
+So for vertices in the same operation's range, the cost to go from any to any is C.
+
+But we have multiple operations, so for any two vertices i and j, the shortest path cost is the minimum C_k over all operations k that cover both i and j.
+
+Wait, that's not quite right either, because we might go through multiple operations.
+
+Actually, the correct approach is to use the following: the shortest path from 1 to N is the minimum sum of costs where we can jump between vertices using the available edges.
+
+But with the constraints, we need an efficient solution.
+
+Let me think about the sample again:
+- Operation 1: [1,3] cost 2 → all pairs in {1,2,3} have edge cost 2
+- Operation 2: [2,4] cost 3 → all pairs in {2,3,4} have edge cost

@@ -1,0 +1,189 @@
+```python
+import math
+
+EPS = 1e-8
+
+class Point:
+    def __init__(self, x, y):
+        self.x = x
+        self.y = y
+    
+    def __sub__(self, p):
+        return Point(self.x - p.x, self.y - p.y)
+    
+    def __add__(self, p):
+        return Point(self.x + p.x, self.y + p.y)
+    
+    def __mul__(self, a):
+        return Point(self.x * a, self.y * a)
+    
+    def __truediv__(self, a):
+        return Point(self.x / a, self.y / a)
+    
+    def __str__(self):
+        return str(self.x) + ',' + str(self.y)
+    
+    def __repr__(self):
+        return 'Point(' + str(self.x) + ',' + str(self.y) + ')'
+    
+    def __lt__(self, other):
+        if self.y - other.y < -EPS:
+            return True
+        elif abs(self.y - other.y) < EPS and self.x < other.x:
+            return True
+        return False
+    
+    def __eq__(self, other):
+        return abs(self.x - other.x) < EPS and abs(self.y - other.y) < EPS
+
+class Segment:
+    def __init__(self, p1, p2):
+        self.p1 = p1
+        self.p2 = p2
+    
+    def __str__(self):
+        return 'segment:(' + str(self.p1) + ';' + str(self.p2) + ')'
+    
+    def __repr__(self):
+        return 'segment:(' + str(self.p1) + ';' + str(self.p2) + ')'
+
+class Circle:
+    def __init__(self, c, r):
+        self.c = c
+        self.r = r
+    
+    def __str__(self):
+        return 'Circle:(center point: ' + str(self.c) + '; radius: ' + str(self.r) + ')'
+    
+    def __repr__(self):
+        return 'Circle:(center point: ' + str(self.c) + '; radius: ' + str(self.r) + ')'
+
+class Polygon:
+    def __init__(self, ps):
+        self.ps = ps
+        self.size = len(ps)
+    
+    def __getitem__(self, i):
+        return self.ps[i]
+    
+    def __setitem__(self, i, p):
+        self.ps[i] = p
+        return self.ps
+    
+    def insert(self, i, p):
+        self.ps.insert(i, p)
+        self.size += 1
+    
+    def remove(self, i):
+        self.size -= 1
+        return self.ps.pop(i)
+    
+    def sort(self):
+        self.ps.sort()
+    
+    def __str__(self):
+        return 'Polygon:' + str(tuple(self.ps))
+    
+    def __repr__(self):
+        return 'Polygon:' + str(tuple(self.ps))
+    
+    def __len__(self):
+        return len(self.ps)
+    
+    def __eq__(self, other):
+        return self.ps == other.ps
+
+def norm(p):
+    return p.x * p.x + p.y * p.y
+
+def abs(p):
+    return math.sqrt(p.x * p.x + p.y * p.y)
+
+def dot(a, b):
+    return a.x * b.x + a.y * b.y
+
+def cross(a, b):
+    return a.x * b.y - a.y * b.x
+
+def project(s, p):
+    base = s.p2 - s.p1
+    r = dot(p - s.p1, base) / norm(base)
+    return s.p1 + base * r
+
+def reflect(s, p):
+    return p + (project(s, p) - p) * 2.0
+
+def distance(a, b):
+    return abs(a - b)
+
+def getDistanceLP(l, p):
+    return abs(cross(l.p2 - l.p1, p - l.p1)) / distance(l.p2, l.p1)
+
+def getDistanceSP(s, p):
+    if dot(s.p2 - s.p1, p - s.p1) < 0.0:
+        return distance(p, s.p1)
+    if dot(s.p1 - s.p2, p - s.p2) < 0.0:
+        return distance(p, s.p2)
+    return getDistanceLP(s, p)
+
+def intersectSS(s1, s2):
+    return ccw(s1.p1, s1.p2, s2.p1) * ccw(s1.p1, s1.p2, s2.p2) <= 0 and \
+            ccw(s2.p1, s2.p2, s1.p1) * ccw(s2.p1, s2.p2, s1.p2) <= 0
+
+def intersectPS(p, s):
+    return abs(cross(s.p2 - s.p1, p - s.p1)) < EPS
+
+def getDistanceSS(s1, s2):
+    if intersectSS(s1, s2):
+        return 0.0
+    return min(getDistanceSP(s1, s2.p1), getDistanceSP(s1, s2.p2),\
+        getDistanceSP(s2, s1.p1), getDistanceSP(s2, s1.p2))
+
+COUNTER_CLOCKWISE = 1
+CLOCKWISE = -1
+ONLINE_BACK = 2
+ONLINE_FRONT = -2
+ON_SEGMENT = 0
+
+def ccw(p0, p1, p2):
+    a = p1 - p0
+    b = p2 - p0
+    if cross(a, b) > EPS:
+        return COUNTER_CLOCKWISE
+    if cross(a, b) < -EPS:
+        return CLOCKWISE
+    if dot(a, b) < -EPS:
+        return ONLINE_BACK
+    if norm(a) < norm(b):
+        return ONLINE_FRONT
+    return ON_SEGMENT
+
+def main():
+    import sys
+    input = sys.stdin.read().split()
+    idx = 0
+    x0, y0, x1, y1 = map(int, input[idx:idx+4])
+    idx +=4
+    p0 = Point(x0, y0)
+    p1 = Point(x1, y1)
+    q = int(input[idx])
+    idx +=1
+    for _ in range(q):
+        x2, y2 = map(int, input[idx:idx+2])
+        idx +=2
+        p2 = Point(x2, y2)
+        res = ccw(p0, p1, p2)
+        if res == COUNTER_CLOCKWISE:
+            print("COUNTER_CLOCKWISE")
+        elif res == CLOCKWISE:
+            print("CLOCKWISE")
+        elif res == ONLINE_BACK:
+            print("ONLINE_BACK")
+        elif res == ONLINE_FRONT:
+            print("ONLINE_FRONT")
+        elif res == ON_SEGMENT:
+            print("ON_SEGMENT")
+
+if __name__ == '__main__':
+    main()
+```

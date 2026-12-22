@@ -1,0 +1,147 @@
+Looking at this problem, I need to find the minimum spanning tree (MST) for a grid graph where:
+
+- There are (W+1) × (H+1) houses at integer coordinates (0≤x≤W, 0≤y≤H)
+- Horizontal edges between (i,j) and (i+1,j) cost p_i for any j
+- Vertical edges between (i,j) and (i,j+1) cost q_j for any i
+
+This is a classic MST problem on a grid. The key insight is that we have:
+- W × (H+1) horizontal edges: for each i in [0, W-1], there are (H+1) edges of cost p_i
+- H × (W+1) vertical edges: for each j in [0, H-1], there are (W+1) edges of cost q_j
+
+Total edges = W(H+1) + H(W+1) = 2WH + W + H
+
+But we don't need to enumerate all edges. We can use Kruskal's algorithm by sorting all edge types by cost and using Union-Find.
+
+The trick is: if we decide to use horizontal edges of cost p_i, we get (H+1) edges for cost p_i each, but we might be able to replace some vertical edges with cheaper horizontal ones.
+
+Actually, a better approach: think of this as having two types of edges, and we want to select edges to connect all (W+1)(H+1) nodes.
+
+We can use the following strategy:
+1. Sort all horizontal edge costs p_i and vertical edge costs q_j together
+2. Use Union-Find to add edges in increasing order of cost
+3. When we add a horizontal edge of cost p_i, it connects (H+1) potential edges, but we only need to add enough to connect the grid - actually, each horizontal edge type p_i represents multiple parallel edges (one for each row j)
+
+The key insight for optimization: when processing edges in sorted order, if we decide to use horizontal edges of cost p_i, we can add up to (H+1) edges of that cost, but we only need to add edges that connect different components.
+
+However, there's a well-known solution for this problem: it's equivalent to finding MST in a grid where we can think of it as having W+1 columns and H+1 rows.
+
+The standard solution is:
+- Consider all p_i and q_j together
+- Sort them
+- Use Union-Find, but track how many rows/columns are connected
+- When adding a horizontal edge (cost p_i), it can connect up to (H+1) components, but actually we track how many vertical "gaps" are already filled
+
+Actually, the standard approach for this problem (which appears in competitive programming) is:
+
+1. Sort all horizontal costs p_i and vertical costs q_j together
+2. Keep track of how many horizontal lines (rows) and vertical lines (columns) are connected
+3. When processing a horizontal edge cost p_i: if we already have 'v' vertical connections (i.e., v+1 columns are connected), then adding this horizontal edge can connect (H+1) rows, but we only need to add edges for the rows that aren't already connected via other paths. Actually, the number of new connections we can make is (H+1) - but we need to be careful.
+
+The correct approach:
+- Let's say we have (W+1) columns and (H+1) rows
+- Initially, each house is its own component: (W+1)*(H+1) components
+- When we add a horizontal edge of cost p_i, it connects two adjacent columns in a specific row. But since all rows have the same cost p_i, we can think of it as: if we decide to use horizontal edges of cost p_i, we can add up to (H+1) edges, but we only need to add enough to connect the columns across all rows.
+
+Actually, the standard solution is:
+- Sort all p_i and q_j together
+- Let h = H+1 (number of rows), w = W+1 (number of columns)
+- Initially, we have w*h components
+- When we add a horizontal edge (cost p_i), it can reduce the number of components by at most h (if we add all h edges for this p_i), but we only add edges that connect different components
+- Similarly for vertical edges
+
+But there's a more efficient way: think of it as we need to connect w columns and h rows. The MST will have (w*h - 1) edges.
+
+The known solution:
+1. Sort all p_i and q_j together
+2. Let h_count = 1 (number of connected horizontal segments), w_count = 1 (number of connected vertical segments)
+3. Actually, better: let rows_connected = 1, cols_connected = 1
+4. When processing a horizontal edge cost p_i: if we add this edge, we can connect (H+1) rows, but since we already have cols_connected columns connected, we need (H+1) - (rows_connected - 1) ??? 
+
+Wait, let me recall the standard solution for this exact problem (it's a classic):
+
+The answer is: sum of all p_i * (H+1) + sum of all q_j * (W+1) minus the maximum savings we get by using cheaper edges to replace more expensive ones.
+
+But the correct approach using Union-Find:
+
+- We have W*(H+1) horizontal edges and H*(W+1) vertical edges
+- Sort all edges by cost
+- Use Union-Find to add edges in order
+- For horizontal edges of cost p_i: there are (H+1) such edges (one for each y from 0 to H)
+- For vertical edges of cost q_j: there are (W+1) such edges (one for each x from 0 to W)
+
+But we don't need to add all (H+1) edges of the same cost p_i if some are redundant.
+
+The efficient way:
+- Sort all p_i and q_j together with their type
+- Keep track of how many rows (H+1) and columns (W+1) are "active"
+- When processing a horizontal edge cost p_i: if we have already connected some columns, then adding this horizontal edge can connect (H+1) rows, but we only need to add edges for the rows that aren't already connected. Actually, the number of new connections we can make with horizontal edges of cost p_i is (H+1) * (number of new column connections we can make), but it's simpler:
+
+Standard solution:
+```python
+W, H = map(int, input().split())
+p = [int(input()) for _ in range(W)]
+q = [int(input()) for _ in range(H)]
+
+edges = []
+for i in range(W):
+    edges.append((p[i], 0, i))  # 0 for horizontal
+for j in range(H):
+    edges.append((q[j], 1, j))  # 1 for vertical
+
+edges.sort()
+
+uf = UnionFind((W+1)*(H+1))
+# But indexing is complex
+
+# Better approach:
+# Let's think of it as: we have W+1 columns and H+1 rows
+# When we add a horizontal edge of cost p_i, it connects column i and i+1 for all rows
+# But in MST, we only need to connect the grid, so if we have already connected some columns, adding horizontal edges connects all rows between those columns
+
+# The standard solution is:
+# ans = 0
+# h = H + 1  # number of rows
+# w = W + 1  # number of columns
+# Sort p and q
+# p.sort()
+# q.sort()
+# i = j = 0
+# ans = 0
+# while i < W or j < H:
+#     if j == H or (i < W and p[i] <= q[j]):
+#         ans += p[i] * h
+#         w -= 1
+#         i += 1
+#     else:
+#         ans += q[j] * w
+#         h -= 1
+#         j += 1
+
+# But wait, that's not quite right either.
+
+# Actually, the correct greedy approach:
+# We need (W+1)*(H+1) - 1 edges total.
+# When we add a horizontal edge of cost p_i, it can connect up to (H+1) components, but only if the columns aren't already connected.
+# Similarly for vertical.
+
+# The known solution for this problem (from AtCoder ABC126E is different, but this is ABC126F or similar):
+# Actually, this is ABC126F - XOR Sum 3? No.
+
+# Let me think again: this is the classic "minimum spanning tree in grid with row/column costs".
+
+# The correct approach:
+# - Sort all p_i and q_j together
+# - Let h = H + 1, w = W + 1
+# - ans = 0
+# - i = j = 0
+# - while i < W or j < H:
+#     if j == H or (i < W and p[i] <= q[j]):
+#         ans += p[i] * h
+#         w -= 1
+#         i += 1
+#     else:
+#         ans += q[j] * w
+#         h -= 1
+#         j += 1
+
+# But let's verify with sample 1: W=2, H=2

@@ -1,0 +1,192 @@
+Looking at the problem, I need to understand what the code is trying to do and what the missing part should be.
+
+The problem is about finding the number of possible mountain height sequences given two records:
+- `T_i` (anums): maximum height from west up to mountain i
+- `A_i` (bnums): maximum height from east up to mountain i
+
+Key insights:
+1. For each mountain i, the actual height h_i must satisfy:
+   - h_i ≤ T_i (since T_i is the max up to i from west)
+   - h_i ≤ A_i (since A_i is the max up to i from east)
+   - T_i must be non-decreasing (given)
+   - A_i must be non-increasing (given)
+
+2. The actual height h_i must be such that:
+   - If T_i > T_{i-1}, then h_i = T_i (because the max increased)
+   - If A_i > A_{i+1}, then h_i = A_i (because the max from east increased when going backwards)
+
+3. Also, we must have T_n = A_1 (the global maximum must be the same from both directions)
+
+Looking at the code structure:
+- It initializes `fixed` array to mark which positions have fixed heights
+- It initializes `ans` array with INF
+- It sets `fixed[0]=1`, `fixed[-1]=1`, `ans[0]=anums[0]`, `ans[-1]=bnums[-1]`
+
+Then there's a loop that processes from left to right for the A array constraints.
+
+The missing part should handle the T array constraints (from the west), which would be processing from left to right to determine where heights are forced to be equal to T_i.
+
+Looking at the sample: 
+- T = [1,3,3,3,3], A = [3,3,2,2,2]
+- For i=0: T[0]=1, so h[0] must be 1 (since it's the first mountain)
+- For i=1: T[1]=3 > T[0]=1, so h[1] must be 3
+- For i=2,3,4: T[i]=3 = T[i-1], so h[i] ≤ 3 but not necessarily equal
+
+The missing code should process the T array to:
+1. Check consistency (T_n must equal A_1)
+2. Mark positions where h_i must equal T_i (when T_i > T_{i-1})
+3. Set upper bounds for each h_i (min of T_i and A_i)
+
+Looking at the existing code after the mask:
+```python
+    for i in range(n-1):
+        if bnums[i] != bnums[i+1]:
+            if fixed[i] and ans[i] != bnums[i]:
+                print(0)
+                return
+            if ans[i] < bnums[i]:
+                print(0)
+                return
+            fixed[i]=1
+        ans[i]=min(ans[i],bnums[i])
+```
+
+This processes the A array from left to right, marking positions where A_i > A_{i+1} (meaning the max from east increased when going backwards, so h_i must equal A_i).
+
+The missing code should do the same for the T array - process from left to right and mark positions where T_i > T_{i-1} (meaning the max from west increased, so h_i must equal T_i).
+
+Also need to check that T_n == A_1.
+
+Let me reconstruct the missing part:
+
+```python
+    # Check global maximum consistency
+    if anums[-1] != bnums[0]:
+        print(0)
+        return
+    
+    # Process T array constraints
+    for i in range(n):
+        if i == 0:
+            if anums[i] != bnums[i]:  # Actually, for i=0, we need h[0]=T[0] and h[0] <= A[0], but also A[0] is max from east so A[0] >= h[0]
+                # But more importantly, we need to check if T[0] is valid
+                pass
+            # h[0] must be T[0] since it's the first mountain
+            if anums[i] != ans[i]:  # ans[0] was set to anums[0]
+                pass
+        else:
+            if anums[i] > anums[i-1]:
+                # h[i] must equal anums[i]
+                fixed[i] = 1
+                ans[i] = anums[i]
+            else:
+                # h[i] <= anums[i], but we'll set upper bound later
+                ans[i] = min(ans[i], anums[i])
+```
+
+Wait, looking more carefully at the initialization:
+- `ans[0] = anums[0]` (T[0])
+- `ans[-1] = bnums[-1]` (A[N-1])
+
+But for mountain 0 (westmost), the height must be exactly T[0] because it's the first mountain, so max up to mountain 0 is h[0] = T[0].
+
+For mountain N-1 (eastmost), the height must be exactly A[N-1] because it's the last mountain from east, so max from east up to mountain N-1 is h[N-1] = A[N-1].
+
+Also, we need to check that the global maximum is consistent: T[N-1] should equal A[0].
+
+Now looking at the loop after the mask:
+```python
+    for i in range(n-1):
+        if bnums[i] != bnums[i+1]:
+            if fixed[i] and ans[i] != bnums[i]:
+                print(0)
+                return
+            if ans[i] < bnums[i]:
+                print(0)
+                return
+            fixed[i]=1
+        ans[i]=min(ans[i],bnums[i])
+```
+
+This processes positions 0 to n-2, checking if A[i] > A[i+1] (since A is non-increasing, A[i] != A[i+1] means A[i] > A[i+1]), which means the maximum from east increased when going backwards, so h[i] must equal A[i].
+
+The missing code should do the same for T array: for positions 1 to n-1, if T[i] > T[i-1], then h[i] must equal T[i].
+
+So the missing code should be:
+
+```python
+    # Check global maximum
+    if anums[-1] != bnums[0]:
+        print(0)
+        return
+    
+    # Process T array constraints
+    for i in range(n):
+        if i == 0:
+            # First mountain: height must be T[0]
+            if anums[i] != ans[i]:
+                print(0)
+                return
+        else:
+            if anums[i] > anums[i-1]:
+                # Height must be exactly T[i]
+                if fixed[i] and ans[i] != anums[i]:
+                    print(0)
+                    return
+                if ans[i] < anums[i]:
+                    print(0)
+                    return
+                fixed[i] = 1
+                ans[i] = anums[i]
+            else:
+                # Height can be at most T[i]
+                ans[i] = min(ans[i], anums[i])
+```
+
+But wait, looking at the initialization, `ans[0]` is already set to `anums[0]`, and `fixed[0]` is already 1. So for i=0, we just need to check consistency.
+
+Actually, let me check the sample input 2:
+- T = [1,1,1,2,2], A = [3,2,1,1,1]
+- T[4] = 2, A[0] = 3, so they're inconsistent → output 0
+
+So the first thing should be checking if T[N-1] == A[0].
+
+Looking at the code structure, the mask appears before the loop that processes A constraints. So the missing code should include:
+1. Check global maximum consistency
+2. Process T array constraints (mark positions where T[i] > T[i-1])
+
+Given the pattern in the existing code after the mask, I think the missing code should be:
+
+```python
+    # Check global maximum
+    if anums[-1] != bnums[0]:
+        print(0)
+        return
+    
+    # Process T array constraints
+    for i in range(n):
+        if i == 0:
+            if ans[i] != anums[i]:
+                print(0)
+                return
+        else:
+            if anums[i] > anums[i-1]:
+                if fixed[i] and ans[i] != anums[i]:
+                    print(0)
+                    return
+                if ans[i] < anums[i]:
+                    print(0)
+                    return
+                fixed[i] = 1
+                ans[i] = anums[i]
+            else:
+                ans[i] = min(ans[i], anums[i])
+```
+
+But looking at the initialization, `ans[0] = anums[0]` and `fixed[0] = 1`, so the check `ans[i] != anums[i]` for i=0 should always pass.
+
+Actually, let me simplify. Since `ans[0]` is already set to `anums[0]` and `fixed[0]` is 1, we can start the loop from i=1:
+
+```python
+    # Check global maximum
+    if anums[-1] != b

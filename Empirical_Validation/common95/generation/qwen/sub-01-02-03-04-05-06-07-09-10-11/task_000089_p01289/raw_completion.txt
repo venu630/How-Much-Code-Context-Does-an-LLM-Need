@@ -1,0 +1,139 @@
+```python
+def gauss_jordan(A, b):
+    n = len(A)
+    # Augment matrix
+    for i in range(n):
+        A[i].append(b[i])
+    
+    # Forward elimination
+    for i in range(n):
+        # Find pivot
+        pivot = i
+        for j in range(i+1, n):
+            if abs(A[j][i]) > abs(A[pivot][i]):
+                pivot = j
+        A[i], A[pivot] = A[pivot], A[i]
+        b[i], b[pivot] = b[pivot], b[i]
+        
+        # If pivot is zero, skip
+        if abs(A[i][i]) < 1e-12:
+            continue
+            
+        # Normalize pivot row
+        div = A[i][i]
+        for j in range(i, n+1):
+            A[i][j] /= div
+            
+        # Eliminate column
+        for j in range(n):
+            if i != j:
+                factor = A[j][i]
+                for k in range(i, n+1):
+                    A[j][k] -= factor * A[i][k]
+    
+    # Extract solution
+    x = [0] * n
+    for i in range(n):
+        if abs(A[i][i]) > 1e-12:
+            x[i] = A[i][n]
+        else:
+            # Check for inconsistency
+            if abs(A[i][n]) > 1e-12:
+                return None  # No solution
+            x[i] = 0  # Free variable, set to 0
+    
+    return x
+
+def solve():
+    while True:
+        n, s, t = map(int, input().split())
+        if n == 0 and s == 0 and t == 0:
+            break
+        
+        s -= 1
+        t -= 1
+        p = list(map(int, input().split()))
+        aa = [list(map(int, input().split())) for _ in range(n)]
+        
+        # Build adjacency list
+        e = collections.defaultdict(list)
+        for i in range(n):
+            ai = aa[i]
+            for j in range(n):
+                if ai[j] > 0:
+                    e[i].append((j, ai[j]))
+        
+        # Dijkstra from t to get shortest distances
+        d = collections.defaultdict(lambda: float('inf'))
+        d[t] = 0
+        q = [(0, t)]
+        v = collections.defaultdict(bool)
+        
+        while q:
+            dist, u = heapq.heappop(q)
+            if v[u]:
+                continue
+            v[u] = True
+            for v_node, w in e[u]:
+                if d[v_node] > dist + w:
+                    d[v_node] = dist + w
+                    heapq.heappush(q, (d[v_node], v_node))
+        
+        # If start is unreachable, output impossible
+        if d[s] == float('inf'):
+            print("impossible")
+            continue
+        
+        # Build linear system
+        A = [[0.0] * n for _ in range(n)]
+        b = [0.0] * n
+        
+        for i in range(n):
+            if i == t:
+                A[i][i] = 1.0
+                b[i] = 0.0
+                continue
+                
+            neighbors = e[i]
+            if not neighbors:
+                A[i][i] = 1.0
+                b[i] = 0.0
+                continue
+                
+            if p[i] == 1:  # Has sign
+                # Choose shortest path neighbor(s)
+                min_dist = float('inf')
+                for j, w in neighbors:
+                    if d[j] < min_dist:
+                        min_dist = d[j]
+                
+                # Count neighbors with shortest distance
+                count = 0
+                for j, w in neighbors:
+                    if d[j] == min_dist:
+                        count += 1
+                
+                # Set up equation: E[i] = (sum of (w + E[j]) for valid j) / count
+                A[i][i] = 1.0
+                for j, w in neighbors:
+                    if d[j] == min_dist:
+                        A[i][j] -= 1.0 / count
+                        b[i] += w / count
+            else:  # No sign, random choice
+                # E[i] = (sum of (w + E[j]) for all neighbors) / degree
+                degree = len(neighbors)
+                A[i][i] = 1.0
+                for j, w in neighbors:
+                    A[i][j] -= 1.0 / degree
+                    b[i] += w / degree
+        
+        # Solve linear system
+        x = gauss_jordan(A, b)
+        
+        if x is None or x[s] == float('inf'):
+            print("impossible")
+        else:
+            print("{:.8f}".format(x[s]))
+
+solve()
+```

@@ -1,0 +1,135 @@
+```python
+import sys
+from collections import deque, defaultdict
+
+def main():
+    input = sys.stdin.read
+    data = input().split()
+    N = int(data[0])
+    K = int(data[1])
+    a = list(map(int, data[2:2+N]))
+    
+    # Build graph and find distances from capital (town 1)
+    e = [[] for _ in range(N+1)]
+    for i in range(N):
+        e[a[i]].append(i+1)
+    
+    # BFS from capital to get distances
+    d = [-1] * (N+1)
+    d[1] = 0
+    Q = deque([1])
+    while Q:
+        p = Q.popleft()
+        for q in e[p]:
+            if d[q] == -1:
+                d[q] = d[p] + 1
+                Q.append(q)
+    
+    # Count how many nodes are at each distance
+    dist_count = defaultdict(int)
+    for i in range(1, N+1):
+        dist_count[d[i]] += 1
+    
+    # If K is large enough, we can make all paths length exactly K
+    # For nodes at distance > K, we must change their teleporter
+    # For nodes at distance <= K, we can potentially adjust
+    
+    # The key insight: we want all nodes to reach capital in exactly K steps
+    # For a node at distance d, we need to add (K - d) extra steps
+    # We can do this by creating "loops" or chains
+    
+    # However, a simpler approach:
+    # - All nodes must be at distance exactly K from capital in the new graph
+    # - The capital must point to itself (or be part of a cycle of length dividing K)
+    # - Since we want minimum changes, we want to preserve as many edges as possible
+    
+    # Observation: In the final graph, the structure must be such that:
+    # - There's a cycle of length L where L divides K (but since we need exactly K steps to reach capital,
+    #   and capital must be reachable in exactly K steps from all nodes, the only possibility is that
+    #   the capital points to itself, and all other nodes are at distance exactly K from capital)
+    
+    # Actually, the problem states: "Starting from any town, one will be at the capital after using the Teleporters exactly K times"
+    # This means the capital must be in a cycle of length 1 (i.e., a[0] = 1), and all other nodes must have path length exactly K to capital.
+    
+    # So:
+    # 1. If a[0] != 1, we need to change it (cost 1)
+    # 2. For other nodes, we need their distance to capital to be exactly K
+    
+    # Current distances: d[i] for i=1..N (d[1]=0)
+    # We need to change edges so that new distances are all K for non-capital, and 0 for capital.
+    
+    # For a node at current distance d:
+    # - If d > K: we must change its path (at least one edge in its path to capital must be changed)
+    # - If d <= K: we might be able to keep it if we can extend the path to length K
+    
+    # However, extending paths is tricky. A better approach:
+    # - The minimum number of changes is N - (maximum number of nodes that can remain unchanged while satisfying the condition)
+    
+    # For a node to remain unchanged, its current path to capital must be extendable to exactly K steps
+    # by adding loops. But since we can only change destinations (not add/remove edges), the only way
+    # to extend a path is if there's a cycle we can loop through.
+    
+    # Actually, the intended solution is simpler:
+    # - We need all nodes to have distance exactly K to capital
+    # - The capital must have self-loop (a[1] = 1)
+    # - For other nodes, if their current distance is d:
+    #   * If d > K: impossible to fix without changing at least one edge on the path (so this node must be changed)
+    #   * If d <= K: we can potentially keep it if we can make the path length exactly K by changing some edges
+    #     But note: we can only change destinations, so we can redirect edges.
+    
+    # Alternate approach from known solutions to similar problems:
+    # - Count how many nodes have distance exactly K (these can stay)
+    # - But also consider: if we set the capital to point to itself, then nodes at distance K-1 can point to capital
+    #   and reach in K steps (1 step to capital + K-1 steps in the cycle? No, capital points to itself)
+    
+    # Actually, the correct insight:
+    # - In the final configuration, the capital must point to itself (a[0] = 1)
+    # - For any other node i, we need the path length from i to capital to be exactly K
+    # - This means we can have a "chain" of length K ending at capital
+    # - The maximum number of nodes we can keep unchanged is the number of nodes that are already at distance K from capital,
+    #   plus possibly some nodes at distance < K if we can use them as intermediate nodes in a longer path.
+    
+    # However, known solution approach for this problem (from AtCoder ABC):
+    # - We need to make sure that for every node, the distance to capital is exactly K
+    # - So we count how many nodes have distance exactly K (these are good)
+    # - But also, if K=1, then all nodes must point directly to capital
+    # - If K=2, then nodes at distance 2 are good, and nodes at distance 1 must point to a node at distance 1 that points to capital, etc.
+    
+    # Actually, the standard solution is:
+    # 1. If a[0] != 1, we will need to change it (but we can handle this in counting)
+    # 2. Count the number of nodes with distance exactly K (these don't need changes)
+    # 3. However, nodes with distance > K must have at least one edge changed on their path
+    # 4. Nodes with distance < K might be able to stay if we can route them through other nodes
+    
+    # But the key is: we can only change destinations, so for a node at distance d < K, we need to add (K-d) extra steps.
+    # The only way to add extra steps is to create a cycle somewhere. But since we want minimum changes, we want to use existing cycles.
+    
+    # Known solution for this exact problem (from AtCoder ABC 221 Ex):
+    # - The answer is N - (number of nodes with distance exactly K) - (1 if a[0] != 1 else 0) ??? Not exactly.
+    
+    # Let me think differently:
+    # - In the final graph, the structure must be: capital has self-loop, and there's a tree (actually a DAG) of depth K rooted at capital.
+    # - So all nodes must be at distance exactly K from capital.
+    # - Therefore, the number of nodes that don't need changes is the number of nodes that are already at distance K from capital.
+    # - But wait: what about nodes at distance < K? Can they be kept? Only if we can extend their path without changing their edge.
+    #   But if we don't change their edge, their path length is fixed to d < K, so they won't reach capital in K steps.
+    # - Similarly, nodes at distance > K: their path is too long, so we must change at least one edge on their path.
+    
+    # Therefore, only nodes at distance exactly K can remain unchanged.
+    # Additionally, the capital must have a self-loop. If it doesn't, we need to change it.
+    
+    # However, consider: if we change the capital's teleporter to point to itself, that's one change.
+    # Then, for nodes at distance K, they are already good.
+    # For nodes at distance d < K: we need to change their teleporter to point to a node that is (K-d-1) steps from capital, but that might require multiple changes.
+    
+    # Actually, the minimal changes is:
+    # - Change the capital's teleporter if needed (cost 1 if a[0] != 1)
+    # - For all other nodes, if their distance is not K, we need to change their teleporter.
+    #   But wait: if a node is at distance d < K, can we keep it by having it point to a node that is at distance d+1? 
+    #   Only if that node exists and is already at distance d+1. But if we change the graph, distances change.
+    
+    # The correct approach is to realize that we can choose the final graph arbitrarily (as long as it satisfies the condition).
+    # So the best we can do is to keep as many edges as possible that are already correct.
+    # An edge (i -> a_i) is correct if in the final graph, i's teleporter should point to a_i.
+    # In the final graph, we want all nodes to be at distance exactly K from capital.
+    # So for node i, its teleporter should point to a node j such that dist(j) = dist(i) - 1, and dist(i) = K, so dist(j) = K-

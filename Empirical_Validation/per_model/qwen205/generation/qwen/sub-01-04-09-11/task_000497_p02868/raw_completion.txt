@@ -1,0 +1,119 @@
+Looking at this problem, I need to understand what's happening:
+
+1. We have N points in a line (1 to N)
+2. For each operation (L_i, R_i, C_i), we add edges of length C_i between every pair (s, t) where L_i ≤ s < t ≤ R_i
+3. We need to find the shortest path from vertex 1 to vertex N
+
+The issue with the current code is that it's not correctly handling the edge additions. The current code only adds edges between consecutive vertices (i and i+1) with weight 0, but it's missing the actual operations that add edges for ranges.
+
+However, adding all edges explicitly would be O(M*N^2) which is too slow for N, M up to 10^5.
+
+The key insight is that for each operation (L, R, C), we don't need to add all edges between every pair in [L, R]. Instead, we can use a technique where we add edges only between consecutive vertices in the range with weight C, but we need to be careful because the operation adds edges between ALL pairs, not just consecutive ones.
+
+Actually, a better approach is to use the fact that if we have edges of weight C between consecutive vertices in [L, R], then we can get from any s to any t (s < t) in [L, R] with total cost C*(t-s), but the operation gives us direct edges of cost C between any pair.
+
+Wait, that's not right - the operation gives direct edges of cost C between any pair (s,t) where L ≤ s < t ≤ R. So for example, from s to t we can go directly with cost C, not C*(t-s).
+
+But if we have multiple operations, we want the shortest path.
+
+The challenge is that adding all edges explicitly would be too many (up to 10^10 edges).
+
+A common technique for this type of problem is to use "virtual nodes" or segment trees to reduce the number of edges, but looking at the code structure, it seems like the intended solution might be simpler.
+
+Looking at the code again, I see it's trying to use Dijkstra but the graph construction is incomplete. The current code only adds edges between consecutive vertices with weight 0, but it should be adding edges based on the operations.
+
+However, the operations add edges between ALL pairs in a range, which is too many to add explicitly.
+
+Let me reconsider: maybe we can use the fact that if we have an operation (L, R, C), then for any vertex i in [L, R-1], we can add an edge from i to i+1 with weight C, but that's not equivalent because the operation gives direct edges between non-consecutive vertices too.
+
+Actually, there's a key observation: if we have an operation (L, R, C), then for any s < t in [L, R], we have a direct edge of cost C. This means that within the range [L, R], all vertices are connected with edges of cost C. So the effective cost to go from any vertex in [L, R] to any other vertex in [L, R] is at most C.
+
+But we might get better paths using multiple operations.
+
+The standard solution for this problem uses the following approach:
+1. For each operation (L, R, C), we don't add all edges, but instead we can use the fact that we only need to consider edges that help us move forward.
+2. We can use Dijkstra and when we're at vertex i, we can consider all operations that cover i and extend to the right.
+
+But looking at the code structure, it seems like the intended solution might be to add edges between consecutive vertices only, but with the minimum cost among all operations that cover that consecutive pair.
+
+Wait, that's not correct either because an operation (L, R, C) gives direct edges between non-consecutive vertices, which might be cheaper than going through intermediate vertices.
+
+Actually, there's a well-known solution for this problem using the following idea:
+- For each vertex i, we want to know the minimum cost to reach i from 1.
+- When processing vertex i, we can consider all operations where L_i ≤ i < R_i. For such an operation with cost C, we can reach any vertex j in [i+1, R_i] with cost dist[i] + C.
+- But checking all j would be too slow.
+
+The efficient solution uses a segment tree or priority queue to handle range updates, but given the code structure, I think the intended approach is different.
+
+Looking at the sample: 
+- Operation 1: (1,3,2) adds edges (1,2)=2, (1,3)=2, (2,3)=2
+- Operation 2: (2,4,3) adds edges (2,3)=3, (2,4)=3, (3,4)=3
+- Operation 3: (1,4,6) adds edges (1,2)=6, (1,3)=6, (1,4)=6, (2,3)=6, (2,4)=6, (3,4)=6
+
+The shortest path is 1->2 (cost 2) then 2->4 (cost 3) = 5.
+
+Notice that for consecutive vertices (i, i+1), the minimum cost edge is the minimum C among all operations that cover both i and i+1.
+
+But is it sufficient to only consider consecutive edges? Let's see: if we have edges between consecutive vertices with the minimum cost for each consecutive pair, then the shortest path using only consecutive edges would be the sum of these minimum costs. But could there be a shorter path using non-consecutive edges?
+
+Actually, no. Because if we have an edge from i to j (j > i) with cost C, then we can also go from i to i+1 to ... to j with cost at most C*(j-i) if we use the same operation's edges, but that's not helpful. However, if we have multiple operations, the direct edge might be cheaper than going through intermediates.
+
+Wait, but in the sample, the direct edge 1->4 has cost 6, but going 1->2->4 has cost 2+3=5, which is cheaper.
+
+The key insight is that for any operation (L, R, C), the direct edge from i to j (i < j) has cost C, but we can also go from i to i+1 to ... to j using edges from the same operation, each with cost C, for a total cost of C*(j-i), which is worse than the direct edge.
+
+So the direct edges are always better or equal to going through intermediates for the same operation.
+
+However, when we have multiple operations, we might use different operations for different segments.
+
+The standard solution for this problem is to use the following observation: it's sufficient to consider only edges between consecutive vertices. Why? Because if we have an operation (L, R, C), then for any s < t in [L, R], we have a direct edge of cost C. But we can also achieve the same connectivity by adding edges between consecutive vertices with cost C. However, this changes the cost: going from s to t through intermediates would cost C*(t-s), which is worse than the direct edge cost C.
+
+So that approach doesn't work.
+
+The correct efficient solution uses a segment tree or priority queue to handle the range queries, but given the code structure, I think the intended solution is to use the following approach:
+
+For each vertex i, we want to find all operations that start at or before i and end after i. Then, for each such operation, we can update the distance to vertices in [i+1, R] with dist[i] + C.
+
+But this is still O(N^2) in the worst case.
+
+Actually, there's a well-known solution using a segment tree with lazy propagation or a priority queue with events.
+
+But looking at the code, it seems like it's trying to build an adjacency list and then run Dijkstra. The issue is that the current code only adds edges between consecutive vertices with weight 0, which is wrong.
+
+Let me think about what the missing code should be. The Dijkstra class has a method `execute` that should return the shortest distance to the goal.
+
+Looking at the code:
+```python
+        dist[self.start_point]=0
+        heap_q= []
+        heapq.heappush(heap_q, (0,self.start_point))
+        [MASK]
+            return self.get_path(self.goal_point,prev)
+            return dist
+```
+
+The `[MASK]` is inside the `execute` method, and it seems like it should be the main Dijkstra loop. The standard Dijkstra loop is:
+
+```python
+        while heap_q:
+            d, u = heapq.heappop(heap_q)
+            if d > dist[u]:
+                continue
+            for v, weight in self.rote_map[u].items():
+                if dist[v] > dist[u] + weight:
+                    dist[v] = dist[u] + weight
+                    prev[v] = u
+                    heapq.heappush(heap_q, (dist[v], v))
+```
+
+But the current code has `return` statements right after the `[MASK]`, which suggests that the `[MASK]` should be the while loop, and then after the loop, it should return the distance.
+
+Looking at the end of the code:
+```python
+dijkstra_result = Dijkstra(route_map,0).execute()
+print(dijkstra_result[-1])
+```
+
+This suggests that `execute()` should return a list of distances, and we print the last element (distance to vertex N-1, since vertices are 0-indexed).
+
+So

@@ -1,0 +1,41 @@
+Under Python 3 the reference program rebinds `str`, and its `read()` returns bytes. Iterating over bytes yields integers, so `ch == 'A'`, `'B'` and `'C'` are always false. The bodies at lines 29–31 and 33–39 therefore never run, and the program prints 0 for every input. The `elif` conditions on lines 28 and 32 are still evaluated for every character, so the region is reached and I did not mark it `# MASK_UNREACHABLE`. Under Python 2 the full logic would run. To cover that case, the generator biases strings toward `A…ABC`, `BC` and similar chunks that hit the `C`-after-`B` and `B`-after-`A` branches.
+
+```python
+from hypothesis import strategies as st
+
+EXAMPLES = [
+    "ABCABC\n",
+    "C\n",
+    "ABCACCBABCBCAABCB\n",
+    "A\n",
+    "B\n",
+    "AAAAABCBCBCBCBC\n",
+    "ABC\n",
+    "A" * 100 + "BC" * 100 + "\n",
+    "ABCCBAABACBCABBC\n",
+    "ABC" * 66 + "\n",
+]
+
+_chunks = st.sampled_from([
+    "A", "B", "C", "ABC", "BC", "AABC", "AAABC", "BCBC", "AB", "CB", "BA", "CC", "BB", "AA",
+])
+
+
+@st.composite
+def _gen(draw):
+    mode = draw(st.integers(0, 3))
+    if mode == 0:
+        s = draw(st.text(alphabet="ABC", min_size=1, max_size=200))
+    elif mode == 1:
+        s = draw(st.text(alphabet="ABC", min_size=1, max_size=6))
+    else:
+        parts = draw(st.lists(_chunks, min_size=1, max_size=60))
+        s = "".join(parts)[:200]
+        if not s:
+            s = "A"
+    return s + "\n"
+
+
+def inputs():
+    return _gen()
+```

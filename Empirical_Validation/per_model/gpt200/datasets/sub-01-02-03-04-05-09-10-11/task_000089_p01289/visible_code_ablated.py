@@ -1,0 +1,67 @@
+sys.setrecursionlimit(10**7)
+return list(map(int,sys.stdin.readline().split()))
+return [list(map(int,l.split()))for l in sys.stdin.readlines()]
+return [int(x)-1for x in sys.stdin.readline().split()]
+return [float(x)for x in sys.stdin.readline().split()]
+return sys.stdin.readline().split()
+return int(sys.stdin.readline())
+return float(sys.stdin.readline())
+return input()
+return print(s, flush=True)
+return print(str(s), file=sys.stderr)
+return sep.join(map(str,a))
+return s.join(t.join(map(str,b))for b in a)
+    n=len(A)
+    B= [A[i][:]for i in range(n)]
+        B[i].append(b[i])
+    [MASK]
+    return list(map(lambda x:x[-1],B))
+        n,s,t=LI()
+            return None
+        s-=1
+        t-=1
+        p=LI()
+        aa= [LI()for _ in range(n)]
+        e=collections.defaultdict(list)
+            ai=aa[i]
+                    continue
+                e[i].append((j,ai[j]))
+            d=collections.defaultdict(lambda:inf)
+            d[s]=0
+            q= []
+            heapq.heappush(q, (0,s))
+            v=collections.defaultdict(bool)
+                k,u=heapq.heappop(q)
+                    continue
+                v[u]=True
+                        continue
+                    vd=k+ud
+                        d[uv]=vd
+                        heapq.heappush(q, (vd,uv))
+            return d
+        d=search(t)
+            return"impossible"
+        A= [[0]*n for _ in range(n)]
+        b= [0]*n
+                A[i][i]=1
+                b[i]=0
+                continue
+            mv=0
+            mk=0
+            di=d[i]
+            ai=aa[i]
+                    continue
+                mv+=1
+                mk+=ai[j]
+                A[i][j]=-1
+            A[i][i]=mv
+            b[i]=mk
+        r=gauss_jordan(A,b)
+            return"impossible"
+        return"{:0.9f}".format(r[s])
+    rr= []
+        r=f()
+            break
+        rr.append(r)
+    return JA(rr,"\n")
+print(main())

@@ -1,0 +1,160 @@
+Looking at this problem, I need to find the expected number of games until one player reaches N wins.
+
+The key insight is that we can model this using dynamic programming or combinatorics. The game ends when either Takahashi gets N wins or Aoki gets N wins.
+
+Let me analyze the structure:
+
+1. The game continues until one player reaches N wins
+2. Each game has probabilities: A% for Takahashi win, B% for Aoki win, C% for draw
+3. Draws don't change the win counts, so we can think of "effective" games that result in a win
+
+The expected number of games can be computed by considering all possible ways the game can end:
+- Takahashi wins the match with exactly N wins, and Aoki has j wins (0 ≤ j < N)
+- Aoki wins the match with exactly N wins, and Takahashi has i wins (0 ≤ i < N)
+
+For Takahashi to win with exactly N wins and Aoki having j wins, we need:
+- N + j total decisive games (non-draw games)
+- The last game must be a win for Takahashi
+- Among the first N + j - 1 games, Takahashi wins N-1 times and Aoki wins j times
+- The probability of such a sequence is: C(N+j-1, j) * a^(N) * b^(j) * (1/(1-c))^(N+j) 
+  (since we need to account for the fact that draws can occur between decisive games)
+
+Actually, a cleaner approach is to note that each "round" (game) has probability p = a + b of being decisive, and given that it's decisive, Takahashi wins with probability a/(a+b) and Aoki wins with probability b/(a+b).
+
+But the problem asks for the expected number of total games, not just decisive games.
+
+Let me think differently. Let E(i,j) be the expected number of additional games needed when Takahashi has i wins and Aoki has j wins.
+
+Base cases:
+- E(N, j) = 0 for j < N (Takahashi already won)
+- E(i, N) = 0 for i < N (Aoki already won)
+
+Recurrence:
+E(i,j) = 1 + a*E(i+1,j) + b*E(i,j+1) + c*E(i,j)
+
+Solving for E(i,j):
+E(i,j) = (1 + a*E(i+1,j) + b*E(i,j+1)) / (1 - c) = (1 + a*E(i+1,j) + b*E(i,j+1)) / (a + b)
+
+We need E(0,0).
+
+However, with N up to 100,000, we need an efficient formula.
+
+The standard approach for this problem is to use the formula:
+
+Expected games = Σ_{j=0}^{N-1} C(N-1+j, j) * (a^N * b^j) * (1/(a+b))^(N+j) * (1/(1-c))^(N+j) ??? 
+
+Wait, let me reconsider. Since draws just add extra games, we can think of it as:
+
+- The number of decisive games needed follows a negative binomial distribution
+- Each decisive game takes expected 1/(a+b) total games (since probability of decisive game is a+b)
+
+So if D is the expected number of decisive games, then total expected games = D / (a+b).
+
+Now, what's the expected number of decisive games?
+
+The match ends when either player gets N wins in the decisive games. This is a classic problem.
+
+The expected number of decisive games is:
+Σ_{j=0}^{N-1} (N + j) * C(N-1+j, j) * (p^N * (1-p)^j + (1-p)^N * p^j)
+
+where p = a/(a+b) is the probability Takahashi wins a decisive game.
+
+But there's a simpler formula using linearity of expectation and states.
+
+Looking at the provided code structure, it seems to be computing:
+
+res = 0
+an = pow(a, N, MOD)
+
+[MASK]
+print(res)
+
+bn = pow(b, N, MOD)
+for j in range(N):
+        
+       
+         
+       
+       
+
+print(res)
+
+This suggests the code is computing two parts: one for Takahashi winning and one for Aoki winning.
+
+For Takahashi winning: he needs N wins, Aoki has j wins (0 ≤ j < N), and the last game is a win for Takahashi.
+Number of ways: C(N-1+j, j)
+Probability: a^N * b^j * c^(draws) but we need to account for the fact that draws can occur anywhere.
+
+Actually, the correct approach is:
+
+The probability that the match ends with Takahashi winning and Aoki having exactly j wins is:
+C(N-1+j, j) * a^N * b^j * (1/(1-c))^(N+j) * (1-c)^(N+j) ??? 
+
+No, let's think carefully. Each game is independent. The match ends when one reaches N wins.
+
+The probability that Takahashi wins the match with exactly N wins and Aoki has j wins is:
+C(N-1+j, j) * a^N * b^j * (sum over k≥0 of C(N+j+k-1, k) * c^k) 
+
+But the sum Σ_{k≥0} C(N+j+k-1, k) * c^k = 1/(1-c)^(N+j) by the negative binomial series.
+
+So the probability is: C(N-1+j, j) * a^N * b^j / (1-c)^(N+j)
+
+But wait, this doesn't sum to 1 over j, so something's wrong.
+
+Actually, the correct probability is:
+C(N-1+j, j) * a^N * b^j * (c^0 + c^1 * (N+j) + c^2 * C(N+j+1, 2) + ...) 
+
+But this is getting complicated.
+
+Let me look at the sample: N=1, A=25, B=25, C=50.
+
+Expected games = 2.
+
+If we think of it as: each game has 50% chance to end the match (25% + 25%), so expected number of games = 1/0.5 = 2. ✓
+
+So in general, if we let p = a + b (probability match ends in a game), then the expected number of games is E / p, where E is the expected number of decisive games needed.
+
+For the decisive games, it's a standard "first to N wins" problem with probabilities p_T = a/(a+b) and p_A = b/(a+b).
+
+The expected number of decisive games is:
+Σ_{j=0}^{N-1} (N + j) * [C(N-1+j, j) * p_T^N * p_A^j + C(N-1+j, j) * p_A^N * p_T^j]
+
+But there's a known formula for this expectation.
+
+Actually, I recall that for the "first to N" problem, the expected number of trials is:
+N / max(p_T, p_A) when p_T ≠ p_A, but that's not right either.
+
+Let me derive it properly.
+
+Let E(i,j) be the expected number of decisive games needed when Takahashi needs i more wins and Aoki needs j more wins.
+
+E(0,j) = 0 for j > 0
+E(i,0) = 0 for i > 0
+E(i,j) = 1 + p_T * E(i-1,j) + p_A * E(i,j-1)
+
+We want E(N,N).
+
+This recurrence can be solved, and the solution is:
+E(N,N) = N * (1 - (p_T^N - p_A^N)/(p_T - p_A)) / (p_T + p_A) if p_T ≠ p_A
+But this doesn't look right.
+
+Actually, there's a known result: the expected number of games in a "first to N" series is:
+Σ_{k=0}^{N-1} C(N-1+k, k) * (p_T^N * p_A^k + p_A^N * p_T^k) * (N + k)
+
+But computing this directly for N up to 100,000 would be O(N^2), which is too slow.
+
+Looking at the code structure again, it seems to be using a different approach.
+
+The code has:
+- Precomputed factorials for combinations
+- A function k_factor(M) that seems to handle the c^k part
+- Then it computes something with an = a^N and then loops for j in range(N)
+
+Given the sample input "1 25 25 50" gives output 2, and "4 50 50 0" gives 312500008, let me verify the second sample.
+
+For N=4, A=50, B=50, C=0:
+- This is a fair "first to 4 wins" series
+- Expected number of decisive games = ?
+- For a fair series, the expected number of games is N * (2 - 1/2^(2N-1) * C(2N-1, N)) but I'm not sure.
+
+Actually, for

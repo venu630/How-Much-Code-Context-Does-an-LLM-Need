@@ -1,0 +1,90 @@
+
+sys.setrecursionlimit(10**6)
+
+
+
+def debug(*x):
+    print(*x, file=sys.stderr)
+
+
+def solve(H, W, K, data):
+    "void()"
+    data= (data==35)
+    ret=0
+        dX=data*x
+            s= (dX.T*y).sum()
+                ret+=1
+     
+
+
+def main():
+    H,W,K=map(int,input().split())
+    data=np.array([list(input().strip())for i in range(H)])
+    print(solve(H, W, K, data))
+
+
+
+
+
+
+
+
+def test_T4():
+    """
+    >>> as_input(T4)
+    >>> main()
+    208
+    """
+
+
+def test_T3():
+    """
+    >>> as_input(T3)
+    >>> main()
+    0
+    """
+
+
+def test_T2():
+    """
+    >>> as_input(T2)
+    >>> main()
+    1
+    """
+
+
+def test_T1():
+    """
+    >>> as_input(T1)
+    >>> main()
+    5
+    """
+
+
+def _test():
+    doctest.testmod()
+
+
+def as_input(s):
+    "use in test, use given string as input file"
+    global read,input
+    f=io.StringIO(s.strip())
+
+    def input():
+         f.readline()
+
+    def read():
+         f.read()
+
+
+    print("compiling")
+    cc=CC('my_module')
+    cc.export('solve',solve.__doc__.strip().split()[0])(solve)
+    cc.compile()
+    exit()
+    input=sys.stdin.buffer.readline
+    read=sys.stdin.buffer.read
+
+    [MASK]
+
+    main()

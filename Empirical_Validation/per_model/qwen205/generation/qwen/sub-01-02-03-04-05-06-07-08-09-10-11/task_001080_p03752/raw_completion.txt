@@ -1,0 +1,77 @@
+Looking at the problem, I need to find the minimum cost to ensure at least K buildings are visible from the left.
+
+A building is visible from the left if no building to its left has height ≥ its height.
+
+Since N ≤ 15, I can use bitmask DP or enumerate subsets.
+
+The key insight: For a building to be visible, its height must be strictly greater than all buildings to its left that we want to be visible.
+
+Let me think about the optimal strategy:
+- We want to select exactly K buildings to be visible (or at least K, but exactly K is optimal since extra visible buildings would only add cost)
+- For the selected buildings in order of position, each must be strictly taller than the previous selected building
+- For non-selected buildings, we can leave them as is or adjust them to not block visibility of selected ones
+
+Actually, the optimal approach is:
+1. Choose which K buildings will be visible (there are C(N,K) choices)
+2. For the chosen buildings in left-to-right order: b1, b2, ..., bK
+   - Set height of b1 to at least a[b1] (no cost if we keep it)
+   - Set height of b2 to at least max(a[b2], height[b1] + 1)
+   - Set height of b3 to at least max(a[b3], height[b2] + 1), etc.
+3. For buildings not in the chosen set, we need to ensure they don't block visibility:
+   - For a non-chosen building at position i between chosen buildings j and k (j < i < k), its height must be < height of the last chosen building before i
+   - But since we can only increase heights, if a non-chosen building is already shorter than the required visibility height, we don't need to change it
+   - If it's taller, we would need to increase the previous chosen building's height further, which is suboptimal
+
+Actually, the optimal solution is simpler: we want to make sure the first K buildings in some subsequence are strictly increasing, and we minimize the total increases.
+
+But looking at the sample: 
+- Sample 1: [3949, 3774, 3598, 3469, 3424] → [3949, 3950, 3951, 3952, 3953]
+  All 5 buildings become visible, and each is exactly 1 more than the previous.
+
+- Sample 2: [7, 4, 2, 6, 4] → [7, 8, 2, 9, 4]
+  Buildings 1, 2, and 4 are visible (heights 7, 8, 9), building 3 (height 2) is not visible because building 2 (height 8) blocks it, building 5 (height 4) is visible? Wait no - building 5 has height 4, but building 4 has height 9 > 4, so building 5 is not visible. So only buildings 1,2,4 are visible (K=3).
+
+The pattern: For the buildings we want visible, we need them to be strictly increasing from left to right. For other buildings, we can leave them as is (since we can't decrease, and if they're shorter than the current max, they don't block).
+
+So the algorithm:
+1. Try all subsets of size K from N buildings
+2. For each subset (in left-to-right order), compute the minimum cost to make those buildings strictly increasing:
+   - Let positions be p1 < p2 < ... < pK
+   - Set h[p1] = max(a[p1], base) where base can be a[p1] (no cost)
+   - Set h[p2] = max(a[p2], h[p1] + 1)
+   - etc.
+3. For buildings not in the subset, we don't need to increase them (since making them taller would only hurt visibility of later buildings, and making them shorter is not allowed)
+4. Total cost = sum of increases for all buildings
+
+Since N ≤ 15, we can enumerate all subsets of size K using combinations.
+
+The missing code should implement this logic.
+
+Looking at the structure, it seems like the code is using some graph-related setup but that might be red herrings or from a template. The actual solution should be:
+
+```python
+from itertools import combinations
+
+n, k = map(int, input().split())
+a = list(map(int, input().split()))
+
+ans = float('inf')
+
+# Try all subsets of size k
+for subset in combinations(range(n), k):
+    cost = 0
+    prev_height = -1
+    # Process buildings in left-to-right order
+    for pos in subset:
+        # Current building must be > prev_height
+        required = prev_height + 1 if prev_height >= 0 else a[pos]
+        if a[pos] < required:
+            cost += required - a[pos]
+            current_height = required
+        else:
+            current_height = a[pos]
+        prev_height = current_height
+    ans = min(ans, cost)
+
+print(ans)
+```

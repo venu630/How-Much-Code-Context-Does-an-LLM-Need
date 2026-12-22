@@ -1,0 +1,112 @@
+sys.setrecursionlimit(10**7)
+    sys.stdin.readline()
+    sys.stdin.readline()
+    sys.stdin.readline()
+ sys.stdin.readline()
+ sys.stdin.readline()
+ sys.stdin.readline()
+ input()
+ print(s, flush=True)
+    rr= []
+        ss= [S()for _ in range(n)]
+        cs=set()
+        nz=set()
+        for s in ss:
+            cs|=set([c for c in s])
+                nz.add(s[0])
+        l=len(cs)
+        ci= {}
+        cw= [0]*l
+        for c,i in zip(sorted(list(cs), key=lambda x: 0 if x in nz else 1), range(l)):
+                nz.add(i)
+            ci[c]=i
+        for s in ss[:-1]:
+            w=1
+            for c in s[::-1]:
+                cw[ci[c]]+=w
+                w*=10
+        w=1
+        for c in ss[-1][::-1]:
+            cw[ci[c]]-=w
+            w*=10
+        r=0
+        al=l//2
+        bl=l-al
+        cwa=cw[:al]
+        cwb=cw[al:]
+        for _a in itertools.combinations(range(1, 10), al):
+            ad=collections.defaultdict(int)
+            bd=collections.defaultdict(int)
+            for a in itertools.permutations(_a, al):
+                tw=0
+                for i in range(al):
+                    tw+=cwa[i]*a[i]
+                ad[tw]+=1
+            _b= [_ for _ in range(1,10)if _ not in _a]
+            for b in itertools.permutations(_b, bl):
+                tw=0
+                for i in range(bl):
+                    tw+=cwb[i]*b[i]
+                bd[tw]+=1
+            aa=sorted(ad.items())
+            ba=sorted(bd.items(),reverse=True)
+            aal=len(aa)
+            bal=len(ba)
+            ai=bi=0
+            [MASK]
+        zl= [_ for _ in range(l)if _ not in nz][::-1]
+        al=l-len(zl)
+        bl=l-al
+            cws= [cw[i+1]-cw[i]for i in range(l-1)]
+            for a in itertools.permutations(range(1, 10), l-1):
+                tw=0
+                for i in range(l-1):
+                    tw+=cw[i]*a[i]
+                zz=l-1
+                for zi in zl:
+                    while zz > zi:
+                        zz-=1
+                        tw+=cws[zz]*a[zz]
+                        r+=1
+            cwa=cw[:al]
+            cwb=cw[al:]
+            zl= [_-al for _ in zl]
+            for _a in itertools.combinations(range(1, 10), al):
+                ad=collections.defaultdict(int)
+                bd=collections.defaultdict(int)
+                for a in itertools.permutations(_a):
+                    tw=0
+                    for i in range(al):
+                        tw+=cwa[i]*a[i]
+                    ad[tw]+=1
+                _b= [_ for _ in range(1,10)if _ not in _a]
+                cws= [cwb[i+1]-cwb[i]for i in range(bl-1)]
+                for b in itertools.permutations(_b, bl-1):
+                    tw=0
+                    for i in range(bl-1):
+                        tw+=cwb[i]*b[i]
+                    zz=bl-1
+                    for zi in zl:
+                        while zz > zi:
+                            zz-=1
+                            tw+=cws[zz]*b[zz]
+                        bd[tw]+=1
+                aa=sorted(ad.items())
+                ba=sorted(bd.items(),reverse=True)
+                aal=len(aa)
+                bal=len(ba)
+                ai=bi=0
+                while ai < aal and bi < bal:
+                    t=aa[ai][0]+ba[bi][0]
+                        r+=aa[ai][1]*ba[bi][1]
+                        ai+=1
+                        bi+=1
+                        ai+=1
+                        bi+=1
+         
+    while True:
+        n=I()
+            
+        rr.append(f(n))
+    
+print(main())

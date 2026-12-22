@@ -1,0 +1,91 @@
+```python
+for i in range(n-1, -1, -1):
+    if i == n-1:
+        ans.append(0)
+    else:
+        t = 0
+        for j in range(i, n-1):
+            c, s, f = csf[j]
+            if t < s:
+                t = s
+            else:
+                # Calculate the next departure time
+                # If current time t is >= s, find the smallest multiple of f that is >= t
+                # Since trains depart at times s, s+f, s+2f, ... and s % f == 0
+                # We need to find the smallest k such that s + k*f >= t
+                # k >= (t - s) / f, so k = ceil((t - s) / f)
+                # departure time = s + k*f = s + f * ceil((t - s) / f)
+                # This can be computed as: if (t - s) % f == 0 then t else t + f - (t - s) % f
+                # But simpler: departure_time = ((t - s + f - 1) // f) * f + s
+                # However, since s % f == 0, we can use:
+                # if t <= s: departure = s
+                # else: departure = ((t + f - 1) // f) * f  [but need to ensure it's >= s]
+                # Actually, since s % f == 0, the departure times are multiples of f starting from s.
+                # So the next departure after or at time t is:
+                # if t <= s: s
+                # else: ((t - 1) // f + 1) * f  but this might be less than s? No, because t >= s and s % f == 0
+                # Since s % f == 0, the multiples of f that are >= s are s, s+f, s+2f, ...
+                # So the next departure time is: s + f * max(0, (t - s + f - 1) // f)
+                # Alternatively: 
+                #   if t <= s: next_dep = s
+                #   else: next_dep = ((t - s + f - 1) // f) * f + s
+                # But note: (t - s + f - 1) // f is ceiling of (t-s)/f
+                # So: next_dep = s + f * ((t - s + f - 1) // f)
+                # However, a simpler way is:
+                #   next_dep = t
+                #   if next_dep % f != 0 or next_dep < s:
+                #       # adjust to next multiple of f that is >= s and >= t
+                #       # but since s % f == 0, we can do:
+                #       next_dep = ((t + f - 1) // f) * f
+                #       if next_dep < s:
+                #           next_dep = s
+                # But because s % f == 0, and t >= s (in our case when we get here t >= s? Not necessarily at first iteration)
+                # Actually, we start with t=0 for the first segment, but then we set t = s for the first segment.
+                # For subsequent segments, t is the arrival time at station j+1, which is departure_time + c.
+                # Then for the next segment, we need to wait for the next train.
+                # So for segment j (from station j+1 to j+2), we have current time t (arrival at station j+1).
+                # We need the smallest departure time >= t that is a multiple of f (but starting from s).
+                # Since s % f == 0, the valid departure times are s, s+f, s+2f, ...
+                # So: if t <= s: next_dep = s
+                #     else: next_dep = ((t - 1) // f + 1) * f  but this might be less than s? 
+                # However, because s % f == 0, and t > s, then ((t-1)//f + 1)*f >= s? 
+                # Example: s=10, f=5, t=11 -> (10//5+1)*5 = (2+1)*5=15 -> correct.
+                # But if t=10, then (9//5+1)*5 = (1+1)*5=10 -> correct.
+                # However, if s=10, f=5, and t=5 (which shouldn't happen because we start at t=0 and then set to s=10 for first segment), but in general for later segments, t might be less than s? 
+                # But note: for segment j, the first train is at S_j, and we arrive at station j+1 at time t. 
+                # It's possible that t < S_j? Yes, for example if we arrive very early.
+                # So we must handle t < S_j.
+                # Therefore: 
+                #   if t <= s: next_dep = s
+                #   else: next_dep = ((t - s + f - 1) // f) * f + s
+                # But note: ((t - s + f - 1) // f) * f + s = s + f * ceil((t-s)/f)
+                # And because s % f == 0, this is equivalent to the next multiple of f that is >= t and >= s.
+                # However, since s % f == 0, the multiples of f that are >= s are exactly s, s+f, ... so we can also do:
+                #   next_dep = s + f * max(0, (t - s + f - 1) // f)
+                # But note: (t - s + f - 1) // f is the ceiling of (t-s)/f when t>=s, and 0 when t<=s? 
+                # Actually, if t <= s, then (t-s) <=0, so (t-s + f-1) // f <= (f-1)//f = 0 (since integer division truncates toward -inf? But in Python, for nonnegative f, it's floor division). 
+                # However, if t-s is negative, (t-s + f-1) might be negative? 
+                # Example: t=5, s=10, f=5 -> (5-10+4)//5 = (-1)//5 = -1 in Python? 
+                # But we want max(0, ...). So better to do:
+                #   if t <= s:
+                #       next_dep = s
+                #   else:
+                #       next_dep = ((t - s + f - 1) // f) * f + s
+                # However, we can avoid the condition by:
+                #   next_dep = max(s, ((t + f - 1) // f) * f)
+                # But is that correct? 
+                # Example: s=10, f=5, t=5 -> max(10, ((5+4)//5)*5) = max(10, (9//5)*5)=max(10, 5*5? 9//5=1 -> 5) -> max(10,5)=10 -> correct.
+                # Example: s=10, f=5, t=10 -> max(10, (10+4)//5*5)=max(10, 14//5=2*5=10)=10 -> correct.
+                # Example: s=10, f=5, t=11 -> max(10, (11+4)//5*5)=max(10, 15//5=3*5=15)=15 -> correct.
+                # Example: s=10, f=5, t=15 -> max(10, (15+4)//5*5)=max(10, 19//5=3*5=15)=15 -> correct.
+                # So: next_dep = max(s, ((t + f - 1) // f) * f)
+                # But note: ((t + f - 1) // f) * f is the smallest multiple of f that is >= t.
+                # And since s is a multiple of f, and we want the smallest multiple of f that is >= max(t, s), 
+                # it is equivalent to max( smallest multiple of f >= t, smallest multiple of f >= s ) 
+                # but smallest multiple of f >= s is s (because s % f == 0), so it's max(s, ceil(t/f)*f).
+                # Therefore: next_dep = max(s, ((t + f - 1) // f) * f)
+                next_dep = max(s, ((t + f - 1) // f) * f)
+            t = next_dep + c
+        ans.append(t)
+ans.reverse()
+```

@@ -1,0 +1,68 @@
+I need to find the number of pairs (l, r) where XOR equals sum of the subarray.
+
+Key insight: XOR equals sum if and only if there are no carries in binary addition, which means no two elements share a common bit (i.e., for every bit position, at most one element has that bit set).
+
+XOR = SUM iff for all bit positions, at most one number in the range has that bit set. This is equivalent to saying XOR = SUM (since carries only happen when two numbers share a bit).
+
+The approach: use a sliding window. Maintain a window [left, right] where XOR == SUM. When we extend right, if XOR != SUM, we need to shrink from the left.
+
+Actually, XOR == SUM iff no two elements in the range share any bit. So we can use a two-pointer approach:
+- Maintain window [left, right] where all elements have disjoint bits
+- For each right, find the smallest left such that the window is valid
+
+When we add a new element a[right], if it shares bits with the current XOR of [left, right-1], we need to advance left until no conflict.
+
+Let me think about the sliding window:
+- `xor` = XOR of current window
+- `total` = sum of current window  
+- XOR == SUM iff no carries, i.e., (xor & new_element) == 0 when adding
+
+For sliding window: maintain left pointer. For each right, advance left while xor != total (i.e., while there are bit conflicts).
+
+When xor == total for window [left, right], all windows [left, right], [left+1, right], ..., [right, right] are valid? No, that's not necessarily true - a sub-window might have conflicts too.
+
+Wait, actually if [left, right] has XOR == SUM, it doesn't mean [left+1, right] also has XOR == SUM.
+
+Better approach: for each right, find the maximum left such that [left, right] is valid. Since if [left, right] is invalid (has bit conflict), then [left-1, right] is also invalid. So valid windows form a contiguous range of left values from some min_left to right.
+
+So two pointers work: maintain the leftmost valid left for current right.
+
+```python
+while right < n-1:
+    right += 1
+    xor ^= a[right]
+    total += a[right]
+    while xor != total:
+        xor ^= a[left]
+        total -= a[left]
+        left += 1
+    ans += right - left + 1
+```
+
+Wait, initial state: left=0, right=0, xor=a[0], total=a[0], ans=1 (already set).
+
+Then we loop right from 1 to n-1:
+
+```python
+for right in range(1, n):
+    xor ^= a[right]
+    total += a[right]
+    while xor != total:
+        xor ^= a[left]
+        total -= a[left]
+        left += 1
+    ans += right - left + 1
+```
+
+This should work. The answer starts at 1 (for the single element window [0,0]), then for each new right, we add the count of valid left positions.
+
+But wait - the initial ans=1 accounts for right=0. Then for right=1..n-1, we add right-left+1. That's correct.
+
+for right in range(1, n):
+    xor ^= a[right]
+    total += a[right]
+    while xor != total:
+        xor ^= a[left]
+        total -= a[left]
+        left += 1
+    ans += right - left + 1

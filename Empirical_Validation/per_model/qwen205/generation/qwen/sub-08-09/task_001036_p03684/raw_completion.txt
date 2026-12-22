@@ -1,0 +1,112 @@
+Looking at this problem, I need to implement a minimum spanning tree (MST) algorithm using Prim's algorithm. The key insight is that instead of considering all possible edges (which would be O(N²)), we can optimize by:
+
+1. Sorting towns by x-coordinate and only considering edges between adjacent towns in this sorted order
+2. Sorting towns by y-coordinate and only considering edges between adjacent towns in this sorted order
+3. The edge weight between two towns is min(|x1-x2|, |y1-y2|), but when we sort by x and take adjacent pairs, we get |x1-x2|, and when we sort by y and take adjacent pairs, we get |y1-y2|. However, the actual edge weight should be the minimum of these two.
+
+Wait, let me reconsider. The problem states the cost is min(|a-c|, |b-d|). The standard approach for this problem is:
+
+- Create edges between each pair of adjacent towns when sorted by x-coordinate (with weight = difference in x)
+- Create edges between each pair of adjacent towns when sorted by y-coordinate (with weight = difference in y)
+- But actually, for the MST, we need the actual cost min(|Δx|, |Δy|), so we need to compute this properly.
+
+Looking at the code structure, it seems like the approach is:
+1. Sort by x, add edges between adjacent towns with weight = |x_i - x_j|
+2. Sort by y, add edges between adjacent towns with weight = |y_i - y_j|
+3. Then run Prim's algorithm
+
+But this is incorrect because the actual edge weight should be min(|Δx|, |Δy|), not just |Δx| or |Δy|.
+
+However, there's a known trick for this problem: we can build a graph where for each pair of towns, we consider the minimum of the x-difference and y-difference, but we don't need to consider all pairs. Instead, we can create 4 different orderings (by x, by -x, by y, by -y) and only consider adjacent pairs in each ordering, but the simpler approach is:
+
+Actually, the standard solution is:
+- Create edges between adjacent towns when sorted by x-coordinate with weight = |x_i - x_j|
+- Create edges between adjacent towns when sorted by y-coordinate with weight = |y_i - y_j|
+- Then run MST on this reduced graph
+
+But why is this correct? Because for any three towns A, B, C where A.x ≤ B.x ≤ C.x, we have |A.x - C.x| = |A.x - B.x| + |B.x - C.x| ≥ max(|A.x - B.x|, |B.x - C.x|), so min(|A.x - C.x|, |A.y - C.y|) ≥ min(|A.x - B.x|, |A.y - C.y|) or something similar. Actually, the correct reasoning is that the MST can be found using only the edges between adjacent points in the x-sorted and y-sorted lists.
+
+Looking at the code structure, I can see:
+- `cities.sort(key = lambda x:x[0][0])` sorts by x-coordinate
+- Then it takes adjacent pairs and adds edges to the graph
+- Similarly for y-coordinate
+
+The missing parts are:
+1. Extracting the town indices and coordinates properly
+2. Computing the edge weights correctly
+
+Let me trace through the code:
+- `cities = [(list(map(int,input().split(" "))),i) for i in range(n)]` creates list of [(x,y), index]
+- After sorting by x, `citiesX = cities`
+- `s1,s2 = citiesX[0:-1],citiesX[1:]` gets adjacent pairs
+- For each pair, we need to extract the coordinates and indices
+
+Looking at the pattern:
+```python
+for city1,city2 in zip(s1,s2):
+    # city1 = ([x1,y1], idx1), city2 = ([x2,y2], idx2)
+    no1 = city1[1]
+    no2 = city2[1]
+    # weight should be min(|x1-x2|, |y1-y2|) but the code seems to be doing something else
+    graph[no1].append([abs(  ),no2])
+    graph[no2].append([abs(  ),no1])
+```
+
+But wait, the standard approach for this problem is to create two sets of edges:
+1. Edges between adjacent towns when sorted by x, with weight = |x_i - x_j|
+2. Edges between adjacent towns when sorted by y, with weight = |y_i - y_j|
+
+Then run MST on this graph. This works because for any three points, the minimum spanning tree will use the shorter edges, and the min(|Δx|, |Δy|) cost can be captured by considering these adjacent edges.
+
+Actually, the correct approach is:
+- For x-sorted adjacent pairs: add edge with weight = |x_i - x_j|
+- For y-sorted adjacent pairs: add edge with weight = |y_i - y_j|
+
+But then the actual cost for connecting two towns should be min(|Δx|, |Δy|), so we need to compute that.
+
+Wait, let me check the sample: Towns at (1,5), (3,9), (7,8)
+- Between (1,5) and (3,9): min(|1-3|, |5-9|) = min(2,4) = 2
+- Between (3,9) and (7,8): min(|3-7|, |9-8|) = min(4,1) = 1
+- Total = 3
+
+If we sort by x: [(1,5), (3,9), (7,8)]
+- Adjacent edges: (1,5)-(3,9) with weight |1-3|=2, (3,9)-(7,8) with weight |3-7|=4
+If we sort by y: [(1,5), (7,8), (3,9)]
+- Adjacent edges: (1,5)-(7,8) with weight |5-8|=3, (7,8)-(3,9) with weight |8-9|=1
+
+So the edges we have are: 2, 4, 3, 1. The MST would pick edges with weights 1 and 2, total 3.
+
+So the approach is correct: we add edges between adjacent towns when sorted by x (with weight = |Δx|) and when sorted by y (with weight = |Δy|), then run MST.
+
+But wait, the actual cost should be min(|Δx|, |Δy|), not |Δx| or |Δy|. However, the MST algorithm will choose the minimum edges, and since we include both |Δx| and |Δy| edges for adjacent pairs, the MST will effectively pick the minimum.
+
+Actually, no. The correct approach is to include edges with weight = min(|Δx|, |Δy|) for adjacent pairs in both x and y sorted orders. But that's not what the code is doing.
+
+Let me re-read the problem: "Build a road between two towns at coordinates (a,b) and (c,d) for a cost of min(|a-c|,|b-d|) yen"
+
+So for any pair of towns, the cost is min(|Δx|, |Δy|). The trick is that we don't need to consider all pairs. It's sufficient to consider:
+- For each town, connect it to the town with the next smallest x-coordinate (weight = |Δx|)
+- For each town, connect it to the town with the next smallest y-coordinate (weight = |Δy|)
+
+Then run MST on this graph. This works because for any three towns A, B, C where A.x ≤ B.x ≤ C.x, we have |A.x - C.x| = |A.x - B.x| + |B.x - C.x| ≥ |A.x - B.x| and ≥ |B.x - C.x|, so min(|A.x - C.x|, |A.y - C.y|) ≥ min(|A.x - B.x|, |A.y - C.y|) might not hold, but the key insight is that the MST will only need these adjacent edges.
+
+Actually, the standard solution for this problem is to create edges between adjacent points when sorted by x (weight = |Δx|) and adjacent points when sorted by y (weight = |Δy|), then run MST. This gives the correct answer because the MST will pick the minimum edges, and the min(|Δx|, |Δy|) cost is captured by having both types of edges.
+
+Looking at the code structure, the missing parts are:
+1. Extracting the indices and coordinates from the sorted list
+2. Computing the edge weights
+
+For the x-sorted part:
+```python
+for city1,city2 in zip(s1,s2):
+    no1 = city1[1]
+    no2 = city2[1]
+    # weight = |x1 - x2|
+    graph[no1].append([abs(city1[0][0] - city2[0][0]), no2])
+    graph[no2].append([abs(city1[0][0] - city2[0][0]), no1])
+```
+
+For the y-sorted part:
+```python
+for city1,city2 in zip(s1,s2):
+   

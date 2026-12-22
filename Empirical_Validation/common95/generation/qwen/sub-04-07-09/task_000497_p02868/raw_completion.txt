@@ -1,0 +1,100 @@
+Looking at this problem, I need to understand what's happening:
+
+1. We have N points in a line (1 to N)
+2. M operations add edges: for each operation (L_i, R_i, C_i), we add edges of length C_i between every pair (s,t) where L_i ≤ s < t ≤ R_i
+3. We need to find shortest path from vertex 1 to vertex N
+
+The issue with the current code is that it's only reading the first and last points of each operation, but the operations add edges between ALL pairs in the range [L_i, R_i]. This would create O(N²) edges per operation, which is too many for N, M up to 10^5.
+
+The key insight is that for a complete graph on vertices in [L, R] with edge weight C, we don't need to add all O((R-L)²) edges. Instead, we can use a technique called "virtual nodes" or "segment tree optimization" for range connections, or more simply, we can use the fact that for shortest paths, we only need to consider adjacent vertices in the range.
+
+However, looking at the existing code structure, it seems to be trying a different approach - it's adding direct edges between consecutive vertices with weight 0 (the line connections), and then trying to add the operation edges.
+
+But the current input reading is wrong - it only reads u, v, a as if each operation gives one edge, but actually each operation gives a range.
+
+Let me analyze what the code should do:
+
+1. We need to add edges for each operation: for all s,t in [L_i, R_i] with s < t, add edge (s,t) with weight C_i
+2. But adding all these edges explicitly would be too slow
+
+The standard solution for this problem uses the idea that we only need to add edges between consecutive vertices in each range, but with the minimum cost. However, since multiple operations might cover the same pair, we need the minimum cost.
+
+Actually, a better approach is to use the fact that if we have edges (i, i+1) with weight min_cost[i], then we can compute shortest paths using only these adjacent edges. For each operation (L,R,C), it effectively means that for all i from L to R-1, we can set min_cost[i] = min(min_cost[i], C).
+
+But wait - that's not quite right either, because the operation adds edges between ALL pairs, not just adjacent ones. However, for shortest paths, if we have edges of weight C between all pairs in [L,R], then the effective cost to go from i to j (where L ≤ i < j ≤ R) is C, but we might get a better path by going through intermediate vertices.
+
+The key insight is: if we have a complete graph on [L,R] with edge weight C, then for any i < j in [L,R], the shortest path between i and j using only these edges is C (direct edge). But we might combine with other operations.
+
+However, there's a well-known technique for this problem: instead of adding all edges, we can add edges only from each vertex to the next vertex in the range with weight C, but we need to be careful about the direction.
+
+Actually, the standard solution is to use a segment tree or sparse table to reduce the number of edges, but given the existing code structure, I think the intended solution is simpler.
+
+Looking at the sample: 
+- Operation 1: (1,3,2) adds edges (1,2)=2, (1,3)=2, (2,3)=2
+- Operation 2: (2,4,3) adds edges (2,3)=3, (2,4)=3, (3,4)=3  
+- Operation 3: (1,4,6) adds edges (1,2)=6, (1,3)=6, (1,4)=6, (2,3)=6, (2,4)=6, (3,4)=6
+
+The shortest path 1→2→4 has cost 2+3=5.
+
+So we need to keep the minimum cost for each edge (i,j). But storing all edges is O(N²).
+
+The trick is: for shortest paths on a line, we only need edges between adjacent vertices. Why? Because if we have an edge (i,j) with weight C where j > i+1, then we can replace it with edges (i,i+1), (i+1,i+2), ..., (j-1,j) each with weight at most C (if we have operations that cover these adjacent pairs), but actually we need the minimum weight for each adjacent pair.
+
+Wait, no - the operation gives weight C for ALL pairs in the range, so for adjacent pair (i,i+1), the minimum weight across all operations that cover this pair is what matters.
+
+But actually, for non-adjacent pairs, we might get a better path by going through multiple edges. For example, if we have only one operation (1,4,6), then the direct edge (1,4)=6 is the same as going 1→2→3→4 with edges each of weight 6, giving total cost 18, so direct edge is better.
+
+So we need to keep the direct edges for non-adjacent pairs if they are cheaper than the sum of adjacent edges.
+
+But with up to 10^5 operations and 10^5 vertices, we can't store all edges.
+
+The standard solution for this problem is to use a segment tree to reduce the number of edges to O(M log N), but given the existing code structure with a simple Dijkstra class, I think the intended approach is different.
+
+Looking more carefully at the existing code:
+- It creates `route_map = [dict() for _ in range(n)]` - adjacency list
+- It reads operations but only stores one edge per operation (wrong)
+- It adds edges between consecutive vertices with weight 0 (why 0?)
+
+The weight 0 for consecutive vertices suggests that we can move between adjacent vertices for free, and then the operations add edges with cost C_i.
+
+But that doesn't match the problem statement.
+
+Let me reconsider: maybe the intended solution is to use the fact that if we have a complete graph on [L,R] with weight C, then for any i in [L,R-1], we can add an edge (i, i+1) with weight C, and this is sufficient because:
+- Any path using a long edge (i,j) can be replaced by the path i→i+1→...→j with total weight (j-i)*C, but that's worse than the direct edge C.
+
+So that's not sufficient.
+
+The correct insight is: for each operation (L,R,C), we only need to add edges from L to each vertex in [L+1,R] with weight C, and from each vertex in [L,R-1] to R with weight C. But that's still O(N) per operation.
+
+Actually, the standard solution uses a technique called "edge compression" or "virtual nodes". We create 2*N virtual nodes: for each vertex i, we have in_i and out_i, and connect them with weight 0. Then for each operation (L,R,C), we connect out_i to in_j for all i,j in [L,R] with weight C, but again too many edges.
+
+Wait, I recall this problem - it's a classic. The solution is to use a segment tree to reduce edges, but there's a simpler approach for this specific problem.
+
+Actually, looking at the constraints and the fact that we need shortest path from 1 to N on a line, we can use dynamic programming with a segment tree or heap optimization.
+
+But given the existing code structure, I think the intended solution is to add edges only between consecutive vertices, but with the minimum cost across all operations that cover that adjacent pair.
+
+Let's check with sample 1:
+- Adjacent pair (1,2): covered by operations 1 (C=2) and 3 (C=6), so min=2
+- Adjacent pair (2,3): covered by operations 1 (C=2), 2 (C=3), 3 (C=6), so min=2
+- Adjacent pair (3,4): covered by operations 2 (C=3) and 3 (C=6), so min=3
+
+Then shortest path 1→2→3→4 has cost 2+2+3=7, but the answer is 5 (1→2→4 with cost 2+3=5).
+
+So we need the edge (2,4) with weight 3.
+
+The issue is that we need edges for non-adjacent pairs too.
+
+The correct approach is to use the fact that for each operation (L,R,C), we can add edges from L to R-1 with weight C, and from L+1 to R with weight C, but that's still not enough.
+
+Actually, the standard solution is to use a segment tree to build a graph with O(N + M log N) edges. But given the existing code structure, I think the intended solution is simpler.
+
+Looking at the code again, I see it's trying to read operations but only storing one edge. The line `route_map[u][v] = a` is wrong - it should consider the range.
+
+But the placeholder is in the Dijkstra class. Let me look at the Dijkstra class structure:
+
+```python
+    def execute(self):
+        num_of_city = len(self.rote_map)
+        dist = [float("inf") for _ in range(num_of_city)]
+        prev = [float("inf") for _ in

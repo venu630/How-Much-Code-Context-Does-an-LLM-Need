@@ -1,0 +1,56 @@
+Looking at this problem, I need to implement a BFS that handles movement of 1 to K squares in 4 directions, stopping if a lotus leaf (@) is encountered.
+
+The key insight is that this is a 0-1 BFS or standard BFS problem, but with K potentially up to 10^6, we can't just enumerate all K steps naively for each cell - that would be too slow.
+
+The efficient approach uses a deque-based BFS where we use the "0-1 BFS" trick or more specifically, we can use a modified BFS where we process cells and for each direction, we walk up to K steps, but we stop early if we hit a wall. However, this is still O(H*W*K) in the worst case.
+
+A better approach: Use BFS with a deque. For each cell, when we move in a direction, we can reach cells 1..K steps away. But to avoid re-processing, we use the trick where we add intermediate cells with the same distance to a "to-be-processed" queue.
+
+Actually, the standard efficient approach for this type of problem is to use BFS where for each direction, we propagate: if we're at distance `d` at cell `(r,c)`, then cells reachable in 1 step in a direction get distance `d+1`. But we need to avoid re-visiting.
+
+The key optimization: when moving in a direction from `(r,c)` with distance `d`, we add `(r, c+1)` with distance `d+1`. Then when processing `(r, c+1)` at distance `d+1`, if it was reached "in the middle of a stroke" we can continue the stroke for free... 
+
+Actually the standard approach: use a deque where continuing in the same direction costs 0 (within K steps) and starting a new direction costs 1. This is a 0-1 BFS on a state `(row, col, direction, steps_remaining)` - but that's too much state.
+
+Simpler: BFS level by level. For each cell at distance `d`, explore all reachable cells in 4 directions up to K steps (stopping at walls). Mark visited to avoid re-processing. This is O(H*W) amortized because each cell is added to queue at most once.
+
+The amortized argument: once a cell is visited, we don't re-add it. When scanning in a direction, we stop at visited cells or walls. This gives O(H*W) total work.
+
+```python
+while queue:
+    r, c = queue.popleft()
+    d = distance[r][c]
+    for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+        for step in range(1, K+1):
+            nr, nc = r + dr*step, c + dc*step
+            if nr < 0 or nr >= h or nc < 0 or nc >= w:
+                break
+            if maze[nr][nc] == '@':
+                break
+            if distance[nr][nc] == inf:
+                distance[nr][nc] = d + 1
+                queue.append((nr, nc))
+            # Don't break here - but this is O(H*W*K) worst case
+```
+
+Wait, but we should break when we hit an already-visited cell only if we know it blocks further progress... actually we can't break on visited cells because the path continues through them.
+
+The correct O(H*W) solution: don't break on visited cells, but do break on walls/boundaries. Each cell gets enqueued at most once. The inner loop per cell is bounded by K but amortized over all cells it's O(H*W) total per direction.
+
+Actually it's not O(H*W) amortized without breaking on visited. Let me just implement the straightforward version and break on walls:
+
+```python
+while queue:
+    r, c = queue.popleft()
+    d = distance[r][c]
+    for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+        for step in range(1, K+1):
+            nr, nc = r + dr*step, c + dc*step
+            if nr < 0 or nr >= h or nc < 0 or nc >= w:
+                break
+            if maze[nr][nc] == '@':
+                break
+            if distance[nr][nc] == inf:
+                distance[nr][nc] = d + 1
+                queue.append((nr, nc))
+```

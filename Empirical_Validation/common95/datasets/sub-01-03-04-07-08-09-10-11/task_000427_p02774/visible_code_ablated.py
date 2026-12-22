@@ -1,0 +1,54 @@
+    
+    
+    for i in Mi:
+        while ind > 0 and Pl[ind-1] * i > m:
+            
+        
+     
+    
+    
+    
+    for i in Pl:
+        while ind > 0 and Pl[ind-1] * i > m:
+            
+        
+            
+    
+    
+    
+    for i in Mi:
+        while ind > 0 and Mi[ind-1] * i > m:
+            
+        
+            
+    
+     
+N,K=map(int,input().split())
+A=list(map(int,input().split()))
+Mi = []
+znum = 0
+Pl = []
+for i in A:
+        Mi.append()
+        
+        Pl.append(i)
+Mi.sort()
+Pl.sort()
+    
+    
+    
+    [MASK]
+    print (-1 * r)
+    sys.exit()
+K -= len(Mi) * len(Pl)
+K -= znum * (len(Pl) + len(Mi) ) + znum * (znum-1) // 2
+    print (0)
+    sys.exit()
+l = 0
+r = 10 ** 18 + 1
+while r - l != 1:
+     
+    
+        
+        
+print (r)

@@ -1,0 +1,88 @@
+NIL = -1
+
+        self.key = key
+        self.right = NIL
+        self.left = NIL
+        self.parent = NIL
+
+    for i in range(n):
+        if t[i].parent == -1:
+            return i
+
+    load.append(u.key)
+    if u.left != -1:
+        load = preOrderWolk(t, u.left, load)
+    if u.right != -1:
+        load = preOrderWolk(t, u.right, load)
+    return load
+
+    if u == NIL:
+        return
+    print(' ' + str(u.key), end='')
+    preorder(u.left)
+    preorder(u.right)
+
+    if u == NIL:
+        return
+    inorder(u.left)
+    print(' ' + str(u.key), end='')
+    inorder(u.right)
+
+    if u.left != -1:
+        load = inOrderTreeWalk(t, u.left, load)
+    load.append(u.key)
+    if u.right != -1:
+        load = inOrderTreeWalk(t, u.right, load)
+    return load
+
+    """[finding Node which has key k]
+
+    Args:
+        x ([root Node]): [description]
+        k ([int]): [description]
+    """    
+    while x != -1 and k != x.key:
+        if k < x.key:
+            x = x.left
+        else:
+            x = x.right
+    return x
+
+
+    """[insert z to tree T]
+
+    Args:
+        T ([list]): [description]
+        z ([Node class]): [Node ]
+        r ([int]): [root intger]
+    """
+    y = NIL 
+    x = T[0]
+    while x != NIL and x.key != None:
+        y = x
+        if z.key < x.key:
+            x = x.left
+        elif z.key > x.key:
+            x = x.right
+    z.parent = y
+
+    if y == NIL: 
+        T[0] = z
+    elif z.key < y.key:
+        T.append(z)
+        y.left = z
+    else:
+        T.append(z)
+        y.right = z
+
+
+import sys
+T = [Node(None)]
+n = int(input())
+r = 0
+for _ in range(n):
+    in_ = sys.stdin.readline().split()
+    if in_[0][0] == 'i':
+        z = Node(int(in_[1]))
+        insert(T, z)
+    [MASK]

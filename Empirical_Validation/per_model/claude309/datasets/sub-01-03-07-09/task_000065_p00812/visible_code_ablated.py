@@ -1,0 +1,99 @@
+readline = sys.stdin.readline
+write = sys.stdout.write
+
+    S = S + "$"
+    cur = 0
+        nonlocal cur
+        res = []
+        op = '+'
+        [MASK]
+        r = []
+        for e0 in res:
+            k0, es0 = e0
+            for e1 in r:
+                k1, es1 = e1
+                if es0 == es1:
+                    e1[0] += k0
+                    
+            else:
+                r.append(e0)
+        res = list(filter(lambda x: x[0] != 0, r))
+        res.sort()
+         
+
+        nonlocal cur
+        res = [[1, []]]
+        while 1:
+            r = idt()
+            r0 = []
+            for v0, es0 in res:
+                for v1, es1 in r:
+                    d = {}
+                    for k, v in es0:
+                        d[k] = d.get(k, 0) + v
+                    for k, v in es1:
+                        d[k] = d.get(k, 0) + v
+                    *es, = d.items()
+                    es.sort()
+                    r0.append([v0*v1, es])
+            res = r0
+
+            while S[cur] == ' ':
+                cur += 1 
+            if S[cur] in '+-$)':
+                
+         
+        nonlocal cur
+        while S[cur] == ' ':
+            cur += 1 
+        if S[cur] == '(':
+            cur += 1 
+            r = expr()
+            cur += 1 
+        elif S[cur] in digits:
+            v = number()
+            r = [[v, []]]
+        else:
+            c = S[cur]
+            cur += 1 
+
+            while S[cur] == ' ':
+                cur += 1 
+            if S[cur] == '^':
+                cur += 1 
+                while S[cur] == ' ':
+                    cur += 1 
+                v = number()
+            else:
+                v = 1
+            r = [[1, [(c, v)]]]
+         
+
+        nonlocal cur
+        v = 0
+        while 1:
+            c = S[cur]
+            if c not in digits:
+                
+            v = 10*v + int(c)
+            cur += 1 
+         
+
+    res = expr()
+     
+
+
+    s0 = readline().strip()
+    if s0 == '.':
+         
+    d0 = convert(s0)
+    while 1:
+        s = readline().strip()
+        if s == '.':
+            
+        d = convert(s)
+        write("yes\n" if d0 == d else "no\n")
+    write(".\n")
+     
+while solve():
+    ...

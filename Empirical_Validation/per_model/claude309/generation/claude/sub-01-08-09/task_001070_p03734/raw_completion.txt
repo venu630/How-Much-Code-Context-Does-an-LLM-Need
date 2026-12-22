@@ -1,0 +1,69 @@
+Looking at this problem, I need to understand the key constraint: all weights are within a range of [w_1, w_1 + 3], so there are at most 4 distinct weight values.
+
+The approach is dynamic programming where we track how many items of each weight group we take. Since weights differ by at most 3, and N ≤ 100, we can enumerate combinations.
+
+Let me analyze the structure:
+- Items are grouped by weight (at most 4 distinct weights)
+- For each group, we sort values descending and use prefix sums to get best value when taking k items from that group
+
+The DP state: for each weight group, decide how many items to take. The total weight must be ≤ W.
+
+Since there are at most 4 weight groups and N ≤ 100 total items, we can do a DP over groups, tracking total weight used.
+
+But W can be up to 10^9, so we can't do standard knapsack by weight. However, since all weights are close together (within 3 of w_1), if we take k items total, the weight is roughly k * w_1 + (small adjustment). 
+
+Let me think differently: group items by weight offset (0,1,2,3). For each group g with offset d_g, if we take k_g items, weight contribution is k_g * (w_1 + d_g).
+
+Total weight = sum(k_g * (w_1 + d_g)) = w_1 * sum(k_g) + sum(k_g * d_g) ≤ W
+
+Let total_count = sum(k_g), extra = sum(k_g * d_g)
+Then: w_1 * total_count + extra ≤ W
+
+For fixed total_count T and extra E, we need w_1*T + E ≤ W.
+
+The extra E = sum(k_g * d_g) where d_g ∈ {0,1,2,3} and sum(k_g) = T.
+Max extra = 3*T (if all items have offset 3), so extra ≤ 3*100 = 300.
+
+DP: dp[extra] = max value achievable with given extra weight, iterating over groups.
+
+Actually, let's do DP over groups with state = extra weight used beyond w_1 * (items taken so far). But we also need to track total items to compute w_1 * total.
+
+State: dp[i][j] = max value using first i groups, with extra weight j, where total items taken can be derived... actually we need total items too.
+
+Let dp[total_items][extra] = max value. total_items ≤ 100, extra ≤ 300.
+
+The mask should complete the DP and find the answer:
+
+```python
+    # dp[total][extra] = max value
+    dp = [[-1] * 301 for _ in range(N + 1)]
+    dp[0][0] = 0
+    
+    for d, vs in vl.items():
+        # vs is sorted descending with 0 prepended, vs[k] = value of k-th best (0-indexed prefix sum needed)
+        # Actually vs[0]=0, vs[1]=best, etc. We need prefix sums
+        ps = [0] * len(vs)
+        for i in range(1, len(vs)):
+            ps[i] = ps[i-1] + vs[i]
+        
+        new_dp = [[-1] * 301 for _ in range(N + 1)]
+        for t in range(N + 1):
+            for e in range(301):
+                if dp[t][e] < 0:
+                    continue
+                # take k items from this group
+                for k in range(len(vs)):
+                    ne = e + k * d
+                    nt = t + k
+                    if ne > 300 or nt > N:
+                        break
+                    if new_dp[nt][ne] < dp[t][e] + ps[k]:
+                        new_dp[nt][ne] = dp[t][e] + ps[k]
+        dp = new_dp
+    
+    ans = 0
+    for t in range(N + 1):
+        for e in range(301):
+            if dp[t][e] >= 0 and w_1 * t + e <= W:
+                ans = max(ans, dp[t][e])
+```

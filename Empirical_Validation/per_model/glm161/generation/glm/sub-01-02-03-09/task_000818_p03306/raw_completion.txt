@@ -1,0 +1,175 @@
+```python
+import sys
+from collections import deque
+
+def main():
+    data = sys.stdin.read().split()
+    n = int(data[0])
+    m = int(data[1])
+    edges = []
+    index = 2
+    for _ in range(m):
+        u = int(data[index])
+        v = int(data[index+1])
+        s = int(data[index+2])
+        index += 3
+        edges.append((u-1, v-1, s))
+    
+    g = [[] for _ in range(n)]
+    for u, v, s in edges:
+        g[u].append((v, s))
+        g[v].append((u, s))
+    
+    # We'll perform a BFS to assign variables to vertices.
+    # Let x0 be the value of vertex 0. Then for any neighbor v of 0, x_v = s - x0.
+    # We propagate this constraint through the graph.
+    # If we encounter a contradiction, there are 0 solutions.
+    # Otherwise, the value of x0 must be chosen such that all x_i are positive.
+    # The number of valid x0 is the answer.
+    
+    # We'll store the value of each vertex in terms of x0.
+    # value[i] = a_i * x0 + b_i
+    # For vertex 0: a_0 = 1, b_0 = 0.
+    # For an edge (u, v, s): x_u + x_v = s.
+    # If x_u = a_u*x0 + b_u and x_v = a_v*x0 + b_v,
+    # then (a_u + a_v)*x0 + (b_u + b_v) = s.
+    # This must hold for the chosen x0.
+    
+    # We'll use two arrays: `a` and `b`.
+    a = [0] * n
+    b = [0] * n
+    visited = [False] * n
+    
+    q = deque()
+    q.append(0)
+    visited[0] = True
+    a[0] = 1
+    b[0] = 0
+    
+    is_consistent = True
+    
+    while q and is_consistent:
+        u = q.popleft()
+        for v, s in g[u]:
+            if not visited[v]:
+                visited[v] = True
+                # x_u + x_v = s
+                # x_v = s - x_u
+                # x_v = s - (a_u*x0 + b_u)
+                # x_v = (-a_u)*x0 + (s - b_u)
+                a[v] = -a[u]
+                b[v] = s - b[u]
+                q.append(v)
+            else:
+                # Check consistency for the edge (u, v, s)
+                # x_u + x_v should be s
+                # (a_u*x0 + b_u) + (a_v*x0 + b_v) = s
+                # (a_u + a_v)*x0 + (b_u + b_v) = s
+                # This must hold for the chosen x0.
+                # If a_u + a_v is not 0, then x0 is determined.
+                # If a_u + a_v is 0, then b_u + b_v must be s.
+                if a[u] + a[v] != 0:
+                    # (a_u + a_v)*x0 = s - (b_u + b_v)
+                    # x0 = (s - (b_u + b_v)) / (a_u + a_v)
+                    # This must be an integer.
+                    numerator = s - (b[u] + b[v])
+                    denominator = a[u] + a[v]
+                    if numerator % denominator != 0:
+                        is_consistent = False
+                        break
+                    # This gives a specific value for x0.
+                    # We will check this value later.
+                    # For now, we just note the constraint.
+                    # We can store this constraint to check at the end.
+                    # Let's call this x0_candidate.
+                    x0_candidate = numerator // denominator
+                    # We will check this candidate at the end.
+                    # If we have multiple such constraints, they must all yield the same x0_candidate.
+                    # We can store the first candidate and check others against it.
+                    # If this is the first constraint, store the candidate.
+                    # Otherwise, check if it matches the stored candidate.
+                    # We'll use a variable `x0_fixed` to store the candidate if found.
+                    # If `x0_fixed` is not None, then we have a fixed value for x0.
+                    # If `x0_fixed` is None, then we haven't found a fixed value yet.
+                    # We'll handle this after the BFS.
+                else:
+                    # a_u + a_v == 0
+                    # Then b_u + b_v must be s.
+                    if b[u] + b[v] != s:
+                        is_consistent = False
+                        break
+    
+    if not is_consistent:
+        print(0)
+        return
+    
+    # Now, we need to find the number of positive integers x0 that satisfy all constraints.
+    # The value of each vertex i is x_i = a_i * x0 + b_i.
+    # All x_i must be positive.
+    
+    # We need to find the range of x0 such that for all i, a_i * x0 + b_i > 0.
+    
+    # Let's find the constraints on x0.
+    # For each vertex i, x_i = a_i * x0 + b_i > 0.
+    # This gives a constraint on x0.
+    
+    # Case 1: a_i == 1.
+    # Then x0 + b_i > 0 => x0 > -b_i.
+    
+    # Case 2: a_i == -1.
+    # Then -x0 + b_i > 0 => x0 < b_i.
+    
+    # We need to find the intersection of all these constraints.
+    
+    # Let's find the lower and upper bounds for x0.
+    lower_bound = 1  # x0 must be a positive integer.
+    upper_bound = 10**18  # A large upper bound.
+    
+    for i in range(n):
+        if a[i] == 1:
+            # x0 > -b_i
+            constraint = -b[i] + 1  # x0 must be at least -b_i + 1
+            if constraint > lower_bound:
+                lower_bound = constraint
+        elif a[i] == -1:
+            # x0 < b_i
+            constraint = b[i] - 1  # x0 must be at most b_i - 1
+            if constraint < upper_bound:
+                upper_bound = constraint
+    
+    if lower_bound > upper_bound:
+        print(0)
+        return
+    
+    # Now, we need to check if there were any constraints from the BFS that fixed x0.
+    # If there were, then x0 must be equal to that candidate.
+    # We need to check if that candidate is within [lower_bound, upper_bound].
+    
+    # Let's re-scan the edges to find any constraints that fix x0.
+    x0_fixed = None
+    for u, v, s in edges:
+        if a[u] + a[v] != 0:
+            numerator = s - (b[u] + b[v])
+            denominator = a[u] + a[v]
+            x0_candidate = numerator // denominator
+            if x0_fixed is None:
+                x0_fixed = x0_candidate
+            else:
+                if x0_candidate != x0_fixed:
+                    # Contradiction, different candidates.
+                    print(0)
+                    return
+    
+    if x0_fixed is not None:
+        # x0 must be x0_fixed.
+        if lower_bound <= x0_fixed <= upper_bound:
+            print(1)
+        else:
+            print(0)
+    else:
+        # x0 can be any integer in [lower_bound, upper_bound].
+        print(upper_bound - lower_bound + 1)
+
+if __name__ == '__main__':
+    main()
+```

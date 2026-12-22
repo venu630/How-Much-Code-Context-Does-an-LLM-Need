@@ -1,0 +1,69 @@
+I need to analyze the code to understand what the `[MASK]` placeholder should contain.
+
+Looking at the code structure:
+- It's a min-cost flow problem
+- Nodes: 0 to N*M-1 are board squares, N*M to N*M+99 are egg nodes, start and goal are special nodes
+- EGGS contains positions of pieces ('o')
+- After the EGGS list is built, we need to add edges
+
+The flow is:
+- start → egg_node (for each egg)
+- egg_node → reachable squares (with cost based on Manhattan distance)
+- squares → goal
+
+The missing part should connect egg nodes to reachable squares. Each egg at position (z0, w0) can reach any square (z1, w1) where z1 >= z0 and w1 >= w0 (moving only right or down) and there are no obstacles blocking the path.
+
+Wait, but the cost function already handles the distance calculation between egg nodes and squares. The edges need to be added from each egg node to reachable squares.
+
+Looking at `cost(x, y)`: when x is an egg node and y is a board square, it returns `3000 - (z1-z0 + w1-w0)` which is OVER minus the Manhattan distance. This means we want to minimize cost, which maximizes the distance traveled.
+
+The mask should add edges from each egg node to all reachable squares (squares reachable from the egg's starting position by moving only right/down without hitting obstacles).
+
+For reachability: a square (z1, w1) is reachable from (z0, w0) if z1 >= z0, w1 >= w0, and there exists a path moving only right/down avoiding obstacles. But checking full reachability requires BFS/DFS.
+
+Let me do BFS from each egg position to find all reachable squares:
+
+```python
+for i in range(EGGNUM):
+    z0, w0 = EGGS[i]
+    # BFS to find all reachable squares from (z0, w0)
+    visited = set()
+    queue = [(z0, w0)]
+    visited.add((z0, w0))
+    while queue:
+        nq = []
+        for (r, c) in queue:
+            for dr, dc in [(0, 1), (1, 0)]:
+                nr, nc = r + dr, c + dc
+                if 0 <= nr < N and 0 <= nc < M and MAP[nr][nc] != '#' and (nr, nc) not in visited:
+                    visited.add((nr, nc))
+                    nq.append((nr, nc))
+        queue = nq
+    for (r, c) in visited:
+        EDGE[N*M + i].add(M * r + c)
+```
+
+This connects each egg node to all squares reachable from its starting position (moving right/down only, avoiding obstacles).
+
+The answer is `3000*EGGNUM - LA` where LA accumulates the minimum cost paths. Each path contributes `3000 - distance`, so total is `3000*EGGNUM - sum(3000 - distance_i) = sum(distance_i)`.
+
+Here's the replacement code:
+
+```python
+for i in range(EGGNUM):
+    z0, w0 = EGGS[i]
+    visited = set()
+    queue = [(z0, w0)]
+    visited.add((z0, w0))
+    while queue:
+        nq = []
+        for (r, c) in queue:
+            for dr, dc in [(0, 1), (1, 0)]:
+                nr, nc = r + dr, c + dc
+                if 0 <= nr < N and 0 <= nc < M and MAP[nr][nc] != '#' and (nr, nc) not in visited:
+                    visited.add((nr, nc))
+                    nq.append((nr, nc))
+        queue = nq
+    for (r, c) in visited:
+        EDGE[N*M + i].add(M * r + c)
+```

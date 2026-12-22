@@ -1,0 +1,39 @@
+I need to implement the Dijkstra's algorithm part for the minimum cost flow, using a priority queue with potentials (Johnson's algorithm to handle the reduced costs).
+
+Looking at the code structure:
+- `q` is initialized as `[source]` (a heap)
+- `mask = (1 << 20) - 1` is used (likely for encoding vertex + distance in heap)
+- Need to update `prev_v` and `prev_e` for path reconstruction
+- Uses potential array `H` to handle reduced costs
+
+The heap encodes priority as distance, and we need to track previous vertex and edge for path reconstruction.
+
+Looking at the mask usage - it seems like the heap might encode both distance and vertex together. Let me think about this more carefully.
+
+The heap `q` starts with `[source]`. With `mask = (1 << 20) - 1`, it seems like the encoding might be `(dist << 20) | vertex` or similar, but source is just pushed as an integer.
+
+Actually, looking at it again - `q = [source]` with source being a node index. The dist[source] = 0. This looks like a standard Dijkstra where we push `(cost, vertex)` tuples, but source is pushed as just the node.
+
+Wait - if `q = [source]` and source is an integer, then `heappop(q)` returns an integer. But typically Dijkstra uses `(dist, vertex)` tuples. 
+
+Let me reconsider: maybe the encoding packs dist and vertex: push `dist * (mask+1) + v` = `(dist << 20) | v`. Then `heappop` gives a packed integer, and `v = val & mask`, `d = val >> 20`.
+
+With `q = [source]` initially, source node index with dist 0: `0 * (mask+1) + source = source`. That works since dist[source] = 0.
+
+```python
+            while q:
+                val = heappop(q)
+                v = val & mask
+                d = val >> 20
+                if d > dist[v]:
+                    continue
+                for i,(to,cap,cost,_) in enumerate(G[v]):
+                    if cap == 0:
+                        continue
+                    nd = dist[v] + cost + H[v] - H[to]
+                    if nd < dist[to]:
+                        dist[to] = nd
+                        prev_v[to] = v
+                        prev_e[to] = i
+                        heappush(q, (nd << 20) | to)
+```

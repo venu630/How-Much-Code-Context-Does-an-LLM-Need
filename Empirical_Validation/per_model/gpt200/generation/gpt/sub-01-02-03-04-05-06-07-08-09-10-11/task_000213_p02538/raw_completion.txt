@@ -1,0 +1,72 @@
+class LazySegTree:
+    def __init__(self, n):
+        self.n = n
+        self.size = 1
+        while self.size < n:
+            self.size <<= 1
+        self.mod = 998244353
+        self.pow10 = [1] * (n + 1)
+        for i in range(n):
+            self.pow10[i + 1] = self.pow10[i] * 10 % self.mod
+        self.sum = [0] * (2 * self.size)
+        self.lazy = [-1] * (2 * self.size)
+        for i in range(self.size, self.size + n):
+            self.sum[i] = 1
+        for i in range(self.size - 1, 0, -1):
+            self.sum[i] = (self.sum[i << 1] * self.pow10[min(self.size, self.n) - min(self.size, self.n)] + self.sum[i << 1 | 1]) % self.mod
+        self.length = [1] * (2 * self.size)
+        for i in range(self.size - 1, 0, -1):
+            self.length[i] = self.length[i << 1] + self.length[i << 1 | 1]
+
+    def _apply(self, k, x):
+        self.sum[k] = x * (self.pow10[self.length[k]] - 1) * pow(9, self.mod - 2, self.mod) % self.mod
+        self.lazy[k] = x
+
+    def _push(self, k):
+        if self.lazy[k] != -1:
+            self._apply(k << 1, self.lazy[k])
+            self._apply(k << 1 | 1, self.lazy[k])
+            self.lazy[k] = -1
+
+    def update(self, l, r, x):
+        l += self.size - 1
+        r += self.size - 1
+        l0, r0 = l, r
+        h = self.size.bit_length()
+        for i in range(h, 0, -1):
+            if ((l0 >> i) << i) != l0:
+                self._push(l0 >> i)
+            if ((r0 >> i) << i) != r0:
+                self._push(r0 >> i)
+        while l <= r:
+            if l & 1:
+                self._apply(l, x)
+                l += 1
+            if not (r & 1):
+                self._apply(r, x)
+                r -= 1
+            l >>= 1
+            r >>= 1
+        for i in range(1, h + 1):
+            if ((l0 >> i) << i) != l0:
+                k = l0 >> i
+                self.sum[k] = (self.sum[k << 1] * self.pow10[self.length[k << 1 | 1]] + self.sum[k << 1 | 1]) % self.mod
+            if ((r0 >> i) << i) != r0:
+                k = r0 >> i
+                self.sum[k] = (self.sum[k << 1] * self.pow10[self.length[k << 1 | 1]] + self.sum[k << 1 | 1]) % self.mod
+
+    def all(self):
+        return self.sum[1]
+
+import sys
+input = sys.stdin.readline
+
+N, Q = map(int, input().split())
+seg = LazySegTree(N)
+for _ in range(Q):
+    L, R, D = input().split()
+    L = int(L)
+    R = int(R)
+    D = int(D)
+    seg.update(L, R, D)
+    print(seg.all())

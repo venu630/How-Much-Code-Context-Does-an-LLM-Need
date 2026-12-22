@@ -1,0 +1,209 @@
+```python
+"""
+Baumkuchen  http://judge.u-aizu.ac.jp/onlinejudge/description.jsp?id=0600
+????????? [1, 2, 3, 1, 1, 1] ??????????????????????????¨????????????????????????????????§??????????????????????????????
+?????????????°?????????????????????¢???
+"""
+        
+    
+    
+     
+        
+        
+        
+     
+    
+    
+    
+     
+    
+    
+        
+    
+     
+    
+    
+        
+    
+     
+    
+    
+    def main():
+        N = int(input())
+        A = [int(input()) for _ in range(N)]
+        
+        total = sum(A)
+        # If total is not divisible by 3, we want to maximize the minimum piece
+        # We'll use binary search on the answer
+        
+        def can_achieve(min_size):
+            # Try to make 3 pieces each of size at least min_size
+            # We need to find 2 cut points such that:
+            # piece1 >= min_size, piece2 >= min_size, piece3 >= min_size
+            # Since piece3 = total - piece1 - piece2, we need piece1 + piece2 <= total - min_size
+            
+            # We'll use two pointers on the circular array
+            # First, double the array to handle circularity
+            B = A + A
+            
+            # Try all possible starting points for the first piece
+            # We need to find if there exist i < j < k such that:
+            # sum(B[i:j]) >= min_size, sum(B[j:k]) >= min_size, sum(B[k:i+N]) >= min_size
+            
+            # Alternative approach: fix first cut, then find second cut
+            # For each possible first cut position i (0 <= i < N), 
+            # find the smallest j such that sum from i to j >= min_size
+            # then find the smallest k such that sum from j to k >= min_size
+            # then check if sum from k to i+N >= min_size
+            
+            # But this would be O(N^2) in worst case, so we need a more efficient method
+            
+            # Better approach: use two pointers to find all possible first pieces >= min_size
+            # Then for each such first piece ending at position j, check if we can make a second piece >= min_size
+            # from j to some k, and the remaining >= min_size
+            
+            # Since it's circular, we can fix the first cut at position 0 without loss of generality
+            # by rotating, but we need to check all rotations
+            
+            # Actually, we can use the following method:
+            # For a given min_size, we want to know if there exist two cut points such that
+            # all three pieces are >= min_size
+            
+            # Let prefix[i] = A[0] + A[1] + ... + A[i-1], with prefix[0] = 0
+            # Then piece sizes are: prefix[j] - prefix[i], prefix[k] - prefix[j], total - (prefix[k] - prefix[i])
+            
+            # For circular case, we can consider the array as linear by doubling it
+            
+            prefix = [0] * (2 * N + 1)
+            for i in range(2 * N):
+                prefix[i + 1] = prefix[i] + B[i]
+            
+            # We need to find i, j, k such that:
+            # 0 <= i < j < k <= i + N
+            # prefix[j] - prefix[i] >= min_size
+            # prefix[k] - prefix[j] >= min_size
+            # prefix[i + N] - prefix[k] >= min_size
+            
+            # Since prefix[i + N] = prefix[i] + total, the third condition becomes:
+            # total - (prefix[k] - prefix[i]) >= min_size  =>  prefix[k] <= prefix[i] + total - min_size
+            
+            # So for fixed i, we need:
+            # j in [i+1, i+N-1] such that prefix[j] >= prefix[i] + min_size
+            # k in [j+1, i+N-1] such that prefix[k] >= prefix[j] + min_size and prefix[k] <= prefix[i] + total - min_size
+            
+            # We can iterate i from 0 to N-1, and for each i, use binary search or two pointers
+            
+            # Since prefix is increasing, we can use two pointers:
+            # For each i, let j_min be the smallest j such that prefix[j] >= prefix[i] + min_size
+            # Let k_min be the smallest k such that prefix[k] >= prefix[j_min] + min_size
+            # Then check if k_min <= i + N - 1 and prefix[k_min] <= prefix[i] + total - min_size
+            
+            # But j_min depends on i, so we need to be careful
+            
+            # Alternative: iterate j from 1 to 2*N-1, and for each j, find the range of i such that
+            # prefix[j] - prefix[i] >= min_size and i < j and i >= j - N
+            # Then for each such i, check if there exists k in (j, i+N] such that
+            # prefix[k] - prefix[j] >= min_size and prefix[i + N] - prefix[k] >= min_size
+            
+            # This is getting complex. Let's use a simpler approach:
+            # Try all possible first cut positions (0 to N-1), and for each, use binary search to find valid second cuts
+            
+            for i in range(N):
+                # First piece from i to j (exclusive j), so sum = prefix[j] - prefix[i]
+                # We need j such that prefix[j] - prefix[i] >= min_size and j > i and j <= i + N - 2 (need room for 2 more pieces)
+                
+                # Binary search for the smallest j such that prefix[j] >= prefix[i] + min_size
+                target1 = prefix[i] + min_size
+                lo, hi = i + 1, i + N - 1
+                j = -1
+                while lo <= hi:
+                    mid = (lo + hi) // 2
+                    if prefix[mid] >= target1:
+                        j = mid
+                        hi = mid - 1
+                    else:
+                        lo = mid + 1
+                
+                if j == -1:
+                    continue
+                
+                # Now for this j, find the smallest k such that prefix[k] >= prefix[j] + min_size
+                target2 = prefix[j] + min_size
+                lo, hi = j + 1, i + N - 1
+                k = -1
+                while lo <= hi:
+                    mid = (lo + hi) // 2
+                    if prefix[mid] >= target2:
+                        k = mid
+                        hi = mid - 1
+                    else:
+                        lo = mid + 1
+                
+                if k == -1:
+                    continue
+                
+                # Check if the third piece is >= min_size
+                # Third piece = total - (prefix[k] - prefix[i]) = prefix[i + N] - prefix[k]
+                if prefix[i + N] - prefix[k] >= min_size:
+                    return True
+            
+            return False
+        
+        # Binary search on the answer
+        lo, hi = 0, total // 3
+        ans = 0
+        while lo <= hi:
+            mid = (lo + hi) // 2
+            if can_achieve(mid):
+                ans = mid
+                lo = mid + 1
+            else:
+                hi = mid - 1
+        
+        print(ans)
+
+if __name__ == "__main__":
+    main()
+     
+    
+    
+                  
+                
+                
+            
+                  
+                
+            
+     
+
+    
+    
+        
+        
+            
+        
+        
+            
+            
+        
+        
+            
+        
+        
+            
+        
+        
+            
+            
+        
+        
+            
+    
+    
+    
+        
+        
+        
+        
+
+```

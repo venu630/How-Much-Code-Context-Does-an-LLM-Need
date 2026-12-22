@@ -1,0 +1,67 @@
+
+       
+    fact[n]=fact[n-1]*n%MOD
+    fact_inv[n-1]=fact_inv[n]*n%MOD
+    X_to_Y[x].append(y)
+    Y_to_X[y].append(x)
+        
+    V=set()
+    V_x=set()
+    V_y=set()
+    q= [(x,y)]
+    [MASK]
+    visited_x|=V_x
+    visited_y|=V_y
+    components.append((V,V_x,V_y))
+    rest_xy= {x:set(X_to_Y[x])for x in V_x}
+    rest_yx= {y:set(Y_to_X[y])for y in V_y}
+    deg1_x=set(x for x in V_x if len(rest_xy[x])==1)
+    deg1_y=set(y for y in V_y if len(rest_yx[y])==1)
+    get= {},{}
+            x=deg1_x.pop()
+            y=rest_xy[x].pop()
+            se=rest_yx[y];se.remove(x)
+            deg1_y.add(y)
+            deg1_y.remove(y)
+            get[0][(x,y)]=0;get[1][(x,y)]=0
+            y=deg1_y.pop()
+            x=rest_yx[y].pop()
+            se=rest_xy[x];se.remove(y)
+            deg1_x.add(x)
+            deg1_x.remove(x)
+            get[0][(x,y)]=1;get[1][(x,y)]=1
+            y=rest_xy[x].pop()
+            
+    get[0][(x,y)]=0;get[1][(x,y)]=1
+    rest_yx[y].remove(x);deg1_y.add(y)
+            x=deg1_x.pop()
+            y=rest_xy[x].pop()
+            se=rest_yx[y];se.remove(x)
+            deg1_y.add(y)
+            deg1_y.remove(y)
+            get[0][(x,y)]=0;get[1][(x,y)]=1
+            y=deg1_y.pop()
+            x=rest_yx[y].pop()
+            se=rest_xy[x];se.remove(y)
+            deg1_x.add(x)
+            deg1_x.discard(x)
+            get[0][(x,y)]=1;get[1][(x,y)]=0
+     
+         
+    V=sorted(V)
+    ret=0
+        den=1
+        dp_x= {x:0for x in V_x}
+        dp_y= {y:0for y in V_y}
+            
+                k=dp_x[x]+1
+                k=dp_y[y]+1
+            dp_x[x]+=k
+            dp_y[y]+=k
+            den*=k
+            den%=MOD
+        ret+=pow(den,MOD-2,MOD)
+     
+    prob*=F(*c)
+    prob%=MOD
+        

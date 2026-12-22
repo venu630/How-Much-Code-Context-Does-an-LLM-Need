@@ -1,0 +1,86 @@
+I need to find coefficients of a polynomial f(x) of degree at most p-1 such that f(i) ≡ a_i (mod p) for each i.
+
+**Approach: Lagrange Interpolation over Z_p**
+
+The Lagrange interpolation formula gives:
+f(x) = Σ_{i=0}^{p-1} a_i * L_i(x)
+
+where L_i(x) = Π_{j≠i} (x-j)/(i-j)
+
+But there's a cleaner approach using the fact that for a prime p, we can use the Newton forward difference formula or properties of polynomials mod p.
+
+**Key insight**: Using the fact that x^p ≡ x (mod p) by Fermat's little theorem, and the falling factorial / binomial basis.
+
+The polynomial can be written in terms of binomial coefficients:
+f(x) = Σ_{k=0}^{p-1} c_k * C(x, k)
+
+where c_k = Σ_{j=0}^{k} (-1)^{k-j} C(k,j) a_j (finite differences).
+
+Then we need to convert from the binomial basis C(x,k) = x(x-1)...(x-k+1)/k! to the standard monomial basis.
+
+Actually, let me think about the standard basis conversion.
+
+C(x, k) = x^(k) / k! where x^(k) is the falling factorial.
+
+The falling factorial x^(k) = Σ s(k,j) x^j where s(k,j) are Stirling numbers of the first kind.
+
+So f(x) = Σ_k c_k/k! * Σ_j s(k,j) x^j
+
+Let me implement this:
+1. Compute finite differences c_k = Δ^k a_0 = Σ_{j=0}^{k} (-1)^{k-j} C(k,j) a_j
+2. Convert C(x,k) to standard basis using Stirling numbers of first kind
+3. Accumulate coefficients
+
+The Stirling numbers of the first kind s(n,k) satisfy:
+s(0,0)=1, s(n,0)=0 for n>0
+s(n,k) = s(n-1,k-1) - (n-1)*s(n-1,k)
+
+So x*(x-1)*...*(x-n+1) = Σ_k s(n,k) x^k
+
+```python
+for k in range(P):
+    # c_k = sum_{j=0}^{k} (-1)^{k-j} C(k,j) * a_j
+    ck = 0
+    for j in range(k + 1):
+        sign = 1 if (k - j) % 2 == 0 else P - 1
+        ck = (ck + sign * ncr[k] * comb.ncr(k, j) % P * A[j]) % P
+    # Wait, ncr[k] = C(p-1, k), not what I want here
+```
+
+Let me redo: c_k = Σ_{j=0}^{k} (-1)^{k-j} C(k,j) * a_j, using comb.ncr(k,j).
+
+Then f(x) = Σ_k c_k * C(x,k), and C(x,k) = falling_factorial(x,k) / k!
+
+Stirling numbers: stir[n][k] = coefficient of x^k in falling factorial of degree n.
+
+```python
+# Compute Stirling numbers of first kind (signed)
+stir = [[0] * P for _ in range(P)]
+stir[0][0] = 1
+for n in range(1, P):
+    for k in range(P):
+        stir[n][k] = (stir[n-1][k-1] - (n-1) * stir[n-1][k]) % P
+
+invs = mod_invs(P - 1, P)
+factinvs = factorial_invs(P - 1, P)
+
+for k in range(P):
+    # c_k = finite difference
+    ck = 0
+    for j in range(k + 1):
+        sign = 1 if (k - j) % 2 == 0 else P - 1
+        ck = (ck + sign * comb.ncr(k, j) * A[j]) % P
+    # C(x,k) = stir[k][j] x^j / k!  => coefficient contribution: ck * stir[k][j] * factinvs[k]
+    for j in range(k + 1):
+        B[j] = (B[j] + ck * stir[k][j] % P * factinvs[k]) % P
+```
+
+B is stored as B[0]=b_0,...,B[p-1]=b_{p-1}, but the print is `print(*B[::-1])` which prints b_{p-1}...b_0. Wait, the output should be b_0, b_1, ..., b_{p-1}, so B[::-1] reverses it. That means B[0] should be b_{p-1}. So I should store B[j] as coefficient of x^(p-1-j).
+
+Let me store normally and reverse at print: B[j] = coefficient of x^j, print B[::-1] prints from high to low... but output wants b_0 first. So I need B stored reversed, or just fix the indexing.
+
+I'll store coeff[j] = b_j, then set B = coeff[::-1] before print, but since print does B[::-1], I set B = coeff.
+
+p-1-j index: let me just use `B[P-1-j]` when storing.
+
+stir[k][j] * factinvs[k] * ck contributes to b_j, so B[P-1-j] += that.

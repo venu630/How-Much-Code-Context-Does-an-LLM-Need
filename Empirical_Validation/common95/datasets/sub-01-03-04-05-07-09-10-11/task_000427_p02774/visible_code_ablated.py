@@ -1,0 +1,46 @@
+    ind=len(Pl)
+    ret=0
+            ind-=1
+        ret+=ind
+     
+    ans=0
+    ret=0
+    ind=len(Pl)
+            ind-=1
+        ret+=ind
+            ret-=1
+    ans+=ret//2
+    ret=0
+    ind=len(Mi)
+            ind-=1
+        ret+=ind
+            ret-=1
+    ans+=ret//2
+     
+N,K=map(int,input().split())
+A=list(map(int,input().split()))
+Mi = []
+znum = 0
+Pl = []
+        Mi.append(-1*i)
+        znum+=1
+        Pl.append(i)
+Mi.sort()
+Pl.sort()
+    K=len(Mi)*len(Pl)-K+1
+    l=Mi[0]*Pl[0]-1
+    r=Mi[-1]*Pl[-1]
+    [MASK]
+    print (-1 * r)
+    sys.exit()
+K -= len(Mi) * len(Pl)
+K -= znum * (len(Pl) + len(Mi) ) + znum * (znum-1) // 2
+    print (0)
+    sys.exit()
+l = 0
+r = 10 ** 18 + 1
+    m= (r+l)//2
+    num=wantB(m)
+        r=m
+        l=m
+print (r)

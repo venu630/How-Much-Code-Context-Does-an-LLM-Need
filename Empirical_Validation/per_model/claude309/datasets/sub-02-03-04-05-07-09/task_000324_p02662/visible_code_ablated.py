@@ -1,0 +1,84 @@
+import sys
+
+sys.setrecursionlimit(10 ** 7)
+
+
+    """
+    init(init_val, ide_ele): 配列init_valで初期化 O(N)
+    update(k, x): k番目の値をxに更新 O(N)
+    query(l, r): 区間[l, r)をsegfuncしたものを返す O(logN)
+    """
+
+        """
+        init_val: 配列の初期値
+        segfunc: 区間にしたい操作
+        ide_ele: 単位元
+        n: 要素数
+        num: n以上の最小の2のべき乗
+        tree: セグメント木(1-index)
+        """
+        n = len(init_val)
+        self.segfunc = segfunc
+        self.ide_ele = ide_ele
+        self.num = 1 << (n - 1).bit_length()
+        self.tree = [ide_ele] * 2 * self.num
+            self.tree[self.num + i] = init_val[i]
+            self.tree[i] = self.segfunc(self.tree[2 * i], self.tree[2 * i + 1])
+
+        """
+        k番目の値をxに更新
+        k: index(0-index)
+        x: update value
+        """
+        k += self.num
+        self.tree[k] = x
+            self.tree[k >> 1] = self.segfunc(self.tree[k], self.tree[k ^ 1])
+            k >>= 1
+
+        """
+        [left, right)のsegfuncしたものを得る
+        left: index(0-index)
+        right: index(0-index)
+        """
+        res = self.ide_ele
+        left += self.num
+        right += self.num
+                res = self.segfunc(res, self.tree[left])
+                left += 1
+                res = self.segfunc(res, self.tree[right - 1])
+            left >>= 1
+            right >>= 1
+         
+
+
+    """ 愚直解 """
+    dp = [[0] * (s + 1) for _ in range(n + 1)]
+    dp[0][0] = 1
+        a = A[i - 1]
+                dp[i][j] += dp[prev][j]
+                    
+                dp[i][a + j] += dp[prev][j]
+                dp[i][a + j] %= mod
+    print(dp)
+    res = 0
+        res += dp[i][-1]
+        res %= mod
+    print(res)
+
+
+    """ DP + セグ木 """
+    dp = [[0] * (s + 1) for _ in range(n + 1)]
+    dp[0][0] = 1
+    cnt_num = [SegTree([0] * n, lambda x, y: x + y, 0) for _ in range(s + 1)]
+    cnt_num[0].update(0, 1)
+    [MASK]
+
+    res = 0
+        res += dp[i][-1]
+        res %= mod
+    print(res)
+
+
+    n, s = map(int, input().split())
+    A = list(map(int, input().split()))
+    resolve2()

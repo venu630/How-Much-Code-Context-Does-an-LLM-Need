@@ -1,0 +1,87 @@
+Looking at this problem, I need to understand the key constraint: all weights are within a range of [w_1, w_1 + 3], so there are at most 4 distinct weight values.
+
+The approach is to enumerate how many items of each weight group we take (0, 1, 2, ... up to the group size), then use DP or enumeration over the counts.
+
+Since weights differ by at most 3, and we have at most 4 distinct weights, we can enumerate the number of items taken from each group. For each group, we greedily take the highest-value items first (hence sorting in reverse).
+
+The key insight: enumerate how many items we take from each weight group (0 to group_size), check if total weight ≤ W, and maximize total value.
+
+With N ≤ 100 items split into at most 4 groups, and each group having at most 100 items, brute force over all combinations of counts would be up to 100^4 = 10^8 which might be tight but feasible, or we can use DP.
+
+Let me think about the DP approach: dp over weight groups, tracking remaining capacity. But W can be up to 10^9, so we can't do standard knapsack.
+
+Instead, enumerate counts for each group. With 4 groups each of size at most 100, that's 101^4 ≈ 10^8 which is too slow.
+
+Better: use DP over groups. For each group, we decide how many items to take (0..size). We track the total weight used. Since weights are at most w_1+3, and we take at most 100 items, total weight is at most 100*(w_1+3). But w_1 can be huge.
+
+Key observation: if we fix the number of items taken from each group, total weight = sum(count_i * weight_i). We want this ≤ W, maximize sum of top count_i values from group i.
+
+With 4 groups, enumerate counts for 3 groups, compute max count for 4th group. That's 101^3 = ~10^6, feasible.
+
+Let me implement this:
+
+```python
+ans = 0
+keys = sorted(vl.keys())
+groups = [vl[k] for k in keys]  # each group has prefix sums (index 0 = 0 items)
+# prefix value sums
+psum = []
+for g in groups:
+    ps = list(accumulate(g))  # ps[i] = sum of top i items (g already has 0 prepended, so ps[0]=0)
+    psum.append(ps)
+
+# enumerate counts for first 3 groups, find max count for last group
+ng = len(groups)
+```
+
+The answer replaces `[MASK]`. Looking at the surrounding code structure, the mask is the main DP/enumeration logic that computes `ans`.
+
+```python
+ans = 0
+keys = sorted(vl.keys())
+psum = []
+for k in keys:
+    g = vl[k]
+    ps = [0]
+    for val in g:
+        ps.append(ps[-1] + val)
+    psum.append((k, ps))
+
+ng = len(psum)
+def rec(idx, rem_w, cur_v):
+    global ans
+    if idx == ng:
+        ans = max(ans, cur_v)
+        return
+    k, ps = psum[idx]
+    max_take = min(len(ps)-1, rem_w // k)
+    for cnt in range(max_take+1):
+        rec(idx+1, rem_w - cnt*k, cur_v + ps[cnt])
+
+rec(0, W, 0)
+```
+
+This recursion has at most 101^4 calls in worst case but with pruning (rem_w // k limits counts) it should be fine since weights are large.
+
+ans = 0
+keys = sorted(vl.keys())
+psum = []
+for k in keys:
+    g = vl[k]
+    ps = [0]
+    for val in g:
+        ps.append(ps[-1] + val)
+    psum.append((k, ps))
+
+ng = len(psum)
+def rec(idx, rem_w, cur_v):
+    global ans
+    if idx == ng:
+        ans = max(ans, cur_v)
+        return
+    k, ps = psum[idx]
+    max_take = min(len(ps)-1, rem_w // k)
+    for cnt in range(max_take+1):
+        rec(idx+1, rem_w - cnt*k, cur_v + ps[cnt])
+
+rec(0, W, 0)

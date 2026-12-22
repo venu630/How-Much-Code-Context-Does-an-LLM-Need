@@ -1,0 +1,49 @@
+Looking at this problem, I need to implement a BFS/dynamic programming solution to find the shortest common non-subsequence.
+
+The key insight is: define `dist[i][j]` = minimum length of a sequence that is NOT a subsequence of `S[i:]` and NOT a subsequence of `T[j:]`.
+
+Base case: `dist[sn+1][tn+1] = 0` (empty sequence is not a subsequence of neither empty sequence... wait, actually empty sequence IS a subsequence of everything).
+
+Let me reconsider. `dist[i][j]` = minimum length of sequence that is not a subsequence of `S[i:]` nor `T[j:]`.
+
+If we're at position `(i, j)` and we append character `b`:
+- Next position in S becomes `sd[b][i]` (first occurrence of b at or after position i, then +1)
+- Next position in T becomes `td[b][j]`
+
+If `sd[b][i] = sn+1` (b doesn't appear in S[i:]), then any sequence starting with b is not a subsequence of S[i:], so distance = 1.
+Similarly for T.
+
+So: `dist[i][j] = 1 + min over b of dist[sd[b][i]][td[b][j]]`
+
+With base: when `i = sn+1` or `j = tn+1`, `dist[i][j] = 0`... wait no.
+
+When `i = sn+1`: S[i:] is empty, so any non-empty sequence is not a subsequence of S[i:]. So dist = 1 (just pick '0').
+When `j = tn+1`: similarly dist = 1.
+
+Actually `dist[sn+1][tn+1] = 1` (need length 1 sequence not subseq of empty strings - any single char works).
+
+Wait, but the BFS starts from `(sn+1, tn+1)` with d=0... Let me re-read.
+
+The BFS computes distances backwards. States where we "succeed" (found non-subsequence) have distance 0, and we work backwards. The terminal states should be when `i == sn+1` OR `j == tn+1` (meaning one string is exhausted, so appending anything works - distance 1 more step).
+
+Actually looking at the reconstruction code, `dists[0][0]` is the answer length, and we trace forward. The BFS must be computing: distance from `(i,j)` = min steps to reach a "done" state.
+
+The done state is `(sn+1, tn+1)` with dist=0, meaning we need 0 more characters. But that means the current sequence already isn't a subsequence of one of them.
+
+The BFS works level by level (d=0,1,2,...), expanding backwards:
+
+```python
+    while True:
+        nq = set()
+        for (i, j) in q:
+            if dists[i][j] == INF:
+                dists[i][j] = d
+                for b in range(2):
+                    for pi in sb[b][i]:
+                        for pj in tb[b][j]:
+                            nq.add((pi, pj))
+        if dists[0][0] < INF:
+            break
+        q = nq
+        d += 1
+```

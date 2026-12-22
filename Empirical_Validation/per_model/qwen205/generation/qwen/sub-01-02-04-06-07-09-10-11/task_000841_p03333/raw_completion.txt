@@ -1,0 +1,91 @@
+```python
+import heapq
+
+N = int(input())
+LR = []
+for _ in range(N):
+    l, r = map(int, input().split())
+    LR.append((l, r))
+
+# Offset to handle negative coordinates
+OFFSET = 10**5 + 1
+MAX_COORD = 2 * 10**5 + 2
+
+# Initialize BITs for counting R's and L's
+RBIT = [0] * (MAX_COORD + 1)
+LBIT = [0] * (MAX_COORD + 1)
+
+# Priority queues: min-heap for R values (right endpoints), max-heap for L values (left endpoints)
+# We store (value, index) pairs
+rq = []  # min-heap for R values
+lq = []  # max-heap for L values (store negative values to simulate max-heap)
+
+used = [False] * N
+
+# Preprocess: add all segments to BITs and heaps
+for i, (l, r) in enumerate(LR):
+    # Convert to offset coordinates
+    lo = l + OFFSET
+    ro = r + OFFSET
+    
+    # Add to BITs
+    bitadd(ro, 1, RBIT)
+    bitadd(lo, 1, LBIT)
+    
+    # Add to heaps
+    heapq.heappush(rq, (ro, i))
+    heapq.heappush(lq, (-lo, i))
+
+# Initial position is at 0, which becomes OFFSET in our coordinate system
+now = OFFSET
+ans = 0
+
+# Process N steps
+for i in range(N):
+    # Count R's to the left of current position and L's to the right
+    R_in_left = bitsum(now - 1, RBIT)
+    L_in_right = N - i - bitsum(now, LBIT)
+    
+    # If more R's on the left, go to the closest R on the left
+    if R_in_left >= L_in_right:
+        # Remove used elements from the front of the heap
+        while len(rq) > 0 and used[rq[0][1]]:
+            heapq.heappop(rq)
+        
+        # Get the smallest R (closest to current position from left)
+        nexp, nexind = heapq.heappop(rq)
+        pair = LR[nexind][0] + OFFSET  # L coordinate in offset system
+        
+        # Update BITs
+        bitadd(nexp, -1, RBIT)
+        bitadd(pair, -1, LBIT)
+        used[nexind] = True
+        
+        # Move to nexp and add distance
+        ans += now - nexp
+        now = nexp
+    else:
+        # More L's on the right, go to the closest L on the right
+        # Remove used elements from the front of the heap
+        while len(lq) > 0 and used[lq[0][1]]:
+            heapq.heappop(lq)
+        
+        # Get the largest L (closest to current position from right)
+        neg_nexp, nexind = heapq.heappop(lq)
+        nexp = -neg_nexp  # Convert back to positive
+        pair = LR[nexind][1] + OFFSET  # R coordinate in offset system
+        
+        # Update BITs
+        bitadd(nexp, -1, LBIT)
+        bitadd(pair, -1, RBIT)
+        used[nexind] = True
+        
+        # Move to nexp and add distance
+        ans += nexp - now
+        now = nexp
+
+# Add distance to return to 0 (OFFSET in our coordinate system)
+ans += now - OFFSET
+
+print(ans)
+```

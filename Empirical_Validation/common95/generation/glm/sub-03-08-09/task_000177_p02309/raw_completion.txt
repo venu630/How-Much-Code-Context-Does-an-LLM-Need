@@ -1,0 +1,287 @@
+```python
+import math
+EPS = 10**(-9)
+def is_equal(a,b):
+    return abs(a-b) < EPS
+
+def norm(vec,i=2):
+    ret = 0
+    for j in range(len(vec)):
+        ret += abs(vec[j])**i
+    return math.pow(ret,1/i)
+
+class Vector(list):
+    """
+    ベクトルクラス
+    対応演算子
+    +  : ベクトル和 
+    -  : ベクトル差
+    *  : スカラー倍、または内積
+    /  : スカラー除法
+    ** : 外積
+    += : ベクトル和
+    -= : ベクトル差
+    *= : スカラー倍
+    /= : スカラー除法
+
+    メソッド
+    self.norm(i) : L{i}ノルムを計算
+    """
+    def __add__(self,other):
+        n = len(self)
+        ret = [0]*n
+        for i in range(n):
+            ret[i] = self[i] + other[i]
+        return self.__class__(ret)
+
+    def __sub__(self,other):
+        n = len(self)
+        ret = [0]*n
+        for i in range(n):
+            ret[i] = self[i] - other[i]
+        return self.__class__(ret)
+
+    def __mul__(self,other):
+        if isinstance(other,list):
+            n = len(self)
+            ret = 0
+            for i in range(n):
+                ret += self[i]*other[i]
+            return ret
+        else:
+            n = len(self)
+            ret = [0]*n
+            for i in range(n):
+                ret[i] = self[i]*other
+            return self.__class__(ret)
+
+    def __truediv__(self,other):
+        """
+        ベクトルのスカラー除法
+        Vector/scalar
+        """
+        n = len(self)
+        ret = [0]*n
+        for i in range(n):
+            ret[i] = self[i]/other
+        return self.__class__(ret)
+
+    def norm(self,i=2):
+        """
+        L{i}ノルム
+        self.norm(i)
+        """
+        return norm(self,i)
+
+    def __pow__(self,other):
+        """
+        外積
+        self**other
+        """
+        n = len(self)
+        x = []
+        y = []
+        if n == 2:
+            x.append(0)
+            y.append(0)
+        if n == 2 or n == 3:
+            for i in range(3):
+                x.append(self[i] if i < len(self) else 0)
+                y.append(other[i] if i < len(other) else 0)
+            ret = [x[1]*y[2] - x[2]*y[1], x[2]*y[0] - x[0]*y[2], x[0]*y[1] - x[1]*y[0]]
+            if n == 2:
+                return ret
+            else:
+                return ret
+        return False
+
+    def __radd__(self,other):
+        return self.__add__(other)
+
+    def __rsub__(self,other):
+        return self.__sub__(other)
+
+    def __rmul__(self,other):
+        return self.__mul__(other)
+
+    def __rtruediv__(self,other):
+        return self.__truediv__(other)
+
+    def __rpow__(self,other):
+        return self.__pow__(other)
+
+    def __iadd__(self,other):
+        for i in range(len(self)):
+            self[i] += other[i]
+        return self
+
+    def __isub__(self,other):
+        for i in range(len(self)):
+            self[i] -= other[i]
+        return self
+
+    def __imul__(self,other):
+        for i in range(len(self)):
+            self[i] *= other
+        return self
+
+    def __itruediv__(self,other):
+        for i in range(len(self)):
+            self[i] /= other
+        return self
+
+    def arg(self):
+        if len(self) != 2:
+            return False
+        else:
+            if is_equal(super().__getitem__(0), 0) and is_equal(super().__getitem__(1), 0):
+                return False
+            elif is_equal(super().__getitem__(0), 0):
+                if super().__getitem__(1) > 0:
+                    return math.pi/2
+                elif super().__getitem__(1) < 0:
+                    return -math.pi/2
+            else:
+                if super().__getitem__(0) > 0:
+                    return math.atan(super().__getitem__(1)/super().__getitem__(0))
+                elif super().__getitem__(0) < 0:
+                    return math.atan(super().__getitem__(1)/super().__getitem__(0)) + math.pi
+
+class Segment:
+    """
+    線分クラス
+
+    methods
+    length()                 :
+    get_unit_vec()           : 
+    projection(vector)       :
+    is_vertical(segment)     :
+    is_horizontal(segment)   :
+    reflection()             :
+    include()                :
+    distance()               :
+    ccw()                    :
+    intersect()              :
+    intersect_point          :
+    """
+    def __init__(self,v1,v2):
+        self.v1 = v1
+        self.v2 = v2
+
+    def __lt__(self, other):
+        if v2[0] < v1[0]:
+            self.v1, self.v2 = self.v2, self.v1
+
+    def length(self):
+        return norm(self.v1-self.v2)
+
+    def get_unit_vec(self):
+        dist = self.length()
+        if dist != 0:
+            return (self.v2-self.v1)/dist
+        else:
+            return False
+
+    def projection(self,vector):
+        unit_vec = self.get_unit_vec()
+        if unit_vec == False:
+            return self.v1
+        t = (vector - self.v1) * unit_vec
+        return self.v1 + t*unit_vec
+
+    def is_vertical(self,other):
+        return is_equal(0,self.get_unit_vec()*other.get_unit_vec())
+
+    def is_horizontal(self,other):
+        return is_equal(0,self.get_unit_vec()**other.get_unit_vec())
+
+    def reflection(self,vector):
+        proj = self.projection(vector)
+        return proj + (proj - vector)
+
+    def include(self,vector):
+        proj = self.projection(vector)
+        if not is_equal(norm(proj-vector),0):
+            return False
+        else:
+            f = True
+            for i in range(len(vector)):
+                if not (min(self.v1[i],self.v2[i]) - EPS <= vector[i] + EPS and vector[i] - EPS <= max(self.v1[i],self.v2[i]) + EPS):
+                    f = False
+            return f
+
+    def distance(self,vector):
+        if isinstance(other,Vector):
+            proj = self.projection(vector)
+            if self.include(proj):
+                return norm(proj-vector)
+            else:
+                ret = []
+                ret.append(norm(vector-self.v1))
+                ret.append(norm(vector-self.v2))
+                return min(ret)
+
+    def ccw(self,vector):
+        """
+        線分に対して点が反時計回りの位置にある(1)か時計回りの位置にある(-1)か線分上にある(0)か
+        ただし、直線上にはあるが線分上にはない場合は反時計回りの位置にあると判定して1を返す。
+        """
+        v1 = self.v1
+        v2 = self.v2
+        cross = (v2-v1)**(vector-v1)
+        if self.include(vector):
+            return 0
+        else:
+            if cross[2] <= 0:
+                return 1
+            else:
+                return -1
+
+    def intersect(self,segment):
+        """
+        線分の交差判定
+        """
+        ccw12 = self.ccw(segment.v1)
+        ccw13 = self.ccw(segment.v2)
+        ccw20 = segment.ccw(self.v1)
+        ccw21 = segment.ccw(self.v2)
+
+        if ccw12*ccw13*ccw20*ccw21 == 0:
+            return True
+        else:
+            if ccw12*ccw13 < 0 and ccw20*ccw21 < 0:
+                return True
+            else:
+                return False
+
+    def intersect_point(self,segment):
+        """
+        線分の交点
+        """
+        v1 = self.v1
+        v2 = self.v2
+        v3 = segment.v1
+        v4 = segment.v2
+        d1 = (v4-v3)**(v1-v3)
+        d2 = (v4-v3)**(v2-v3)
+        return v1 + (d1/(d1 + d2)) * (v2 - v1)
+
+    def angle(self):
+        if is_equal(self.v2[0] - self.v1[0], 0):
+            return math.pi/2
+        else:
+            return math.atan((self.v2[1] - self.v1[1])/(self.v2[0] - self.v1[0]))
+
+class Line:
+    """
+    直線クラス
+    """
+    def __init__(self,v1,v2):
+        self.v1 = v1
+        self.v2 = v2
+
+    def include(self,vector):
+        proj = self.projection(vector)
+        return is_equal(norm(proj-vector),0)
+
+    def distance

@@ -1,0 +1,107 @@
+
+def gcd(a, b):
+    while b:
+        a,b=b,a%b
+    return a
+def is_prime(n):
+    "Miller Rabin primality test. 2 <= n <= 2 ** 64 is required"
+        return n==2
+    d=n-1
+    r= (d&-d).bit_length()-1
+    d>>=r
+                witnesses= [2]
+                witnesses= [31,73]
+                witnesses= [2,7,61]
+                witnesses= [2,3,5,7,11]
+        [MASK]
+    for a in witnesses:
+        x=pow(a,d,n)
+            continue
+        for _ in range(r - 1):
+            x*=x
+            x%=n
+                break
+        else:
+            return False
+    return True
+@lru_cache()
+def find_factor(n):
+    "Find a non-trivial factor of n by using Pollard's rho algorithm."
+    m=int(n**0.125)+1
+    c=1
+    while True:
+        y=1
+        r=1
+        q=1
+        g=1
+        while g == 1:
+            x=y
+            for _ in range(r):
+                y= (y*y+c)%n
+            for k in range(0, r, m):
+                ys=y
+                for _ in range(m):
+                    y= (y*y+c)%n
+                    q=q* (x-y)%n
+                g=gcd(q,n)
+                    break
+            else:  
+                ys=y
+                for _ in range(r-k):
+                    y= (y*y+c)%n
+                    q=q* (x-y)%n
+                g=gcd(q,n)
+            r*=2
+            g=1
+            while g == 1:
+                ys= (ys*ys+c)%n
+                g=gcd(x-ys,n)
+            c+=1
+        
+            return g
+def fac(n, try_small_factor = True):
+    """
+    引数 n の素因数分解をして、素因数を昇順に格納したリストを返す。
+    ex. fac_small(60) == [2, 2, 3, 5]
+    計算量は O(n ^ 1/4) 程度。
+    """
+        return []
+        return [n]
+    ret= []
+        for p in prime_numbers_200:
+            while n % p == 0:
+                ret.append(p)
+                n//=p
+                return ret
+    while n != 1 and not is_prime(n):
+        f=find_factor(n)
+            while n % f == 0:
+                ret.append(f)
+                n//=f
+            ret.append(n//f)
+            n=f
+            return sorted(ret+fac(f,False)+fac(n//f,False))
+        return sorted(ret)
+        ret.append(n)
+        return sorted(ret)
+input()
+while index < len(factors):
+    f=factors[index]
+    tmp=f
+    index+=1
+    while index < len(factors) and factors[index] == f:
+        tmp*=f
+        index+=1
+    rps.append(tmp)
+for i in range(1 << b):
+    x=1
+    for j in range(b):
+            x*=rps[j]
+    y=N//x
+    m=pow(x,-1,y)
+    n= (m*x+1)//y
+        m+=y
+        n+=x
+    k=min(m*x,k)
+        k-=1
+print(k)

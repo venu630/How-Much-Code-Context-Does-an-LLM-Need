@@ -1,0 +1,63 @@
+    n=len(p)
+    count=0
+    for i in range(n):
+        index=p.index(i,i,n)
+            pass
+            count+=1
+            temp=p[i]
+            p[i]=p[index]
+            p[index]=temp
+         
+         
+    global prime
+    prime=[1]*2000010
+    prime[1]=0
+    p=2
+    while p*p<=2000001:
+            for i in range(p*p,2000002,p):
+                prime[i]=0
+    global lpf
+    lpf=[0]*1000001
+    for i in range(2,1000001):
+            for j in range(i,1000001,i):
+                    lpf[j]=i
+    res=1
+    while b>0:
+            res*=a
+        a*=a
+        b>>=1
+     
+    res=1
+    while b>0:
+            res*=a
+            res%=x
+        a*=a
+        a%=x
+        b>>=1
+     
+    global cont
+    total=0
+    for i in cont:
+        total+=abs(i-x)
+     
+    while low+3<high:
+        mid=(low+high)/2
+            low=mid
+            high=mid-1
+    for i in range(high,low-1,-1):
+             
+    
+    while r-l>10:
+        m1=l+(r-l)/3
+        m2=r-(r-l)/3
+        f1=f(m1)
+        f2=f(m2)
+            l=m1
+            r=m2
+    mino=f(l)
+    for i in range(l,r+1):
+        mino=min(mino,f(i))
+     
+input()
+    print(8)
+[MASK]

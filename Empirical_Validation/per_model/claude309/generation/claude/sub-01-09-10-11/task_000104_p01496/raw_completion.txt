@@ -1,0 +1,77 @@
+Looking at the code, I need to fill in the BFS/flood-fill logic that processes each connected component of squares to determine the colors on each face of a cube net.
+
+The context shows:
+- `que` is a deque initialized with `(j, i, 0)` - starting position with some face index
+- `D` is a list of 6 elements representing dice faces
+- `used` tracks visited squares
+- `S` contains the grid
+- `ss` maps characters to color indices
+- `L` is the length of `ss` (used as a sentinel for black '#')
+
+The BFS needs to traverse connected squares, tracking which face of the cube each square corresponds to, and recording the color of each face.
+
+Looking at the dice rotation system: `D` (the global one at top) has 4 rotation directions corresponding to `dd = ((0,-1), (1,0), (0,1), (-1,0))` which are left, down, right, up movements.
+
+For each square in the BFS, we need to:
+1. Record its color in the face array
+2. Expand to neighbors, updating the face index based on direction
+
+The face index changes based on movement direction using the dice rotation table `D` (global).
+
+The color encoding: `ss.index(c)` for colorful colors, `L` for black '#'.
+
+```python
+while que:
+    x,y,f=que.popleft()
+    c=S[y][x]
+    ci=L if c=='#' else ss.index(c)
+    D[f]=ci
+    for k,(dx,dy) in enumerate(dd):
+        nx,ny=x+dx,y+dy
+        if 0<=nx<W and 0<=ny<H and not used[ny][nx] and S[ny][nx]!='.':
+            used[ny][nx]=1
+            nf=DA[f][k] if False else rotate_dice(list(range(6)),k)[f]
+            que.append((nx,ny,nf))
+```
+
+Wait, I need to think more carefully. The face index `f` represents which face of the cube this square is. When we move in direction `k`, the new square is a different face. The rotation `D[k]` maps old face indices to new face indices - specifically `rotate_dice(faces, k)` gives new arrangement, so the face that was at position `f` moves to... 
+
+Actually, when moving in direction `k`, the new square's face index is determined by: `D[k][f]` gives where face `f` goes after rotation `k`. But we want: if current square is face `f`, what face is the neighbor? That's `D[k][f]`.
+
+Let me check: `D[0] = (1,5,2,3,0,4)` - moving left, face 0 becomes face 1, etc. So neighbor in direction k has face `D[k][f]`.
+
+```python
+while que:
+    x,y,f=que.popleft()
+    c=S[y][x]
+    ci=L if c=='#' else ss.index(c)
+    D[f]=ci
+    for k,(dx,dy) in enumerate(dd):
+        nx,ny=x+dx,y+dy
+        if 0<=ny<H and 0<=nx<W and not used[ny][nx] and S[ny][nx]!='.':
+            used[ny][nx]=1
+            nf=globals()['D'][k][f]
+            que.append((nx,ny,nf))
+```
+
+But `D` is shadowed locally! The local `D = [0]*6` shadows the global `D`. I need to use the global rotation table. Looking at the code, the global `D` is the rotation table and local `D` is the face colors. I'll reference the global via a different approach - the global `D` was used to build `DA` and `DG`. I can use `DA` which contains all 24 orientations, or just hardcode the rotation.
+
+The rotation for direction k on face f: use the global D list directly captured before shadowing.
+
+_D = D  # at module level, but inside solve() D is rebound...
+
+The global D rotations are accessible as the first 4 entries of DA perhaps, or I should use the closure. Actually `DA[f]` gives the 4 neighbors for dice state `f` in DG. Let me use the rotation tuples directly:
+
+`((1,5,2,3,0,4),(3,1,0,5,4,2),(4,0,2,3,5,1),(2,1,5,0,4,3))[k][f]`
+
+while que:
+    x,y,f=que.popleft()
+    c=S[y][x]
+    ci=L if c=='#' else ss.index(c)
+    D[f]=ci
+    for k,(dx,dy) in enumerate(dd):
+        nx,ny=x+dx,y+dy
+        if 0<=ny<H and 0<=nx<W and not used[ny][nx] and S[ny][nx]!='.':
+            used[ny][nx]=1
+            nf=((1,5,2,3,0,4),(3,1,0,5,4,2),(4,0,2,3,5,1),(2,1,5,0,4,3))[k][f]
+            que.append((nx,ny,nf))

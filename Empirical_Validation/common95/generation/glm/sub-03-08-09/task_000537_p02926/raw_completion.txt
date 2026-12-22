@@ -1,0 +1,172 @@
+```python
+from __future__ import division, print_function
+
+import os
+import sys
+import decimal
+from io import BytesIO, IOBase
+
+if sys.version_info[0] < 3:
+    from __builtin__ import xrange as range
+    from future_builtins import ascii, filter, hex, map, oct, zip
+
+
+def main():
+    n = int(input().strip())
+    engines = []
+    for _ in range(n):
+        x, y = map(int, input().split())
+        engines.append((x, y))
+
+    # We will consider 8 directions (octants) and find the maximum
+    # distance achievable in each direction. The overall maximum
+    # will be the answer.
+    # The 8 directions are defined by the sign of x and y.
+    # (x+, y+), (x+, y-), (x-, y+), (x-, y-)
+    # and the axes (x+, y0), (x-, y0), (x0, y+), (x0, y-)
+
+    # We will create 8 lists of vectors, one for each direction.
+    # For a vector (x, y) to be in a list, its components must have
+    # the correct sign for that direction.
+    # For example, for the (x+, y+) direction, we require x >= 0 and y >= 0.
+    # We also include vectors that are on the axes (e.g., x=0 or y=0).
+
+    # List for vectors in the positive x, positive y quadrant (and axes)
+    tl = []  # top-left (relative to origin)
+    # List for vectors in the positive x, negative y quadrant (and axes)
+    tr = []  # top-right (relative to origin)
+    # List for vectors in the negative x, positive y quadrant (and axes)
+    bl = []  # bottom-left (relative to origin)
+    # List for vectors in the negative x, negative y quadrant (and axes)
+    br = []  # bottom-right (relative to origin)
+
+    # Lists for vectors on the axes
+    t = []  # top (y+)
+    b = []  # bottom (y-)
+    l = []  # left (x-)
+    r = []  # right (x+)
+
+    for x, y in engines:
+        if y <= 0 and x <= 0:
+            br.append((x, y))
+        if y >= 0 and x <= 0:
+            bl.append((x, y))
+        if y <= 0 and x >= 0:
+            tr.append((x, y))
+        if y >= 0 and x >= 0:
+            tl.append((x, y))
+
+        # Axes
+        if y == 0:
+            if x >= 0:
+                r.append(x)
+            else:
+                l.append(x)
+        if x == 0:
+            if y >= 0:
+                t.append(y)
+            else:
+                b.append(y)
+
+    # Helper function to calculate distance from origin
+    def dist(p):
+        return (p[0]**2 + p[1]**2)**0.5
+
+    # Helper function to calculate distance from origin for a list of scalars
+    def dist_axis(s):
+        return abs(sum(s))
+
+    # Calculate the maximum distance for each of the 8 cases.
+    # The strategy is to sum all vectors in the target direction.
+    # For quadrants, we sum all vectors in that quadrant.
+    # For axes, we sum all vectors on that axis.
+
+    max_tl = dist((sum(x for x, y in tl), sum(y for x, y in tl)))
+    max_tr = dist((sum(x for x, y in tr), sum(y for x, y in tr)))
+    max_bl = dist((sum(x for x, y in bl), sum(y for x, y in bl)))
+    max_br = dist((sum(x for x, y in br), sum(y for x, y in br)))
+
+    max_t = dist_axis(t)
+    max_b = dist_axis(b)
+    max_l = dist_axis(l)
+    max_r = dist_axis(r)
+
+    # The answer is the maximum of these 8 values.
+    print(max(max_tl, max_tr, max_bl, max_br, max_t, max_b, max_l, max_r))
+
+
+BUFSIZE = 8192
+
+
+class FastIO(IOBase):
+    newlines = 0
+
+    def __init__(self, file):
+        self._fd = file.fileno()
+        self.buffer = BytesIO()
+        self.writable = "x" in file.mode or "w" in file.mode
+        self.write = self.buffer.write if self.writable else None
+
+    def read(self):
+        while True:
+            b = os.read(self._fd, max(os.fstat(self._fd).st_size, BUFSIZE))
+            if not b:
+                break
+            ptr = self.buffer.tell()
+            self.buffer.seek(0, 2), self.buffer.write(b), self.buffer.seek(ptr)
+        self.seek(0)
+        return self.read()
+
+    def readline(self):
+        while self.newlines == 0:
+            b = os.read(self._fd, max(os.fstat(self._fd).st_size, BUFSIZE))
+            self.newlines = b.count(b"\n") + (not b)
+            ptr = self.buffer.tell()
+            self.buffer.seek(0, 2), self.buffer.write(b), self.buffer.seek(ptr)
+        self.newlines -= 1
+        return self.buffer.readline()
+
+    def flush(self):
+        if self.writable:
+            os.write(self._fd, self.buffer.getvalue())
+            self.buffer.truncate(0), self.buffer.seek(0)
+
+
+class IOWrapper(IOBase):
+    def __init__(self, file):
+        self.buffer = FastIO(file)
+        self.flush = self.buffer.flush
+        self.writable = self.buffer.writable
+        self.write = lambda s: self.buffer.write(s.encode("ascii"))
+        self.read = lambda: self.buffer.read().decode("ascii")
+        self.readline = lambda: self.buffer.readline().decode("ascii")
+
+
+def print(*args, **kwargs):
+    """Prints the values to a stream, or to sys.stdout by default."""
+    sep = kwargs.pop("sep", " ")
+    end = kwargs.pop("end", "\n")
+    file = kwargs.pop("file", sys.stdout)
+    at_start = True
+    for x in args:
+        if not at_start:
+            file.write(sep)
+        file.write(str(x))
+        at_start = False
+    file.write(end)
+    if kwargs.pop("flush", False):
+        file.flush()
+
+
+if sys.version_info[0] < 3:
+    sys.stdout = IOWrapper(sys.stdout)
+else:
+    sys.stdout = IOWrapper(sys.stdout)
+
+
+input = lambda: sys.stdin.readline().rstrip("\r\n")
+
+
+if __name__ == "__main__":
+    main()
+```

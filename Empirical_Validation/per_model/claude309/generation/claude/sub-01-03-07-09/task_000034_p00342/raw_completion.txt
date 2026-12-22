@@ -1,0 +1,92 @@
+I need to find the maximum value of (A+B)/(C-D) where A, B, C, D are distinct numbers chosen from the input.
+
+To maximize (A+B)/(C-D):
+- A+B should be maximized → choose the two largest numbers
+- C-D should be minimized but positive → choose two consecutive numbers (smallest difference) from remaining numbers, or we need to be careful
+
+Wait, but A, B, C, D must all be distinct. So after sorting, the two largest give max A+B. Then from remaining numbers, we need C-D to be minimized positive value.
+
+But actually, C and D don't have to come from the remaining numbers - they just need to be distinct from A and B and from each other.
+
+Let me think more carefully. With N up to 1000, we could try O(N^2) or O(N^3) approaches.
+
+Strategy:
+- Sort the array
+- The two largest elements should be A and B (to maximize numerator)
+- For C-D: we want the smallest positive difference, using elements not equal to A or B
+
+But wait - could it be better to use slightly smaller A+B but much smaller C-D? Let's check sample 3:
+- Numbers: 5, 10, 15, 21, 34, 36 sorted
+- A=21, B=15, C=36, D=34 → (21+15)/(36-34) = 36/2 = 18
+- If A=34, B=36... wait those would be C,D candidates
+- A=36, B=34, C=21, D=15 → 70/6 ≈ 11.67
+- So using the two largest as A,B isn't always optimal
+
+So we need a smarter approach. Let me think about O(N^2) or O(N^3).
+
+For each pair (C, D) where C > D (so C-D > 0), compute max possible A+B from remaining elements. The max A+B from remaining is the sum of the two largest elements not in {C, D}.
+
+With N=1000, pairs of (C,D) = O(N^2) = 1,000,000. For each pair, finding the two largest not in {C,D} can be done in O(1) if we precompute.
+
+After sorting in descending order: a[0] >= a[1] >= ... >= a[n-1]
+
+For a given pair (C,D), the two largest elements not equal to C or D:
+- Take from the top of sorted array, skip indices that are C or D.
+
+Since array is sorted descending, for each pair (i,j) where i and j are indices of C and D:
+- The best A+B comes from the top elements excluding positions i and j.
+
+Let me implement: for each pair (c_idx, d_idx) with a[c_idx] > a[d_idx]:
+- Find top 2 elements from array excluding c_idx and d_idx
+- This is: take first 4 elements, remove c_idx and d_idx positions, take top 2
+
+Since we only need top 2 from remaining, and we look at top 4 elements of sorted array - among top 4, after removing at most 2, we have at least 2 left.
+
+So: sort descending, for each pair (i,j) among indices, find best A+B from top elements.
+
+For efficiency: iterate over all pairs (i,j) for C,D (O(N^2)), and for each, find best A+B in O(1) by checking top 4 elements.
+
+```python
+for i in range(n):
+    for j in range(n):
+        if i == j:
+            continue
+        if a[i] <= a[j]:
+            continue
+        # C = a[i], D = a[j], C - D > 0
+        diff = a[i] - a[j]
+        # find top 2 from a excluding indices i and j
+        top2_sum = 0
+        count = 0
+        for k in range(n-1, -1, -1):  # a is sorted ascending
+            if k == i or k == j:
+                continue
+            top2_sum += a[k]
+            count += 1
+            if count == 2:
+                break
+        if count == 2:
+            val = top2_sum / diff
+            if val > ans:
+                ans = val
+```
+
+But this is O(N^3) worst case. With N=1000, that's 10^9 - too slow.
+
+Better: a is sorted ascending. Top elements are at end. For each pair (i,j), scan from end, skip i and j, take first 2. Since we skip at most 2, we look at most 4 elements from the end → O(1) per pair.
+
+The answer is:
+
+```python
+for i in range(n):
+    for j in range(n):
+        if i != j and a[i] > a[j]:
+            diff = a[i] - a[j]
+            s = 0; cnt = 0
+            for k in range(n-1, -1, -1):
+                if k != i and k != j:
+                    s += a[k]; cnt += 1
+                if cnt == 2: break
+            if cnt == 2:
+                ans = max(ans, s / diff)
+```

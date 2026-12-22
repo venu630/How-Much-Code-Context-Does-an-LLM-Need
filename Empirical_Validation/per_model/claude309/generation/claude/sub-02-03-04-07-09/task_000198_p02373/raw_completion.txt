@@ -1,0 +1,64 @@
+Looking at the code, I need to understand what the `[MASK]` placeholder is replacing. It's inside the `init` method, after setting up depth array and before building the sparse table.
+
+The code needs to:
+1. Do a BFS/DFS to compute depths of all nodes
+2. Track the maximum depth
+3. Set up parent array
+
+Looking at the context:
+- `par` is used (parent array passed to init or built externally)
+- `LCA.depth` needs to be filled
+- `max_depth` needs to be computed
+
+The surrounding code shows `par[i]` is used in the table setup, so `par` must be passed as parameter or available. Looking at the full program, `par` is built outside and passed to `LCA.init(N, par)`.
+
+The mask needs to do BFS from root (node 0) to compute depths:
+
+```python
+        stack = [(0, 0, -1)]
+        par = [-1] * (N+1)
+        while stack:
+            node, d, p = stack.pop()
+            LCA.depth[node] = d
+            par[node] = p if p != -1 else node
+            if d > max_depth:
+                max_depth = d
+            for child in children[node]:
+                stack.append((child, d+1, node))
+```
+
+But wait - `par` is passed in from outside. Let me re-read... The external code builds `par` and calls `LCA.init(N, par)`. So inside init, `par` is a parameter.
+
+The mask just needs to compute depths using BFS/DFS with the parent array:
+
+```python
+        stack = [0]
+        LCA.depth[0] = 0
+        while stack:
+            node = stack.pop()
+            if LCA.depth[node] > max_depth:
+                max_depth = LCA.depth[node]
+            for child in range(N):
+                if par[child] == node and child != 0:
+                    LCA.depth[child] = LCA.depth[node] + 1
+                    stack.append(child)
+```
+
+This is O(n²). Better to use children list. But we don't have it in init...
+
+Actually, looking more carefully at the external code - it builds `par` array. The init function receives `par`. We need to build children from par to do BFS efficiently:
+
+```python
+        children = [[] for _ in range(N+1)]
+        for i in range(1, N):
+            children[par[i]].append(i)
+        stack = [(0, 0)]
+        LCA.depth[0] = 0
+        while stack:
+            node, d = stack.pop()
+            LCA.depth[node] = d
+            if d > max_depth:
+                max_depth = d
+            for child in children[node]:
+                stack.append((child, d+1))
+```

@@ -1,0 +1,78 @@
+
+
+class Bipartite_Matching:
+    """二部グラフの最大マッチングを求めるなどする"""
+
+    def __init__(self, input_graph: list):
+        """重み無し二部グラフinput_graphを入力する"""
+        n=len(input_graph)
+        self.INF=float("inf")
+        visited= [-1]*n
+        [MASK]
+
+        self.s=n
+        self.t=n+1
+        self.n=n+2
+        self.graph= [[]for i in range(self.n)]
+        used=set([])
+                self.add_edge(self.s,pos1)
+                self.add_edge(pos1,self.t)
+                    
+                used.add((min(pos1,pos2),max(pos1,pos2)))
+                    self.add_edge(pos1,pos2)
+                    self.add_edge(pos2,pos1)
+ 
+    def add_edge(self, _from: int, to: int):
+        """残余グラフを構築
+        1. _fromからtoへ向かう容量capacity = 1の辺をグラフに追加する
+        2. toから_fromへ向かう容量0の辺をグラフに追加する
+        """
+        forward= [to,1,None]
+        forward[2]=backward= [_from,0,forward]
+        self.graph[_from].append(forward)
+        self.graph[to].append(backward)
+ 
+    def bfs(self, s: int, t: int):
+        """capacityが正の辺のみを通ってsからtに移動可能かどうかBFSで探索
+        level: sからの最短路の長さ
+        """
+        self.level= [-1]*self.n
+        q=deque([s])
+        self.level[s]=0
+            _from=q.popleft()
+                    self.level[to]=self.level[_from]+1
+                    q.append(to)
+ 
+    def dfs(self, _from: int, t: int, f: int) -> int:
+        """流量が増加するパスをDFSで探索
+        BFSによって作られた最短路に従ってfを更新する
+        """
+             
+            to,capacity,reverse_edge=edge
+                d=self.dfs(to,t,min(f,capacity))
+                    edge[1]-=d
+                    reverse_edge[1]+=d
+                     
+         
+ 
+    def max_flow(self):
+        """s-tパス上の最大流を求める = 最大マッチングを求める
+        計算量: O(|E||V|^2)
+        """
+        flow=0
+            self.bfs(self.s,self.t)
+                
+            self.itr=list(map(iter,self.graph))
+            f=self.dfs(self.s,self.t,self.INF)
+                flow+=f
+                f=self.dfs(self.s,self.t,self.INF)
+         
+
+
+input()
+
+    tmp_x,tmp_y=map(int,input().split())
+    graph[tmp_x].append(tmp_y+x)
+    graph[tmp_y+x].append(tmp_x)
+
+print(mb.max_flow())

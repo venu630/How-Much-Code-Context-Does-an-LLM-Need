@@ -1,0 +1,77 @@
+Looking at this problem, I need to understand the algorithm being used.
+
+The approach seems to be a greedy/priority queue method:
+- We're on some floor with stamina H
+- We want to reach floor N
+- We need to find the minimum number of spring uses
+
+The key insight: From the current floor, we greedily advance as far as possible without dying. When we can't proceed, we look back at all the springs we've passed and pick the best one (highest healing) to use.
+
+Let me analyze the `solve_hq` function structure:
+- `floor` is current floor (1-indexed)
+- We loop while `floor < N`
+- We use a priority queue `pq`
+- After popping from pq, we get `replenish, replenish_orig, f, orig_H`
+
+The priority queue seems to store healing options. The element `(replenish, replenish_orig, f, orig_H)` where:
+- `replenish` is the net stamina needed (negative healing amount, for min-heap)
+- `f` is the floor we can reach after using this spring
+- `orig_H` is the stamina we'd have before using the spring
+
+The algorithm: From current floor, advance as far as possible. When stuck, use the best spring encountered so far.
+
+The `[MASK]` section needs to:
+1. Try to advance from current floor as far as possible
+2. Add springs to the priority queue as we pass them
+3. Check if we can reach floor N
+
+Looking at the pop: `replenish, replenish_orig, f, orig_H` - `replenish` is negative (min-heap for max healing). After using spring: `H = min(orig_H - replenish, MAX_H)` means `orig_H + healing_amount` capped at MAX_H.
+
+So `replenish = -healing_amount` (negative for max-heap via min-heap).
+
+The mask should:
+- Walk forward from `floor`, consuming stamina, adding springs to heap
+- Stop when stamina would go to 0 or less, or we reach N
+- Check if H > 0 means we reached N
+
+```python
+        cur_H = H
+        cur_floor = floor
+        while cur_floor < N:
+            # Try to go down from cur_floor to cur_floor+1
+            if cur_H - costs[cur_floor - 1] <= 0:
+                # Can't proceed, need to use a spring
+                break
+            # Add spring on cur_floor to heap (before going down)
+            # healing on cur_floor is wells[cur_floor-1]
+            # replenish = -(amount healed), orig_H = cur_H before healing
+            heappush(pq, (-wells[cur_floor - 1], wells[cur_floor - 1], cur_floor, cur_H))
+            cur_H -= costs[cur_floor - 1]
+            cur_floor += 1
+        
+        floor = cur_floor
+        H = cur_H
+        
+        if floor == N:
+            H = 1  # signal success
+            break
+        
+        # Also add spring on current stuck floor
+        heappush(pq, (-wells[floor - 1], wells[floor - 1], floor, H))
+```
+
+Wait, let me reconsider. After popping: `H = min(orig_H - replenish, MAX_H)` and `floor = f`. So `f` is the floor where we use the spring, and after using it we're still on floor `f` with restored stamina.
+
+The mask replaces the entire inner logic before the `if H > 0` check:
+
+        cur_H = H
+        cur_floor = floor
+        while cur_floor < N:
+            heappush(pq, (-wells[cur_floor - 1], wells[cur_floor - 1], cur_floor, cur_H))
+            if cur_H - costs[cur_floor - 1] <= 0:
+                break
+            cur_H -= costs[cur_floor - 1]
+            cur_floor += 1
+        
+        floor = cur_floor
+        H = cur_H if cur_floor == N else 0

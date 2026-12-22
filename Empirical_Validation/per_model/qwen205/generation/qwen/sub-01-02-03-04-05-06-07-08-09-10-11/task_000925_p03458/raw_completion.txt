@@ -1,0 +1,99 @@
+```python
+def main():
+    import sys
+    from collections import defaultdict
+    data = sys.stdin.read().split()
+    n = int(data[0])
+    k = int(data[1])
+    desires = []
+    index = 2
+    for i in range(n):
+        x = int(data[index])
+        y = int(data[index+1])
+        c = data[index+2]
+        index += 3
+        desires.append((x, y, c))
+    
+    # For each square (x, y), determine which KxK block it belongs to
+    # In a checked pattern of side K, the grid is divided into KxK blocks
+    # Each block alternates color in a checkerboard pattern of blocks
+    # For a square (x, y), we can compute its block coordinates:
+    # block_x = x // k, block_y = y // k
+    # Then the color of the block is determined by (block_x + block_y) % 2
+    # However, we can shift the entire pattern by (dx, dy) where 0 <= dx, dy < k
+    # So we need to consider all possible offsets (dx, dy) in [0, k-1] x [0, k-1]
+    # But k can be up to 1000, so k^2 = 1e6 which is acceptable for N=1e5? 
+    # Actually, we can do better: for each desire, the offset (dx, dy) that makes it satisfied is constrained
+    # For a desire (x, y, c), if we want it to be black, then:
+    #   (x - dx) // k + (y - dy) // k should be even (if we assume block (0,0) is black)
+    # But we can also consider the opposite coloring (block (0,0) white)
+    # Actually, there are only 4 cases: 
+    #   Case 1: block (i,j) is black when (i+j) % 2 == 0
+    #   Case 2: block (i,j) is black when (i+j) % 2 == 1
+    # But also, the offset within the block matters: 
+    #   For a square (x, y), let r_x = x % k, r_y = y % k
+    #   Then the square is in the block (x//k, y//k) and at position (r_x, r_y) within the block
+    #   However, in a checked pattern of side K, the entire KxK block is one color
+    #   So the color only depends on the block, not the position within the block
+    # Therefore, for a square (x, y), its color is determined by (x//k, y//k) and the global coloring pattern
+    
+    # Actually, the problem states: "each connected component of each color is a K × K square"
+    # This means the grid is partitioned into KxK squares, each entirely black or white, 
+    # and adjacent squares have different colors (like a checkerboard of KxK blocks)
+    
+    # So for square (x, y), let i = x // k, j = y // k
+    # Then the color is determined by (i + j) % 2 and a global choice of which parity is black
+    
+    # But note: the grid starts at (0,0), so the block containing (0,0) is (0,0)
+    # However, we can shift the entire pattern by (dx, dy) where 0 <= dx, dy < k
+    # Actually, no: the pattern is fixed once we choose the coloring of the blocks and the alignment
+    # But the problem does not fix the alignment: we can choose where the KxK blocks start
+    # So we can choose dx, dy in [0, k-1] such that the block boundaries are at dx + a*k, dy + b*k for integers a,b
+    
+    # For a square (x, y), with offset (dx, dy), its block coordinates are:
+    #   i = (x - dx) // k, j = (y - dy) // k   (using floor division, but need to handle negative? but x,y >=0 and dx,dy in [0,k-1] so x-dx >= -k+1, but if x < dx then (x-dx)//k is -1)
+    # Actually, we can define: 
+    #   i = (x - dx + k) // k - 1 if (x-dx) < 0? 
+    # Better: use integer division that rounds towards -infinity, but in Python, for nonnegative numbers it's fine if we adjust.
+    # Alternatively, we can consider the relative position within the block: 
+    #   r_x = (x - dx) % k, but if x < dx, then (x-dx) % k = x - dx + k, which is not what we want.
+    
+    # Actually, a simpler approach: 
+    # For a given offset (dx, dy), the square (x, y) belongs to the block with top-left corner (dx + i*k, dy + j*k) where 
+    #   i = floor((x - dx) / k), j = floor((y - dy) / k)
+    # But since x,y >=0 and dx,dy in [0,k-1], then x-dx >= -k+1, so i can be -1 only if x < dx.
+    # However, the problem states x_i, y_i >=0, and dx,dy in [0,k-1], so x-dx can be negative.
+    # We can avoid negative blocks by noting that the pattern is infinite, so blocks extend to negative indices.
+    # But the color of a block (i,j) is determined by (i+j) % 2 (for one coloring) or the opposite.
+    
+    # However, iterating over all dx, dy in [0, k-1] (k up to 1000 -> 1e6 iterations) and for each iteration scanning N=1e5 points would be 1e11, too slow.
+    
+    # Alternate insight: 
+    # For each desire (x, y, c), the condition for it to be satisfied depends on (dx, dy) only through:
+    #   Let i = (x - dx) // k, j = (y - dy) // k
+    #   Then the color is black if (i+j) % 2 == 0 (for one global choice) or (i+j) % 2 == 1 (for the other).
+    # But note: we can also choose the global coloring (two choices).
+    # So for each desire, we have two global colorings, and for each, the condition on (dx, dy) is:
+    #   For global coloring 0 (block (i,j) black when (i+j) even):
+    #       if c == 'B', then (i+j) % 2 == 0
+    #       if c == 'W', then (i+j) % 2 == 1
+    #   => (i+j) % 2 == (0 if c=='B' else 1)
+    #   => ( (x-dx)//k + (y-dy)//k ) % 2 == target
+    #
+    # But (x-dx)//k = (x//k) - 1 if x % k < dx? Not exactly: 
+    #   Let x = a*k + r, 0<=r<k, then (x-dx)//k = a - 1 if r < dx, else a.
+    # Similarly for y.
+    # So (x-dx)//k = x//k - (1 if (x % k) < dx else 0)
+    # Similarly, (y-dy)//k = y//k - (1 if (y % k) < dy else 0)
+    # Therefore:
+    #   i+j = (x//k + y//k) - [ (1 if r_x < dx else 0) + (1 if r_y < dy else 0) ]
+    # Let A = x//k + y//k, and let d = (1 if r_x < dx else 0) + (1 if r_y < dy else 0)
+    # Then i+j = A - d, so (i+j) % 2 = (A - d) % 2 = (A % 2 - d % 2) % 2
+    # We require: (A - d) % 2 = target  => d % 2 = (A - target) % 2
+    #
+    # Now, d can be 0, 1, or 2. And d % 2 is 0 if d is even, 1 if d is odd.
+    # d = I(r_x < dx) + I(r_y < dy)
+    # So d % 2 = (I(r_x < dx) + I(r_y < dy)) % 2
+    #
+    # Therefore, for a fixed desire (x,y,c), we have a condition on (dx, dy):
+    #   (I(r_x < dx) + I(r_y < dy)) % 2 = (A - target) % 2, where A = x//k + y//k, target = 0 if c=='B' else 1

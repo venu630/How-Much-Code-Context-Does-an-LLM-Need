@@ -1,0 +1,175 @@
+Looking at the problem, I need to understand the maze representation and implement BFS to find the shortest path.
+
+From the problem description:
+- Entry is at top-left (0,0) - specifically the top side of the top-left square
+- Exit is at bottom-right - specifically the bottom side of the bottom-right square
+- The input format has alternating horizontal and vertical wall descriptions
+- For a maze of size w×h, there are 2h-1 lines of wall information
+
+Let me analyze the input format:
+- Line 1: horizontal walls for row 0 (w-1 values)
+- Line 2: vertical walls between row 0 and row 1 (w values)
+- Line 3: horizontal walls for row 1 (w-1 values)
+- Line 4: vertical walls between row 1 and row 2 (w values)
+- etc.
+
+The maze has:
+- h rows and w columns of squares
+- Entry is at position (0,0) but we need to consider that we start outside the maze on the top side
+- Exit is at position (h-1, w-1) and we need to exit through the bottom side
+
+For BFS, I need to:
+1. Parse the wall information into a data structure
+2. Build adjacency information (which cells are connected)
+3. Run BFS from entry to exit
+
+Looking at the code structure, I can see:
+- `edge` dictionary is being built to store adjacency
+- BFS is implemented with a queue
+- The starting point is (0,0) with depth 1 (counting the starting square)
+
+The missing part is where the walls are parsed and the graph edges are built.
+
+Let me reconstruct the wall parsing logic:
+
+For a maze with h rows and w columns:
+- Horizontal walls: between columns in the same row (w-1 walls per row, h rows)
+- Vertical walls: between rows (w walls per gap, h-1 gaps)
+
+But the input format is:
+- Line 1 (starts with space): horizontal walls for row 0 (w-1 values)
+- Line 2: vertical walls between row 0 and 1 (w values)
+- Line 3: horizontal walls for row 1 (w-1 values)
+- Line 4: vertical walls between row 1 and 2 (w values)
+- ...
+
+So for row i (0-indexed):
+- Horizontal walls are on line 2*i (if i < h)
+- Vertical walls to next row are on line 2*i+1 (if i < h-1)
+
+Now for building edges:
+- From cell (r, c), we can move:
+  - Left to (r, c-1) if no horizontal wall at row r, position c-1
+  - Right to (r, c+1) if no horizontal wall at row r, position c
+  - Up to (r-1, c) if no vertical wall between row r-1 and r, position c
+  - Down to (r+1, c) if no vertical wall between row r and r+1, position c
+
+But we also need to consider the entry and exit conditions:
+- Entry: we start outside at the top of (0,0), so we can enter (0,0) from top
+- Exit: we need to reach the bottom of (h-1, w-1)
+
+Since the problem says "the length of a path is given by the number of visited squares", and we start at (0,0), the path length includes all squares visited.
+
+Looking at the BFS code structure:
+- Start: (0,0,1) - position (0,0) with depth 1
+- Goal: when we reach (h-1, w-1), output depth+1? Wait, that seems off.
+
+Actually, looking at the sample: for 2×3 maze, output is 4. With 2 columns and 3 rows, the shortest path should be 4 squares.
+
+Let me trace the sample:
+```
+2 3
+1
+0 1
+0
+1 0
+1
+```
+
+This is a 2×3 maze (w=2, h=3). The path length is 4.
+
+The BFS code has:
+```python
+if x==w-1 and y==h-1:
+    print(depth+1)
+    fin=True
+```
+
+But that would give depth+1, and if we reach the exit at depth d, we should output d, not d+1.
+
+Wait, looking more carefully at the BFS structure, it seems incomplete. Let me focus on the missing part which is building the graph.
+
+The missing code is where we parse the wall information and build the `edge` dictionary.
+
+Here's what I need to implement:
+
+```python
+# Parse horizontal and vertical walls
+horiz_walls = []  # horiz_walls[r][c] = wall between (r,c) and (r,c+1)
+vert_walls = []   # vert_walls[r][c] = wall between (r,c) and (r+1,c)
+
+# Read the wall information
+for i in range(h):
+    # Horizontal walls for row i (if i < h)
+    if i < h:
+        line = input().split()
+        # First line starts with space, so for i=0, we need to handle that
+        # But the problem says first line starts with space
+        # Actually, looking at sample: first line is "1" for w=2, h=3
+        # Second line is "0 1" for vertical walls
+        # So for row i, horizontal walls are on line 2*i
+        pass
+
+# Actually, let me re-read the input format:
+# "The first line of a dataset contains two integer numbers, the width w and the height h"
+# "The following 2 × h − 1 lines of a dataset describe whether there are walls between squares or not. 
+#  The first line starts with a space and the rest of the line contains w − 1 integers..."
+# "The second line starts without a space and contains w integers..."
+
+# So for h rows, we have 2h-1 lines:
+# Line 0 (index 0): horizontal walls for row 0 (w-1 values), starts with space
+# Line 1 (index 1): vertical walls between row 0 and 1 (w values)
+# Line 2 (index 2): horizontal walls for row 1 (w-1 values)
+# Line 3 (index 3): vertical walls between row 1 and 2 (w values)
+# ...
+
+# So for row i (0-indexed):
+# - Horizontal walls are on line 2*i (if i < h)
+# - Vertical walls to next row are on line 2*i+1 (if i < h-1)
+
+# But the first line starts with a space, so we need to handle that
+
+# Let me implement the wall parsing:
+horiz_walls = [[0]*(w-1) for _ in range(h)]  # horiz_walls[r][c] = wall between (r,c) and (r,c+1)
+vert_walls = [[0]*w for _ in range(h-1)]     # vert_walls[r][c] = wall between (r,c) and (r+1,c)
+
+# Read horizontal and vertical walls
+for i in range(h):
+    # Read horizontal walls for row i (line 2*i)
+    if i < h:
+        line = input().split()
+        # The first line starts with space, but split() handles that
+        if len(line) == w-1:
+            for j in range(w-1):
+                horiz_walls[i][j] = int(line[j])
+    
+    # Read vertical walls between row i and i+1 (line 2*i+1)
+    if i < h-1:
+        line = input().split()
+        if len(line) == w:
+            for j in range(w):
+                vert_walls[i][j] = int(line[j])
+```
+
+But wait, looking at the sample input again:
+```
+2 3
+1
+0 1
+0
+1 0
+1
+```
+
+For w=2, h=3:
+- Line 0: "1" → horizontal walls for row 0, w-1=1 value → horiz_walls[0][0] = 1
+- Line 1: "0 1" → vertical walls between row 0 and 1, w=2 values → vert_walls[0][0]=0, vert_walls[0][1]=1
+- Line 2: "0" → horizontal walls for row 1, w-1=1 value → horiz_walls[1][0] = 0
+- Line 3: "1 0" → vertical walls between row 1 and 2, w=2 values → vert_walls[1][0]=1, vert_walls[1][1]=0
+- Line 4: "1" → horizontal walls for row 2, w-1=1 value → horiz_walls[2][0] = 1
+
+Now for building edges:
+- From (r,c), can go right to (r,c+1) if horiz_walls[r][c] == 0
+- From (r,c), can go left to (r,c-1) if horiz_walls[r][c-1] == 0
+- From (r,c), can go down to (r+1,c) if vert_walls[r][c] == 0
+- From (r,c), can go up to

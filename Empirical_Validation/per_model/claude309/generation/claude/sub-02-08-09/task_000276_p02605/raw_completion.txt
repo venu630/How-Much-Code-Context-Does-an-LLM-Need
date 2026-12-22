@@ -1,0 +1,40 @@
+Looking at this problem, I need to find collisions between airplanes moving in different directions.
+
+Let me analyze the collision cases:
+- **U vs D**: Both on same x-coordinate, U plane below D plane. They move toward each other at combined speed 0.2/sec. Time = (Y_D - Y_U) / 0.2 = 5*(Y_D - Y_U). Need Y_D > Y_U.
+- **R vs L**: Both on same y-coordinate, R plane left of L plane. Time = 5*(X_L - X_R). Need X_L > X_R.
+- **U vs R**: Plane U at (x1,y1) going up, Plane R at (x2,y2) going right. Collision when x1 = x2 + 0.1*t and y1 + 0.1*t = y2. So t = (y2-y1)*10 and x1 = x2 + (y2-y1). Also t > 0 means y2 > y1.
+- **U vs L**: Similar analysis
+- **D vs R**: Similar
+- **D vs L**: Similar
+
+The `calc` function handles crossing pairs (like U+R, U+L, D+R, D+L) where planes cross paths, and `calc_line` handles parallel-opposite pairs (U+D, R+L).
+
+For the `calc` function with crossing planes, looking at U vs R as example:
+- U plane sum: x + y (constant for collision point check)
+- R plane sum: x + y... wait, let me think again.
+
+For U (x1, y1) and R (x2, y2): collision requires x1 = x2 + 0.1t and y2 = y1 + 0.1t. So x1 - y1 = x2 - y2... no: x1 = x2 + 0.1t and y1 + 0.1t = y2, so x1 + y1 = x2 + y2. The sum x+y is the key!
+
+Time t = (y2 - y1)*10. Need t > 0, so y2 > y1 (and x1 > x2).
+
+For the `calc` function, it finds pairs where `asum == bsum` (same x+y or x-y), then checks timing. The mask is in the inner loop where we need to find matching B entries.
+
+Looking at the structure, `calc` iterates over Asum entries and needs to find matching Bsum entries using bisect:
+
+```python
+idx = bisect.bisect_left(Bsum, (asum,))
+    while idx < len(Bsum):
+        bsum, bi = Bsum[idx]
+        if bsum != asum:
+            break
+        x1, y1 = A[ai]
+        x2, y2 = B[bi]
+        if ope == 1:
+            time = (x1 - x2) * 10
+        else:
+            time = (x2 - x1) * 10
+        if time > 0:
+            ans = min(ans, time)
+        idx += 1
+```

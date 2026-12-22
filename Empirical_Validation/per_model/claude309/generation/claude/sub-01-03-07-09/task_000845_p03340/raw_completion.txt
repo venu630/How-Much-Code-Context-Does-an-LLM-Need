@@ -1,0 +1,60 @@
+Looking at this problem, I need to find pairs (l, r) where XOR equals SUM of the subarray.
+
+Key insight: XOR equals SUM if and only if there are no carries in binary addition, which means no bit position has more than one '1' across all elements in the range. In other words, for every bit position, at most one element in the range has that bit set.
+
+The cumulative bit array `cumulativebit[i][bi]` stores the count of elements from index 0 to i that have bit `bi` set.
+
+For a range [l, r] (0-indexed), the condition is satisfied if for every bit position `bi`, the count of elements with that bit set is at most 1.
+
+The approach: use two pointers. For each right endpoint `r`, find the smallest `l` such that the range [l, r] is valid. As `r` increases, `l` can only increase (monotone property).
+
+For the range [l, r] to be valid: for all bit positions `bi`, `cumulativebit[r][bi] - cumulativebit[l-1][bi] <= 1`.
+
+This means: for all `bi`, `cumulativebit[l-1][bi] >= cumulativebit[r][bi] - 1`.
+
+The minimum valid `l` is determined by the most recent position where any bit appears twice. Specifically, for each bit `bi`, if `cumulativebit[r][bi] >= 2`, then we need `l` to be after the position where the second-to-last occurrence of bit `bi` happened.
+
+Let me implement the two-pointer approach:
+
+For each `r`, I need the leftmost `l` such that no bit has count > 1 in [l..r]. As `r` moves right, `l` can only move right.
+
+When we advance `r` by 1, if element `a[r]` has bit `bi` set, and `cumulativebit[r][bi] - cumulativebit[l-1][bi] > 1`, we need to advance `l`.
+
+For each bit `bi` set in `a[r]`, the count in [l..r] becomes > 1 if `cumulativebit[r][bi] - cumulativebit[l-1][bi] >= 2`, i.e., `cumulativebit[l-1][bi] <= cumulativebit[r][bi] - 2`.
+
+We need to find the new minimum `l` such that `cumulativebit[l-1][bi] >= cumulativebit[r][bi] - 1` for all bits.
+
+Using binary search: for each bit `bi` in `a[r]`, find the smallest index `l` such that `cumulativebit[l-1][bi] >= cumulativebit[r][bi] - 1`, i.e., `cumulativebit[l-1][bi] >= count - 1` where count = `cumulativebit[r][bi]`.
+
+The column for bit `bi` is non-decreasing, so binary search works.
+
+```python
+for r in range(n):
+    for bi in range(bitlength):
+        if len(a[r]) > bi and a[r][bi] == '1':
+            count = cumulativebit[r][bi]
+            if count >= 2:
+                # need cumulativebit[l-1][bi] >= count - 1
+                # search in cumulativebit[0..r] for first index where value >= count-1
+                col = [cumulativebit[i][bi] for i in range(r + 1)]
+                idx = bisect_left(col, count - 1)
+                # l-1 >= idx means l >= idx+1
+                new_l = idx + 1
+                r = max(r, new_l - 1)  # wrong variable name
+    ans += r - r_left + 1  # number of valid l's
+```
+
+Let me rewrite cleanly:
+
+```python
+for r in range(n):
+    for bi in range(bitlength):
+        if len(a[r]) > bi and a[r][bi] == '1':
+            count = cumulativebit[r][bi]
+            if count >= 2:
+                col = [cumulativebit[i][bi] for i in range(r + 1)]
+                idx = bisect_left(col, count - 1)
+                new_l = idx + 1
+                l = max(l, new_l)
+    ans += r - l + 1
+```

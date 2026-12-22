@@ -1,0 +1,43 @@
+Looking at the code, I need to understand what's happening in the `solve()` function:
+
+1. We iterate over all possible center coordinates (i, j) from 0 to 100
+2. For each candidate center, we check if it's consistent with all observations
+3. For each observation (x, y, h), we compute `ins = h + abs(x-i) + abs(y-j)`
+   - If h > 0, then `ins` must equal H (the height), since `h = H - |x-cx| - |y-cy|` means `H = h + |x-cx| + |y-cy|`
+   - If h == 0, then `ins` gives a lower bound: H could be anything ≤ ins (since the altitude is max(H - dist, 0) = 0 means H ≤ dist, so H ≤ ins)
+
+Wait, let me reconsider. The observations are sorted by descending h, so the first non-zero h observation will give us the candidate H value.
+
+For h > 0: `H = h + |x-i| + |y-j|` exactly, so `ins` must equal `ch` (once set)
+For h == 0: `H ≤ |x-i| + |y-j|`, meaning `H ≤ ins` (since h=0 means H - dist ≤ 0)
+
+So the logic should be:
+- If h > 0: `ins` must be consistent with `ch`. If `ch == -1`, set `ch = ins`. Otherwise, if `ch != ins`, mark as invalid.
+- If h == 0: `ins` must be >= `ch` (H must be ≤ ins). If `ch > ins`, mark as invalid. But also if `ch == -1` and h == 0, we can't determine H from this point alone.
+
+Wait, but since observations are sorted by descending h, the first observation with h > 0 sets ch. Then for h == 0 observations, we need `ch <= ins`.
+
+if h > 0:
+    if ch == -1:
+        ch = ins
+    elif ch != ins:
+        ok = False; break
+else:  # h == 0
+    if ch != -1 and ch > ins:
+        ok = False; break
+    # if ch == -1, this point doesn't constrain H uniquely
+
+This logic fits in the masked section:
+
+```python
+                if h > 0:
+                    if ch == -1:
+                        ch = ins
+                    elif ch != ins:
+                        ok = False
+                        break
+                else:
+                    if ch != -1 and ch > ins:
+                        ok = False
+                        break
+```

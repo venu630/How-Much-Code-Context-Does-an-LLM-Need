@@ -1,0 +1,56 @@
+Looking at the `max_flow_del` function, I need to understand what happens when an edge (u,v) is deleted from the network.
+
+When we remove edge (u,v):
+1. We've already removed it from `ee` (the original edge set)
+2. We need to handle the residual graph `e`
+
+The edge (u,v) in the original graph means in the residual graph, either:
+- `v` is in `e[u]` (forward edge, capacity available)
+- `u` is in `e[v]` (backward edge, meaning flow is going u→v)
+
+If the edge is carrying flow (i.e., `u` is in `e[v]` but `v` is not in `e[u]`), then removing it reduces the flow by 1, and we need to reroute or reduce the flow.
+
+If the edge is not carrying flow (both directions available, or neither), we just remove it from the residual graph.
+
+Looking at `del_path_st`: it tries to find an alternative path from u to v (to reroute the flow). If it can't find one, it reduces R by 1 and cleans up the path back to s and forward to t.
+
+The logic should be:
+1. Remove the edge from the residual graph appropriately
+2. If the edge was carrying flow (flow going u→v means `u ∈ e[v]` and `v ∉ e[u]`), call `del_path_st` to handle the flow reduction
+3. If the edge was carrying flow in reverse (v→u), call `del_path_st(v, u, s, t)`
+4. If no flow was on this edge, just remove from residual graph
+
+After removing from `ee`, we need to remove from `e` and then handle flow:
+
+```python
+        if v in e[u] and u in e[v]:
+            # No flow on this edge, just remove both directions
+            e[u].discard(v)
+            e[v].discard(u)
+        elif v in e[u]:
+            # u->v has capacity but no flow going v->u means flow going v->u? 
+            # Actually if v in e[u], forward capacity exists (no flow u->v)
+            # and u not in e[v] means flow is going u->v... wait
+            # In residual: if original edge u-v, flow f on u->v:
+            # e[u] has v if f < 1 (forward residual)
+            # e[v] has u if f > 0 (backward residual)
+            # Both in e means f=0, neither means f=1 (but original is undirected so both directions)
+            e[u].discard(v)
+        elif u in e[v]:
+            e[v].discard(u)
+        else:
+            # flow is on this edge
+            self.del_path_st(u, v, s, t)
+```
+
+Wait, let me reconsider. For undirected edge with capacity 1 each direction, if both `v in e[u]` and `u in e[v]`, no net flow. If only `v in e[u]` (not `u in e[v]`), flow is going v→u. If only `u in e[v]`, flow is going u→v.
+
+```python
+        if v in e[u] and u in e[v]:
+            e[u].discard(v)
+            e[v].discard(u)
+        elif u in e[v]:
+            self.del_path_st(u, v, s, t)
+        elif v in e[u]:
+            self.del_path_st(v, u, s, t)
+```

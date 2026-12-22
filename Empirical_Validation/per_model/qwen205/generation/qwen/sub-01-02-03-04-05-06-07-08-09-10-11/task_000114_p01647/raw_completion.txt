@@ -1,0 +1,181 @@
+```python
+def evaluate_hand(cards):
+    # Convert cards to ranks and suits
+    ranks = []
+    suits = []
+    for card in cards:
+        suit = card[0]
+        rank_char = card[1]
+        if rank_char == 'A':
+            rank = 14
+        elif rank_char == 'K':
+            rank = 13
+        elif rank_char == 'Q':
+            rank = 12
+        elif rank_char == 'J':
+            rank = 11
+        elif rank_char == 'T':
+            rank = 10
+        else:
+            rank = int(rank_char)
+        ranks.append(rank)
+        suits.append(suit)
+    
+    # Sort ranks in descending order
+    ranks_sorted = sorted(ranks, reverse=True)
+    
+    # Count frequencies of each rank
+    rank_counts = {}
+    for r in ranks:
+        rank_counts[r] = rank_counts.get(r, 0) + 1
+    
+    # Get counts sorted by frequency (descending) then by rank (descending)
+    counts = sorted(rank_counts.items(), key=lambda x: (x[1], x[0]), reverse=True)
+    
+    # Check flush
+    is_flush = len(set(suits)) == 1
+    
+    # Check straight
+    unique_ranks = sorted(set(ranks))
+    is_straight = False
+    straight_high = 0
+    
+    # Check normal straight
+    if len(unique_ranks) >= 5:
+        for i in range(len(unique_ranks) - 4):
+            if unique_ranks[i+4] - unique_ranks[i] == 4:
+                is_straight = True
+                straight_high = unique_ranks[i+4]
+                break
+    
+    # Check A-5 straight (A as 1)
+    if 14 in unique_ranks and 2 in unique_ranks and 3 in unique_ranks and 4 in unique_ranks and 5 in unique_ranks:
+        is_straight = True
+        straight_high = 5
+    
+    # Royal straight flush
+    if is_flush and is_straight and straight_high == 14:
+        return (9, [14])
+    
+    # Straight flush
+    if is_flush and is_straight:
+        return (8, [straight_high])
+    
+    # Four of a kind
+    if counts[0][1] == 4:
+        quad_rank = counts[0][0]
+        kicker = counts[1][0]
+        return (7, [quad_rank, kicker])
+    
+    # Full house
+    if counts[0][1] == 3 and counts[1][1] == 2:
+        trip_rank = counts[0][0]
+        pair_rank = counts[1][0]
+        return (6, [trip_rank, pair_rank])
+    
+    # Flush
+    if is_flush:
+        return (5, ranks_sorted)
+    
+    # Straight
+    if is_straight:
+        return (4, [straight_high])
+    
+    # Three of a kind
+    if counts[0][1] == 3:
+        trip_rank = counts[0][0]
+        kickers = sorted([r for r in ranks if r != trip_rank], reverse=True)
+        return (3, [trip_rank] + kickers[:2])
+    
+    # Two pairs
+    if counts[0][1] == 2 and counts[1][1] == 2:
+        high_pair = counts[0][0]
+        low_pair = counts[1][0]
+        kicker = counts[2][0]
+        return (2, [high_pair, low_pair, kicker])
+    
+    # One pair
+    if counts[0][1] == 2:
+        pair_rank = counts[0][0]
+        kickers = sorted([r for r in ranks if r != pair_rank], reverse=True)
+        return (1, [pair_rank] + kickers[:3])
+    
+    # High card
+    return (0, ranks_sorted)
+
+def compare_hands(hand1, hand2):
+    # hand1 and hand2 are tuples (type, list_of_comparators)
+    if hand1[0] != hand2[0]:
+        return hand1[0] > hand2[0]
+    
+    for i in range(len(hand1[1])):
+        if i >= len(hand2[1]):
+            return True
+        if hand1[1][i] != hand2[1][i]:
+            return hand1[1][i] > hand2[1][i]
+    
+    return False  # tie
+
+def generate_remaining_cards():
+    suits = ['S', 'H', 'D', 'C']
+    ranks = ['A', 'K', 'Q', 'J', 'T', '9', '8', '7', '6', '5', '4', '3', '2']
+    return [s + r for s in suits for r in ranks]
+
+def solve():
+    import sys
+    import itertools
+    
+    data = sys.stdin.read().strip().split('\n')
+    datasets = []
+    i = 0
+    while i < len(data):
+        if data[i] == '#':
+            break
+        if data[i].strip() == '':
+            i += 1
+            continue
+        my_cards = data[i].split()
+        opponent_cards = data[i+1].split()
+        community_cards = data[i+2].split()
+        datasets.append((my_cards, opponent_cards, community_cards))
+        i += 3
+    
+    for dataset in datasets:
+        my_cards, opponent_cards, community_cards = dataset
+        
+        # Get all cards in play
+        in_play = set(my_cards + opponent_cards + community_cards)
+        
+        # Generate remaining deck
+        full_deck = generate_remaining_cards()
+        remaining_deck = [card for card in full_deck if card not in in_play]
+        
+        # Count wins
+        total = 0
+        wins = 0
+        
+        # Generate all possible turn and river combinations
+        for turn, river in itertools.combinations(remaining_deck, 2):
+            total += 1
+            
+            # Complete community cards
+            full_community = community_cards + [turn, river]
+            
+            # Evaluate hands
+            my_hand = evaluate_hand(my_cards + full_community)
+            opp_hand = evaluate_hand(opponent_cards + full_community)
+            
+            # Compare hands
+            if compare_hands(my_hand, opp_hand):
+                wins += 1
+        
+        # Calculate probability
+        if total == 0:
+            prob = 1.0
+        else:
+            prob = wins / total
+        
+        print(f"{prob:.20f}")
+
+solve()
+```

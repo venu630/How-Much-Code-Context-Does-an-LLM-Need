@@ -1,0 +1,47 @@
+Every dataset runs the region (lines 78–93): it is the 10,000-password brute-force loop, so it is reached for any input. The marker is not needed, and the real concern is runtime. Each dataset costs about 10,000 parses of an expression up to 80 characters, so the generator caps each input at 1–4 datasets.
+
+A tree with k leaves has length 4k − 3, so k ≤ 20 and the longest valid expression is 77 characters. The generator builds random trees with 1–20 leaves, picks a random operator per node and random letters, and pairs each tree with a random 4-digit password. Every line ends with a newline, including the final `.` line, because the program strips the last character of each line it reads.
+
+```python
+import hypothesis.strategies as st
+
+EXAMPLES = [
+    "[+c[+a[^bd]]]\n0404\n[*b[*[*cd]a]]\n7777\n[^[^ab][^cd]]\n1295\na\n9876\n[^dd]\n9090\n.\n",
+    "a\n0000\n.\n",
+    "d\n9999\n.\n",
+    "[+[+[+[+[+[+[+[+[+[+[+[+[+[+[+[+[+[+[+abcdabcdabcdabcdabcd]]]]]]]]]]]]]]]]]]]\n1234\n.\n",
+    "[^[^[^[^[^[^[^[^[^[^[^[^[^[^[^[^[^[^[^abcdabcdabcdabcdabcd]]]]]]]]]]]]]]]]]]]\n0000\n.\n",
+    "[*[*ab][*cd]]\n8888\n[^aa]\n5555\n.\n",
+    "[+[*ab][^cd]]\n0919\n[*[+ab][+cd]]\n0000\n.\n",
+]
+
+
+@st.composite
+def _tree(draw, leaves):
+    if leaves == 1:
+        return draw(st.sampled_from("abcd"))
+    left = draw(st.integers(1, leaves - 1))
+    op = draw(st.sampled_from("+*^"))
+    l = draw(_tree(left))
+    r = draw(_tree(leaves - left))
+    return "[" + op + l + r + "]"
+
+
+@st.composite
+def _dataset(draw):
+    leaves = draw(st.one_of(st.integers(1, 4), st.integers(1, 20), st.just(20)))
+    s = draw(_tree(leaves))
+    p = "".join(draw(st.lists(st.sampled_from("0123456789"), min_size=4, max_size=4)))
+    return s + "\n" + p + "\n"
+
+
+@st.composite
+def _input(draw):
+    k = draw(st.integers(1, 4))
+    parts = [draw(_dataset()) for _ in range(k)]
+    return "".join(parts) + ".\n"
+
+
+def inputs():
+    return _input()
+```

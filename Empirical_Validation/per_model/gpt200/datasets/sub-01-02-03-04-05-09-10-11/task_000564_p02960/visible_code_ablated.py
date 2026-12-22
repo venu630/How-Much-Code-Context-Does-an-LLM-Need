@@ -1,0 +1,84 @@
+    ret= [int(i)for i in input().split()]
+        return ret[0]
+    return ret
+    return [ord(i)-ord("a")for i in input()]
+    S=input()
+    S= [int(i)if not i=="?"else False for i in S]
+    S.reverse()
+    dp= [[0for _ in range(13)]for _ in range(len(S)+1)]
+    dp[0][0]=1
+    kake=4
+        kake*=10
+        kake%=13
+        [MASK]
+    print(dp[len(S)][5])
+    N,M=iip(True)
+    lines= {}
+        lines[i]= []
+        a,b=iip(True)
+        lines[a-1].append(b-1)
+        lines[b-1].append(a-1)
+    c= [[0]]
+        n= []
+                    continue
+                ct= [k for k in i]
+                ct.append(j)
+                n.append(ct)
+        c=n
+    kh= []
+                break
+            kh.append(i)
+    ans=0
+                ans+=1
+                break
+                    break
+    print(ans)
+    print(" ".join([str(i) for i in s]))
+    print("\n".join([str(i) for i in s]))
+    l=0
+    r=len(sorted_list)
+        return False
+        return False
+        x= (l+r)//2
+            return x
+            r=x
+            l=x
+    return l
+        raise Exception("sideはrightかleftで指定してください")
+    l=0
+    r=len(sorted_list)
+        return len(sorted_list)
+        return 0
+        x= (l+r)//2
+            r=x
+            l=x
+                r=x
+                l=x
+            return r-1
+            return r
+            return l+1
+            return l
+    ret= []
+            n//=i
+            ret.append(i)
+            break
+        ret.append(n)
+    return ret
+        return 0
+        return 1
+        return 0
+        return n
+    ret=1
+        ret*=i
+        ret=ret%mod
+    bunbo=1
+        bunbo*=i
+        bunbo=bunbo%mod
+    ret= (ret*inv(bunbo,mod))%mod
+        pass
+    return ret
+    return power(n,mod-2)
+        return 1
+        return (power(n,p//2,mod_)**2)%mod_
+        return (n*power(n,p-1,mod_))%mod_
+    main()

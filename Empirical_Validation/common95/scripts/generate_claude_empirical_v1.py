@@ -1,0 +1,30 @@
+#!/usr/bin/env python3
+# PORTED 2026-11-20 for empirical_bench95_v1 (empirical validation of the Section 3 selections, four models, common-95 kit); mechanical path/name substitutions only, see PORT_LOG.json.
+# PORTED 2026-11-14 from rq1_final91_ablation_execution_v1/scripts/generate_claude_final91_ablation_v1.py onto the 95-task bench95 ablation
+# by port_exec_bench95.py; mechanical path/count substitutions plus the adaptations listed in PORT_LOG.json.
+# PORTED 2026-10-28 from rq1_final56_ablation_execution_v1/scripts/generate_claude_final56_ablation_v1.py onto the
+# 95-task final_dataset ablation by port_exec_scripts_bench95.py; mechanical
+# path/count substitutions only, see PORT_LOG.json.
+"""
+Claude Sonnet 4.6 ablation generation for rq1_bench95_ablation_execution_v1.
+
+LINEAGE
+  new     : rq1_bench95_ablation_execution_v1/scripts/generate_claude_bench95_ablation_v1.py
+  derived : common_solved_kit/scripts/generate_claude.py
+  changes : thin entry point only. The shared driver is generate_common_v1.py,
+            which imports the frozen kit generator and invokes its verbatim
+            request function. No decoding parameter, retry policy or resume
+            rule differs from the baseline.
+
+Expected units: 11 categories x 95 tasks = 1045.
+"""
+
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import generate_common_emp_v1 as driver
+
+if __name__ == "__main__":
+    driver.run("claude")

@@ -1,0 +1,74 @@
+import sys,collections as cl,bisect as bs
+sys.setrecursionlimit(100000)
+
+    return list(map(int,input().split()))
+
+    return map(int,input().split())
+
+    return int(input())
+
+    a = []
+    aa = x[0]
+    su = 1
+            a.append([aa,su])
+            aa = x[i+1]
+            su = 1
+            su += 1
+    a.append([aa,su])
+    return a
+
+    return " ".join(map(str,x))
+
+    return max(map(max,x))
+
+    k = bs.bisect_left(a,x)
+        return True
+        return False
+import collections
+import itertools
+import operator
+
+
+                self[key] = key
+                return key
+
+        self.parent = KeyDict()
+        self.rank = collections.defaultdict(int)
+        self.size = collections.defaultdict(lambda: 1)
+                _, _, _ = self.parent[elem], self.rank[elem],self.size[elem]
+
+            return x
+            self.parent[x] = self.find(self.parent[x])
+            return self.parent[x]
+
+        x = self.find(x)
+        y = self.find(y)
+            xx = self.size[x]
+            yy = self.size[y]
+                self.parent[x] = y
+                self.size[y] += xx
+                self.parent[y] = x
+                self.size[x] += yy
+            self.rank[x] += 1
+
+        return self.size[self.find(x)]
+
+        '''print(x,y,self.find(x),self.find(y),self.find(x) == self.find(y))'''
+        return self.find(x) == self.find(y)
+
+        roots = [(x, self.find(x_par)) for x, x_par in self.parent.items()]
+        root = operator.itemgetter(1)
+            yield [x for x, _ in group]
+
+
+  input()    
+
+
+[MASK]
+
+    black = 0
+    white = 0
+            white += 1
+            black += 1
+    ans += black*white
+print(ans)

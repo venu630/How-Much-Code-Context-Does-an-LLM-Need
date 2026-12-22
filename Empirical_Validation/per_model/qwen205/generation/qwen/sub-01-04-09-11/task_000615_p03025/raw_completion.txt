@@ -1,0 +1,144 @@
+Looking at the code structure and the problem, I need to identify what the missing code should be.
+
+The problem is about finding the expected number of games until one player reaches N wins.
+
+From the code structure:
+1. It computes `a = A/100`, `b = B/100`, `c = C/100` modulo MOD
+2. It computes `an = pow(a, N, MOD)` 
+3. Then there's a `[MASK]` placeholder
+4. Then there's a loop for `j in range(N)` that computes part of the answer
+5. Finally it prints `res`
+
+Looking at the loop, it seems to be computing the contribution when Aoki reaches N wins first (since it uses `bn = pow(b, N, MOD)` after the mask, and the loop uses `bn`).
+
+The standard approach for this problem is:
+- Expected games = (expected games when Takahashi wins first) + (expected games when Aoki wins first)
+
+For the case where Takahashi wins first, we consider all scenarios where Takahashi gets N wins and Aoki has j wins (j from 0 to N-1). The number of games is N+j, and we need to count the number of ways to arrange these wins.
+
+The formula for the expected value when Takahashi wins first should be:
+Sum over j=0 to N-1 of: C(N-1+j, j) * a^N * b^j * (N+j) * (1/(1-c))^(N+j+1) ??? 
+
+But looking at the code more carefully, there's a `k_factor(M)` function that seems to handle the geometric series part due to draws.
+
+The `k_factor` function appears to compute something like the expected contribution of draws given M decisive games.
+
+Looking at the pattern in the loop:
+- `tmp=mod_mul(mod_mul(N,finv[N]),finv[j])` - this looks like `N / (N! * j!)` 
+- Then multiplied by `bn`, `pow(a,j,MOD)`, and `k_factor(N+j)`
+
+Wait, let me check the `k_factor` function more carefully. There's a memoization issue in the current code - it returns early if `M` is in memo, but the memo check is after the return statement.
+
+But the key insight is that the missing code likely computes the contribution when Takahashi wins first (before Aoki gets N wins).
+
+Given that:
+- `an = pow(a, N, MOD)` is computed before the mask
+- The loop after the mask uses `bn = pow(b, N, MOD)` and iterates j from 0 to N-1
+
+So the mask should compute the sum for Takahashi winning first, which would be similar to the loop but with `an` instead of `bn`, and iterating i from 0 to N-1 for Aoki's wins.
+
+Looking at the loop structure:
+```python
+for j in range(N):
+    tmp=mod_mul(mod_mul(N,finv[N]),finv[j])
+    tmp=mod_mul(tmp,bn)
+    tmp=mod_mul(tmp,pow(a,j,MOD))
+    tmp=mod_mul(tmp,k_factor(N+j))
+    res=mod_add(res,tmp)
+```
+
+The term `mod_mul(mod_mul(N,finv[N]),finv[j])` is `N / (N! * j!)` = `1/((N-1)! * j!)` = `1/((N-1)! * j!)`
+
+But `COM(N-1+j, j) = (N-1+j)! / ((N-1)! * j!)`
+
+So this seems to be missing a `(N-1+j)!` factor.
+
+Wait, looking at `mod_COM` function, it's broken (returns 0), but it should compute combinations.
+
+Actually, the term should be `COM(N-1+j, j)` for the number of ways to arrange N-1 Takahashi wins and j Aoki wins in the first N-1+j games, then Takahashi wins the last game.
+
+So the missing code should be similar to the loop but for Takahashi winning first:
+
+```python
+for i in range(N):
+    tmp = mod_mul(mod_mul(N, finv[N]), finv[i])
+    tmp = mod_mul(tmp, an)
+    tmp = mod_mul(tmp, pow(b, i, MOD))
+    tmp = mod_mul(tmp, k_factor(N+i))
+    res = mod_add(res, tmp)
+```
+
+But wait, looking at the existing loop, it uses `N * finv[N] * finv[j]` which is `N / (N! * j!)`. For combinations, we need `(N-1+j)! / ((N-1)! * j!) = (N-1+j)! * finv[N-1] * finv[j]`.
+
+But the code uses `N * finv[N]` which is `1/(N-1)!`, so it's missing the `(N-1+j)!` factor.
+
+Looking more carefully at the `k_factor` function, it might be incorporating the factorial terms.
+
+Actually, let me look at the structure again. The `k_factor` function seems to compute something like the expected value contribution of the draw games.
+
+Given the sample input `1 25 25 50` should give 2, let's verify what the formula should be.
+
+For N=1, the expected number of games is 1/(a+b) = 1/(0.25+0.25) = 2.
+
+In modular arithmetic, this would be `mod_div(1, mod_add(a, b))`.
+
+Looking at the code, `a = A/100`, `b = B/100`, so `a+b = (A+B)/100`, and `1/(a+b) = 100/(A+B)`.
+
+For sample 1: 100/(25+25) = 2.
+
+So for N=1, the answer should be `mod_div(1, mod_add(a, b))`.
+
+But the code structure suggests a more complex formula for general N.
+
+Actually, the standard formula for this problem is:
+
+Expected games = (1/(1-c)) * [Sum_{j=0}^{N-1} C(N-1+j, j) * a^N * b^j * (N+j) + Sum_{i=0}^{N-1} C(N-1+i, i) * b^N * a^i * (N+i)]
+
+But the `(1-c)` factor might be incorporated in `k_factor`.
+
+Looking at the `k_factor` function, it seems to compute something like `sum_{k=0}^{inf} (k+M+1) * c^k = (M+1)/(1-c) + c/(1-c)^2`.
+
+But the code has issues (early returns, etc.).
+
+Given the structure of the existing loop and the fact that `an = pow(a, N, MOD)` is computed before the mask, the missing code should compute the contribution when Takahashi wins first.
+
+The most likely code is:
+
+```python
+for i in range(N):
+    tmp = mod_mul(mod_mul(N, finv[N]), finv[i])
+    tmp = mod_mul(tmp, an)
+    tmp = mod_mul(tmp, pow(b, i, MOD))
+    tmp = mod_mul(tmp, k_factor(N+i))
+    res = mod_add(res, tmp)
+```
+
+But looking at the existing loop, it uses `N * finv[N] * finv[j]` which is `N/(N!*j!)`. For the combination part, we need `(N-1+j)!/( (N-1)! * j! ) = (N-1+j)! * finv[N-1] * finv[j]`.
+
+Since `N * finv[N] = finv[N-1]`, this matches.
+
+So the missing code should be:
+
+```python
+for i in range(N):
+    tmp = mod_mul(mod_mul(N, finv[N]), finv[i])
+    tmp = mod_mul(tmp, an)
+    tmp = mod_mul(tmp, pow(b, i, MOD))
+    tmp = mod_mul(tmp, k_factor(N+i))
+    res = mod_add(res, tmp)
+```
+
+But wait, the existing loop already computes the Aoki-wins-first part, so the mask should compute the Takahashi-wins-first part.
+
+Yes, that makes sense.
+
+So the answer is:
+
+```python
+for i in range(N):
+    tmp = mod_mul(mod_mul(N, finv[N]), finv[i])
+    tmp = mod_mul(tmp, an)
+    tmp = mod_mul(tmp, pow(b, i, MOD))
+    tmp = mod_mul(tmp, k_factor(N+i))
+    res = mod_add(res, tmp)
+```

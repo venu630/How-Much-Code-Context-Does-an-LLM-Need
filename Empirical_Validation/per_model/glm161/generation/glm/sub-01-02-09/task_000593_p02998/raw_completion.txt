@@ -1,0 +1,215 @@
+```python
+        if self._ranks[x] < self._ranks[y]:
+            x, y = y, x
+        self._parents[y] = x
+        self._sizes[x] += self._sizes[y]
+        if self._ranks[x] == self._ranks[y]:
+            self._ranks[x] += 1
+
+import sys
+import os
+from collections import defaultdict
+
+if os.getenv("LOCAL"):
+    sys.stdin = open("_in.txt", "r")
+
+sys.setrecursionlimit(2147483647)
+
+
+class UnionFind:
+    def __init__(self, size=None, nodes=None):
+        """
+        size か nodes どっちか指定。
+        nodes は set、size は list を使う。
+        set の最悪計算量は O(N) なので size 指定のほうが若干速い
+        :param int size:
+        :param collections.Iterable nodes:
+        """
+        assert size is not None or nodes is not None
+        if size is not None:
+            self._parents = [i for i in range(size)]
+            self._ranks = [0 for _ in range(size)]
+            self._sizes = [1 for _ in range(size)]
+        else:
+            self._parents = {k: k for k in nodes}
+            self._ranks = {k: 0 for k in nodes}
+            self._sizes = {k: 1 for k in nodes}
+
+    def unite(self, x, y):
+        """
+        x が属する木と y が属する木を併合
+        :param x:
+        :param y:
+        :return:
+        """
+        x = self.find(x)
+        y = self.find(y)
+        if x == y:
+            return
+
+        if self._ranks[x] < self._ranks[y]:
+            x, y = y, x
+        self._parents[y] = x
+        self._sizes[x] += self._sizes[y]
+        if self._ranks[x] == self._ranks[y]:
+            self._ranks[x] += 1
+
+    def find(self, x):
+        """
+        x が属する木の root
+        :param x:
+        :return:
+        """
+        if self._parents[x] == x:
+            return x
+        self._parents[x] = self.find(self._parents[x])
+        return self._parents[x]
+
+    def size(self, x):
+        """
+        x が属する木のノード数
+        :param x:
+        :return:
+        """
+        return self._sizes[self.find(x)]
+
+
+class WeightedUnionFind:
+    def __init__(self, size=None, nodes=None):
+        """
+        size か nodes どっちか指定。
+        nodes は set、size は list を使う。
+        set の最悪計算量は O(N) なので size 指定のほうが若干速い
+        :param int size:
+        :param collections.Iterable nodes:
+        """
+        assert size is not None or nodes is not None
+        if size is not None:
+            self._parents = [i for i in range(size)]
+            self._ranks = [0 for _ in range(size)]
+            self._sizes = [1 for _ in range(size)]
+            self._weights = [0 for _ in range(size)]
+        else:
+            self._parents = {k: k for k in nodes}
+            self._ranks = {k: 0 for k in nodes}
+            self._sizes = {k: 1 for k in nodes}
+            self._weights = {k: 0 for k in nodes}
+
+    def unite(self, x, y, w):
+        """
+        x が属する木と y が属する木を併合
+        :param x:
+        :param y:
+        :param w: x と y の重みの差; (重み y) - (重み x)
+        :return:
+        """
+        rx = self.find(x)
+        ry = self.find(y)
+        if rx == ry:
+            return
+
+        if self._ranks[rx] > self._ranks[ry]:
+            self._parents[ry] = rx
+            self._sizes[rx] += self._sizes[ry]
+            self._weights[ry] = w + self._weights[x] - self._weights[y]
+        else:
+            self._parents[rx] = ry
+            self._sizes[ry] += self._sizes[rx]
+            self._weights[rx] = -w + self._weights[y] - self._weights[x]
+            if self._ranks[rx] == self._ranks[ry]:
+                self._ranks[ry] += 1
+
+    def find(self, x):
+        """
+        x が属する木の root
+        :param x:
+        :return:
+        """
+        if self._parents[x] == x:
+            return x
+        root = self.find(self._parents[x])
+        self._weights[x] += self._weights[self._parents[x]]
+        self._parents[x] = root
+        return root
+
+    def size(self, x):
+        """
+        x が属する木のノード数
+        :param x:
+        :return:
+        """
+        return self._sizes[self.find(x)]
+
+    def weight(self, x):
+        """
+        :param x:
+        :return:
+        """
+        self.find(x)
+        return self._weights[x]
+
+    def diff(self, x, y):
+        """
+        (y の重み) - (x の重み)
+        :param x:
+        :param y:
+        :return:
+        """
+        if self.find(x) == self.find(y):
+            return self._weights[y] - self._weights[x]
+        return float("inf")
+
+
+def main():
+    N = int(sys.stdin.readline())
+    X = []
+    Y = []
+    xy = defaultdict(list)
+    yx = defaultdict(list)
+    for _ in range(N):
+        x, y = map(int, sys.stdin.readline().split())
+        X.append(x)
+        Y.append(y)
+        xy[x].append(y)
+        yx[y].append(x)
+
+    # y座標をノードとするUnionFind
+    # 同じx座標を持つy座標をuniteする
+    all_ys = set()
+    for ys in xy.values():
+        all_ys.update(ys)
+    uf = UnionFind(nodes=all_ys)
+    for ys in xy.values():
+        for y1, y2 in zip(ys[:-1], ys[1:]):
+            uf.unite(y1, y2)
+
+    # 各yの根に対して、その根に属するyの集合が持つxの数を数える
+    x_counts = defaultdict(int)
+    for y in all_ys:
+        root = uf.find(y)
+        # yx[y]はy座標yを持つ点のx座標のリスト
+        # ただし、同じxが複数回現れることはない
+        x_counts[root] += len(yx[y])
+
+    ans = 0
+    for y, cnt in x_counts.items():
+        # あるyの根に対して、(その根に属するyの数) * (その根に属するyの集合が持つxの数) を加算
+        # これは、その根に属するyの集合が持つ点の数 (uf.size(y)) と、その集合が持つxの数 (cnt) の積
+        # これは、その集合から作れる長方形の数 (C(cnt,2) * C(size,2)) とは異なる
+        # この問題の答えは、(全点の数) + (操作で追加できる点の数) ではなく、操作の回数
+        # 操作の回数は、最終的な点の数 - 初期点の数
+        # 最終的な点の数は、各連結成分 (xの集合とyの集合の直積) のサイズの和
+        # つまり、各連結成分について (xの数) * (yの数) の和
+        # この和から初期点の数Nを引いたものが答え
+        ans += uf.size(y) * cnt
+
+    # 上で計算したansは、各連結成分について (xの数) * (yの数) の和
+    # これから、初期点の数Nを引くと、操作で追加された点の数になる
+    # しかし、操作の回数は追加された点の数と等しい
+    # なぜなら、1回の操作で1点追加されるから
+    ans -= N
+    print(ans)
+
+if __name__ == '__main__':
+    main()
+```

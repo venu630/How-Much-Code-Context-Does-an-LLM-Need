@@ -1,0 +1,46 @@
+Looking at the Python program, I need to understand what's happening in the parsing section. The code is building a list of tokens `V` and operators `O` from the expression string `S`.
+
+The loop iterates over tokens from the split string. I need to figure out what should happen for each token:
+
+1. If it's an operator (in `op` dict or is `(`/`)`), handle accordingly
+2. If it's a variable or constant (T, F, a-k), add to `V`
+
+Looking at the context:
+- `V` is the list of all tokens (variables, constants, operators)
+- `O` is a list of operators with their rank and position
+- `rank` tracks parenthesis depth
+- The code later uses `O` sorted to build a tree
+
+For each token `s`:
+- If `s == "("`: increment rank
+- If `s == ")"`: decrement rank  
+- If `s` is an operator (in `op`): add to `V`, record in `O` with rank info
+- If `s` is a variable/constant: add to `V`
+
+The `O` list seems to store `(priority, rank, index)` tuples for operators, where lower rank (deeper nesting) operators bind tighter. Looking at the tree building - operators with lower rank values get processed first in `sorted(O)`, meaning they become parents. So operators at higher parenthesis depth should have lower sort priority... 
+
+Actually, looking at `O = sorted(O)` and then the loop builds the tree - the first operator processed becomes the root. For a correctly parenthesized expression, the outermost operator should be the root. So operators at lower rank (less nested) should come first in sorted order.
+
+The tuple should be `(-rank, op[s], len(V)-1)` or similar. Since `-rank` means less nested = smaller value = comes first in sort.
+
+Wait, let me reconsider. `op` values: `-` is 1, others are 2. For `-rank`, outermost operators (rank=1 after `(`) get `-1`, innermost get more negative. That's wrong.
+
+Let me think: rank increases with `(`. The outermost binary op is at rank=1. We want it processed last (to be root). So sort key should put it last: use `rank` directly (higher rank = processed first as children, lower rank = processed last as root). So tuple `(rank, op[s], len(V)-1)` with `O = sorted(O)` reversed? But code says `O = sorted(O)` without reverse...
+
+Actually the loop processes `O` in order and sets parents, so the last processed becomes root (no parent). So we want outermost operator processed last → highest sort value → use `rank` ascending means innermost first... innermost has highest rank. So `(rank, ...)` descending would put outermost last. But `sorted` is ascending.
+
+Use `-rank` so outermost (rank=1) gets `-1` which is largest among negatives... no. Let me just use `rank` with the understanding that the code might use a different convention.
+
+Given the structure, the mask should be:
+
+```python
+        if s == "(":
+            rank += 1
+        elif s == ")":
+            rank -= 1
+        elif s in op:
+            O.append((rank, op[s], len(V)))
+            V.append(s)
+        else:
+            V.append(s)
+```

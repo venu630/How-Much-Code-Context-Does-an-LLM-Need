@@ -1,0 +1,43 @@
+Looking at this problem, I need to understand the approach:
+
+1. We pick at most one card per row, then at most one card per column
+2. We want to maximize the sum
+
+This is a graph/union-find problem. Think of rows and columns as nodes. Each card connects a row node to a column node. We want to select cards to maximize sum.
+
+Key insight: Model this as a graph where rows (0..H-1) and columns (H..H+W-1) are nodes. Each card is an edge. We want to select a subset of edges (cards) such that each row node and column node has degree at most 1 (matching), maximizing total weight.
+
+For a connected component with V nodes and E edges:
+- If it's a tree (E = V-1): we can pick at most V-1 edges, but since it's a bipartite matching on a tree, we can pick floor(V/2)... wait, actually for a tree with V nodes we can pick at most V-1 edges but matching constraint means at most floor(V/2).
+
+Actually the key insight: In each connected component, if it has V nodes and E edges:
+- If it's a tree (no cycle): we can pick at most V-1 edges total, but the matching allows picking edges such that each node used at most once. For a tree, max matching = floor(V/2).
+- But wait, we want to greedily pick the best edges.
+
+Actually the correct approach: Sort all cards by value descending. Use union-find on rows+columns. For each card (edge between row r and col c):
+- If r and c are in different components (no cycle formed): we can always add this edge (it's a tree edge), add to answer
+- If r and c are in the same component but no cycle yet: adding creates a cycle, we can still add it (one cycle per component is ok)
+- If the component already has a cycle: skip
+
+This works because: a connected component with V nodes can support at most V edges in a valid selection (each node degree ≤ 1 means at most V/2 edges... hmm).
+
+Wait - re-reading: each component with V nodes and no cycle (tree) supports floor(V/2) picks. With one cycle, it supports ceil(V/2) picks. The greedy with union-find: tree edge adds one pick opportunity, cycle edge adds one more. So total picks = (V-1) + 1 = V for a component with cycle, V-1 for tree. But each pick uses 2 nodes... 
+
+The standard approach for this type: greedily take edges in decreasing order. Use union-find. An edge can be taken if:
+1. The two endpoints are in different components (unite them, tree edge)
+2. The two endpoints are in the same component but that component has no cycle yet (add cycle)
+
+The [MASK] is in the `unite` method of union-find, after getting roots r1, r2 and depths d1, d2. This should be the union by rank/size logic:
+
+```python
+        if r1 == r2:
+            return
+        if d1 > d2:
+            self.table[r2] = r1
+            self.size[r1] += self.size[r2]
+            self.cycle[r1] |= self.cycle[r2]
+        else:
+            self.table[r1] = r2
+            self.size[r2] += self.size[r1]
+            self.cycle[r2] |= self.cycle[r1]
+```

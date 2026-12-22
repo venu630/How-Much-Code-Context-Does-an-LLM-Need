@@ -1,0 +1,114 @@
+```python
+n, m = map(int, input().split())
+g = [[] for _ in range(n)]
+for _ in range(m):
+    u, v, s = map(int, input().split())
+    u -= 1
+    v -= 1
+    g[u].append((v, s))
+    g[v].append((u, s))
+
+# We will perform a BFS/DFS to assign variables to vertices.
+# Let x0 be the value of vertex 0. Then for any vertex i, its value can be expressed as xi = a_i * x0 + b_i.
+# The condition for an edge (u, v, s) is x_u + x_v = s.
+# Substituting, we get (a_u * x0 + b_u) + (a_v * x0 + b_v) = s.
+# This simplifies to (a_u + a_v) * x0 + (b_u + b_v) = s.
+# This gives a constraint on x0.
+
+# Initialize coefficients for vertex 0.
+# x0 = 1 * x0 + 0
+a = [0] * n
+b = [0] * n
+a[0] = 1
+b[0] = 0
+
+from collections import deque
+q = deque([0])
+
+# We'll also keep track of visited vertices to avoid cycles.
+visited = [False] * n
+visited[0] = True
+
+is_consistent = True
+
+while q and is_consistent:
+    u = q.popleft()
+    for v, s in g[u]:
+        if not visited[v]:
+            # x_v = s - x_u
+            # x_v = s - (a_u * x0 + b_u)
+            # x_v = (-a_u) * x0 + (s - b_u)
+            a[v] = -a[u]
+            b[v] = s - b[u]
+            visited[v] = True
+            q.append(v)
+        else:
+            # Check consistency for the edge (u, v, s)
+            # We have x_u + x_v = s
+            # (a_u * x0 + b_u) + (a_v * x0 + b_v) = s
+            # (a_u + a_v) * x0 + (b_u + b_v) = s
+            # This must hold for the final x0.
+            # If a_u + a_v is 0, then b_u + b_v must equal s.
+            # Otherwise, this equation determines x0.
+            sum_a = a[u] + a[v]
+            sum_b = b[u] + b[v]
+            if sum_a == 0:
+                if sum_b != s:
+                    is_consistent = False
+                    break
+            else:
+                # This equation must be the same as any other equation that determined x0.
+                # Let's say we have an equation c * x0 = d.
+                # If we already have such an equation, c and d must be proportional.
+                # We can store the first equation we find.
+                if not hasattr(check, 'c'):
+                    check.c = sum_a
+                    check.d = s - sum_b
+                else:
+                    # c1 * x0 = d1  and c2 * x0 = d2  => c1*d2 = c2*d1
+                    if check.c * (s - sum_b) != sum_a * check.d:
+                        is_consistent = False
+                        break
+
+if not is_consistent:
+    print(0)
+else:
+    # Now we need to find the number of positive integers x0 that satisfy all constraints.
+    # The constraints are of the form a_i * x0 + b_i > 0 for all vertices i.
+    # And the constraint from the edge check (if any).
+
+    # Collect all constraints on x0.
+    low = 1  # x0 must be a positive integer
+    high = 10**18  # A sufficiently large upper bound
+
+    # Constraints from vertices: a_i * x0 + b_i > 0
+    for i in range(n):
+        ai, bi = a[i], b[i]
+        if ai == 1:
+            # x0 + bi > 0  => x0 > -bi
+            low = max(low, -bi + 1)
+        elif ai == -1:
+            # -x0 + bi > 0  => x0 < bi
+            high = min(high, bi - 1)
+
+    # Constraint from the edge check (if it was of the form c*x0 = d)
+    if hasattr(check, 'c'):
+        # c * x0 = d  => x0 = d / c
+        # x0 must be an integer, so d must be divisible by c.
+        if check.d % check.c != 0:
+            print(0)
+            exit()
+        x0_val = check.d // check.c
+        # This value must be within the range [low, high]
+        if not (low <= x0_val <= high):
+            print(0)
+            exit()
+        # The range collapses to a single point.
+        low = x0_val
+        high = x0_val
+
+    if low > high:
+        print(0)
+    else:
+        print(high - low + 1)
+```

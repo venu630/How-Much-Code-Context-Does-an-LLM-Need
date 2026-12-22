@@ -1,0 +1,140 @@
+```python
+# We are at station i (1-indexed) and want to compute the earliest time to reach station N.
+# We'll process from station i to station N, going through each intermediate station.
+# For each station j from i to N-1, we have to take the train from j to j+1.
+# The train from station j departs at times: S_j, S_j + F_j, S_j + 2*F_j, ...
+# If we arrive at station j at time t, we have to wait until the next departure time.
+# The next departure time is:
+#   If t <= S_j: we wait until S_j.
+#   If t > S_j: we wait until the smallest multiple of F_j that is >= t.
+#     Since S_j is a multiple of F_j, we can compute this as:
+#     Let k = ceil((t - S_j) / F_j)
+#     Then the departure time is S_j + k * F_j.
+# However, a simpler way is:
+#   If t <= S_j: wait_time = S_j - t
+#   Else: wait_time = (F_j - (t - S_j) % F_j) % F_j
+# But note: if (t - S_j) is divisible by F_j, then we don't wait.
+# Alternatively, we can compute the next departure time as:
+#   next_departure = ((t - 1) // F_j + 1) * F_j
+#   But this doesn't account for S_j. We need to align the schedule.
+# Actually, the schedule starts at S_j and then every F_j.
+# So the departure times are S_j, S_j+F_j, S_j+2F_j, ...
+# We can think of the time relative to S_j.
+# Let t' = t - S_j. If t' < 0, then we wait until S_j (so wait_time = -t').
+# If t' >= 0, then we wait until the next multiple of F_j that is >= t'.
+#   That is: wait_time = (F_j - (t' % F_j)) % F_j
+# Then the departure time is t + wait_time = S_j + (t' + wait_time) = S_j + (ceil(t' / F_j) * F_j)
+# So the arrival time at station j+1 is: departure_time + C_j = t + wait_time + C_j.
+
+# We can simulate the journey from station i to station N.
+# We start at station i at time 0.
+# Then for each station j from i to N-1:
+#   current_time = time we arrive at station j.
+#   Compute the wait time at station j.
+#   Then the departure time is current_time + wait_time.
+#   Then the arrival time at station j+1 is departure_time + C_j.
+
+# We'll do this for each starting station i from 1 to N.
+# For station N, the answer is 0.
+
+# Let's create an array 'ans' of size N.
+# For i from 0 to N-1 (0-indexed station i, which is station i+1):
+#   if i == N-1: ans[i] = 0
+#   else:
+#       time = 0
+#       for j from i to N-2:
+#           c, s, f = csf[j]
+#           if time <= s:
+#               wait = s - time
+#           else:
+#               # time > s
+#               # We need to find the smallest k such that s + k*f >= time
+#               # k = ceil((time - s) / f)
+#               # wait = s + k*f - time
+#               # Alternatively: wait = (f - (time - s) % f) % f
+#               # But if (time - s) % f == 0, then wait is 0.
+#               # So: wait = (f - (time - s) % f) % f
+#               # But modulo with negative? Let's use:
+#               # remainder = (time - s) % f
+#               # if remainder == 0: wait = 0
+#               # else: wait = f - remainder
+#               # Alternatively, we can use:
+#               wait = (f - (time - s) % f) % f
+#           time += wait + c
+#       ans[i] = time
+
+# However, note that the problem states that S_i is a multiple of F_i, so (time - s) % f is well-defined.
+# But if time < s, then (time - s) is negative. In Python, (-x) % f is f - (x % f) if x % f != 0.
+# So for time < s: (time - s) % f = (s - time) % f? Not exactly.
+# Example: time=3, s=5, f=2: (3-5) % 2 = (-2) % 2 = 0. But we want wait = 2.
+# So the formula (f - (time - s) % f) % f doesn't work for time < s.
+# Let's break it into two cases:
+#   if time <= s:
+#       wait = s - time
+#   else:
+#       remainder = (time - s) % f
+#       if remainder == 0:
+#           wait = 0
+#       else:
+#           wait = f - remainder
+
+# Alternatively, we can use:
+#   if time <= s:
+#       time = s
+#   else:
+#       time = ((time - s + f - 1) // f) * f + s
+#   Then add c.
+
+# So the code for the inner loop can be:
+#   time = 0
+#   for j in range(i, n-1):
+#       c, s, f = csf[j]
+#       if time <= s:
+#           time = s + c
+#       else:
+#           # time > s
+#           # Compute the next departure time after 'time'
+#           # The next departure is s + k*f, where k is the smallest integer such that s + k*f >= time.
+#           # k = ceil((time - s) / f)
+#           # k = (time - s + f - 1) // f
+#           # departure_time = s + k * f
+#           # time = departure_time + c
+#           k = (time - s + f - 1) // f
+#           time = s + k * f + c
+
+# This is more efficient and avoids the modulo operation.
+
+# Let's test with sample input 1:
+# n=3, csf = [[6,5,1], [1,10,1]]
+# For i=0 (station 1):
+#   j=0: c=6, s=5, f=1
+#       time=0 <=5 -> time = 5+6 = 11
+#   j=1: c=1, s=10, f=1
+#       time=11 >10 -> k = (11-10+1-1)//1 = 1//1=1 -> time=10+1*1+1=12
+#   ans[0]=12
+# For i=1 (station 2):
+#   j=1: c=1, s=10, f=1
+#       time=0 <=10 -> time=10+1=11
+#   ans[1]=11
+# For i=2 (station 3): ans[2]=0
+# This matches the sample output.
+
+# Now, let's implement this logic.
+
+ans = [0] * n
+for i in range(n):
+    if i == n-1:
+        ans[i] = 0
+    else:
+        time = 0
+        for j in range(i, n-1):
+            c, s, f = csf[j]
+            if time <= s:
+                time = s + c
+            else:
+                # Compute k = ceil((time - s) / f)
+                # Since (time - s) is positive, we can use integer arithmetic.
+                k = (time - s + f - 1) // f
+                time = s + k * f + c
+        ans[i] = time
+```

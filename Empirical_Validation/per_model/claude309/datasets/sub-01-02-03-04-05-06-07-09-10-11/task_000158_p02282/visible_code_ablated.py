@@ -1,0 +1,64 @@
+    none=0
+    right=1
+    left=-1
+        d=1if self.right else 0
+        d+=1if self.left else 0
+          
+        d=1if self.right else 0
+        d+=1if self.left else 0
+         
+        self.id=id
+        self.parent=None
+        self.sibling=None
+        self.right,self.left=None,None
+        self.depth=0
+        self.height=0
+        self.position=Node.none
+        p=self.parent.id if self.parent else-1
+        s=self.sibling.id if self.sibling else-1
+        d=1if self.right else 0
+        d+=1if self.left else 0
+        typ='root'
+        typ='internal node'
+        typ='leaf'
+        h=self.height
+                         
+    """?????????????????±???????¨??????????"""
+        nd.left.depth=nd.depth+1
+        calc_cld_depth(nd.left)
+        nd.right.depth=nd.depth+1
+        calc_cld_depth(nd.right)
+    idx=-1
+    proot=None
+            idx=ino.index(p)
+            proot=p
+            
+        
+    pleft=ino[:idx]
+    pright=ino[idx+1:]
+    prlen=len(pright)
+    pllen=len(pleft)
+        pright[0].parent=proot
+        pright[0].depth=proot.depth+1
+        proot.right=pright[0]
+        pleft[0].parent=proot
+        pleft[0].depth=proot.depth+1
+        proot.left=pleft[0]
+            r.parent=proot
+            r.depth=proot.depth+1
+        pprt=rec(preo[1+pllen:],pright)
+        proot.right=pprt
+            l.parent=proot
+            l.depth=proot.depth+1
+        pprt=rec(preo[1:1+pllen],pleft)
+        proot.left=pprt
+    proot.right=None
+    proot.left=None
+     
+
+
+    
+    
+dq.append(root)
+[MASK]
+ss+=' '+str(v.id)

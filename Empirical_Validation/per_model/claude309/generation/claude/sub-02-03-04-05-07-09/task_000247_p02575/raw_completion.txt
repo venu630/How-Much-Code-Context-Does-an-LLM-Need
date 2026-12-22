@@ -1,0 +1,66 @@
+Looking at this problem, I need to understand what's happening:
+
+1. We have a grid with H+1 rows and W columns
+2. We start at the top row and move right or down
+3. For row i, we can't move down from columns A_i through B_i
+4. For each k, find minimum moves to reach row k+1
+
+The code uses a Multiset (BIT-based) and a min-heap approach. Let me analyze the structure:
+
+- `destination` tracks valid columns we can move down from
+- For each row, we process the forbidden range [A, B]
+- We need to find the minimum cost path
+
+The key insight: if we're at column j in row 1, and need to reach row k+1, we need to navigate around forbidden zones. The minimum moves = (horizontal moves) + k (vertical moves).
+
+Looking at the code structure:
+- `start_point` = first valid column >= A (lower_bound of A)
+- We iterate through forbidden columns and remove them from destination
+- `min_heapq` tracks minimum horizontal distances needed
+- `to_delete` is a parallel heap for lazy deletion
+
+The `[MASK]` section needs to:
+1. Process columns in the forbidden range [A, B] - remove them from destination
+2. For each removed column, find the nearest valid destination and add the cost to the heap
+3. Handle the case where we need to go around the forbidden zone
+
+Looking at the pattern - for each column `point` in [A, B] that was in destination, we need to find where it can go (either left to A-1 or right to B+1), compute the extra horizontal moves needed, and track these in the heap.
+
+The minimum extra moves to bypass a forbidden zone: if you were going to go down at column p (where A <= p <= B), you now need to go to either column A-1 or column B+1, costing extra moves.
+
+```python
+    while point <= B:
+        next_point = destination.next(point)
+        destination.discard(point)
+        # Find nearest valid down-move position
+        # Either go left to start_point - 1 or right to B + 1
+        # Cost to go right: B + 1 - point (if B + 1 <= W - 1)
+        # Cost to go left: point - (start_point - 1) (if start_point > 0)
+        left_cost = point - (A - 1) if A > 0 else float('inf')
+        right_cost = (B + 1) - point if B + 1 <= W - 1 else float('inf')
+        min_cost = min(left_cost, right_cost)
+        if min_cost != float('inf'):
+            heappush(min_heapq, min_cost)
+            heappush(to_delete, min_cost)
+        else:
+            heappush(min_heapq, float('inf'))
+            heappush(to_delete, float('inf'))
+        if next_point is None or next_point > B:
+            break
+        point = next_point
+```
+
+Wait, this is getting complex. Let me re-read more carefully and provide the most logical fill:
+
+```python
+    while point is not None and point <= B:
+        next_point = destination.next(point)
+        destination.discard(point)
+        left_cost = point - (A - 1) if A > 0 else float('inf')
+        right_cost = (B + 1) - point if B < W - 1 else float('inf')
+        cost = min(left_cost, right_cost)
+        if cost != float('inf'):
+            heappush(min_heapq, cost)
+            heappush(to_delete, cost)
+        point = next_point
+```

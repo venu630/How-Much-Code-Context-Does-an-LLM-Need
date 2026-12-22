@@ -1,0 +1,70 @@
+Looking at the problem, I need to analyze what the missing code should do.
+
+The problem is about counting valid mountain height sequences given two records:
+- `T_i`: maximum height from west up to mountain i (non-decreasing)
+- `A_i`: maximum height from east up to mountain i (non-increasing)
+
+For each mountain i, the actual height `h_i` must satisfy:
+1. `h_i ≤ T_i` and `h_i ≤ A_i` (since both records include mountain i)
+2. `T_i = max(T_{i-1}, h_i)` (with T_0 = 0 conceptually)
+3. `A_i = max(A_{i+1}, h_i)` (with A_{N+1} = 0 conceptually)
+
+Key insights:
+- The global maximum must be the same for both records, so `T_N == A_1`, otherwise answer is 0.
+- For each position i, the possible values for h_i are constrained by:
+  - If `T_i > T_{i-1}`, then h_i must equal T_i (it's a new maximum from west)
+  - If `A_i > A_{i+1}`, then h_i must equal A_i (it's a new maximum from east)
+  - Otherwise, h_i can be any value from max(T_{i-1}, A_{i+1}) + 1 to min(T_i, A_i), but actually since we need positive integers and the max constraints, it's from max(T_{i-1}, A_{i+1}) to min(T_i, A_i), but we need to be careful about equality.
+
+Wait, let me reconsider:
+- `T_i = max(T_{i-1}, h_i)` means h_i ≤ T_i and if h_i < T_i then T_i = T_{i-1}`
+- `A_i = max(A_{i+1}, h_i)` means h_i ≤ A_i and if h_i < A_i then A_i = A_{i+1}`
+
+So:
+- If `T_i > T_{i-1}`, then h_i must be exactly T_i
+- If `A_i > A_{i+1}`, then h_i must be exactly A_i
+- If both `T_i > T_{i-1}` and `A_i > A_{i+1}`, then we need T_i == A_i, otherwise impossible
+- If neither condition holds, then h_i can be any value from max(T_{i-1}, A_{i+1}) to min(T_i, A_i), but since T_i = T_{i-1} and A_i = A_{i+1} in this case, it means h_i can be any value from max(T_{i-1}, A_{i+1}) to min(T_i, A_i) = min(T_{i-1}, A_{i+1}), which suggests h_i must equal max(T_{i-1}, A_{i+1})? No, that's not right.
+
+Actually, if T_i = T_{i-1}, then h_i ≤ T_i = T_{i-1}, and if A_i = A_{i+1}, then h_i ≤ A_i = A_{i+1}. So h_i ≤ min(T_{i-1}, A_{i+1}).
+
+But also, since T_i is the max up to i, and T_i = T_{i-1}, that means the max hasn't increased, so h_i ≤ T_{i-1}. Similarly for A.
+
+However, we also need that the max up to i is exactly T_i, which means at least one mountain from 1 to i has height T_i. Since T_i = T_{i-1}, that means the max was already achieved before i, so h_i can be less than T_i.
+
+Similarly for A.
+
+The key constraint is: for each i, h_i must be ≤ min(T_i, A_i), and also:
+- If T_i > T_{i-1}, then h_i = T_i
+- If A_i > A_{i+1}, then h_i = A_i
+
+So for position i:
+- If both T_i > T_{i-1} and A_i > A_{i+1}, then we need T_i == A_i, and h_i = T_i = A_i (1 possibility)
+- If only T_i > T_{i-1}, then h_i = T_i, but we need T_i ≤ A_i (since h_i ≤ A_i), and also since A_i = max(A_{i+1}, h_i) = max(A_{i+1}, T_i), we need A_i ≥ T_i, which is already required, and if A_i > A_{i+1}, then we're in the first case, so here A_i = A_{i+1}, meaning A_i ≥ T_i and A_i = A_{i+1}, so h_i = T_i ≤ A_i = A_{i+1}, which is fine.
+- Similarly, if only A_i > A_{i+1}, then h_i = A_i ≤ T_i.
+- If neither, then h_i can be any value from 1 to min(T_i, A_i), but wait - no, because we need to ensure that the maximums are achieved somewhere.
+
+Actually, the critical insight is that the maximum height must be achieved at some point, and that point must be where both T increases and A decreases (i.e., where T_i > T_{i-1} and A_i > A_{i+1}).
+
+Let me look at the sample:
+N=5, T=[1,3,3,3,3], A=[3,3,2,2,2]
+
+- i=1: T_1=1 > T_0=0, A_1=3 > A_2=3? No, A_1=A_2, so only T increases → h_1=1
+- i=2: T_2=3 > T_1=1, A_2=3 > A_3=2? Yes, so h_2=3 (and T_2=A_2=3, good)
+- i=3: T_3=3 = T_2=3, A_3=2 > A_4=2? No, A_3=A_4, so neither increases → h_3 can be from 1 to min(3,2)=2, but also must be ≤ max achieved so far from both sides? Actually, since T_3=3 is already achieved at i=2, and A_3=2 is the max from the east up to i=3, which means mountains 3,4,5 have max height 2, so h_3 ≤ 2, and since A_3=2 > A_4=2 is false, A_3=A_4, so the max from east at i=3 is same as at i=4, meaning h_3 ≤ A_4=2, and since A_3=2, at least one of mountains 3,4,5 must be 2.
+
+Actually, for A_i, it's the max from east up to i, meaning max(h_i, h_{i+1}, ..., h_N). So A_i = max(h_i, A_{i+1}).
+
+So A_i > A_{i+1} means h_i = A_i.
+A_i = A_{i+1} means h_i ≤ A_i.
+
+Similarly, T_i = max(h_i, T_{i-1}), so T_i > T_{i-1} means h_i = T_i.
+T_i = T_{i-1} means h_i ≤ T_i.
+
+So for each i:
+- If T_i > T_{i-1} and A_i > A_{i+1}, then h_i must equal both T_i and A_i, so T_i must equal A_i, otherwise 0 possibilities.
+- If T_i > T_{i-1} and A_i = A_{i+1}, then h_i = T_i, and we need T_i ≤ A_i (since h_i ≤ A_i), and since A_i = A_{i+1}, it's fine as long as T_i ≤ A_i.
+- If T_i = T_{i-1} and A_i > A_{i+1}, then h_i = A_i, and we need A_i ≤ T_i.
+- If T_i = T_{i-1} and A_i = A_{i+1}, then h_i can be any value from 1 to min(T_i, A_i), but wait - no, because we need the max constraints to be satisfied. Actually, since T_i = T_{i-1}, the max from west up to i is the same as up to i-1, so h_i ≤ T_{i-1} = T_i. Similarly, h_i ≤ A_{i+1} = A_i. So h_i ≤ min(T_i, A_i). But also, since the max must be achieved somewhere, and we're not at a "peak" point, h_i can be any value from 1 to min(T_i, A_i), but actually, there's no lower bound other than 1, except that it shouldn't break the max constraints.
+
+Wait, but in the sample, for i=3, T_3=3, T_2=3, A_3=2, A_4=2, so neither increases, and h_3 can be 1 or 2 (since min(3,

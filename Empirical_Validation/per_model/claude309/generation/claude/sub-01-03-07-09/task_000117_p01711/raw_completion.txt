@@ -1,0 +1,47 @@
+Looking at the code, I need to understand what's happening:
+
+1. The filter `fil` maps 7-bit inputs (0-127) to 0 or 1
+2. `f3` is a dictionary that maps ternary-encoded inputs (where values can be 0, 1, or 2="unknown") to filter outputs (0, 1, or 2="unknown")
+3. The `[MASK]` needs to initialize `f3` for the base cases where all inputs are known (0 or 1)
+
+The ternary encoding uses 0, 1, 2 where 2 means "unknown/either". For the base cases (no unknowns), we need to populate `f3` for all 2^7 = 128 inputs where each bit is 0 or 1.
+
+The ternary key for a 7-bit input needs to be computed. Looking at the loop structure, `e` is computed by iterating through values and doing `e *= 3; e += a[i]` where `a[i]` is 0 or 1. So for base cases, the ternary key equals the binary value (since 0 and 1 map directly, and base-3 with only 0s and 1s gives the same as base-2... wait, no).
+
+Actually, looking at the loop where `e` is computed:
+```python
+e = 0
+for i in range(7):
+    e *= 3
+    e += a[i]
+```
+
+This computes a base-3 number from the array. For the base cases (all 0s and 1s), we need to initialize `f3` for all possible ternary keys that only contain 0s and 1s.
+
+For the base initialization, we need to map each of the 128 binary inputs to their ternary representation and store `fil[binary_value]`.
+
+The binary value `i` has bits `bit_j` where `i = sum(bit_j * 2^j)`. The ternary key is computed as the base-3 number reading bits from high to low (since the loop does `e *= 3; e += a[i]` with `a` reversed... wait, `a.reverse()` is called in the loop above).
+
+Let me trace: for the base case initialization, I need to iterate over all 128 values, compute the ternary key (base-3 representation of the 7 bits read in some order), and set `f3[ternary_key] = fil[i]`.
+
+The bits are ordered: `a` is built as `[bit0, bit1, ..., bit6]` then reversed to `[bit6, ..., bit0]`, then ternary key = sum of a[i] * 3^(6-i).
+
+So for each `i` in range(128), bits are extracted LSB first, reversed, then encoded in base-3:
+
+```python
+for i in range(128):
+    a = [(i >> j) & 1 for j in range(7)]
+    a.reverse()
+    e = 0
+    for v in a:
+        e = e * 3 + v
+    f3[e] = fil[i]
+```
+
+for i in range(128):
+    a = [(i >> j) & 1 for j in range(7)]
+    a.reverse()
+    e = 0
+    for v in a:
+        e = e * 3 + v
+    f3[e] = fil[i]

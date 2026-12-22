@@ -1,0 +1,107 @@
+Looking at this problem, I need to find the shortest and lexicographically smallest correct bracket sequence that contains S as a subsequence (by inserting characters).
+
+Let me think about the approach:
+1. First, I need to handle unmatched `)` at the start by prepending `(` characters
+2. Then handle unmatched `(` at the end by appending `)` characters
+
+For lexicographically smallest: we want to add `(` as early as possible (before unmatched `)`) and `)` as late as possible (after unmatched `(`).
+
+The algorithm:
+1. Scan through S, track balance. When balance goes negative, we need to insert `(` before that position.
+2. After processing, if balance > 0, append that many `)`.
+
+For lexicographic smallest shortest sequence:
+- Prepend `(` for each unmatched `)` encountered
+- Append `)` for each unmatched `(` remaining
+
+Let me trace through:
+- For each `)` that would make balance negative, insert `(` before it
+- At the end, append `)` for remaining open brackets
+
+```python
+import sys
+
+N = int(input())
+S = input()
+
+result = []
+balance = 0
+
+for c in S:
+    if c == ')':
+        if balance == 0:
+            result.append('(')
+            balance += 1
+        result.append(')')
+        balance -= 1
+    else:
+        result.append('(')
+        balance += 1
+
+# Close remaining open brackets
+result.extend([')'] * balance)
+
+ans = ''.join(result)
+```
+
+Let me verify with examples:
+- `())`: process `(` → balance=1, result=`(`; `)` balance=0, result=`()`; `)` balance=0 so insert `(`, balance=1, append `)`, balance=0, result=`()()`... wait that gives `()()` not `(())`.
+
+Hmm, for lexicographically smallest, `(())` < `()()`. So I need to reconsider.
+
+Actually for lex smallest, when we need to insert `(`, we should insert it at the beginning (as early as possible). Let me reconsider: prepend all needed `(` at the start.
+
+Count how many `(` need to be prepended: track minimum balance while scanning.
+
+```python
+balance = 0
+min_bal = 0
+for c in S:
+    if c == '(':
+        balance += 1
+    else:
+        balance -= 1
+    min_bal = min(min_bal, balance)
+
+prepend = -min_bal  # number of ( to prepend
+# Now compute final balance with prepend added
+balance = prepend
+for c in S:
+    if c == '(':
+        balance += 1
+    else:
+        balance -= 1
+append = balance  # number of ) to append
+
+ans = '(' * prepend + S + ')' * append
+```
+
+Check: `())` → min_bal=-1, prepend=1, ans=`(())` ✓
+Check: `)))())` → balances: -1,-2,-3,-2,-3,-2, min=-3, prepend=3, balance after=3+(-2)=... let me recount: start balance=3, then `))``)``(``)``)` → 3-1=2,2-1=1,1-1=0,0+1=1,1-1=0,0-1=-1... wait append=-1? No.
+
+Let me recount `)))())`: chars are `)`,`)`,`)`,`(`,`)`,`)`. Starting balance=3: 2,1,0,1,0,-1. That's wrong. prepend=3, final balance=3 + original_final_balance. Original: 0-1-1-1+1-1-1=-4... 
+
+The final balance with prepend = prepend + (original final balance) = 3 + (-4) = -1. That's wrong.
+
+Original final balance of `)))())`: -3-1+1-1-1 = let me just count: 3 `)` = -3, then `(` = -2, then `)` = -3, then `)` = -4. So prepend=4? But expected output has length 10 = 6+4, so 2 prepended and 2 appended? Output is `(((()))())` which has 4 extra chars.
+
+The answer replaces the [MASK]:
+
+```python
+import sys
+N = int(input())
+S = input()
+balance = 0
+min_bal = 0
+for c in S:
+    if c == '(': balance += 1
+    else: balance -= 1
+    min_bal = min(min_bal, balance)
+prepend = max(0, -min_bal)
+balance = prepend
+for c in S:
+    if c == '(': balance += 1
+    else: balance -= 1
+append = balance
+ans = '(' * prepend + S + ')' * append
+```

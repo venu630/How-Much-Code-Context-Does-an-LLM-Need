@@ -1,0 +1,61 @@
+Looking at the code, I need to figure out what goes in the `[MASK]` placeholder.
+
+The context shows:
+- `C = [0]*18` is initialized
+- `cnt = L` is set
+- Then `[MASK]` appears
+- After that, there's a loop iterating over `C[i]` values
+
+The code processes the arithmetic progression by grouping terms by their number of digits. `C[i]` likely stores the count of terms that have `i+1` digits.
+
+Looking at the matrix exponentiation approach:
+- `X = np.array([0, A, B])` - state vector where X[0] is the running remainder
+- The matrix `[[pow(10,i+1,M),0,0],[1,1,0],[0,1,1]]` handles terms with `i+1` digits
+- `C[i]` is the count of terms with `i+1` digits
+
+So the `[MASK]` should populate `C[i]` with the number of terms having each digit length, by iterating through digit boundaries.
+
+The logic: starting from term `A` with `cnt` remaining terms, for each digit length `i` (0-indexed, so `i+1` digits), find how many terms fall in that digit range `[10^i, 10^(i+1))`.
+
+```python
+for i in range(18):
+        boundary = 10**(i+1)
+        cur = A + B * cnt
+        if cur < boundary:
+            C[i] = cnt
+            cnt = 0
+            break
+        else:
+            terms_in_range = (boundary - A + B - 1) // B
+            # number of terms with i+1 digits starting from current position
+            # terms with value < boundary
+            first_exceed = (boundary - A + B - 1) // B  # index where value >= boundary
+            C[i] = max(0, first_exceed - (L - cnt))
+            cnt -= C[i]
+            if cnt <= 0:
+                break
+```
+
+Wait, let me reconsider. The terms are `A, A+B, A+2B, ...`. For digit length `d` (i.e., `i+1` digits), terms are in `[10^i, 10^(i+1))`. The number of such terms starting from the current first term index.
+
+Let me think more carefully: `cnt` starts at `L` and decreases. The current starting term value is `A + B*(L-cnt)`.
+
+```python
+for i in range(18):
+        lo = 10**i
+        hi = 10**(i+1)
+        start_val = A + B * (L - cnt)
+        if start_val >= hi:
+            continue
+        # count terms with value < hi
+        if B == 0:
+            C[i] = cnt
+            cnt = 0
+        else:
+            num = max(0, (hi - start_val + B - 1) // B)
+            num = min(num, cnt)
+            C[i] = num
+            cnt -= num
+        if cnt == 0:
+            break
+```

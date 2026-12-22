@@ -1,0 +1,168 @@
+Complete the missing code in the Python program.
+
+Problem title:
+Problem 10: The Last Dungeon
+
+Problem statement:
+The hero Ponta has finally arrived just before the last dungeon. This is the dark wasteland spreading out in front of the fortress of the evil emperor Boromos, and quite powerful monsters each guard their own territory.
+
+Figure 1: Wasteland
+
+As shown in Figure 1, the wasteland is represented as a 4 × 4 square region with the southwest corner as the origin (0, 0). Within this region, monsters are stationed, as indicated by the points in the figure. The hero Ponta must cross this region from west to east (from W to E). That is, he must start from a point whose x coordinate is 0.0 and whose y coordinate is between 0.0 and 4.0 inclusive, and move to a point whose x coordinate is 4.0 and whose y coordinate is between 0.0 and 4.0 inclusive.
+
+When an enemy enters the region, a monster attacks the enemy if the distance between itself and the enemy is shorter than the distance between any other monster and the enemy.
+
+With no sufficient items at present, Ponta honestly wants to avoid battles as much as possible before fighting Boromos. Then, Ponta noticed something: if he proceeds along a path where there are always two or more monsters whose distance to him is the shortest, he will not be attacked by monsters.
+
+Whether the hero Ponta can reach Boromos unharmed depends on your control operations.
+Write a program that finds the shortest distance to get through the dark wasteland.
+
+For reference, the shortest path in Figure 1 is shown in Figure 2.
+
+Figure 2: Shortest path
+
+Input
+
+Multiple datasets are given as input. Each dataset is given in the following format:
+
+n (number of monsters: integer)
+
+x 1 y 1 (position of the 1st monster: space-separated real numbers)
+
+x 2 y 2 (position of the 2nd monster: space-separated real numbers)
+
+.
+
+.
+
+x n y n (position of the n-th monster: space-separated real numbers)
+
+n is between 1 and 20 inclusive. Also, the x, y coordinate values indicating the positions of the monsters are between 0.0 and 4.0 inclusive.
+
+When n is 0, it indicates the end of input.
+
+Output
+
+For each dataset, output the shortest distance on one line. If it is impossible to cross the wasteland without being attacked by monsters, output " impossible ".
+
+The output distance may have an error of 0.00001 or less.
+
+Sample Input
+
+2
+1 1
+3 3
+4
+1.0 0.5
+1.0 2.5
+3.0 1.5
+3.0 3.5
+1
+2.0 2.0
+0
+
+Output for the Sample Input
+
+5.656854249492
+4.618033988750
+impossible
+
+The Python program contains exactly one [MASK] placeholder.
+Return only the Python code that should replace the placeholder.
+Do not return Markdown fences, explanations, or the complete program.
+Preserve the indentation required by the surrounding Python code.
+
+Python program:
+```python
+# AOJ 1050 The Last Dungeon
+# Python3 2018.7.7 bal4u
+
+import math
+import heapq
+
+EPS = 1e-8
+pp0 = [0j, 4+0j, 4+4j, 4j]
+
+def EQ(a,b): return abs(a-b)<EPS
+def PPeQ(a,b): return EQ(a.real, b.real) and EQ(a.imag, b.imag)
+def dcmp(x):
+	if PPeQ(x, 0): return 0
+	return -1 if x <= 0 else 1
+def cross(a, b): return a.real*b.imag - a.imag*b.real
+def vabs(a): return math.hypot(a.real, a.imag)
+
+# ２線分間の交点 (SEG a, PP bs, PP be)
+def crossPointS2P(seg, bs, be):
+	a1 = cross(be-bs, seg[0]-bs)
+	a2 = cross(be-bs, seg[1]-bs)
+	return complex((seg[0].real*a2-seg[1].real*a1)/(a2-a1),	(seg[0].imag*a2-seg[1].imag*a1)/(a2-a1))
+
+# 垂直二等分線 (PP a, PP b)
+def bisector(a, b):
+	ax, ay = (a.real + b.real)/2, (a.imag + b.imag)/2
+	if EQ(a.imag, b.imag): return [complex(ax, ay), complex(ax, ay+(b.real-a.real)*100)]
+	t = ax-(b.imag-a.imag)*100
+	return [complex(ax, ay), complex(t, (ax-t)*(b.real-a.real)/(b.imag-a.imag)+ay)]
+
+# 凸包を直線で切断して左側を残す (SEG a, PP *p)
+def convex_cut(seg, p):
+	ans, n = [], len(p)
+	for i in range(n):
+		d1 = dcmp(cross(seg[1]-seg[0], p[i]-seg[0]))
+		t = p[0] if i+1 == n else p[i+1]
+		d2 = dcmp(cross(seg[1]-seg[0], t-seg[0]))
+		if d1 >= 0: ans.append(p[i])
+		if d1*d2 < 0: ans.append(crossPointS2P(seg, p[i], t))
+	return ans
+
+def pushBack(a, b):
+	if EQ(tbl[a].imag, 0) and EQ(tbl[b].imag, 0): return
+	if EQ(tbl[a].imag, 4) and EQ(tbl[b].imag, 4): return
+	if b in to[a]: return;
+	to[a].append(b)
+
+def dijkstra(V, to, tbl):
+	visited = [0]*V
+	Q = []
+	for i in range(V):
+		if EQ(tbl[i].real, 0):
+			heapq.heappush(Q, (0, i, 0))
+			visited[i] = 1
+	while Q:
+		t, s, x	= heapq.heappop(Q)
+		if EQ(x, 4): return t
+		for e in to[s]:
+			if visited[e]: continue
+			visited[e] = 1
+			heapq.heappush(Q, (t+vabs(tbl[s]-tbl[e]), e, tbl[e].real))
+	return -1
+
+while True:
+	n = int(input())
+	if n == 0: break
+	p = []
+	for i in range(n):
+		x, y = map(float, input().split())
+		p.append(complex(x, y))
+	if n == 1:
+		print("impossible")
+		continue;
+	tbl, sz = [], 0
+	to = [[] for i in range(50)]
+	for i in range(n):
+		po = pp0[0:]
+		for j in range(n):
+			if j == i: continue
+			seg = bisector(p[i], p[j])
+			po = convex_cut(seg, po)
+		w = len(po)
+		if w <= 1: continue
+		[MASK]
+	for i in range(sz):
+		for j in range(i+1, sz):
+			if PPeQ(tbl[i], tbl[j]):
+				pushBack(i, j)
+				pushBack(j, i)
+	ans = dijkstra(sz, to, tbl)
+	print("impossible" if ans < 0 else ans)
+```

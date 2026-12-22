@@ -1,0 +1,53 @@
+return list(map(int,sys.stdin.readline().split()))
+return int(sys.stdin.readline())
+return list(map(list,sys.stdin.readline().split()))
+return list(sys.stdin.readline())[:-1]
+    l= [None for i in range(n)]
+    l[i]=I()
+    return l
+    l= [None for i in range(n)]
+    l[i]=LI()
+    return l
+    l= [None for i in range(n)]
+    l[i]=S()
+    return l
+    l= [None for i in range(n)]
+    l[i]=LS()
+    return l
+sys.setrecursionlimit(1000000)
+            i+=1
+            op,i=parse_op(s,i)
+            h1,i=parse_hash(s,i)
+            h2,i=parse_hash(s,i)
+            i+=1
+            return calc(op,h1,h2),i
+            return parse_letter(s,i)
+        return s[i],i+1
+        return s[i],i+1
+            return h1|h2
+            return h1&h2
+            return h1^h2
+        s=S()
+            break
+        t=S()
+        n=len(s)
+        s0= [s[i]for i in range(n)]
+                s0[i]=int(t[0])
+                s0[i]=int(t[1])
+                s0[i]=int(t[2])
+                s0[i]=int(t[3])
+        p=parse_hash(s0,0)[0]
+        ans=0
+            [MASK]
+        print(p,ans)
+    return
+    return
+    return
+    return
+    return
+    return
+    return
+    return
+    return
+    return
+    A()

@@ -1,0 +1,131 @@
+```python
+import heapq
+from collections import defaultdict
+import sys
+
+def main():
+    input = sys.stdin.read
+    data = input().split()
+    
+    it = iter(data)
+    N = int(next(it)); M = int(next(it)); L = int(next(it))
+    
+    # Build adjacency list
+    graph = defaultdict(list)
+    for _ in range(M):
+        a = int(next(it)); b = int(next(it)); c = int(next(it))
+        graph[a].append((b, c))
+        graph[b].append((a, c))
+    
+    # Precompute shortest distances between all pairs using Floyd-Warshall
+    INF = 10**18
+    dist = [[INF] * (N+1) for _ in range(N+1)]
+    for i in range(1, N+1):
+        dist[i][i] = 0
+    
+    for u in range(1, N+1):
+        for v, c in graph[u]:
+            dist[u][v] = min(dist[u][v], c)
+    
+    for k in range(1, N+1):
+        for i in range(1, N+1):
+            for j in range(1, N+1):
+                if dist[i][k] < INF and dist[k][j] < INF:
+                    dist[i][j] = min(dist[i][j], dist[i][k] + dist[k][j])
+    
+    # Build a new graph where edge exists only if distance <= L
+    # Then use BFS/dijkstra to find minimum refills
+    # For each query (s, t), we want min refills to go from s to t
+    
+    # Create adjacency for "refill graph": edge from i to j if dist[i][j] <= L
+    # Then BFS from s, where each step is a "refill" (except the start)
+    
+    # Precompute for each pair whether they are reachable within L fuel
+    # Then use BFS on state (town, refills_count) but optimize using Dijkstra-like approach
+    
+    # Alternative: Use BFS where we consider all towns reachable within L distance from current town
+    # and track minimum refills to reach each town
+    
+    # For each query, we can do BFS with state = current town, and track min refills to reach each town
+    # But Q can be up to N*(N-1) ~ 90000, and N <= 300, so doing BFS for each query might be O(Q*N^2) = 90000*90000 worst-case which is too slow
+    
+    # Better approach: Precompute for all pairs the minimum number of refills needed
+    # Let dp[i][j] = minimum refills to go from i to j
+    
+    # We can use BFS in the "refill graph": create graph where edge i->j exists if dist[i][j] <= L
+    # Then BFS from each node to compute min refills to all other nodes
+    
+    # Since N <= 300, we can do BFS from each node
+    
+    # min_refills[i][j] = minimum number of refills needed to go from i to j
+    min_refills = [[-1] * (N+1) for _ in range(N+1)]
+    
+    for start in range(1, N+1):
+        # BFS from start
+        q = [(0, start)]  # (refills, town)
+        visited = [False] * (N+1)
+        visited[start] = True
+        min_refills[start][start] = 0
+        
+        while q:
+            refills, u = heapq.heappop(q)
+            if visited[u] and min_refills[start][u] < refills:
+                continue
+            visited[u] = True
+            
+            for v in range(1, N+1):
+                if u == v:
+                    continue
+                # Check if we can go from u to v without refilling in between
+                if dist[u][v] <= L and not visited[v]:
+                    new_refills = refills + 1
+                    if min_refills[start][v] == -1 or new_refills < min_refills[start][v]:
+                        min_refills[start][v] = new_refills
+                        heapq.heappush(q, (new_refills, v))
+        
+        # Note: The above BFS counts the number of edges (road segments) in the "refill graph"
+        # But actually, when we go from u to v, we don't need to refill at u if we're starting there
+        # The problem: "minimum number of times he needs to full his tank while traveling"
+        # Starting with full tank, so if we go directly from s to t without refilling, that's 0 refills
+        
+        # In our BFS, we start at 'start' with 0 refills, then when we go to a neighbor v, we use 1 refill at v? 
+        # Actually, no: we refill at intermediate towns. The count should be the number of intermediate refills.
+        # When we go from u to v, we don't refill at u (we already have fuel), we refill at v only if we want to continue.
+        # But in our model, we're counting the number of edges in the "refill graph", which corresponds to the number of refills.
+        # However, note: if we go s -> v directly (without refilling in between), that's 0 refills.
+        # But in our BFS, we start at s with 0 refills, and then when we go to v, we set refills = 0 + 1? That's wrong.
+        
+        # Correction: The BFS should be: from u, we can reach any v with dist[u][v] <= L without refilling in between.
+        # So the number of refills to get to v from start is the same as to get to u (we don't refill at v unless we want to go further).
+        # But actually, we only count a refill when we fill the tank at a town. So if we go start -> u -> v, and we refill at u, then that's 1 refill.
+        # So the count is the number of intermediate towns where we refill.
+        
+        # Therefore, in the BFS: when we go from u to v, we don't add a refill at v unless we plan to use v as a refill point.
+        # But actually, the standard approach is: we consider that we can travel from u to v if dist[u][v] <= L, and then the number of refills to get to v is the number of refills to get to u (because we don't refill at v in this step).
+        # However, to continue from v, we would need to refill at v (which would be counted when we leave v).
+        
+        # The correct model: 
+        # - Start at s with full tank (0 refills so far).
+        # - When we arrive at a town, we can choose to refill (which counts as 1 refill) or not.
+        # - We want the minimum number of refills to reach t.
+        
+        # So the state is (town, fuel), but fuel can be up to L which is too big.
+        
+        # Alternative: use BFS where we consider all towns reachable from current town without refilling (i.e., within L distance).
+        # Then, the number of refills is the number of times we've "reset" the fuel to full.
+        # We can do: 
+        #   Let dp[town] = minimum refills to reach town (with full tank? no, but we only care about the count and we assume we refill at the town if we use it as a refill point)
+        # Actually, standard solution: 
+        #   Create a graph where edge (u, v) exists if dist[u][v] <= L.
+        #   Then the minimum number of refills is the shortest path in this graph minus 1? 
+        #   Because: if we go s -> v1 -> v2 -> t, then we refill at v1 and v2, so 2 refills, but the path has 3 edges -> refills = edges - 1? 
+        #   But wait: we start with full tank at s, so we don't refill at s. Then we go s->v1: no refill needed during travel. Then at v1, we refill (1 refill), then go v1->v2, then at v2 refill (2 refills), then go v2->t.
+        #   So the number of refills is the number of intermediate nodes (excluding s and t).
+        #   In the path s -> v1 -> v2 -> t, the number of refills is 2, which is (number of edges) - 1.
+        #   But if we go s->t directly, edges=1, refills=0 = 1-1.
+        #   So refills = (number of edges in the path in the new graph) - 1.
+        #
+        # However, note: we don't have to refill at t. So the path s -> ... -> t, the refills happen at all intermediate nodes (excluding t).
+        # So if the path has k edges, then there are k-1 intermediate nodes, so k-1 refills.
+        #
+        # Therefore, if we compute the shortest path (in terms of number of edges) from s to t in the graph where edge exists if dist[u][v] <= L, then the answer is (shortest_path_length -

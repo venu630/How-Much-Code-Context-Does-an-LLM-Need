@@ -1,0 +1,101 @@
+Looking at this problem, I need to compute the remainder when concatenating terms of an arithmetic progression divided by M.
+
+The key insight is: if we have a current number `result` and we want to append a new number `x` which has `d` digits, then:
+`result = result * (10^d) + x`
+
+All operations are mod M.
+
+For large L (up to 10^18), I need to handle groups of consecutive terms that have the same number of digits efficiently. Terms with the same digit count `d` can be processed using matrix exponentiation or geometric series.
+
+For terms with the same number of digits `d`, each step does:
+`result = result * 10^d + (A + B*i)`
+
+For a block of consecutive terms starting at index `i0` with count `cnt`, all having `d` digits, and `p = 10^d mod M`:
+
+The recurrence over `cnt` steps:
+- After k steps: `result * p^k + sum_{j=0}^{k-1} p^(k-1-j) * (A + B*(i0+j))`
+- = `result * p^k + (A + B*i0) * (p^k - 1)/(p-1) + B * [sum of j * p^(k-1-j)]`
+
+I'll use matrix exponentiation with a 3x3 matrix to handle this:
+
+State vector: `[result, current_term, 1]`
+Transition: `result = result * p + current_term`, `current_term = current_term + B`
+
+Matrix:
+```
+[p, 1, 0]   [result]
+[0, 1, B] * [term  ]
+[0, 0, 1]   [1     ]
+```
+
+```python
+import sys
+from sys import stdin
+
+def mat_mul(A, B, mod):
+    n = len(A)
+    C = [[0]*n for _ in range(n)]
+    for i in range(n):
+        for k in range(n):
+            if A[i][k] == 0: continue
+            for j in range(n):
+                C[i][j] = (C[i][j] + A[i][k] * B[k][j]) % mod
+    return C
+
+def mat_pow(M, p, mod):
+    n = len(M)
+    R = [[1 if i==j else 0 for j in range(n)] for i in range(n)]
+    while p:
+        if p & 1:
+            R = mat_mul(R, M, mod)
+        M = mat_mul(M, M, mod)
+        p >>= 1
+    return R
+
+def solve():
+    line = stdin.read().split()
+    L, A, B, M = int(line[0]), int(line[1]), int(line[2]), int(line[3])
+    
+    result = 0
+    i = 0  # current index in sequence
+    term = A  # current term value
+    
+    while i < L:
+        # find digit count of current term
+        d = len(str(term))
+        p = pow(10, d, M)
+        
+        # find how many consecutive terms have d digits
+        # terms go from term to term + B*(cnt-1), all must have d digits
+        # max term with d digits: 10^d - 1
+        max_val = 10**d - 1
+        # cnt terms: term, term+B, ..., term+B*(cnt-1) <= max_val
+        remaining = L - i
+        if B == 0:
+            cnt = remaining
+        else:
+            cnt = min(remaining, (max_val - term) // B + 1)
+        
+        # apply cnt steps using matrix exponentiation
+        # state: [result, term_mod, 1]
+        tm = term % M
+        mat = [[p, 1, 0],
+               [0, 1, B % M],
+               [0, 0, 1]]
+        mp = mat_pow(mat, cnt, M)
+        new_result = (mp[0][0] * result + mp[0][1] * tm + mp[0][2]) % M
+        result = new_result
+        
+        term += B * cnt
+        i += cnt
+    
+    print(result)
+
+solve()
+```
+
+The [MASK] replacement is:
+
+```python
+solve()
+```

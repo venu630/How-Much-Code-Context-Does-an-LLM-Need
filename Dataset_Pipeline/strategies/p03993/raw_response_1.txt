@@ -1,0 +1,44 @@
+The `ImportError` does not come from the generated inputs. The reference program runs `from fractions import gcd` at import time, and `fractions.gcd` was removed in Python 3.9. So on a newer interpreter the program fails before it reads stdin, whatever the input is. No change to the generator can fix that; it needs Python 3.8 or earlier, or a patched import.
+
+The inputs themselves are valid: N is between 2 and 200, every `a_i` is between 1 and N with `a_i ≠ i`, and the format is two lines with a trailing newline.
+
+The region of interest (lines 92–102) is inside `dijkstra_heap`, which is never called, so `# MASK_UNREACHABLE` stays. The only change from the previous version is removing a duplicated example.
+
+```python
+# MASK_UNREACHABLE
+from hypothesis import strategies as st
+
+EXAMPLES = [
+    "4\n2 1 4 3\n",
+    "3\n2 3 1\n",
+    "5\n5 5 5 5 1\n",
+    "2\n2 1\n",
+    "6\n2 1 4 3 6 5\n",
+    "5\n2 3 4 5 1\n",
+    "200\n" + " ".join(str(i + 2 if i % 2 == 0 else i) for i in range(200)) + "\n",
+    "200\n" + " ".join(str(1 if i != 0 else 2) for i in range(200)) + "\n",
+]
+
+
+@st.composite
+def _gen(draw):
+    n = draw(st.integers(min_value=2, max_value=200))
+    a = [0] * n
+    for i in range(n):
+        v = draw(st.integers(min_value=1, max_value=n - 1))
+        if v >= i + 1:
+            v += 1
+        a[i] = v
+    k = draw(st.integers(min_value=0, max_value=n // 2))
+    for _ in range(k):
+        i = draw(st.integers(min_value=0, max_value=n - 1))
+        j = draw(st.integers(min_value=0, max_value=n - 1))
+        if i != j:
+            a[i] = j + 1
+            a[j] = i + 1
+    return f"{n}\n" + " ".join(map(str, a)) + "\n"
+
+
+def inputs():
+    return _gen()
+```

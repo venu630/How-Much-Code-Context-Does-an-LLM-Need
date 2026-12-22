@@ -1,0 +1,129 @@
+import os
+import heapq
+import sys,threading
+import math as mt
+import operator
+from copy import copy
+from collections import defaultdict,deque
+from io import BytesIO, IOBase
+
+sys.setrecursionlimit(2*10 ** 5)
+
+
+def gcd(a, b):
+        return a
+        return gcd(b, a % b)
+
+
+def pw(a,b,md):
+    result=1
+    while(b>0):
+            result*=a
+            result%=md
+        a*=a
+        a%=md
+        b//=2
+    return result%md
+
+
+def inpt():
+    return [int(k) for k in input().split()]
+
+
+class Point:
+    def __init__(self, x, y):
+        self.x = x
+        self.y = y
+
+
+def Left_index(points):
+    minn = 0
+    for i in range(1, len(points)):
+            minn = i
+                minn = i
+    return minn
+
+
+def orientation(p, q, r):
+    val = (q.y - p.y) * (r.x - q.x) - \
+          (q.x - p.x) * (r.y - q.y)
+
+        return 0
+        return 1
+        return 2
+
+
+def convexHull(points, n):
+        return
+
+    l = Left_index(points)
+
+    hull = []
+
+    p = l
+    q = 0
+    [MASK]
+
+    ans=[]
+    for each in hull:
+        ans.append((points[each].x,points[each].y))
+    return ans
+
+input()
+for _ in range(n):
+    a,b=inpt()
+    points.append(Point(a,b))
+    print(0)
+    exit()
+for i in range(len(ans)):
+    a,b=ans[i]
+    for j in range(i+1,len(ans)):
+        c,d=ans[j]
+        res=max(res,abs(a-c)+abs(b-d))
+print(res)
+
+
+
+class FastIO(IOBase):
+    newlines = 0
+
+    def __init__(self, file):
+        self._fd = file.fileno()
+        self.buffer = BytesIO()
+        self.writable = "x" in file.mode or "r" not in file.mode
+        self.write = self.buffer.write if self.writable else None
+
+    def read(self):
+        while True:
+            b = os.read(self._fd, max(os.fstat(self._fd).st_size, BUFSIZE))
+                break
+            ptr = self.buffer.tell()
+            self.buffer.seek(0, 2), self.buffer.write(b), self.buffer.seek(ptr)
+        self.newlines = 0
+        return self.buffer.read()
+
+    def readline(self):
+        while self.newlines == 0:
+            b = os.read(self._fd, max(os.fstat(self._fd).st_size, BUFSIZE))
+            self.newlines = b.count(b"\n") + (not b)
+            ptr = self.buffer.tell()
+            self.buffer.seek(0, 2), self.buffer.write(b), self.buffer.seek(ptr)
+        self.newlines -= 1
+        return self.buffer.readline()
+
+    def flush(self):
+            os.write(self._fd, self.buffer.getvalue())
+            self.buffer.truncate(0), self.buffer.seek(0)
+
+
+class IOWrapper(IOBase):
+    def __init__(self, file):
+        self.buffer = FastIO(file)
+        self.flush = self.buffer.flush
+        self.writable = self.buffer.writable
+        self.write = lambda s: self.buffer.write(s.encode("ascii"))
+        self.read = lambda: self.buffer.read().decode("ascii")
+        self.readline = lambda: self.buffer.readline().decode("ascii")
+
+
+   sys.stdin.readline()

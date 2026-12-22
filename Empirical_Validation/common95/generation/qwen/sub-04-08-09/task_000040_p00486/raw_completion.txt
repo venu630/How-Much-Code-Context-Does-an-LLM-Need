@@ -1,0 +1,100 @@
+Looking at this problem, I need to understand what's being asked:
+
+1. Santa lands at some intersection (x, y)
+2. For each house at (xi, yi), he travels from (x,y) to (xi,yi) and back to (x,y), so cost = 2 * (|xi - x| + |yi - y|)
+3. But for the last house, he doesn't return, so total cost = 2 * sum(|xi - x| + |yi - y|) - max(|xi - x| + |yi - y|)
+
+This simplifies to: total = 2 * sum(|xi - x|) + 2 * sum(|yi - y|) - max(|xi - x| + |yi - y|)
+
+The key insight is that for minimizing sum of absolute deviations, the optimal x-coordinate is the median of the xi's, and optimal y-coordinate is the median of the yi's.
+
+However, since we have the "- max(|xi - x| + |yi - y|)" term, the optimal point might not be exactly at the median, but we need to check candidates around the medians.
+
+Looking at the code structure, I can see:
+- They're sorting the x and y coordinates
+- Building cumulative sums for efficient calculation of sum of absolute differences
+- The `make_lenx` and `make_leny` functions should calculate the sum of absolute differences for x and y coordinates given a landing point
+
+For sum of absolute differences to a point `avx` from sorted list `sorted_xlst`:
+- Find the position where `avx` would be inserted
+- Left part: `avx * left_count - sum_of_left_elements`
+- Right part: `sum_of_right_elements - avx * right_count`
+
+The cumulative sums `cum_sum_xlst` should be prefix sums of sorted_xlst.
+
+Let me fill in the missing parts:
+
+```python
+from bisect import bisect_left as bl
+INF = 10 ** 20
+w, h = map(int, input().split())
+n = int(input())
+xlst = []
+ylst = []
+for i in range(n):
+    x, y = map(int, input().split())
+    xlst.append(x)
+    ylst.append(y)
+
+sorted_xlst = sorted(xlst)
+sorted_ylst = sorted(ylst)
+accx = accy = 0
+cum_sum_xlst = []
+cum_sum_ylst = []
+
+for i in range(n):
+    accx += sorted_xlst[i]
+    accy += sorted_ylst[i]
+    cum_sum_xlst.append(accx)
+    cum_sum_ylst.append(accy)
+
+sx = accx
+sy = accy
+
+num = n * 2 - 1
+
+ans = INF
+ansx = 10 ** 10
+ansy = 10 ** 10
+
+def make_lenx(avx, xi):
+    idx = bl(sorted_xlst, avx)
+    left_sum = cum_sum_xlst[idx-1] if idx > 0 else 0
+    left_count = idx
+    right_sum = sx - left_sum
+    right_count = n - left_count
+    lenx = avx * left_count - left_sum + right_sum - avx * right_count
+    return lenx
+
+def make_leny(avy, yi):
+    idx = bl(sorted_ylst, avy)
+    left_sum = cum_sum_ylst[idx-1] if idx > 0 else 0
+    left_count = idx
+    right_sum = sy - left_sum
+    right_count = n - left_count
+    leny = avy * left_count - left_sum + right_sum - avy * right_count
+    return leny
+
+for i in range(n):
+    x_candidate = sorted_xlst[i]
+    y_candidate = sorted_ylst[i]
+    
+    lenx = make_lenx(x_candidate, xlst[i])
+    leny = make_leny(y_candidate, ylst[i])
+    
+    max_dist = 0
+    for j in range(n):
+        dist = abs(xlst[j] - x_candidate) + abs(ylst[j] - y_candidate)
+        if dist > max_dist:
+            max_dist = dist
+    
+    total = 2 * (lenx + leny) - max_dist
+    
+    if total < ans or (total == ans and (x_candidate < ansx or (x_candidate == ansx and y_candidate < ansy))):
+        ans = total
+        ansx = x_candidate
+        ansy = y_candidate
+
+print(ans)
+print(ansx, ansy)
+```

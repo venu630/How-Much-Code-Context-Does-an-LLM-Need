@@ -1,0 +1,74 @@
+Looking at this problem, I need to find polynomial coefficients using Lagrange interpolation over a finite field (mod p).
+
+The approach:
+1. We have p points: (0, a_0), (1, a_1), ..., (p-1, a_{p-1})
+2. Use Lagrange interpolation to find the polynomial of degree at most p-1
+3. The Lagrange basis polynomial for point i is: L_i(x) = product_{j≠i} (x-j)/(i-j)
+4. f(x) = sum_i a_i * L_i(x)
+
+For efficiency with p up to 2999, I need to compute this carefully.
+
+The Lagrange interpolation formula gives coefficients. Let me think about how to compute the polynomial coefficients directly.
+
+For each i where a_i != 0, I need to add a_i * L_i(x) to the result polynomial.
+
+L_i(x) = product_{j≠i} (x - j) / product_{j≠i} (i - j)
+
+The denominator: product_{j≠i} (i-j) mod p. Since p is prime, we can compute modular inverse.
+
+For the numerator polynomial: product_{j≠i} (x - j) - this is a degree p-1 polynomial.
+
+We can precompute the full product P(x) = product_{j=0}^{p-1} (x - j), then L_i(x) numerator = P(x) / (x - i).
+
+But polynomial division here... Let me compute P(x) first, then for each i, divide by (x-i) to get the numerator polynomial.
+
+P(x) = x^p - x (by Fermat's little theorem, since product_{j=0}^{p-1}(x-j) = x^p - x mod p).
+
+So P(x) = x^p - x. Dividing by (x - i): we need (x^p - x) / (x - i) mod p.
+
+Using polynomial long division or synthetic division of x^p - x by (x - i):
+
+The quotient Q_i(x) = x^(p-1) + i*x^(p-2) + i^2*x^(p-3) + ... + i^(p-2) - 1... wait, let me think again.
+
+x^p - x = (x - i) * Q_i(x) + remainder. The remainder is i^p - i = 0 mod p (Fermat). So it divides evenly.
+
+Using synthetic division: coefficients of x^p - x are [1, 0, 0, ..., 0, -1, 0] (x^p term, then zeros, then -x, then constant 0).
+
+Let me implement synthetic division of x^p - x by (x - i):
+
+```python
+p = int(input())
+a = list(map(int, input().split()))
+
+# Compute coefficients using Lagrange interpolation
+# P(x) = x^p - x, divide by (x - i) to get numerator of L_i
+
+B = [0] * p  # result polynomial coefficients, B[k] = coefficient of x^k
+
+for i in range(p):
+    if a[i] == 0:
+        continue
+    # Synthetic division of x^p - x by (x - i)
+    # Coefficients of x^p - x: degree p, coeff[p]=1, coeff[1]=-1, rest 0
+    coeffs = [0] * p  # quotient has degree p-1
+    cur = 0
+    # Process from degree p down to degree 1 (quotient degree p-1 to 0)
+    # dividend coefficients from high to low: 1, 0, 0, ..., 0, -1, 0
+    dividend = [0] * (p + 1)
+    dividend[0] = 1  # x^p
+    dividend[p - 1] = p - 1  # -x -> coefficient p-1 mod p
+    cur = 0
+    for k in range(p):
+        cur = (cur + dividend[k]) % p
+        coeffs[k] = cur
+        cur = cur * i % p
+    # denominator
+    denom = 1
+    for j in range(p):
+        if j != i:
+            denom = denom * ((i - j) % p) % p
+    inv_denom = pow(denom, p - 2, p)
+    scale = a[i] * inv_denom % p
+    for k in range(p):
+        B[k] = (B[k] + scale * coeffs[k]) % p
+```

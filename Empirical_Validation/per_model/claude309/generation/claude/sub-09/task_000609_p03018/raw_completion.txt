@@ -1,0 +1,58 @@
+Looking at this problem, I need to understand what the operation does:
+- Replace `ABC` with `BCA`
+
+Let me trace through what happens:
+- `ABC` → `BCA`: The `A` moves 2 positions to the right, past `BC`
+
+Let me think about this differently. When we see a `B` followed by some `A`s and then a `C`, we can count operations.
+
+Actually, let me think about the structure. The operation `ABC → BCA` means:
+- `A` jumps over `BC` to the right
+- Or equivalently, `BC` moves one position to the left past `A`
+
+Let me think about what happens with `cnt_a` and when we encounter `B` or `C`.
+
+Looking at the code structure:
+- `cnt_a` tracks consecutive `A`s
+- When we see `B` after `A`s, something happens
+- When we see `C`, we count operations
+
+The key insight: When we encounter a `C`, if there were `B`s before it (with `A`s before those `B`s), each `A` that was before a `B` can "pass through" the `BC` pair.
+
+Actually, let me think more carefully. Each `A` can move right past `BC`. When we see a `C`, the number of operations it contributes equals the number of `A`s that appeared before the corresponding `B`.
+
+Wait, let me reconsider. The variable `cnt_a` accumulates `A`s. When we see a `B`, we might want to track it. When we see a `C`, we add `cnt_a` to `ans` (each `A` before this `BC` pair contributes one operation).
+
+But `cnt_a` resets when `last_ch != 'A'` at the start of an `A` sequence... Actually it resets to 0 then adds 1, so it counts the current run of `A`s.
+
+Wait, but `A`s can accumulate across multiple `BC` pairs. Let me reconsider.
+
+After `ABC → BCA`, the `A` is now after `BC`. If there's another `BC` ahead, it can pass again. So each `A` can pass each `BC` pair that comes after it.
+
+So for each `C` we encounter, the number of operations it contributes is the total number of `A`s seen so far (that are "active"). And `cnt_a` should be the running total of `A`s seen.
+
+But the code resets `cnt_a = 0` when `last_ch != 'A'`. That seems wrong for accumulation... unless `B` doesn't reset it but `C` doesn't either.
+
+Let me re-read: `cnt_a` resets only when we see `A` after a non-`A`. So if we see `B` or `C`, `last_ch` changes, and next `A` resets `cnt_a`.
+
+Hmm, but we need `A`s to persist across `B`s. When we see `B`, we should keep `cnt_a`. When we see `C`, we add `cnt_a` to `ans`.
+
+So the `[MASK]` part handles `B` and `C` cases:
+- If `ch == 'B'`: keep `cnt_a`, update `last_ch = 'B'`  
+- If `ch == 'C'`: add `cnt_a` to `ans`, update `last_ch = 'C'`
+
+But `cnt_a` resets when we see `A` after non-`A`. After a `C`, `last_ch = 'C'`, so next `A` would reset `cnt_a = 0` then `+= 1`. That loses previous `A`s.
+
+We need `A`s to accumulate. So maybe `cnt_a` should NOT reset. Let me re-read... the reset happens `if last_ch != 'A': cnt_a = 0`. So if we see `B` (last_ch becomes `B`), then see `A`, cnt_a resets. That's wrong.
+
+So the `[MASK]` for `B` should preserve `last_ch = 'A'`? No...
+
+Maybe for `B`: don't change `last_ch` (keep it as `A` so cnt_a accumulates). For `C`: add cnt_a, set last_ch = 'C'.
+
+```python
+        elif ch == 'B':
+            last_ch = 'A'  # keep cnt_a active
+        elif ch == 'C':
+            ans += cnt_a
+            last_ch = 'C'
+```

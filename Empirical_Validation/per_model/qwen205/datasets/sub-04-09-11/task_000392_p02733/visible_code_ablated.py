@@ -1,0 +1,81 @@
+import math
+
+h,w,k=map(int,input().split())
+sn = [[-1 for i in range(h)] for i in range(w)]
+for y in range(0,h):
+    tmp=input()
+    for x in range(0,w):
+        sn[x][y]=int(tmp[x:x+1])
+        sum_white=sn[x][y]
+
+
+def countWhite(lineh, linew):
+    global w,h,k,sn_count
+
+    x_to=0
+    y_to=0
+    for areaw in range(0, len(linew) + 1):
+        x_from=x_to
+            x_to=linew[areaw]-1
+            x_to=w
+        for areah in range(0, len(lineh) + 1):
+            y_from=y_to
+                y_to=lineh[areah]-1
+                y_to=h
+
+
+            count=0
+            for x in range (x_from,x_to):
+                for y in range (y_from,y_to):
+                    count+=sn[x][y]
+                        return False
+        y_to=0
+    return True
+
+
+def getLines(count,line_max,range_from=1):
+    ret= []
+        return [[]]
+    for i in range(range_from,line_max+1):
+        datas= []
+        datas.append(i)
+        [MASK]
+            ret.append(datas)
+
+    return ret
+
+    print(0)
+    exit()
+
+area_count_min = math.ceil(sum_white / k)
+
+def setNextLineCount():
+    global linew_count,lineh_count,line_count,area_count_min
+    area_count=0
+    while area_count < area_count_min:
+        linew_count+=1
+        lineh_count-=1
+            line_count+=1
+                lineh_count=9
+                linew_count=line_count-lineh_count
+                lineh_count=line_count
+                linew_count=0
+        area_count= (lineh_count+1)* (linew_count+1)
+
+not_find_flg = True
+line_count = lineh_count = linew_count =0
+setNextLineCount()
+while not_find_flg:
+    linehs=getLines(lineh_count,h-1)
+    linews=getLines(linew_count,w-1)
+    for lineh in linehs:
+        break2_flg=False
+        for linew in linews:
+                not_find_flg=False
+                break2_flg=True
+                break
+            break
+
+        setNextLineCount()
+
+print(line_count)

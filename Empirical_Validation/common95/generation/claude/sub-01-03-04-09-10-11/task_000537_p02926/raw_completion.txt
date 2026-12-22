@@ -1,0 +1,68 @@
+Looking at the pattern in the code, I need to understand what's happening in the loop.
+
+The code is tracking 8 directional vectors (t, b, l, r, tl, tr, bl, br) by adding engine vectors when they contribute positively to each direction.
+
+Looking at the existing code:
+- `b` and `t` always add x and y (so they track sum of all vectors)
+- Then there's a mask for `r`, `tr`, `br` which adds when x > 0 (right direction)
+- `l`, `tl`, `bl` should add when x < 0 (left direction)
+
+Wait, let me re-read. The pattern seems to be:
+- `t`: adds when y > 0
+- `b`: adds when y < 0  
+- `l`: adds when x < 0
+- `r`: adds when x > 0
+- `tl`: adds when -x+y > 0
+- `tr`: adds when x+y > 0
+- `bl`: adds when -x-y > 0
+- `br`: adds when x-y > 0
+
+But looking at the code, `b` and `t` always add unconditionally... That seems wrong. Let me look at the structure more carefully.
+
+The mask comes after the unconditional additions to `b` and `t`, and before the conditional additions to `r`, `tr`, `br`. The mask should handle `l`, `tl`, `bl` conditionally, and also the conditions for `t`, `b`.
+
+Actually, looking at the indentation pattern - the code for `r`, `tr`, `br` appears to be inside an `if x > 0:` block. The mask should be the condition for left-side vectors.
+
+The mask should be:
+```python
+        if x < 0:
+            l[0]+=x
+            l[1]+=y
+                tl[0]+=x
+                tl[1]+=y
+                bl[0]+=x
+                bl[1]+=y
+        if x > 0:
+```
+
+But that doesn't match indentation. Let me reconsider - the `tl`, `bl` blocks are more indented, suggesting nested conditions. Similarly `tr`, `br` are nested.
+
+The mask likely handles `l` and the nested `tl`/`bl` conditions, plus starts the `if x > 0` block:
+
+```python
+        if x < 0:
+            l[0]+=x
+            l[1]+=y
+            if x - y < 0:
+                tl[0]+=x
+                tl[1]+=y
+            if x + y < 0:
+                bl[0]+=x
+                bl[1]+=y
+        if x > 0:
+```
+
+This fits the indentation pattern where `tr` and `br` would be nested inside `if x > 0:` with further conditions.
+
+```python
+        if x < 0:
+            l[0]+=x
+            l[1]+=y
+            if x - y < 0:
+                tl[0]+=x
+                tl[1]+=y
+            if x + y < 0:
+                bl[0]+=x
+                bl[1]+=y
+        if x > 0:
+```

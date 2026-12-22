@@ -1,0 +1,42 @@
+Looking at this problem, I need to find the median of all medians of contiguous subsequences.
+
+The approach is binary search on the answer: for a candidate value `k`, replace each element with +1 if `a[i] >= k` else -1, then count how many subarrays have a positive sum (meaning their median >= k). Binary search to find the smallest k where at least half+1 of the total subarrays have median >= k.
+
+Looking at the code structure, I can see:
+- A BinaryIndexedTree class
+- Functions for median, cumsum, argsort, coordinate compression
+- The main logic uses prefix sums and BIT to count subarrays with positive sum
+
+The `[MASK]` appears to be in the main counting loop where we iterate through sorted prefix sum indices and count pairs.
+
+The total number of pairs is `N*(N+1)//2`. We need to count subarrays where sum > 0 (i.e., median >= k).
+
+For counting subarrays with positive prefix sum difference: for each `r`, count number of `l <= r` where `cum[r] - cum[l] > 0`, i.e., `cum[l] < cum[r]`.
+
+Using the sorted order of `cum` values (via `idx = argsort(cum)`), we process in order of cum values and use BIT to count.
+
+The loop should iterate through `idx`, and for each position, query the BIT for positions already inserted that are to the left, then add the current position.
+
+The `[MASK]` should be the for loop that processes indices in sorted order of cumulative sums, counting pairs where `cum[j] > cum[i]` with `j > i`:
+
+```python
+for i in idx:
+    count += bit.query(i + 1)
+    bit.add(i, 1)
+```
+
+Wait, looking more carefully - we want subarrays `[l,r]` where sum > 0, meaning `cum[r+1] > cum[l]`. So for each pair `(l, r+1)` with `l < r+1` and `cum[r+1] > cum[l]`.
+
+Processing in increasing order of cum values: when we process index `j` with value `cum[j]`, all previously processed indices have `cum <= cum[j]`. We want to count pairs where the later index has larger cum value. So when processing `j`, we add `j` to BIT, and for future `j'` with larger cum, they'll query positions < j'.
+
+Actually the count of pairs where `i < j` and `cum[i] < cum[j]`: process in order of cum value, for each `j` query how many already-inserted indices are `< j`.
+
+for i in idx:
+    count += bit.query(i)  # number of inserted positions < i (0-indexed, query [0,i))
+    bit.add(i, 1)
+
+This counts inversions in reverse - pairs where position comes later but cum is larger.
+
+for i in idx:
+    count += bit.query(i)
+    bit.add(i, 1)

@@ -1,0 +1,73 @@
+return [int(x)for x in sys.stdin.readline().split()]
+return int(sys.stdin.readline())
+return [list(x)for x in sys.stdin.readline().split()]
+    res=list(sys.stdin.readline())
+    if res[-1] == "\n":
+        return res[:-1]
+    return res
+    return [I()for i in range(n)]
+    return [LI()for i in range(n)]
+    return [S()for i in range(n)]
+    return [LS()for i in range(n)]
+sys.setrecursionlimit(1000000)
+    n=I()
+    print((n-(n>>1))/n)
+    return
+    n,k=LI()
+    h=LI()
+    ans=0
+    for i in h:
+        if i >= k:
+            ans+=1
+    print(ans)
+    return
+    n=I()
+    a=LI()
+    b= [(a[i],i+1)for i in range(n)]
+    b.sort()
+    ans= [b[i][1]for i in range(n)]
+    print(*ans)
+    return
+        if n < 4:
+            return set([n])
+        res=set([1])
+        i=2
+        m=n
+        while i**2 <= n:
+            if m%i == 0:
+                while m%i == 0:
+                    m//=i
+                res.add(i)
+            i+=1
+        res.add(m)
+        return res
+    a,b=LI()
+    if min(a,b) == 1:
+        print(1)
+        return
+    s=divisor(a)
+    t=divisor(b)
+    s&=t
+    print(len(s))
+    return
+    n,m=LI()
+    v= []
+    for i in range(m):
+        a,b=LI()
+        c=LI()
+        s=0
+        for j in c:
+            s|=1<<(j-1)
+        v.append((a,s))
+    l=1<<n
+    dp= [[float("inf")]*l for i in range(m+1)]
+    dp[0][0]=0
+    [MASK]
+    if dp[m][-1] == float("inf"):
+        print(-1)
+    else:
+        print(dp[m][-1])
+    return
+    return
+if __name__ == "__main__":
+    E()

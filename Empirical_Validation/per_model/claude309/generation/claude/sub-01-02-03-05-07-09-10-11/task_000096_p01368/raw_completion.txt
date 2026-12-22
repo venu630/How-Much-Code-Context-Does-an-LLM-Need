@@ -1,0 +1,51 @@
+Looking at the problem, I need to find the minimum number of Santas to deliver all presents on time.
+
+The approach is:
+1. Use Warshall-Floyd to find shortest paths between all houses
+2. Build a flow network where we can chain deliveries: if Santa can finish delivery i and reach delivery j in time, add an edge
+3. Use max-flow to find maximum number of "chains" (consecutive deliveries by same Santa)
+4. Minimum Santas = L - max_flow (since each chain reduces Santa count by 1)
+
+Looking at the code structure:
+- `e2` is the flow network
+- Nodes 0 to L-1 represent "out" nodes of each delivery
+- Nodes L to 2L-1 represent "in" nodes of each delivery  
+- Node `l*2` is source, node `l*2+1` is sink
+- For each delivery i, add edge from source to in-node i, and from out-node i to sink
+- If Santa can go from delivery i to delivery j (i.e., `la[i][1] + wd[la[i][0]][la[j][0]] <= la[j][1]`), add edge from out-node i to in-node j
+
+The `[MASK]` should set up the flow network edges:
+
+```python
+for i in range(l):
+    e2[l*2].add(i+l)
+    e2[i].add(l*2+1)
+    for j in range(l):
+        if i != j and la[i][1] + wd[la[i][0]][la[j][0]] <= la[j][1]:
+            e2[i+l].add(j)
+```
+
+Wait, let me re-check the node numbering. Looking at `fl=Flow(e2,l*2+2)` and `fl.max_flow(l*2,l*2+1)`:
+- Source = `l*2`, Sink = `l*2+1`
+- Each delivery i has two nodes: i (out-side) and i+l (in-side)
+
+So edges should be:
+- Source → i+l (in-node) for each delivery i
+- i (out-node) → Sink for each delivery i  
+- i+l (in-node) → i (out-node) for each delivery i (capacity 1, to limit flow through)
+- If delivery i can precede delivery j: i (out-node) → j+l (in-node)
+
+Actually looking more carefully, the standard bipartite matching approach:
+- Left nodes: deliveries as "end" (0 to l-1)
+- Right nodes: deliveries as "start" (l to 2l-1)
+- Source connects to all right nodes, all left nodes connect to sink
+- If Santa finishing delivery i can reach delivery j in time: edge from left-i to right-j (i.e., i to j+l)
+
+```python
+for i in range(l):
+    e2[l*2].add(i+l)
+    e2[i].add(l*2+1)
+    for j in range(l):
+        if i != j and la[i][1] + wd[la[i][0]][la[j][0]] <= la[j][1]:
+            e2[i].add(j+l)
+```

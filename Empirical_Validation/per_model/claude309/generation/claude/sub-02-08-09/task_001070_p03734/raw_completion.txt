@@ -1,0 +1,57 @@
+Looking at this problem, I need to understand the key constraint: all weights are within a range of w_1 to w_1+3, so there are at most 4 distinct weight values.
+
+The approach is dynamic programming where the state tracks how many items of each weight class we've taken. Since weights differ by at most 3, we can group items by their weight (relative to w_1, so offsets 0,1,2,3).
+
+For each group, items are sorted by value descending. The DP state is (count_of_offset0, count_of_offset1, count_of_offset2, count_of_offset3) but that's too large.
+
+Actually, a better approach: since there are at most 4 weight classes, and N≤100, we can iterate over how many items we take from each class. But that's O(N^4) which could be 100^4 = too large.
+
+Wait, let me think differently. The key insight: weights are w_1, w_1+1, w_1+2, w_1+3. If we take k items total with minimum weight w_1 each, the total weight is at least k*w_1. The extra weight from choosing heavier items is at most 3*k (but bounded by N).
+
+Let's say we take items with offsets d_i ∈ {0,1,2,3}. Total weight = sum(w_1 + d_i) = k*w_1 + sum(d_i) ≤ W.
+
+So sum(d_i) ≤ W - k*w_1, and k*w_1 ≤ W, so k ≤ W/w_1.
+
+But k ≤ N ≤ 100. For each k (number of items taken), we want to maximize total value subject to sum(d_i) ≤ W - k*w_1.
+
+For fixed k, we pick k items to maximize value with sum of offsets ≤ budget B = W - k*w_1.
+
+This is a knapsack where items have weight d_i ∈ {0,1,2,3} and we pick exactly k items. The budget B ≤ 3*100 = 300.
+
+DP: dp[j][b] = max value picking j items with total offset = b.
+
+For each k from 0 to N, compute max value with exactly k items and total offset ≤ B.
+
+Let me implement this as the masked part:
+
+```python
+ans = 0
+# dp over number of items and total extra weight
+# dp[j][b] = max value taking j items with sum of offsets = b
+max_extra = 3 * N
+dp = [[-1] * (max_extra + 1) for _ in range(N + 1)]
+dp[0][0] = 0
+
+all_items = []
+for w, v in WV:
+    all_items.append((w - WV[0][0], v))
+all_items.sort(key=lambda x: (-x[1], x[0]))
+
+for d, v in all_items:
+    for j in range(N - 1, -1, -1):
+        for b in range(max_extra - d + 1):
+            if dp[j][b] >= 0:
+                nb = b + d
+                if dp[j + 1][nb] < dp[j][b] + v:
+                    dp[j + 1][nb] = dp[j][b] + v
+
+w1 = WV[0][0]
+for k in range(N + 1):
+    B = W - k * w1
+    if B < 0:
+        break
+    max_b = min(B, max_extra)
+    for b in range(max_b + 1):
+        if dp[k][b] > ans:
+            ans = dp[k][b]
+```

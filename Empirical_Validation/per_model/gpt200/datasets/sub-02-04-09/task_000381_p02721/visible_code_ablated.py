@@ -1,0 +1,68 @@
+import sys
+import math
+from collections import defaultdict
+from bisect import bisect_left, bisect_right
+
+sys.setrecursionlimit(10**7)
+def input():
+    return sys.stdin.readline()[:-1]
+
+
+def I(): return int(input())
+def LI(): return list(map(int, input().split()))
+def LIR(row,col):
+        return [[] for _ in range(col)]
+        return [I() for _ in range(row)]
+        read_all = [LI() for _ in range(row)]
+        return map(list, zip(*read_all))
+
+
+  input()
+
+for i in range(N):
+        ok.append(i)
+
+for i in range(1,N):
+    [MASK]
+
+for i in range(N-1)[::-1]:
+            dp2[i] = 1
+                dp2[i] = max(dp2[i+1],dp2[i+C+1]+1)
+                dp2[i] = max(dp2[i+1],1)
+        dp2[i] = dp2[i+1]
+
+for i in range(N):
+        left.append(i)
+        now += 1
+for i in range(N)[::-1]:
+        right.append(i)
+        now += 1
+
+for i in range(N):
+        p = bisect_left(ok,i+C+1)
+            ne[i] = ok[p]
+
+for i in range(N):
+        p = bisect_left(ok,i+1)
+            neo[i] = ok[p]
+
+for i in range(N):
+    p1 = bisect_right(left,i-1)-1
+    p2 = bisect_left(right,i+1)
+            num = 0
+            num = dp2[right[p2]]
+            num = dp[left[p1]]
+            v1 = left[p1]
+            v2 = right[p2]
+                num = dp[v1]+dp2[v2]-1
+                num = dp[v1]+dp2[v2]
+                nex = ne[v1]
+                    num = dp[v1]
+                    right = neo[nex]
+                        num = dp[v1]
+                        num = dp[v1]+dp2[right]
+                    num = dp[v1]+dp2[nex]
+        ans.append(i)
+
+for a in ans:
+    print(a+1)

@@ -1,0 +1,214 @@
+from collections import defaultdict, deque
+from heapq import heappush, heappop
+from bisect import bisect_left, bisect_right
+import sys
+import random
+import itertools
+import math
+sys.setrecursionlimit()
+input = sys.stdin.readline
+sqrt = math.sqrt
+
+
+def LI(): return list(map(int, input().split()))
+
+
+def LF(): return list(map(float, input().split()))
+
+
+def LI_(): return list(map(lambda x: int(x)-1, input().split()))
+
+
+def II(): return int(input())
+
+
+def IF(): return float(input())
+
+
+def LS(): return list(map(list, input().split()))
+
+
+def S(): return list(input().rstrip())
+
+
+def IR(n): return [II() for _ in range(n)]
+
+
+def LIR(n): return [LI() for _ in range(n)]
+
+
+def FR(n): return [IF() for _ in range(n)]
+
+
+def LFR(n): return [LI() for _ in range(n)]
+
+
+def LIR_(n): return [LI_() for _ in range(n)]
+
+
+def SR(n): return [S() for _ in range(n)]
+
+
+def LSR(n): return [LS() for _ in range(n)]
+
+
+def gcd(x, y):
+        return x
+    return gcd(y, x % y)
+
+
+def my_index_multi(l, x):
+    return [i for i, _x in enumerate(l) if _x == x]
+
+
+mod = 1000000007
+inf = float('INF')
+
+
+def A():
+      input()
+    S.rstrip('\n')
+      
+
+      
+      
+      
+    [MASK]
+
+    print(ans*K)
+
+    return
+
+
+
+def B():
+        input()
+      
+      
+
+    for i in h:
+              
+            continue
+    print(count)
+    return
+
+
+
+def C():
+      
+      
+        
+    for i, n in enumerate(A):
+          
+    for s in J:
+        print(s, end=" ")
+
+    return
+
+
+
+def D():
+        input()
+       
+        
+      
+
+    for i in range(2, sq):
+              
+        while g % i == 0:
+              
+
+            break
+              
+
+    print(ans)
+
+    return
+
+
+
+def E():
+       
+        
+              
+      
+
+    for i in range(M):
+           
+
+          
+          
+
+        for d in c:
+                
+
+        for w in range(bit_max):
+
+                
+                
+
+               
+
+               
+
+    print(-1) if    else print(dp[-1][-1])
+
+    return
+
+
+
+def F():
+       
+
+        
+        
+    for i in range(M):
+           
+          
+          
+            
+        for k in c:
+                
+          
+           
+        
+         
+      
+      
+
+      
+    for s in range(int(bint, 2) + 1):
+        for i in range(M):
+                
+                
+               
+    print(-1) if(  ) else print(dp[-1])
+
+    return
+
+
+
+def solution(S):
+    import math
+
+      
+      
+      
+      
+      
+
+    for i in S[:-1]:
+              
+            newV.append(i)
+              
+            newC.append(i)
+
+        return 0
+
+        
+    return a
+
+    pass
+
+
+    A()

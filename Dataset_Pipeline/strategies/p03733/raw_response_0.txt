@@ -1,0 +1,41 @@
+The region of interest (lines 72–82) sits inside `dijkstra_heap`. The main program never calls that function: it only reads `N`, `T` and the times, then sums `min(T, gap)`. So no valid input can reach those lines, and the module is marked `# MASK_UNREACHABLE`.
+
+The generator still produces valid inputs for the problem:
+- `N` is between 1 and 150, and `T` is between 1 and 10^9.
+- The times start at 0, are strictly increasing, and stay at most 10^9. They are drawn as distinct values from a randomly chosen upper bound, so the gaps are sometimes smaller than `T` (pushes overlap) and sometimes larger.
+- `T` is drawn from a small, a medium or a large range, so both overlapping and separate pushes are common.
+
+```python
+# MASK_UNREACHABLE
+from hypothesis import strategies as st
+
+EXAMPLES = [
+    "2 4\n0 3\n",
+    "2 4\n0 5\n",
+    "4 1000000000\n0 1000 1000000 1000000000\n",
+    "1 1\n0\n",
+    "9 10\n0 3 5 7 100 110 200 300 311\n",
+    "1 1000000000\n0\n",
+    "5 1\n0 1 2 3 4\n",
+    "3 2\n0 2 4\n",
+]
+
+
+@st.composite
+def _gen(draw):
+    n = draw(st.integers(min_value=1, max_value=150))
+    bound = draw(st.sampled_from([n, n * 2, 1000, 10**6, 10**9]))
+    bound = max(bound, n - 1)
+    bound = min(bound, 10**9)
+    rest = draw(st.sets(st.integers(min_value=1, max_value=max(1, bound)),
+                        min_size=n - 1, max_size=n - 1)) if n > 1 else set()
+    ts = [0] + sorted(rest)
+    T = draw(st.one_of(st.integers(min_value=1, max_value=10),
+                       st.integers(min_value=1, max_value=10**6),
+                       st.integers(min_value=1, max_value=10**9)))
+    return f"{n} {T}\n" + " ".join(map(str, ts)) + "\n"
+
+
+def inputs():
+    return _gen()
+```

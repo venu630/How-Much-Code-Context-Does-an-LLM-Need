@@ -1,0 +1,71 @@
+import sys
+from collections import deque
+
+input = sys.stdin.readline
+N = int(input())
+R = [tuple(map(int, input().split())) for _ in range(N)]
+B = [tuple(map(int, input().split())) for _ in range(N)]
+
+xs = sorted(set([x for x, y, c in R] + [x for x, y, c in B]))
+ys = sorted(set([y for x, y, c in R] + [y for x, y, c in B]))
+
+xid = {x: i + 1 for i, x in enumerate(xs)}
+yid = {y: i + 1 + len(xs) for i, y in enumerate(ys)}
+
+n = 2 + len(xs) + len(ys)
+s = 0
+t = n - 1
+INF = 10**18
+
+links = [[] for _ in range(n)]
+
+def add_edge(fr, to, cap, cost):
+    links[fr].append([to, cap, cost, len(links[to])])
+    links[to].append([fr, 0, -cost, len(links[fr]) - 1])
+
+for x, y, c in R:
+    add_edge(s, xid[x], c, 0)
+    add_edge(xid[x], yid[y], INF, x + y)
+
+for x, y, c in B:
+    add_edge(yid[y], t, c, 0)
+    add_edge(xid[x], yid[y], INF, -(x + y))
+
+res = 0
+while True:
+    dist = [INF] * n
+    inq = [False] * n
+    prevv = [-1] * n
+    preve = [-1] * n
+    q = deque([s])
+    dist[s] = 0
+    inq[s] = True
+    while q:
+        v = q.popleft()
+        inq[v] = False
+        for i, e in enumerate(links[v]):
+            to, cap, cost, rev = e
+            if cap > 0 and dist[to] > dist[v] + cost:
+                dist[to] = dist[v] + cost
+                prevv[to] = v
+                preve[to] = i
+                if not inq[to]:
+                    inq[to] = True
+                    q.append(to)
+    if dist[t] == INF:
+        break
+    d = INF
+    v = t
+    while v != s:
+        e = links[prevv[v]][preve[v]]
+        d = min(d, e[1])
+        v = prevv[v]
+    v = t
+    while v != s:
+        e = links[prevv[v]][preve[v]]
+        e[1] -= d
+        links[v][e[3]][1] += d
+        res += d * e[2]
+        v = prevv[v]
+
+print(res)

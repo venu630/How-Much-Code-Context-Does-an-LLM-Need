@@ -1,0 +1,47 @@
+Looking at the code, I need to understand what the `[MASK]` placeholder is replacing in the `matrix()` function (based on context).
+
+The function is parsing a matrix literal like `[1 2 3;4 5 6]`. The code shows:
+- `cur += 1` (skipping `[`)
+- `R = []` - list to collect sub-matrices with their positions
+- `r = 0`, `c = 0` (row and column offsets, though `c` isn't initialized before the mask)
+- After the mask: `cur += 1` (skipping `]`)
+- Then it builds `res` using `R` which contains `(r0, c0, p, q, v)` tuples
+
+So the mask needs to parse the row-seq: rows separated by `;`, and within each row, expressions separated by spaces.
+
+Looking at the result structure `R` contains `(r0, c0, p, q, v)` - starting row offset, starting col offset, num rows, num cols, values.
+
+The final `res` is `[[0]*c for i in range(r)]` where `r` and `c` are total rows and columns.
+
+The mask needs to:
+1. Parse rows (separated by `;`)
+2. Within each row, parse expressions (separated by spaces)
+3. Track positions and accumulate into `R`
+4. Set final `r` (total rows) and `c` (total cols)
+
+```python
+        c = 0
+        row_start = 0
+        while S[cur] != ']':
+            col_start = 0
+            row_height = None
+            while S[cur] not in ';]':
+                elem = expr()
+                ep, eq, ev = elem
+                R.append((row_start, col_start, ep, eq, ev))
+                col_start += eq
+                if row_height is None:
+                    row_height = ep
+                else:
+                    assert row_height == ep
+                if S[cur] == ' ':
+                    cur += 1
+            if row_height is None:
+                row_height = 0
+            row_start += row_height
+            if col_start > c:
+                c = col_start
+            if S[cur] == ';':
+                cur += 1
+        r = row_start
+```

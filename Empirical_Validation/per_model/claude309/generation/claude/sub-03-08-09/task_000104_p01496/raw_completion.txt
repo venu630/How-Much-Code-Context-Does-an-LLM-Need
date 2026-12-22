@@ -1,0 +1,66 @@
+Looking at the code, I need to understand what's happening at the `[MASK]` location.
+
+The code is processing connected components of squares to form cube nets. At the point of the mask, we've found a non-empty, non-used square and need to do a BFS/flood fill to find the connected component, then process it as a cube net.
+
+Looking at the context:
+- `S[i][j]` is the current square
+- `used[i][j]` tracks visited squares
+- `D` is being used as a list of colors found in the component
+- `L` appears to be some index value
+- The code checks `D.count(L) != 3` suggesting L is the black color index and we need exactly 3 black faces
+
+The mask needs to:
+1. Do BFS to collect all squares in the connected component
+2. Mark them as used
+3. Build the color list `D` for the cube faces
+
+Looking at the variable names and the structure, `D` here (local, not the global rotation table) should be a list of 6 face colors for the cube net. The BFS collects the component and identifies the 6 faces.
+
+The flood fill needs to collect the connected component squares, mark them used, and build the face color list `D` (6 elements for a cube net).
+
+Given the surrounding code checks `D.count(L) != 3` where L seems to be the black color index (since `#` = black), and then calls `enumerate_dice(D)` to check orientations, `D` must be a list of 6 color indices representing the cube faces.
+
+The mask should be the BFS that:
+1. Collects connected squares
+2. Marks them used  
+3. Builds `D` as list of 6 color indices
+
+Based on the pattern, the BFS collects the component and `D` becomes the sorted/collected list of face colors:
+
+```python
+D = []
+q = deque([(i, j)])
+used[i][j] = 1
+while q:
+    y, x = q.popleft()
+    c = S[y][x]
+    if c != '.':
+        D.append(ss.index(c) if c in ss else -1)
+    for dy, dx in [(-1,0),(1,0),(0,-1),(0,1)]:
+        ny, nx = y+dy, x+dx
+        if 0 <= ny < H and 0 <= nx < W and not used[ny][nx] and S[ny][nx] != '.':
+            used[ny][nx] = 1
+            q.append((ny, nx))
+```
+
+But looking more carefully at the structure - `L` is used as the black index and `D.count(L)` checks for 3 black faces. The black character is `#`, and `ss = digits + ascii_uppercase + ascii_lowercase` doesn't include `#`. So `L` must be a special index for black.
+
+The mask replaces the BFS flood fill portion:
+
+```python
+D = []
+q = deque([(i, j)])
+used[i][j] = 1
+while q:
+    y, x = q.popleft()
+    c = S[y][x]
+    if c == '#':
+        D.append(L)
+    elif c != '.':
+        D.append(ss.index(c))
+    for dy, dx in [(-1,0),(1,0),(0,-1),(0,1)]:
+        ny, nx = y+dy, x+dx
+        if 0 <= ny < H and 0 <= nx < W and not used[ny][nx] and S[ny][nx] != '.':
+            used[ny][nx] = 1
+            q.append((ny, nx))
+```

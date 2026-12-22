@@ -1,0 +1,77 @@
+import sys
+import heapq
+
+input = sys.stdin.readline
+
+N = int(input())
+LR = []
+for _ in range(N):
+    l, r = map(int, input().split())
+    LR.append((l, r))
+
+OFFSET = 100001
+MAXV = 200005
+
+RBIT = 0
+LBIT = 1
+
+bit = [[0] * (MAXV + 2) for _ in range(2)]
+
+def bitadd(a, w, t):
+    x = a
+    while x <= MAXV:
+        bit[t][x] += w
+        x += x & -x
+
+def bitsum(a, t):
+    ret = 0
+    x = a
+    while x > 0:
+        ret += bit[t][x]
+        x -= x & -x
+    return ret
+
+for l, r in LR:
+    bitadd(r + OFFSET, 1, RBIT)
+    bitadd(l + OFFSET, 1, LBIT)
+
+rq = []
+lq = []
+for i, (l, r) in enumerate(LR):
+    heapq.heappush(rq, (r + OFFSET, i))
+    heapq.heappush(lq, (-(l + OFFSET), i))
+
+used = [False] * N
+now = OFFSET
+ans = 0
+
+for i in range(N):
+    R_in_left = bitsum(now - 1, RBIT)
+    L_in_right = N - i - bitsum(now, LBIT)
+
+    if R_in_left >= L_in_right:
+        while rq and used[rq[0][1]]:
+            heapq.heappop(rq)
+        nexp, nexind = heapq.heappop(rq)
+        pair = LR[nexind][0]
+        bitadd(nexp, -1, RBIT)
+        bitadd(pair + OFFSET, -1, LBIT)
+        used[nexind] = True
+
+        ans += now - nexp
+        now = nexp
+    else:
+        while lq and used[lq[0][1]]:
+            heapq.heappop(lq)
+        nexp, nexind = heapq.heappop(lq)
+        nexp *= -1
+        pair = LR[nexind][1]
+        bitadd(nexp, -1, LBIT)
+        bitadd(pair + OFFSET, -1, RBIT)
+        used[nexind] = True
+
+        ans += nexp - now
+        now = nexp
+
+ans += abs(now - OFFSET)
+print(ans)

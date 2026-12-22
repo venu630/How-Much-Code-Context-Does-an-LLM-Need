@@ -1,0 +1,75 @@
+def main():
+    import sys
+
+    S = int(sys.stdin.readline())
+    MOD = 10**9 + 7
+
+    # Count pairs (l, r) by grouping on the digit-length blocks.
+    # Let a_k = number of k-digit numbers = 9 * 10^(k-1).
+    # We need contiguous segments of these numbers whose total digit sum is S.
+    # Since digit length is constant within each block, this becomes counting
+    # subarrays over the sequence of repeated values k with block sizes a_k.
+    #
+    # We use the fact that the total digit sum up to the end of k-digit numbers is:
+    # prefix(k) = sum_{i=1..k} i * 9 * 10^(i-1)
+    # and count intervals by two-pointer over blocks.
+    #
+    # For each starting block i, we find the furthest ending block j such that
+    # the sum of full blocks is <= S, then count partial starts/ends inside blocks.
+
+    # Precompute blocks until total digit sum exceeds S.
+    blocks = []
+    k = 1
+    cnt = 9
+    while True:
+        val = k * cnt
+        blocks.append((k, cnt, val))
+        if val > S and k > 1:
+            break
+        if k > 1 and sum(v for _, _, v in blocks) > S and cnt > 10**18:
+            break
+        if sum(v for _, _, v in blocks) > S and k > 1:
+            break
+        k += 1
+        cnt *= 10
+        if k > 20:
+            break
+
+    # Build prefix sums of digit contributions and counts.
+    m = len(blocks)
+    pref_sum = [0] * (m + 1)
+    pref_cnt = [0] * (m + 1)
+    for i, (d, c, v) in enumerate(blocks):
+        pref_sum[i + 1] = pref_sum[i] + v
+        pref_cnt[i + 1] = pref_cnt[i] + c
+
+    ans = 0
+    j = 0
+    for i in range(m):
+        if j < i:
+            j = i
+        while j < m and pref_sum[j + 1] - pref_sum[i] <= S:
+            j += 1
+        # Now [i, j) is maximal full blocks with sum <= S.
+        # Need exact sum S, so consider ending within block j if possible.
+        cur = pref_sum[j] - pref_sum[i]
+        rem = S - cur
+        if j < m:
+            d, c, v = blocks[j]
+            if rem >= 0 and rem % d == 0:
+                need = rem // d
+                if 1 <= need <= c:
+                    # Choose start anywhere in blocks i..j-1, and end in block j.
+                    # Number of ways to pick start/end positions:
+                    # start positions in prefix i..j-1, end positions in block j.
+                    left = pref_cnt[j] - pref_cnt[i]
+                    ans = (ans + left * (c - need + 1)) % MOD
+        # Also intervals ending exactly at the end of block j-1 if exact.
+        if cur == S:
+            ans = (ans + 1) % MOD
+
+    print(ans % MOD)
+
+
+if __name__ == "__main__":
+    main()

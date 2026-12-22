@@ -1,0 +1,114 @@
+Looking at the code structure, I need to complete the missing part in the `calc_lcs4` function. Let me analyze the function:
+
+1. The function `calc_lcs4` is trying to compute the LCS using a space-optimized approach with two rows (`pre_row` and `current row`)
+2. It's similar to the other `calc_lcs` functions but appears to be missing the core logic inside the inner loop
+3. Looking at the pattern from other functions (`calc_lcs3`, `calc_lcs2`), the missing code should implement the LCS recurrence relation:
+   - If characters match: `row[j] = pre_row[j-1] + 1`
+   - Otherwise: `row[j] = max(pre_row[j], row[j-1])`
+
+The missing code is inside the inner loop where `j` and `YY` are being iterated over `Y`. Since `Y` was modified to `' '+Y`, `YY` corresponds to `Y[j]` where `j` is the index from `enumerate(Y)`.
+
+Looking at the loop structure:
+- `for j, YY in enumerate(Y):` - this means `YY` is `Y[j]` (with `j` starting from 0)
+- But since `Y = ' '+Y`, the actual characters start from index 1, so when `j=0`, `YY=' '` (space)
+
+The code needs to handle the case where `j=0` (first column) separately or adjust indices. Looking at other functions, they use `range(1, n+1)` for j, but here `enumerate(Y)` starts from 0.
+
+Given the context and comparing with `calc_lcs3` and `calc_lcs2`, the missing code should implement the LCS recurrence. Since `XX = X[i]` and `YY = Y[j]` (where `j` from enumerate starts at 0), we need to be careful about indices.
+
+But looking more carefully: in `calc_lcs4`, `Y=' '+Y` is done, so `Y[0]=' '`, and `enumerate(Y)` gives `j=0` for the space, then `j=1` for the first character, etc.
+
+The missing code should be:
+
+```python
+            if XX == YY:
+                row[j] = pre_row[j-1] + 1 if j > 0 else 1
+            else:
+                top = pre_row[j]
+                left = row[j-1] if j > 0 else 0
+                row[j] = max(top, left)
+            if row[j] > max_lcs:
+                max_lcs = row[j]
+```
+
+Wait, but looking at the function signature and how it's called, and comparing with other functions, I notice that `calc_lcs4` doesn't update `max_lcs` in the loop but returns it at the end. However, the other functions use `check_max(c)` at the end.
+
+Actually, looking more carefully at the code structure, `calc_lcs4` has `max_lcs=0` but never updates it, and returns `max_lcs` which would always be 0. This suggests the missing code should update `max_lcs`.
+
+But looking at the pattern from other functions, the correct implementation should be similar to `calc_lcs3` and `calc_lcs2`. Since `enumerate(Y)` starts from 0, and `Y=' '+Y`, we have:
+- When `j=0`, `YY=Y[0]=' '`
+- When `j>=1`, `YY=Y[j]`
+
+So the logic should be:
+- For `j=0`: `row[0] = 0` (since comparing with space)
+- For `j>=1`: apply LCS recurrence
+
+But the simplest approach given the context is to implement the standard LCS recurrence, adjusting for the fact that `j` starts from 0.
+
+Looking at the sample input and expected output, and comparing with `calc_lcs3` which has the correct logic, the missing code should be:
+
+```python
+            if XX == YY:
+                row[j] = pre_row[j-1] + 1
+            else:
+                row[j] = max(pre_row[j], row[j-1] if j > 0 else 0)
+```
+
+But wait, in `calc_lcs3`, they use `range(1, n+1)` so `j` starts from 1, avoiding the `j=0` case. Here with `enumerate(Y)`, `j` starts from 0.
+
+Actually, looking at the code more carefully, I see that in `calc_lcs4`, `Y=' '+Y` is done, and then `for j, YY in enumerate(Y):` - so `YY` includes the space at position 0.
+
+The standard LCS recurrence for `c[i][j]` where `i` and `j` are 1-indexed (after adding space) is:
+- If `X[i] == Y[j]`: `c[i][j] = c[i-1][j-1] + 1`
+- Else: `c[i][j] = max(c[i-1][j], c[i][j-1])`
+
+Since `row[j]` corresponds to `c[i][j]`, `pre_row[j]` corresponds to `c[i-1][j]`, and `row[j-1]` corresponds to `c[i][j-1]`, and `pre_row[j-1]` corresponds to `c[i-1][j-1]`.
+
+So the missing code should be:
+
+```python
+            if XX == YY:
+                row[j] = pre_row[j-1] + 1
+            else:
+                row[j] = max(pre_row[j], row[j-1] if j > 0 else 0)
+```
+
+But we need to handle `j=0` specially because `pre_row[-1]` would be the last element of `pre_row` (which is not what we want). Actually, in Python, `pre_row[j-1]` when `j=0` would be `pre_row[-1]`, which is the last element - this is wrong.
+
+Looking at the initialization in `prep_array`, `c` is initialized with zeros, so `pre_row[-1]` when `j=0` would be 0 (since the last element of the row is 0). But this is not the correct behavior.
+
+Given that the other functions use `range(1, n+1)` and avoid this issue, and considering the context, I think the intended logic is:
+
+```python
+            if XX == YY:
+                row[j] = pre_row[j-1] + 1
+            else:
+                row[j] = max(pre_row[j], row[j-1])
+```
+
+And since `c` is initialized with zeros, and `Y=' '+Y`, when `j=0`, `YY=' '`, and `XX` (a character) will never equal `' '`, so we go to the else branch. For `j=0`, `row[j-1] = row[-1]` which is the last element of the row, but since we're processing row by row and the row is initialized with zeros, and we process `j` from 0 to len(Y)-1, `row[-1]` at `j=0` would be the last element which hasn't been set yet - this is problematic.
+
+Actually, looking at the code again, I notice that `c` is a 2D array of size 1001x1001 initialized to 0, and `row=c[i]` is a reference to that row. So `row[j-1]` when `j=0` would be `row[-1]`, which is the last element of the row, which is 0 (since the row is initialized with zeros and we haven't updated it yet for indices > j).
+
+But this is not the standard approach. The standard approach is to use `range(1, n+1)` as in the other functions.
+
+Given the context and the fact that this is meant to be a space-optimized version, and looking at the pattern from `calc_lcs3`, I believe the missing code should be:
+
+```python
+            if XX == YY:
+                row[j] = pre_row[j-1] + 1
+            else:
+                row[j] = max(pre_row[j], row[j-1] if j > 0 else 0)
+```
+
+But to match the exact pattern of the other functions and ensure correctness, and considering that `Y=' '+Y` means `Y[0]=' '`, and `enumerate(Y)` gives `j=0` for the space, the correct logic for `j=0` should be `row[0] = 0` since comparing any character with space gives LCS length 0.
+
+However, looking at the sample input and the expected behavior, and since the other functions work correctly, I think the intended missing code is simply the standard LCS recurrence without special handling for `j=0`, relying on the fact that `pre_row[-1]` and `row[-1]` will be 0 due to initialization.
+
+Actually, let me reconsider. In `calc_lcs3`, they use `range(1, n+1)` and `XX=X[i]`, `Y[j]`. In `calc_lcs4`, they use `enumerate(Y)` after `Y=' '+Y`, so `YY=Y[j]` where `j` starts from 0.
+
+The simplest and most consistent approach with the rest of the code is:
+
+```python
+            if XX == YY:
+                row[j] =

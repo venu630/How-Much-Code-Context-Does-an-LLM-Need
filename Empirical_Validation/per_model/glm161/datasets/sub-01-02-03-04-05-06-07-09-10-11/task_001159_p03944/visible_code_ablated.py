@@ -1,0 +1,91 @@
+sys.setrecursionlimit(2000000)
+        
+        
+        
+        
+        
+        
+        self.n=n
+        self.P=[a for a in range(N)]
+        self.rank=[0]*n
+        self.P[x]=self.find(self.P[x])
+         
+         
+            self.P[x]=y
+            self.P[y]=x
+            self.P[x]=y
+            self.rank[y]+=1
+        self.link(self.find(x),self.find(y))
+        S=set()
+            S.add(self.find(a))
+         
+
+    now=b
+        now*=b
+     
+     
+    A=[0]*size
+            A[a]=1
+            A[a]=0
+     
+    A=[1]*(n+1)
+        A[a]=A[a-1]*a
+        A[a]%=mod_
+     
+     
+     
+    x=num&(-num)
+    y=num+x
+    z=num&(~y)
+    z//=x
+    z=z>>1
+    num=(y|z)
+     
+         
+    A=[True]*(n+1)
+    A[0]=False
+    A[1]=False
+                A[b]=False
+     
+    B=[]
+        B.append(a)
+     
+     
+    i=2
+        
+       i+=1
+     
+     
+     
+    n=len(A)
+    A=list(map(str,A))
+    s=""
+        s+=A[a]
+        s+=c
+     
+    b=2
+    list_= []
+            n//=b
+            list_.append(b)
+        b+=1
+    list_.append(n)
+        dic={}
+                dic[a]+=1
+                dic[a]=1
+         
+         
+         
+     
+     
+    ret=x
+    ret=min_
+    ret=max_
+     
+     
+    W,H,N=map(int,.split())
+    X=[1]*(W)
+    Y=[1]*(H)
+        x,y,a=map(int,.split())
+        [MASK]
+    
+main()

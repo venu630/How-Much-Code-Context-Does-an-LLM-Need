@@ -1,0 +1,70 @@
+        
+    L=L0[:]
+        yield L
+        L[:]= (L[e]for e in D[k])
+    DA=list(map(tuple,enumerate_dice(L0)))
+    DM= {tuple(e):i for i,e in enumerate(DA)}
+    G= [list(DM[tuple(rotate_dice(ds,i))]for i in range(4))for ds in DA]
+     
+    H,W=map(int,readline().split())
+    S= [readline().strip()for i in range(H)]
+    DA,DG=dice_graph()
+    dd= ((0,-1), (1,0), (0,1), (-1,0))
+    DS= []
+    used= [[0]*W for i in range(H)]
+            if S[i][j] == '.' or used[i][j]:
+                
+            D= [0]*6
+            que=deque([(j,i,0)])
+            used[i][j]=1
+            [MASK]
+            if D.count(L) != 3:
+                
+                if e[3] == e[4] == e[5] == L:
+                    if e[0] != e[1] and e[1] != e[2] and e[2] != e[0]:
+                        DS.append(e[:3])
+                    
+    P= [
+        [0,3,4],
+        [0,2,3],
+        [0,1,2],
+        [0,4,1],
+        [3,2,5],
+        [2,1,5],
+        [1,4,5],
+        [4,3,5],
+    ]
+    DS.sort()
+    M=len(DS)
+        if i == 8:
+             
+        ps=P[i]
+        s= [0]*3
+            if used[j]:
+                
+            used[j]=1
+            d=DS[j]
+                    p=ps[k]
+                    if state[p] == -1:
+                        if used_c[d[-b+k]]:
+                            
+                    else:
+                        if state[p] != d[-b+k]:
+                            
+                        p=ps[k]
+                        if state[p] == -1:
+                            used_c[d[-b+k]]=1
+                        s[k],state[p]=state[p],d[-b+k]
+                    if dfs(i+1, used, used_c, state):
+                         
+                        p=ps[k]
+                        state[p]=s[k]
+                        if state[p] == -1:
+                            used_c[d[-b+k]]=0
+            used[j]=0
+         
+    if M >= 8 and dfs(0, [0]*M, [0]*L, [-1]*6):
+        write("Yes\n")
+    else:
+        write("No\n")
+solve()

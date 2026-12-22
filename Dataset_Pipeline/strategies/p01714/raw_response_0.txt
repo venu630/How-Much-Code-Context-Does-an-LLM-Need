@@ -1,0 +1,114 @@
+```python
+import hypothesis.strategies as st
+
+
+def _fmt(rows):
+    return str(len(rows)) + "\n" + "".join("%d %d %d %d\n" % r for r in rows) 
+
+
+def _clamp_rows_meet(P, t, vels):
+    rows = []
+    px, py = P
+    for (u, v) in vels:
+        x = px - t * u
+        y = py - t * v
+        if -10 <= x <= 10 and -10 <= y <= 10:
+            rows.append((x, y, u, v))
+    return rows
+
+
+coord = st.integers(-10, 10)
+vel = st.integers(-3, 3)
+row = st.tuples(coord, coord, vel, vel)
+
+
+@st.composite
+def _random_case(draw):
+    n = draw(st.integers(1, 50))
+    rows = draw(st.lists(row, min_size=n, max_size=n))
+    return rows
+
+
+@st.composite
+def _dup_case(draw):
+    pool = draw(st.lists(row, min_size=1, max_size=4))
+    n = draw(st.integers(3, 30))
+    rows = draw(st.lists(st.sampled_from(pool), min_size=n, max_size=n))
+    return rows
+
+
+@st.composite
+def _meet_case(draw):
+    t = draw(st.integers(0, 3))
+    px = draw(st.integers(-4, 4))
+    py = draw(st.integers(-4, 4))
+    n = draw(st.integers(3, 30))
+    vels = draw(st.lists(st.tuples(vel, vel), min_size=n, max_size=n))
+    rows = _clamp_rows_meet((px, py), t, vels)
+    if len(rows) < 1:
+        rows = [(px, py, 0, 0)]
+    # optionally add a few non-meeting points
+    extra = draw(st.integers(0, 2))
+    if extra:
+        rows += draw(st.lists(row, min_size=extra, max_size=extra))
+    # optionally shuffle-like permutation
+    perm = draw(st.permutations(rows))
+    return list(perm)
+
+
+@st.composite
+def _first_dup_case(draw):
+    # leading duplicates of row 0, then something converging or not
+    base = draw(row)
+    k = draw(st.integers(1, 4))
+    rest = draw(st.lists(row, min_size=1, max_size=10))
+    return [base] * k + rest
+
+
+@st.composite
+def _gen(draw):
+    rows = draw(st.one_of(
+        _random_case(),
+        _dup_case(),
+        _meet_case(),
+        _meet_case(),
+        _first_dup_case(),
+    ))
+    rows = rows[:200]
+    return _fmt(rows)
+
+
+def inputs():
+    return _gen()
+
+
+def _big():
+    rows = []
+    for i in range(80):
+        x = (i * 7) % 21 - 10
+        y = (i * 13) % 21 - 10
+        u = (i * 5) % 7 - 3
+        v = (i * 3) % 7 - 3
+        rows.append((x, y, u, v))
+    return _fmt(rows)
+
+
+def _meet_example():
+    vels = [(u, v) for u in range(-3, 4) for v in range(-3, 4)]
+    rows = _clamp_rows_meet((1, -1), 2, vels)
+    return _fmt(rows)
+
+
+EXAMPLES = [
+    "5\n0 0 0 0\n1 0 -1 1\n-1 0 1 -1\n1 1 -1 1\n-1 -1 1 -1\n",
+    "5\n0 0 0 0\n1 0 1 0\n-1 0 -1 0\n1 1 1 1\n-1 -1 -1 -1\n",
+    "15\n-10 9 2 1\n2 10 0 -1\n-10 -4 0 -3\n-2 8 0 -1\n0 -10 -1 -2\n-8 5 0 -1\n-7 -8 -3 1\n10 -6 -2 -3\n9 -6 1 0\n10 -5 3 1\n10 1 0 -3\n-4 7 0 -1\n10 -9 2 2\n2 -5 -1 1\n9 -10 3 1\n",
+    "1\n0 0 0 0\n",
+    "2\n10 -10 3 -3\n-10 10 -3 3\n",
+    "3\n5 5 1 1\n5 5 1 1\n5 5 1 1\n",
+    _meet_example(),
+    "4\n0 0 0 0\n0 0 0 0\n3 0 -1 0\n0 3 0 -1\n",
+    "6\n0 0 0 0\n1 1 0 0\n2 2 0 0\n3 3 0 0\n-1 2 0 0\n4 -2 1 1\n",
+    _big(),
+]
+```

@@ -1,0 +1,146 @@
+import sys
+from collections import namedtuple
+
+
+Node = namedtuple('Node', ['key', 'priority', 'left', 'right'])
+
+
+class Treap:
+    
+    
+
+    def __init__(self):
+        
+
+    def insert(self, key, priority):
+        def _insert(node):
+            if node is None:
+                return Node(key,priority,None,None)
+            if key < node.key:
+                
+                if node.priority < node.left.priority:
+                    
+            elif key > node.key:
+                
+                if node.priority < node.right.priority:
+                    
+            else:  
+                pass
+            assert(self._bst_invariant(node))
+            assert(self._heap_invariant(node))
+            return node
+
+        
+
+    def delete(self, key):
+        def _delete(node):
+            if node is None:
+                return None
+            [MASK]
+            assert(self._bst_invariant(node))
+            assert(self._heap_invariant(node))
+            return node
+
+        
+
+    def find(self, key):
+        def _find(node):
+            if node is None:
+                return False
+            if key < node.key:
+                return _find(node.left)
+            elif key > node.key:
+                return _find(node.right)
+            else:
+                return True
+
+        return _find(self.root)
+
+    def inorder(self):
+        def _inorder(node):
+            if node is not None:
+                yield from _inorder(node.left)
+                yield node
+                yield from _inorder(node.right)
+        return _inorder(self.root)
+
+    def preorder(self):
+        def _preorder(node):
+            if node is not None:
+                yield node
+                yield from _preorder(node.left)
+                yield from _preorder(node.right)
+        return _preorder(self.root)
+
+    def postorder(self):
+        def _postorder(node):
+            if node is not None:
+                yield from _postorder(node.left)
+                yield from _postorder(node.right)
+                yield node
+        return _postorder(self.root)
+
+    def _rotate_left(self, node):
+        assert    
+        
+        
+        
+        return top
+
+    def _rotate_right(self, node):
+        assert    
+        
+        
+        
+        return top
+
+    def _heap_invariant(self, node):
+        if node is None:
+            return True
+        
+        return ((left is None or priority>left.priority)
+                and (right is None or priority>right.priority))
+
+    def _bst_invariant(self, node):
+        if node is None:
+            return True
+        
+        return ((left is None or key>left.key)
+                and (right is None or key<right.key))
+
+    def __str__(self):
+        def _str(node):
+            if node is None:
+                return''
+            else:
+                
+                return'({}[{}/{}]{})'.format(_str(l),k,p,_str(r))
+        return _str(self.root)
+
+
+def run():
+    input()
+    
+
+    for line in sys.stdin:
+        if line.startswith('insert'):
+                
+            tree.insert(key,priority)
+        elif line.startswith('find'):
+            if tree.find(int(line[5:])):
+                print("yes")
+            else:
+                print("no")
+        elif line.startswith('delete'):
+            tree.delete(int(line[7:]))
+        elif line.startswith('print'):
+            print(' {}'.format(' '.join([str(n.key) for n
+                                         in tree.inorder()])))
+            print(' {}'.format(' '.join([str(n.key) for n
+                                         in tree.preorder()])))
+        else:
+            raise ValueError('invalid command')
+
+
+if __name__ == '__main__':
+    run()

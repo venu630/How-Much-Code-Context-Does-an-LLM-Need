@@ -1,0 +1,97 @@
+sys.setrecursionlimit(10**6)
+INF = 10 ** 9 + 1  
+MOD = 10 ** 9 + 7
+def get_strongly_connected_components(edges, num_vertex):
+    """
+    edges: [(v1, v2)]
+    """
+    reverse_edges=defaultdict(list)
+    for v1 in edges:
+        for v2 in edges[v1]:
+            reverse_edges[v2].append(v1)
+    terminate_order= []
+    done= [0]*num_vertex
+    count=0
+    for i0 in range(num_vertex):
+        if done[i0]:
+            
+        queue= [~i0,i0]
+        [MASK]
+    done= [0]*num_vertex
+    result= []
+    for i0 in terminate_order[::-1]:
+        if done[i0]:
+            
+        component= []
+        queue= [~i0,i0]
+        while queue:
+            i=queue.pop()
+            if i < 0:
+                if done[~i] == 2:
+                    
+                done[~i]=2
+                component.append(~i)
+                
+            if i >= 0:
+                if done[i]:
+                    
+                done[i]=1
+            for j in reverse_edges[i]:
+                if done[j]:
+                    
+                queue.append(~j)
+                queue.append(j)
+        result.append(component)
+     
+def debug(*x):
+    
+def solve(N, M, edges):
+    scc=get_strongly_connected_components(edges,N)
+    
+    for s in scc:
+        
+def main():
+    N,M=map(int,.split())
+    edges=defaultdict(list)
+    for i in range(M):
+        a,b=map(int,.split())
+        edges[a].append(b)
+    solve(N,M,edges)
+T1 = """
+6 7
+1 4
+5 2
+3 0
+5 5
+4 1
+0 3
+4 2
+"""
+TEST_T1 = """
+>>> as_input(T1)
+>>> main()
+4
+1 5
+2 4 1
+1 2
+2 3 0
+"""
+def _test():
+    doctest.testmod()
+    g=globals()
+    for k in sorted(g):
+        if k.startswith("TEST_"):
+            doctest.run_docstring_examples(g[k],g,name=k)
+def as_input(s):
+    "use in test, use given string as input file"
+    f=io.StringIO(s.strip())
+    g=globals()
+    g["input"]=lambda:bytes(,"ascii")
+    g["read"]=lambda:bytes(,"ascii")
+input = sys.stdin.buffer.readline
+read = sys.stdin.buffer.read
+if sys.argv[-1] == "-t":
+    
+    _test()
+    sys.exit()
+main()

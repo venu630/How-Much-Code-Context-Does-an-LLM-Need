@@ -1,0 +1,58 @@
+The region of interest (lines 88–98) sits inside a loop that runs once for every bag, so any valid input with N ≥ 1 executes it. It is reachable, and no `MASK_UNREACHABLE` marker is needed.
+
+To exercise all three branches, the generator mixes several value ranges:
+- **First branch (`X > r[i]`):** a bag whose larger number is below the largest of the per-bag minimums.
+- **Second branch:** a bag whose smaller number is below that maximum but whose larger number is not.
+- **Third branch:** the bag that holds the maximum minimum.
+
+Tiny value ranges produce ties and duplicate values. Full-range values (up to 10^9) cover large answers. N is capped at 200 to keep inputs small.
+
+The hand-picked examples include:
+- the three samples;
+- N = 1, including a single bag with two equal values;
+- all-equal pairs;
+- values at 10^9;
+- one nested-interval case;
+- one N = 200 case.
+
+```python
+import math
+import string
+import itertools
+from hypothesis import strategies as st
+
+EXAMPLES = [
+    "3\n1 2\n3 4\n5 6\n",
+    "3\n1010 10\n1000 1\n20 1020\n",
+    "2\n1 1\n1000000000 1000000000\n",
+    "1\n5 5\n",
+    "1\n1 1000000000\n",
+    "4\n7 7\n7 7\n7 7\n7 7\n",
+    "5\n1 100\n50 60\n40 70\n2 3\n99 98\n",
+    "200\n" + "".join("%d %d\n" % ((i * 7919) % 1000000000 + 1, (i * 104729) % 1000000000 + 1) for i in range(200)),
+    "3\n1000000000 1\n1 1000000000\n500000000 500000000\n",
+]
+
+
+@st.composite
+def _gen(draw):
+    n = draw(st.one_of(st.integers(1, 5), st.integers(1, 30), st.integers(1, 200)))
+    mode = draw(st.sampled_from(["small", "mid", "full"]))
+    if mode == "small":
+        hi = draw(st.integers(1, 10))
+    elif mode == "mid":
+        hi = draw(st.integers(10, 1000))
+    else:
+        hi = 10**9
+    v = st.integers(1, hi)
+    lines = []
+    for _ in range(n):
+        x = draw(v)
+        y = draw(v)
+        lines.append("%d %d" % (x, y))
+    return str(n) + "\n" + "\n".join(lines) + "\n"
+
+
+def inputs():
+    return _gen()
+```

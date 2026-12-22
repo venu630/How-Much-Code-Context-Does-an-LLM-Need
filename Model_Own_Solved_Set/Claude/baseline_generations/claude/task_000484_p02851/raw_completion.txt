@@ -1,0 +1,60 @@
+Looking at the code, I need to understand what's happening in the `K <= N` branch.
+
+The approach is:
+- We compute `u[i] = (prefix_sum[i] - i) % K`
+- A valid subsequence from index `l` to `r` (0-indexed in A) satisfies: `(sum of elements) % K == length`
+- This means `(prefix[r+1] - prefix[l]) % K == r+1 - l`
+- Which means `(prefix[r+1] - (r+1)) % K == (prefix[l] - l) % K`
+- So we need pairs `i < j` where `u[i] == u[j]`
+
+For `K <= N`, the code uses a sliding window approach. It initializes with the first `K` elements of `u` (indices 0 to K-1), then slides the window.
+
+Looking at the initialization:
+- `s = u[:K]` - first K elements
+- Counter is built for these K elements
+- `ans += (current_count[u[0]] - 1)` - counts pairs where `u[0]` matches something in `u[1..K-1]`
+
+The sliding window moves: for each new position `i` from 1 to N, we:
+1. Add `u[i + K - 1]` (new element entering window) - wait, let me re-think.
+
+Actually, looking more carefully: the window of size K slides. For position `i` (starting from 1), we remove `u[i-1]` from the counter and add `u[i+K-1]`, then count matches for `u[i]`.
+
+The answer for each `i` is `current_count[u[i]] - 1` (subtract 1 because `u[i]` itself is in the counter).
+
+The loop should go from `i = 1` to `i = N` (since `u` has N+1 elements, indices 0..N).
+
+For each step:
+- Remove `u[i-1]` (leaving window)
+- Add `u[i+K-1]` if `i+K-1 <= N` (entering window)
+- Add `current_count[u[i]] - 1` to ans
+
+Wait, but the window always has K elements centered around... Let me reconsider.
+
+The window for position `i` contains `u[i], u[i+1], ..., u[i+K-1]`. We count how many in `u[i+1..i+K-1]` equal `u[i]`, which is `count[u[i]] - 1`.
+
+Sliding from i=0 to i=1: remove u[0], add u[K], count for u[1].
+
+The loop goes from `i=1` to `i=N`, but we need `i+K-1 <= N`, so `i <= N-K+1`.
+
+For `i` from 1 to N:
+- Remove u[i-1]
+- If i+K-1 <= N: add u[i+K-1]
+- ans += current_count[u[i]] - 1
+
+```python
+        for i in range(1, N+1):
+            counter.decrement(u[i-1])
+            if i + K - 1 <= N:
+                counter.add(u[i+K-1])
+            ans += (current_count.get(u[i], 0) - 1) if u[i] in current_count and current_count[u[i]] > 0 else 0
+```
+
+Wait, `current_count` is `counter.get_dict()` which returns the same dict reference, so it updates automatically.
+
+```python
+        for i in range(1, N+1):
+            counter.decrement(u[i-1])
+            if i + K - 1 <= N:
+                counter.add(u[i+K-1])
+            ans += max(0, current_count.get(u[i], 0) - 1)
+```

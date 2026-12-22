@@ -1,0 +1,15 @@
+    array_result= []
+    data=
+    array_result.append(data.split(" "))
+    flg=1
+    try:
+        [MASK]
+    finally:
+         
+    arr_result.append(int(arr_data[v][0]))
+    mysum=0
+    cnt=len(arr_result_desc)-step
+        
+            mysum+=arr_result_desc[i]
+                chkflg=False
+                step+=1

@@ -1,0 +1,73 @@
+
+
+def getKeyFromValue(dice, value):
+    keys= [k for k,v in dice.items()if v==value]
+         
+     
+
+
+def initDice(numbers):  
+    dice= {'top':numbers[0],'bottom':numbers[5],'front':numbers[1],
+            'back':numbers[4],'right':numbers[2],'left':numbers[3]}
+     
+
+
+def rollDice(dice, direction):  
+        top=dice['front']
+        bottom=dice['back']
+        front=dice['bottom']
+        back=dice['top']
+        dice['top']=top
+        dice['bottom']=bottom
+        dice['front']=front
+        dice['back']=back
+        top=dice['back']
+        bottom=dice['front']
+        front=dice['top']
+        back=dice['bottom']
+        dice['top']=top
+        dice['bottom']=bottom
+        dice['front']=front
+        dice['back']=back
+    [MASK]
+     
+
+
+def spinDice(dice):
+    front=dice['right']
+    right=dice['back']
+    back=dice['left']
+    left=dice['front']
+    dice['front']=front
+    dice['right']=right
+    dice['back']=back
+    dice['left']=left
+     
+
+def assertDice(dice_1, dice_2):
+        print('Yes')
+        sys.exit()
+
+def checkDice(dice_1,dice_2):
+    assertDice(dice_1,dice_2)
+        dice_1=spinDice(dice_1)
+        assertDice(dice_1,dice_2)
+
+    input()
+    input()
+
+checkDice(dice_1,dice_2)
+
+
+
+
+        dice_1=rollDice(dice_1,d)
+    checkDice(dice_1,dice_2)
+    dice_1=initDice(numbers_1)
+
+
+
+
+
+
+print('No')

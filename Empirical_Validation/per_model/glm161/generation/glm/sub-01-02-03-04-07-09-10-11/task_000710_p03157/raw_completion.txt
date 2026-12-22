@@ -1,0 +1,149 @@
+```python
+import sys
+import collections
+import operator
+import itertools
+
+sys.setrecursionlimit(100000)
+
+def main():
+    data = sys.stdin.read().splitlines()
+    if not data: 
+        print(0)
+        return
+        
+    H, W = map(int, data[0].split())
+    grid = [line.strip() for line in data[1:1+H]]
+
+    # We will use a Union-Find (Disjoint Set Union) data structure.
+    # The idea is to group black and white cells into components where
+    # a path exists following the alternating color rule.
+    # We'll create two separate DSUs: one for black cells and one for white cells.
+    # The key is that a black cell at (i, j) is connected to its white neighbors,
+    # and those white neighbors are connected to their black neighbors, and so on.
+    # This forms a bipartite graph. The total number of valid paths is the sum
+    # over all black components B and white components W of (size(B) * size(W)).
+
+    # We'll map cell coordinates to a unique integer for the DSU.
+    # We'll use two separate DSUs, one for black and one for white.
+    # The DSU for black cells will manage connections *through* white cells.
+    # The DSU for white cells will manage connections *through* black cells.
+
+    # To manage this, we'll create a DSU that can handle two types of nodes.
+    # A more elegant way is to use a single DSU but with a trick:
+    # We can offset the node IDs for white cells so they don't conflict with black cells.
+    # Let node_id = i * W + j for a cell (i, j).
+    # For white cells, we use node_id + H * W.
+    # This way, black and white components are stored in the same DSU structure
+    # but their IDs are distinct.
+
+    total_nodes = H * W * 2
+    parent = list(range(total_nodes))
+    rank = [0] * total_nodes
+    size = [1] * total_nodes
+
+    def find(u):
+        if parent[u] != u:
+            parent[u] = find(parent[u])
+        return parent[u]
+
+    def union(u, v):
+        u_root = find(u)
+        v_root = find(v)
+        if u_root == v_root:
+            return
+
+        if rank[u_root] < rank[v_root]:
+            parent[u_root] = v_root
+            size[v_root] += size[u_root]
+        elif rank[u_root] > rank[v_root]:
+            parent[v_root] = u_root
+            size[u_root] += size[v_root]
+        else:
+            parent[v_root] = u_root
+            size[u_root] += size[v_root]
+            rank[u_root] += 1
+
+    # Directions: up, down, left, right
+    directions = [(-1, 0), (1, 0), (0, -1), (0, 1)]
+
+    for i in range(H):
+        for j in range(W):
+            current_char = grid[i][j]
+            current_node_id = i * W + j
+
+            if current_char == '#':
+                # This is a black cell. It connects to its white neighbors.
+                # The DSU will link the black cell to the white cell's representation.
+                for di, dj in directions:
+                    ni, nj = i + di, j + dj
+                    if 0 <= ni < H and 0 <= nj < W:
+                        if grid[ni][nj] == '.':
+                            # This neighbor is white.
+                            # Link current black node (current_node_id) with white node (ni*W+nj + H*W)
+                            union(current_node_id, ni * W + nj + H * W)
+            else:  # current_char == '.'
+                # This is a white cell. It connects to its black neighbors.
+                for di, dj in directions:
+                    ni, nj = i + dj, j + dj
+                    if 0 <= ni < H and 0 <= nj < W:
+                        if grid[ni][nj] == '#':
+                            # This neighbor is black.
+                            # Link current white node (current_node_id + H*W) with black node (ni*W+nj)
+                            union(current_node_id + H * W, ni * W + nj)
+
+    # Now, we need to find all unique roots for black and white components.
+    # A component is uniquely identified by its root.
+    # We'll iterate through all black cells and find their root.
+    # Then we'll count the size of each unique black component.
+    # We do the same for white cells.
+
+    black_components = collections.defaultdict(int)
+    white_components = collections.defaultdict(int)
+
+    for i in range(H):
+        for j in range(W):
+            node_id = i * W + j
+            if grid[i][j] == '#':
+                root = find(node_id)
+                black_components[root] += 1
+            else:
+                # For white cells, we use the offset ID
+                root = find(node_id + H * W)
+                white_components[root] += 1
+
+    # The answer is the sum of (size of black comp) * (size of white comp)
+    # for all pairs of components that are connected.
+    # However, our DSU structure already encodes this. A black component B
+    # and a white component W are connected if any node in B is linked to any node in W.
+    # The DSU tree structure ensures that if B and W are connected, they share a common
+    # ancestor in the DSU tree. The total number of paths is simply the sum of
+    # (size of black comp) * (size of white comp) for all black components.
+    # This works because each black component is connected to exactly one white component
+    # (or none, if it's isolated, but then its size would be 0 in the product).
+
+    ans = 0
+    for root, count in black_components.items():
+        # The corresponding white component for this black component's root
+        # is the root of any white node within it. Let's find one.
+        # Actually, the size of the connected white component is stored in the DSU
+        # for the white nodes. We can get the size of the white component
+        # by looking at the size of the root of a white node in this component.
+        # A simpler way: the total number of paths is the sum over all black components B
+        # of (size(B) * size(W_B)), where W_B is the white component connected to B.
+        # The DSU structure ensures that for any node in B, find(node_id + H*W) will give
+        # the root of W_B. The size of W_B is size[find(node_id + H*W)].
+        # We can calculate this for one representative node of B.
+        # Let's take the first node of the component (i, j) = (root // W, root % W)
+        # This is not necessarily the first node, but any node in the component will do.
+        # Let's find a white node linked to this black component.
+        # The root of the black component is `root`. The root of the corresponding
+        # white component is `find(root + H*W)`.
+        white_root = find(root + H * W)
+        ans += count * size[white_root]
+
+    print(ans)
+
+if __name__ == '__main__':
+    main()
+```

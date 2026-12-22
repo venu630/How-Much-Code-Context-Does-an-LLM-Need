@@ -1,0 +1,75 @@
+Looking at the problem, I need to find polynomial coefficients b_0, ..., b_{p-1} such that f(i) ≡ a_i (mod p) for each i.
+
+This is polynomial interpolation over a finite field Z_p.
+
+Using Lagrange interpolation:
+f(x) = Σ_i a_i * L_i(x)
+
+where L_i(x) = Π_{j≠i} (x - j) / (i - j)
+
+But I need to find the coefficients b_0, ..., b_{p-1}.
+
+Let me think about the approach. I can use the fact that we're working mod p.
+
+One approach: represent f(x) as a polynomial by computing Lagrange basis polynomials and summing them up.
+
+For each i where a_i != 0, compute the Lagrange basis polynomial L_i(x) as a polynomial, multiply by a_i, and add to result.
+
+L_i(x) = Π_{j≠i} (x - j) / (i - j) mod p
+
+Let me implement this:
+
+1. For each i, compute numerator polynomial Π_{j≠i} (x - j) as coefficient array
+2. Compute denominator = Π_{j≠i} (i - j) mod p
+3. Multiply polynomial by a_i * inverse(denominator) mod p
+4. Add to result polynomial
+
+The coefficients are stored from degree 0 to p-1.
+
+Looking at the code structure, it seems there's infrastructure for factorials and combinations, but the main computation is missing. The `[MASK]` is right before `print(*B[::-1])`, so B must be the coefficients array where B[0] is b_{p-1} and B[p-1] is b_0 (since we print B[::-1]).
+
+Wait, `print(*B[::-1])` prints b_0, b_1, ..., b_{p-1}, so B[0] = b_{p-1}, B[p-1] = b_0. B is stored highest degree first.
+
+Let me write the interpolation code:
+
+```python
+p = int(sys.stdin.readline())
+A = list(map(int, sys.stdin.readline().split()))
+
+B = [0] * p  # B[k] = coefficient of x^(p-1-k), so B[0] is leading coeff
+
+# Lagrange interpolation
+# result polynomial coefficients, index = degree
+result = [0] * p
+
+for i in range(p):
+    if A[i] == 0:
+        continue
+    # Compute numerator polynomial: product of (x - j) for j != i
+    poly = [1]  # start with 1
+    for j in range(p):
+        if j == i:
+            continue
+        # multiply by (x - j)
+        new_poly = [0] * (len(poly) + 1)
+        for k in range(len(poly)):
+            new_poly[k+1] = (new_poly[k+1] + poly[k]) % p
+            new_poly[k] = (new_poly[k] - j * poly[k]) % p
+        poly = new_poly
+    # compute denominator
+    denom = 1
+    for j in range(p):
+        if j == i:
+            continue
+        denom = denom * (i - j) % p
+    inv_denom = pow(denom, p-2, p)
+    scale = A[i] * inv_denom % p
+    for k in range(p):
+        result[k] = (result[k] + scale * poly[k]) % p
+
+# result[k] = coefficient of x^k
+# B should be stored so that B[::-1] = [b_0, b_1, ..., b_{p-1}]
+# B[::-1][k] = b_k = result[k], so B[p-1-k] = result[k]
+# B[j] = result[p-1-j]
+B = [result[p-1-j] for j in range(p)]
+```

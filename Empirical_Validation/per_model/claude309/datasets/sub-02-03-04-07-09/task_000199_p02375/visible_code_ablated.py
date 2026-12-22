@@ -1,0 +1,115 @@
+        self.n = n
+        self.tree = [[] for _ in range(n)]
+        for e in edge:
+            self.tree[e[0] - 1].append(e[1] - 1)
+            self.tree[e[1] - 1].append(e[0] - 1)
+
+        self.root = root
+        self.parent = [None for _ in range(self.n)]
+        self.parent[root] = -1
+        self.depth = [None for _ in range(self.n)]
+        self.depth[root] = 0
+        self.order = []
+        self.order.append(root)
+        self.size = [1 for _ in range(self.n)]
+        stack = [root]
+        while stack:
+            node = stack.pop()
+            for adj in self.tree[node]:
+                    self.parent[adj] = node
+                    self.depth[adj] = self.depth[node] + 1
+                    self.order.append(adj)
+                    stack.append(adj)
+        for node in self.order[::-1]:
+            for adj in self.tree[node]:
+                    
+                self.size[node] += self.size[adj]
+
+        self.order = [None for _ in range(self.n)]
+        self.head = [None for _ in range(self.n)]
+        self.head[self.root] = self.root
+        self.next = [None for _ in range(self.n)]
+        stack = [self.root]
+        order = 0
+        [MASK]
+
+        res = []
+        while True:
+            u, v = v, u
+                res.append((self.order[self.head[v]], self.order[v] + 1))
+                v = self.parent[self.head[v]]
+                res.append((self.order[u] + edge, self.order[v] + 1))
+                 
+
+            
+
+        while True:
+            u, v = v, u
+                v = self.parent[self.head[v]]
+                 
+
+
+        self.n = n
+        self.tree = [0 for _ in range(n + 1)]
+
+        res = 0
+        while idx:
+            res += self.tree[idx]
+            idx -= idx & -idx
+         
+
+        while idx <= self.n:
+            self.tree[idx] += x
+            idx += idx & -idx
+
+         
+        res, tmp = 0, 2**((self.n).bit_length() - 1)
+        while tmp:
+                x -= self.tree[res + tmp]
+                res += tmp
+            tmp >>= 1
+           
+
+        self.bit1 = BinaryIndexedTree(n)
+        self.bit2 = BinaryIndexedTree(n)
+
+        self.bit1.add(lt, -x * (lt - 1))
+        self.bit1.add(rt, x * (rt - 1))
+        self.bit2.add(lt, x)
+        self.bit2.add(rt, -x)
+
+        rsum = self.bit2.sum(rt - 1) * (rt - 1) + self.bit1.sum(rt - 1)
+        lsum = self.bit2.sum(lt - 1) * (lt - 1) + self.bit1.sum(lt - 1)
+           
+
+
+import sys
+
+from operator import add
+
+  input()
+
+for i in range(N):
+    k, *c = map(int, input().split())
+    for j in range(k):
+        E.append((i + 1, c[j] + 1))
+
+t.setroot(0)
+t.heavylight_decomposition()
+
+
+
+  input()
+
+for _ in range(Q):
+    q, *p = map(int, input().split())
+        v, w = p
+        for lt, rt in t.range_hld(0, v, edge=True):
+            r.add(lt, rt, w)
+        s = 0
+        u, = p
+        for lt, rt in t.range_hld(0, u, edge=True):
+            s += r.sum(lt, rt)
+        res.append(s)
+
+print('\n'.join(map(str, res)))

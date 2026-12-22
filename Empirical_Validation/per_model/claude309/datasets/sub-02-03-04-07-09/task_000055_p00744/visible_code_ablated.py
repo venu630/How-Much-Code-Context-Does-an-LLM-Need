@@ -1,0 +1,80 @@
+"""
+重みなし2部マッチング問題
+"""
+import sys
+     
+
+import queue
+
+        self.V = v
+        self.inf = inf
+        self.G = [[] for _ in range(v)]
+        self.level = [0 for _ in range(v)]
+        self.iter = [0 for _ in range(v)]
+
+
+
+        self.G[from_].append({'to':to, 'cap':cap, 'rev':len(self.G[to])})
+        self.G[to].append({'to':from_, 'cap':0, 'rev':len(self.G[from_])-1})
+
+        self.level = [-1 for _ in range(self.V)]
+        self.level[s] = 0
+        que = queue.Queue()
+        que.put(s)
+        while not que.empty():
+            v = que.get()
+            for i in range(len(self.G[v])):
+                e = self.G[v][i]
+                    self.level[e['to']] = self.level[v] + 1
+                    que.put(e['to'])
+
+         
+        for i in range(self.iter[v], len(self.G[v])):
+            self.iter[v] = i
+            e = self.G[v][i]
+            
+                d = self.dfs(e['to'], t, min(f, e['cap'])) 
+                    e['cap'] -= d 
+                    self.G[e['to']][e['rev']]['cap'] += d
+                     
+
+         
+
+        flow = 0
+        [MASK]
+
+"""素因数分解"""
+    b = 2
+    fct = []
+    while b*b <= n:
+        while n % b == 0:
+            n //= b
+                fct.append(b)
+        b = b+1
+        fct.append(n)
+      
+         
+         
+     
+while True:
+    m,n = map(int,readline().split())
+        
+
+    network = Dinic(m+n+2)
+    source = 0
+    sink = m+n+1
+    blue = []
+    red = []
+    while len(blue) < m:
+        blue += list(map(int,readline().split()))
+    while len(red) < n:
+        red += list(map(int,readline().split()))
+    
+    for i in range(m):
+        for j in range(n):
+                network.add_edge(i+1,m+j+1,1)
+    for i in range(m):
+        network.add_edge(source,i+1,1)
+    for i in range(n):
+        network.add_edge(m+i+1,sink,1)
+    print(network.max_flow(source,sink))

@@ -1,0 +1,130 @@
+from collections import defaultdict,deque
+from heapq import heappush, heappop
+import sys
+import math
+import bisect
+import random
+     sys.stdin.readline()
+ sys.stdin.readline()
+     sys.stdin.readline()
+ sys.stdin.readline()
+         
+         
+         
+         
+
+sys.setrecursionlimit(1000000)
+
+    h,w = LI()
+    s = SR(h)
+    ans = 1
+                            ans = max(ans, abs(y-y_)+abs(x-x_))
+    print(ans)
+    
+
+
+            
+        su = []
+        sd = []
+        a = (r[0]-l[0],r[1]-l[1])
+            b = (x-l[0],y-l[1])
+            cro = cross(a,b)
+                su.append((x,y)) 
+                sd.append((x,y)) 
+
+        ind = (ir-il)/2 
+
+            c,d = direction(l,r,su[0])
+            p = su[0]
+                c_,d_ = direction(l,r,su[i])
+                    c,d = c_,d_
+                    p = su[i]
+            i = ir+ind 
+            k.append((tuple(p),i)) 
+            b = (l[0]-p[0],l[1]-p[1])
+            c = (p[0]-r[0],p[1]-r[1])
+            s1 = []
+            s2 = []
+                b_ = (x-p[0],y-p[1])
+                c_ = (x-r[0],y-r[1])
+                cro_b,cro_c = cross(b,b_),cross(c,c_)
+                
+                    
+                        s1.append((x,y))
+                        s2.append((x,y))
+            quickhull(l,p,s1,k,il,i) 
+            quickhull(r,p,s2,k,ir,i) 
+
+            c,d = direction(l,r,sd[0])
+            p = sd[0]
+                c_,d_ = direction(l,r,sd[i])
+                    c,d = c_,d_
+                    p = sd[i]
+            i = il+ind
+            k.append((tuple(p),i)) 
+            b = (l[0]-p[0],l[1]-p[1])
+            c = (p[0]-r[0],p[1]-r[1])
+            s1 = []
+            s2 = []
+                b_ = (x-p[0],y-p[1])
+                c_ = (x-r[0],y-r[1])
+                cro_b,cro_c = cross(b,b_),cross(c,c_)
+                
+                    
+                        s1.append((x,y))
+                        s2.append((x,y))
+            quickhull(l,p,s1,k,il,i) 
+            quickhull(p,r,s2,k,i,ir) 
+        k.sort(key = lambda x:x[1])
+         
+
+    
+         
+
+    
+        a = r[1]-l[1]
+        b = l[0]-r[0]
+           
+
+         
+    h,w = LI()
+    c = SR(h)
+    s = []
+                s.append([x,y])
+    n = len(s)
+    [MASK]
+    
+
+    n = I()
+
+    
+
+    n = I()
+
+    
+
+    n = I()
+
+    
+
+    n = I()
+
+    
+
+    n = I()
+
+    
+
+    n = I()
+
+    
+
+    n = I()
+
+    
+
+    n = I()
+
+    
+
+    B()

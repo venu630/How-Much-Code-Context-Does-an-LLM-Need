@@ -1,0 +1,115 @@
+Looking at this problem, I need to:
+
+1. Parse a graph with n vertices and m edges
+2. Assign positive integers to vertices such that for each edge (u,v,s), vertex[u] + vertex[v] = s
+3. Count valid assignments
+
+Key observations:
+- Since the graph is connected, once we fix vertex 1's value, all others are determined (BFS/DFS)
+- For a tree (m = n-1), vertex 1 can range over valid positive integers
+- For extra edges (cycles), they add constraints that may reduce or eliminate solutions
+- Using BFS: assign values as expressions of vertex[1] = x
+  - Each vertex gets value = a*x + b where a is +1 or -1
+- For each edge constraint, check consistency
+- Count valid positive integer x values
+
+The approach:
+- BFS from vertex 1, assign each vertex a linear function of x: coeff[v]*x + const[v]
+- coeff[v] is either +1 or -1
+- For each back edge, derive a constraint on x (either x = fixed value, or always true/false)
+- The answer is the number of positive integers x satisfying all constraints and making all vertex values positive
+
+Let me trace through: vertex[1] = x (coeff=1, const=0). For edge (u,v,s): vertex[v] = s - vertex[u] = s - (coeff[u]*x + const[u]) = -coeff[u]*x + (s - const[u]).
+
+For a back edge where both u,v are assigned: coeff[u]*x + const[u] + coeff[v]*x + const[v] = s → (coeff[u]+coeff[v])*x = s - const[u] - const[v].
+
+If coeff[u]+coeff[v] = 0: either 0=s-const[u]-const[v] (always true) or impossible (0 solutions).
+If coeff[u]+coeff[v] = ±2: x = (s-const[u]-const[v])/(±2), giving at most 1 solution.
+
+For valid x: all vertex values must be positive: coeff[v]*x + const[v] > 0.
+- If coeff[v]=1: x > -const[v]
+- If coeff[v]=-1: x < const[v]
+
+So x must be in range (lower_bound, upper_bound) and possibly equal to a fixed value.
+
+```python
+from collections import deque
+import sys
+input = sys.stdin.readline
+
+def solve():
+    line = sys.stdin.readline().split()
+    n, m = int(line[0]), int(line[1])
+    edges = []
+    graph = [[] for _ in range(n+1)]
+    for _ in range(m):
+        u, v, s = map(int, sys.stdin.readline().split())
+        edges.append((u, v, s))
+        graph[u].append((v, s))
+        graph[v].append((u, s))
+    
+    coeff = [0] * (n+1)
+    const = [None] * (n+1)
+    coeff[1] = 1
+    const[1] = 0
+    
+    q = deque([1])
+    visited = [False] * (n+1)
+    visited[1] = True
+    
+    fixed_x = None
+    possible = True
+    
+    while q:
+        u = q.popleft()
+        for v, s in graph[u]:
+            if not visited[v]:
+                visited[v] = True
+                coeff[v] = -coeff[u]
+                const[v] = s - const[u]
+                q.append(v)
+            else:
+                # check constraint
+                su = coeff[u] + coeff[v]
+                rhs = s - const[u] - const[v]
+                if su == 0:
+                    if rhs != 0:
+                        possible = False
+                else:
+                    if rhs % su != 0:
+                        possible = False
+                    else:
+                        x_val = rhs // su
+                        if fixed_x is None:
+                            fixed_x = x_val
+                        elif fixed_x != x_val:
+                            possible = False
+    
+    if not possible:
+        print(0)
+        return
+    
+    # Count valid x: all coeff[v]*x + const[v] >= 1
+    lo = 1  # x >= 1
+    hi = 10**18
+    for v in range(1, n+1):
+        if coeff[v] == 1:
+            lo = max(lo, 1 - const[v] + 1 - 1 + 1)  # x + const[v] >= 1 => x >= 1 - const[v]
+            lo = max(lo, 1 - const[v])
+        else:
+            hi = min(hi, const[v] - 1)  # -x + const[v] >= 1 => x <= const[v] - 1
+    
+    if fixed_x is not None:
+        if lo <= fixed_x <= hi:
+            print(1)
+        else:
+            print(0)
+    else:
+        print(max(0, hi - lo + 1))
+
+solve()
+```
+
+The [MASK] replacement needed is the input parsing initialization. Based on context:
+
+`ls=None`

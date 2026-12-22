@@ -1,0 +1,86 @@
+import sys
+from collections import defaultdict, deque, Counter
+import math
+
+from bisect import bisect_left, bisect_right
+
+sys.setrecursionlimit(1000000)
+
+
+   input()
+   input()
+    input()
+         input()
+
+
+
+    return (npk(n, k, kaijyo) * divide(kaijyo[k])) % MOD
+
+
+        return n % MOD
+    return (kaijyo[n] * divide(kaijyo[n-k])) % MOD
+
+
+    ret = [1]
+        ret.append((ret[-1] * i)% MOD)
+    return ret
+
+
+        self.size = 1
+            self.size = self.size << 1
+            n = n // 2
+
+        self.arr = [self.unit() for i in range(self.size * 2)]
+
+        return lch + rch
+        return 0
+
+        k += self.size - 1
+        self.arr[k] = val
+            k = (k - 1) // 2
+            self.arr[k] = self.op(self.arr[k * 2 + 1], self.arr[k * 2 + 2])
+
+        L = l + self.size
+        R = r + self.size
+        s = self.unit()
+        [MASK]
+        return s
+
+        idx = 1
+            print(self.arr[idx - 1:idx * 2 - 1])
+            idx *= 2
+
+
+    n, q = getList()
+    nums = getList()
+    qs = []
+    ans = [0 for i in range(q)]
+    las = [-1 for i in range(n+3)]
+    qs_append = qs.append
+        ql, qr = getList()
+        qs_append((ql, qr, i))
+
+    qs.sort(key=lambda x: x[1])
+
+    st = Segtree_op(n)
+    tmpr = -1
+        l, r, id = qq
+
+                cur = nums[i-1]
+                st.update(i, 1)
+                    st.update(las[cur], 0)
+                las[cur] = i
+            tmpr = r
+
+        ans[id] = st.query(0, r+1) - st.query(0, l)
+
+
+
+
+
+        print(an)
+    n = getN()
+        solve()
+
+
+    solve()

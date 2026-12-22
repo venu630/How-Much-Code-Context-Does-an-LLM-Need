@@ -1,0 +1,71 @@
+Looking at this problem, I need to understand the structure:
+
+1. We're finding the shortest common non-subsequence (SCNS) of two binary strings S and T.
+2. The approach uses dynamic programming where `dists[i][j]` = length of SCNS when we're at position i in S and j in T.
+
+The key insight: `dists[i][j]` represents the minimum length of a sequence that is NOT a subsequence of S[i:] and NOT a subsequence of T[j:].
+
+Base case: `dists[sn+1][tn+1] = 1` (any single character works when both are exhausted... wait, actually when both strings are empty, any non-empty sequence is a non-subsequence).
+
+Actually: `dists[sn+1][j] = 1` for any j (empty S means any single char is not a subsequence of S), similarly `dists[i][tn+1] = 1`.
+
+Wait, `dists[sn+1][tn+1] = 1` means when both are at end, we need length 1.
+
+The recurrence: To find SCNS from position (i,j), we try appending '0' or '1'. If we append bit b, the next positions are `sd[b][i]` and `td[b][j]`. We want the minimum over b of `1 + dists[sd[b][i]][td[b][j]]`.
+
+The BFS works backwards: starting from states where distance = 1 (terminal states), and expanding.
+
+Terminal states: `dists[sn+1][j] = 1` for all j, and `dists[i][tn+1] = 1` for all i.
+
+The MASK section should:
+1. Initialize terminal states with distance 1
+2. BFS/process states in order of increasing distance
+
+Looking at the code structure, `q` starts with `(sn+1, tn+1)` and `d=0`. The BFS processes states level by level.
+
+The mask replaces the BFS loop that computes all distances:
+
+```python
+    dists[sn+1][tn+1]=1
+    for i in range(sn+1):
+        dists[i][tn+1]=1
+        q.add((i,tn+1))
+    for j in range(tn+1):
+        dists[sn+1][j]=1
+        q.add((sn+1,j))
+    d=1
+    while q:
+        nq=set()
+        for (i,j) in q:
+            for bi in sb[0][i]+sb[1][i]:
+                for bj in tb[0][j]+tb[1][j]:
+                    if dists[bi][bj]==INF:
+                        dists[bi][bj]=d+1
+                        nq.add((bi,bj))
+        q=nq
+        d+=1
+```
+
+Wait, I need to think about the reverse BFS more carefully. `sb[b][i]` contains positions that transition TO i via bit b. So if `dists[ni][nj]` is known, then for any `(i,j)` where `sd[b][i]=ni` and `td[b][j]=nj`, we can update `dists[i][j]`.
+
+```python
+    dists[sn+1][tn+1]=1
+    for i in range(sn+1):
+        dists[i][tn+1]=1
+        q.add((i,tn+1))
+    for j in range(tn+1):
+        dists[sn+1][j]=1
+        q.add((sn+1,j))
+    d=1
+    while q:
+        nq=set()
+        for (ni,nj) in q:
+            for b in range(2):
+                for i in sb[b][ni]:
+                    for j in tb[b][nj]:
+                        if dists[i][j]==INF:
+                            dists[i][j]=d+1
+                            nq.add((i,j))
+        q=nq
+        d+=1
+```

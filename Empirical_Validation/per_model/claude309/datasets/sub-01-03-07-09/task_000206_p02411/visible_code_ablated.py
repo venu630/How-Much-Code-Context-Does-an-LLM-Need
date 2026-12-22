@@ -1,0 +1,60 @@
+
+
+
+    pi = 3.14159265358979323846264338
+
+        ptable = [0 for i in range(n+1)]
+        plist = []
+
+        for i in range(2, n+1):
+            if ptable[i]==0:
+                plist.append(i)
+                for j in range(i+i, n+1, i):
+                    ptable[j] = 1
+         
+
+        if b == 0:
+             
+          
+
+         
+
+        ans = []
+        for a in A:
+            c = 0
+            for j, row in enumerate(a):
+                c += row*B[j]
+            ans.append(c)
+         
+
+mymath = mymath()
+
+        l = list(l)
+        print(" ", end="")
+        for i, num in enumerate(l):
+            print(num, end="")
+            if i != len(l)-1:
+                print(" ", end="")
+        print()
+
+output = output()
+
+
+
+    A = []
+
+    while(True):
+        m, f, r = [int(x) for x in input().split()]
+        if (m == -1) and (f == -1) and (r == -1):
+            
+        else:
+            A.append([m,f,r])
+    
+    for i in A:
+        seiseki = i[0]+i[1]
+        if i[0]==-1 or i[1]==-1:
+            print("F")
+        [MASK]
+
+if __name__ == '__main__':
+    main()

@@ -1,0 +1,40 @@
+Looking at the code, I need to figure out what the [MASK] placeholder should be.
+
+The code processes spheres and needs to handle the case where one sphere contains another. The variable `U` is initialized as `[1]*N` and is used to mark which spheres are "active" (not contained within another sphere).
+
+Looking at the logic:
+- `U = [1]*N` marks all spheres initially as active
+- `C = [e for i, e in enumerate(C0) if U[i]]` filters out spheres where `U[i]` is 0
+- So the [MASK] section should mark spheres that are contained within other spheres as inactive (U[i] = 0)
+
+A sphere `i` is contained within sphere `j` if the distance between centers plus radius of `i` is less than or equal to radius of `j`:
+- sphere i is inside sphere j if: `dist(ci, cj) + ri <= rj`
+
+Also, looking at the `check` function that appears inside the loop but seems to be defined inline - wait, actually looking more carefully, the `check` function is referenced but not defined in the visible code. It must be defined in the [MASK] section or nearby.
+
+Actually, looking at the structure more carefully - the `check` function is used inside the `for j in range(i)` loop. It checks if two sphere cross-sections intersect at height z. The function uses `xi, yi, zi, ri, xj, yj, zj, rj` from the outer scope.
+
+The [MASK] needs to:
+1. Mark contained spheres (set U[i] = 0 for spheres inside other spheres)
+2. Define the `check` function
+
+Looking at the indentation and flow, the [MASK] replaces a block that:
+1. Iterates through spheres to find contained ones
+2. Defines the nested `check` function used later
+
+```python
+    for i in range(N):
+        xi, yi, zi, ri = C0[i]
+        for j in range(N):
+            if i == j:
+                continue
+            xj, yj, zj, rj = C0[j]
+            dd = ((xi-xj)**2 + (yi-yj)**2 + (zi-zj)**2)**.5
+            if dd + ri <= rj:
+                U[i] = 0
+                break
+    def check(z):
+        si = (ri**2 - (z - zi)**2)**.5
+        sj = (rj**2 - (z - zj)**2)**.5
+        return (xi - xj)**2 + (yi - yj)**2 <= (si + sj)**2
+```

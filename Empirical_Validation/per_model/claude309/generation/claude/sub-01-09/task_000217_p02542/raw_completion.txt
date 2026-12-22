@@ -1,0 +1,36 @@
+Looking at this problem, I need to find the maximum number of moves pieces can make on a board, moving only right or down.
+
+This is a min-cost max-flow problem where:
+- Each piece starts at its initial position
+- Pieces can move right or down
+- We want to maximize total moves
+
+The code uses a shortest path approach with edge reversal (successive shortest paths for min-cost flow).
+
+Looking at the structure:
+- `start` connects to nodes `N*M+i` for each egg (piece) `i`
+- Each cell connects to `goal`
+- The `cost` function handles edges between egg-nodes and cell-nodes
+
+The missing part should set up edges from each egg node (`N*M+i`) to reachable cells. Since pieces can move right or down, from egg `i` at position `(z0, w0)`, it can reach any cell `(z1, w1)` where `z1 >= z0` and `w1 >= w0` and there's a valid path (no obstacles blocking).
+
+Wait, but the cost function uses Manhattan distance `(z1-z0 + w1-w0)` which represents the number of moves. The flow model seems to be: each piece flows from start → egg_node → destination_cell → goal, and the cost of the egg_node → cell edge is `OVER - distance`, so minimizing total cost maximizes total moves.
+
+The missing code should add edges from each egg node to all reachable cells (cells reachable by moving only right/down without obstacles). But checking reachability with obstacles is complex.
+
+Looking more carefully: the cost function already handles the distance calculation. The edges from egg nodes to cells need to be added. Since pieces move right or down, a piece at `(z0, w0)` can reach `(z1, w1)` if `z1 >= z0` and `w1 >= w0`. But obstacles complicate this.
+
+However, given the simple cost structure (just Manhattan distance), it seems like the model might ignore intermediate obstacles and just connect all cells that are to the right and below. Let me check: the problem says pieces can't move through obstacles, but the flow model might handle this differently.
+
+Actually, looking at the structure - each piece independently moves, and the cost is the number of moves. The model connects each egg to all non-obstacle cells that are reachable (right/down from it). For simplicity in this model, it seems to connect to all cells `(z1, w1)` where `z1 >= z0`, `w1 >= w0`, and `MAP[z1][w1] != '#'`.
+
+But that ignores path obstacles. Given the constraints and the approach used, I think the intended solution connects egg nodes to all valid (non-obstacle) cells that are down-right of the egg:
+
+```python
+for i in range(EGGNUM):
+    z0, w0 = EGGS[i]
+    for z1 in range(z0, N):
+        for w1 in range(w0, M):
+            if MAP[z1][w1] != '#':
+                EDGE[N*M+i].add(M*z1+w1)
+```

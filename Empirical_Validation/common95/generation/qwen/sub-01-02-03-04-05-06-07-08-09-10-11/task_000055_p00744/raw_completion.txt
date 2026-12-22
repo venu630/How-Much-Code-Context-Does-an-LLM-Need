@@ -1,0 +1,119 @@
+```python
+"""
+重みなし2部マッチング問題
+"""
+class Dinic:
+    def __init__(self, n):
+        self.n = n
+        self.G = [[] for _ in range(n)]
+        self.level = [0] * n
+        self.iter = [0] * n
+
+    def add_edge(self, from_, to, cap):
+        self.G[from_].append({'to': to, 'cap': cap, 'rev': len(self.G[to])})
+        self.G[to].append({'to': from_, 'cap': 0, 'rev': len(self.G[from_]) - 1})
+
+    def bfs(self, s, t):
+        from collections import deque
+        self.level = [-1] * self.n
+        self.level[s] = 0
+        que = deque()
+        que.append(s)
+        while que:
+            v = que.popleft()
+            for e in self.G[v]:
+                if e['cap'] > 0 and self.level[e['to']] < 0:
+                    self.level[e['to']] = self.level[v] + 1
+                    que.append(e['to'])
+        return self.level[t] >= 0
+
+    def dfs(self, v, t, f):
+        if v == t:
+            return f
+        for i in range(self.iter[v], len(self.G[v])):
+            self.iter[v] = i
+            e = self.G[v][i]
+            if e['cap'] > 0 and self.level[v] < self.level[e['to']]:
+                d = self.dfs(e['to'], t, min(f, e['cap']))
+                if d > 0:
+                    e['cap'] -= d
+                    self.G[e['to']][e['rev']]['cap'] += d
+                    return d
+        return 0
+
+    def max_flow(self, s, t):
+        flow = 0
+        while self.bfs(s, t):
+            self.iter = [0] * self.n
+            f = self.dfs(s, t, float('inf'))
+            while f > 0:
+                flow += f
+                f = self.dfs(s, t, float('inf'))
+        return flow
+
+def prime_factors(n):
+    """素因数分解"""
+    fct = []
+    b = 2
+    while b * b <= n:
+        while n % b == 0:
+            fct.append(b)
+            n //= b
+        b += 1
+    if n > 1:
+        fct.append(n)
+    return fct
+
+import sys
+from collections import defaultdict
+
+input = sys.stdin.read
+data = input().split()
+
+idx = 0
+results = []
+
+while True:
+    m = int(data[idx])
+    n = int(data[idx+1])
+    idx += 2
+    if m == 0 and n == 0:
+        break
+    
+    blue_cards = []
+    for i in range(m):
+        blue_cards.append(int(data[idx]))
+        idx += 1
+    
+    red_cards = []
+    for i in range(n):
+        red_cards.append(int(data[idx]))
+        idx += 1
+    
+    # Build bipartite graph: blue cards on left, red cards on right
+    # Connect blue card i to red card j if gcd(blue[i], red[j]) > 1
+    
+    # Use max flow to find maximum matching
+    source = 0
+    sink = m + n + 1
+    network = Dinic(sink + 1)
+    
+    # Connect source to blue cards
+    for i in range(m):
+        network.add_edge(source, i + 1, 1)
+    
+    # Connect red cards to sink
+    for j in range(n):
+        network.add_edge(m + 1 + j, sink, 1)
+    
+    # Connect blue cards to red cards if they can be paired
+    for i in range(m):
+        for j in range(n):
+            if __import__('math').gcd(blue_cards[i], red_cards[j]) > 1:
+                network.add_edge(i + 1, m + 1 + j, 1)
+    
+    results.append(network.max_flow(source, sink))
+
+for res in results:
+    print(res)
+```

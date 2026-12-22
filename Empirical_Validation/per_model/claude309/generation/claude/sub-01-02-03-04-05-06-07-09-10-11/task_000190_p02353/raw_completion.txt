@@ -1,0 +1,59 @@
+Looking at the code, I need to find what goes in the `[MASK]` placeholder inside the `update_interval` method (based on context - it's between `_propagate_top_down` and `_propagate_bottom_up`).
+
+The pattern shows this is a lazy segment tree's range update operation. After propagating top-down, we need to apply the update to the range `[l, r)` and then propagate bottom-up.
+
+Looking at the structure:
+- `l` and `r` have been offset by `self.size`
+- We need to traverse from `l` to `r` and apply the lazy update
+
+The missing code should apply the update to the range. In a lazy segment tree range update, we traverse the range and apply the update function to each node in the range `[l, r)`:
+
+```python
+        while l < r:
+            if l & 1:
+                lazy[l] = comp(lazy[l], k)
+                data[l] = apply(data[l], k, 1)
+                l += 1
+            if r & 1:
+                r -= 1
+                lazy[r] = comp(lazy[r], k)
+                data[r] = apply(data[r], k, 1)
+            l >>= 1
+            r >>= 1
+```
+
+Wait, but looking at the method signature context - the `update_interval` method takes `l, r, x` (the value to update with). The variable `k` in the propagation loop seems to track segment size. Let me re-examine.
+
+Looking at the `_propagate_top_down` method, `k` starts as `self.size>>1` and is used as segment size. After propagation, `k=1` is set before `[MASK]`.
+
+The `[MASK]` should be the actual range update loop where we apply the update `x` to segments in `[l, r)`:
+
+```python
+        while l < r:
+            if l & 1:
+                lazy[l] = comp(lazy[l], x)
+                data[l] = apply(data[l], x, k)
+                l += 1
+            if r & 1:
+                r -= 1
+                lazy[r] = comp(lazy[r], x)
+                data[r] = apply(data[r], x, k)
+            l >>= 1
+            r >>= 1
+            k <<= 1
+```
+
+But `k=1` is set before this, and `k` should double as we go up. This makes sense for tracking segment lengths.
+
+        while l < r:
+            if l & 1:
+                lazy[l] = comp(lazy[l], x)
+                data[l] = apply(data[l], x, k)
+                l += 1
+            if r & 1:
+                r -= 1
+                lazy[r] = comp(lazy[r], x)
+                data[r] = apply(data[r], x, k)
+            l >>= 1
+            r >>= 1
+            k <<= 1

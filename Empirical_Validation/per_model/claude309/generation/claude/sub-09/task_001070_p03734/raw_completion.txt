@@ -1,0 +1,99 @@
+Looking at this problem, I need to find the maximum value from items where weights are in range [w1, w1+3].
+
+The key insight is that items have at most 4 distinct weights. I need to try all combinations of how many items to pick from each weight group.
+
+Since N ≤ 100, each group has at most 100 items. But trying all combinations naively would be too slow if we iterate over counts independently.
+
+Let me think: we have 4 weight groups. For each group, we can pick 0 to len(group) items. We want to maximize total value subject to total weight ≤ W.
+
+Since items in each group are sorted descending, picking the top k items from each group is optimal for a given count k.
+
+We can use prefix sums for each group's values, then iterate over counts for 3 groups and compute the max for the 4th... but that's still O(N^3) which is 100^3 = 10^6, feasible.
+
+Actually with 4 groups each up to 100 items, O(N^3) = 10^6 iterations is fine.
+
+Let me precompute prefix sums for each group, then iterate over counts for groups i, j, k and compute remaining capacity for group l.
+
+```python
+    wi, wj, wk, wl = vl.keys()
+    
+    # prefix sums for each weight group
+    def prefix(lst):
+        # lst[0] = 0, lst[1..] = values sorted desc
+        ps = [0] * (len(lst))
+        for i in range(1, len(lst)):
+            ps[i] = ps[i-1] + lst[i]
+        return ps
+    
+    pi = prefix(vl[wi])
+    pj = prefix(vl[wj])
+    pk = prefix(vl[wk])
+    pl = prefix(vl[wl])
+    
+    ni = len(pi) - 1
+    nj = len(pj) - 1
+    nk = len(pk) - 1
+    nl = len(pl) - 1
+    
+    for ci in range(ni + 1):
+        wi_w = wi * ci
+        if wi_w > W:
+            break
+        for cj in range(nj + 1):
+            wj_w = wi_w + wj * cj
+            if wj_w > W:
+                break
+            for ck in range(nk + 1):
+                wk_w = wj_w + wk * ck
+                if wk_w > W:
+                    break
+                rem = W - wk_w
+                # max items from wl group
+                cl = min(nl, rem // wl)
+                total_v = pi[ci] + pj[cj] + pk[ck] + pl[cl]
+                if total_v > ans:
+                    ans = total_v
+```
+
+This replaces the `[MASK]` placeholder. Let me verify with sample 1:
+- w1=2, items: [(2,1),(3,4),(4,10),(3,4)]
+- vl[2]=[0,1], vl[3]=[0,4,4], vl[4]=[0,10], vl[5]=[0]
+- Try ci=1(w=2), cj=0, ck=1(w=4): total_w=6, value=1+0+10=11 ✓
+
+The answer is:
+
+    wi, wj, wk, wl = vl.keys()
+    
+    def prefix(lst):
+        ps = [0] * len(lst)
+        for i in range(1, len(lst)):
+            ps[i] = ps[i-1] + lst[i]
+        return ps
+    
+    pi = prefix(vl[wi])
+    pj = prefix(vl[wj])
+    pk = prefix(vl[wk])
+    pl = prefix(vl[wl])
+    
+    ni = len(pi) - 1
+    nj = len(pj) - 1
+    nk = len(pk) - 1
+    nl = len(pl) - 1
+    
+    for ci in range(ni + 1):
+        wi_w = wi * ci
+        if wi_w > W:
+            break
+        for cj in range(nj + 1):
+            wj_w = wi_w + wj * cj
+            if wj_w > W:
+                break
+            for ck in range(nk + 1):
+                wk_w = wj_w + wk * ck
+                if wk_w > W:
+                    break
+                rem = W - wk_w
+                cl = min(nl, rem // wl) if wl > 0 else nl
+                total_v = pi[ci] + pj[cj] + pk[ck] + pl[cl]
+                if total_v > ans:
+                    ans = total_v

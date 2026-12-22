@@ -1,0 +1,49 @@
+Looking at the code, I need to understand what `max_flow_del` does when an edge is removed.
+
+When edge (u,v) is deleted:
+1. Remove it from the edge sets `ee[u]` and `ee[v]` (already done)
+2. Check if this edge was being used in the current flow (i.e., if u→v or v→u is in the residual graph in a way that indicates flow)
+3. If the edge was carrying flow, we need to reduce the flow by 1 and potentially reroute
+
+Looking at the flow structure:
+- `self.E` / `self.EE` seems to be the original edge set
+- `self.e` (local `e` in methods) seems to be the residual graph
+- Flow on edge u→v exists if v is in E[u] but u is NOT in e[v] (meaning the reverse edge was consumed)
+
+The `del_path_st` method tries to find an alternative path from u to v (to reroute flow), and if it can't, it needs to cancel the flow on that path.
+
+For `max_flow_del`, after removing edge (u,v) from `ee`:
+- If the edge was carrying flow (flow goes u→v: v in EE[u] and u not in e[v], or v→u: u in EE[v] and v not in e[u])
+- We need to handle both directions
+
+Looking at `del_path_st`: it tries to find a path from u to v in the residual graph. If found, it reroutes. If not found, it needs to cancel flow from s to u and from v to t, reducing R by 1.
+
+The `[MASK]` should handle the case where the deleted edge was carrying flow. We need to check both directions (u→v and v→u) and call `del_path_st` appropriately:
+
+```python
+        self.EE[u].remove(v)
+        self.EE[v].remove(u)
+        e = self.e
+        if u not in e[v]:
+            self.del_path_st(u, v, s, t)
+        elif v not in e[u]:
+            self.del_path_st(v, u, s, t)
+```
+
+Wait, looking more carefully at the residual graph convention: if edge u→v exists with capacity 1 and no flow, then v∈e[u] and u∈e[v] (both directions available). If flow goes u→v, then v∈e[u] is removed and u is added to e[v]... Actually let me re-read.
+
+In `max_flow`'s `f` function: when flow goes c→i, it removes i from e[c] (or adds c to e[i]). So flow u→v means: v removed from e[u], u added to e[v] (if u wasn't already there from original edge).
+
+So flow on u→v: v not in e[u] AND u in e[v] (as reverse).
+
+The deleted edge (u,v): check if it was carrying flow in either direction.
+
+```python
+        self.EE[u].remove(v)
+        self.EE[v].remove(u)
+        e = self.e
+        if v not in e[u] and u in e[v]:
+            self.del_path_st(u, v, s, t)
+        elif u not in e[v] and v in e[u]:
+            self.del_path_st(v, u, s, t)
+```

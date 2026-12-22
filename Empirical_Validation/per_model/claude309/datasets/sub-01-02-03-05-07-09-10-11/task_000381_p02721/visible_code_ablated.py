@@ -1,0 +1,71 @@
+sys.setrecursionlimit(10**7)
+     sys.stdin.readline()
+ input()
+ input()
+    if row <= 0:
+            
+    elif col == 1:
+            
+    else:
+        read_all= [LI()for _ in range(row)]
+         
+input()
+    if S[i] == 'o':
+        ok.append(i)
+    [MASK]
+    if S[i] == 'o':
+        if dp2[i+1] == 0:
+            dp2[i]=1
+        else:
+            if i+C+1 <= N-1:
+                dp2[i]=max(dp2[i+1],dp2[i+C+1]+1)
+            else:
+                dp2[i]=max(dp2[i+1],1)
+    else:
+        dp2[i]=dp2[i+1]
+    if dp[i] != now:
+        left.append(i)
+        now+=1
+    if dp2[i] != now:
+        right.append(i)
+        now+=1
+    if S[i] == 'o':
+        p=bisect_left(ok,i+C+1)
+        if p < len(ok):
+            ne[i]=ok[p]
+    if S[i] == 'o':
+        p=bisect_left(ok,i+1)
+        if p < len(ok):
+            neo[i]=ok[p]
+    p1=bisect_right(left,i-1)-1
+    p2=bisect_left(right,i+1)
+    if p1 == -1:
+        if p2 == len(right):
+            num=0
+        else:
+            num=dp2[right[p2]]
+    else:
+        if p2 == len(right):
+            num=dp[left[p1]]
+        else:
+            v1=left[p1]
+            v2=right[p2]
+            if v1 == v2:
+                num=dp[v1]+dp2[v2]-1
+            elif v2-v1 >= C+1:
+                num=dp[v1]+dp2[v2]
+            else:
+                nex=ne[v1]
+                if nex == -1:
+                    num=dp[v1]
+                elif nex == i:
+                    right=neo[nex]
+                    if right == -1:
+                        num=dp[v1]
+                    else:
+                        num=dp[v1]+dp2[right]
+                else:
+                    num=dp[v1]+dp2[nex]
+    if num < K:
+        ans.append(i)
+    print(a+1)

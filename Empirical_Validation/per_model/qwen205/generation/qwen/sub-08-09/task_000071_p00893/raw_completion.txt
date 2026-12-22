@@ -1,0 +1,243 @@
+```python
+from string import digits
+import sys
+readline = sys.stdin.readline
+write = sys.stdout.write
+def parse(S, mp):
+    cur = [0]
+    M = 32768
+
+    def transpose(m):
+        p, q = len(m), len(m[0])
+        res = [[0]*p for _ in range(q)]
+        for i in range(q):
+            for j in range(p):
+                res[i][j] = m[j][i] % M
+        return q, p, res
+
+    def submatrix(m, a, b):
+        p, q = len(m), len(m[0])
+        qa, qb = len(a), len(b)
+        res = [[0]*qb for _ in range(qa)]
+        for i in range(qa):
+            for j in range(qb):
+                res[i][j] = m[a[i]-1][b[j]-1] % M
+        return qa, qb, res
+
+    def neg(m0):
+        p0, q0 = len(m0), len(m0[0])
+        res = [[0]*q0 for _ in range(p0)]
+        for i in range(p0):
+            for j in range(q0):
+                res[i][j] = (-m0[i][j]) % M
+        return p0, q0, res
+
+    def emul(k, m):
+        p, q = len(m), len(m[0])
+        res = [[0]*q for _ in range(p)]
+        k %= M
+        for i in range(p):
+            for j in range(q):
+                res[i][j] = (k * m[i][j]) % M
+        return p, q, res
+
+    def mul(m0, m1):
+        p0, q0 = len(m0), len(m0[0])
+        p1, q1 = len(m1), len(m1[0])
+        k0 = m0[0][0] if p0 == q0 == 1 else None
+        k1 = m1[0][0] if p1 == q1 == 1 else None
+        
+        if k0 is not None:
+            if k1 is not None:
+                return 1, 1, [[(k0 * k1) % M]]
+            return emul(k0, m1)
+        elif k1 is not None:
+            return emul(k1, m0)
+
+        assert q0 == p1, "Matrix multiplication dimension mismatch"
+        res = [[0]*q1 for _ in range(p0)]
+        for i in range(p0):
+            for j in range(q1):
+                s = 0
+                for k in range(q0):
+                    s = (s + m0[i][k] * m1[k][j]) % M
+                res[i][j] = s
+        return p0, q1, res
+
+    def add(m0, m1):
+        p0, q0 = len(m0), len(m0[0])
+        p1, q1 = len(m1), len(m1[0])
+        assert p0 == p1 and q0 == q1, "Matrix addition dimension mismatch"
+        res = [[0]*q0 for _ in range(p0)]
+        for i in range(p0):
+            for j in range(q0):
+                res[i][j] = (m0[i][j] + m1[i][j]) % M
+        return p0, q0, res
+
+    def sub(m0, m1):
+        p0, q0 = len(m0), len(m0[0])
+        p1, q1 = len(m1), len(m1[0])
+        assert p0 == p1 and q0 == q1, "Matrix subtraction dimension mismatch"
+        res = [[0]*q0 for _ in range(p0)]
+        for i in range(p0):
+            for j in range(q0):
+                res[i][j] = (m0[i][j] - m1[i][j]) % M
+        return p0, q0, res
+
+    def matrix():
+        nonlocal cur
+        assert S[cur] == '['
+        cur[0] += 1
+        
+        R = []
+        r = 0
+        while True:
+            row = []
+            while True:
+                _, _, v = expr()
+                row.append((_, _, _, _, v))
+                if S[cur[0]] == ' ':
+                    cur[0] += 1
+                else:
+                    break
+            R.append(row)
+            r += 1
+            if S[cur[0]] == ';':
+                cur[0] += 1
+            else:
+                break
+        
+        assert S[cur[0]] == ']'
+        cur[0] += 1
+        
+        # Validate row dimensions and compute final matrix
+        if r == 0:
+            return 0, 0, []
+        
+        # Get number of columns in first row
+        if len(R[0]) == 0:
+            return 0, 0, []
+        
+        # Flatten nested matrices
+        flat_rows = []
+        for row in R:
+            flat_row = []
+            for r0, c0, p, q, v in row:
+                flat_row.extend(v)
+            flat_rows.append(flat_row)
+        
+        # Check column consistency
+        cols = len(flat_rows[0])
+        for row in flat_rows:
+            assert len(row) == cols, "Inconsistent matrix columns"
+        
+        return len(flat_rows), cols, flat_rows
+
+    def number():
+        nonlocal cur
+        start = cur[0]
+        while S[cur[0]] in digits:
+            cur[0] += 1
+        v = int(S[start:cur[0]]) % M
+        return 1, 1, [[v]]
+
+    def factor():
+        nonlocal cur
+        s = False
+        while S[cur[0]] == '-':
+            s = not s
+            cur[0] += 1
+        
+        c = S[cur[0]]
+        if c == '(':
+            cur[0] += 1
+            r, c, res = expr()
+            assert S[cur[0]] == ')'
+            cur[0] += 1
+        elif c == '[':
+            r, c, res = matrix()
+        elif c in digits:
+            r, c, res = number()
+        else:
+            # variable
+            var = S[cur[0]]
+            cur[0] += 1
+            r, c, res = mp[var]
+        
+        while S[cur[0]] in "('":
+            if S[cur[0]] == "'":
+                t = False
+                while S[cur[0]] == "'":
+                    t = not t
+                    cur[0] += 1
+                if t:
+                    r, c, res = transpose(res)
+            else:
+                # index
+                assert S[cur[0]] == '('
+                cur[0] += 1
+                _, _, a = expr()
+                assert S[cur[0]] == ','
+                cur[0] += 1
+                _, _, b = expr()
+                assert S[cur[0]] == ')'
+                cur[0] += 1
+                r, c, res = submatrix(res, a[0], b[0])
+        
+        return neg(res) if s else (r, c, res)
+
+    def term():
+        nonlocal cur
+        r = factor()
+        while S[cur[0]] == '*':
+            cur[0] += 1
+            r1 = factor()
+            r, c, res = mul(r[2], r1[2])
+            r = (r, c, res)
+        return r
+
+    def expr():
+        nonlocal cur
+        r = term()
+        while S[cur[0]] in '+-':
+            op = S[cur[0]]
+            cur[0] += 1
+            r1 = term()
+            if op == '+':
+                r, c, res = add(r[2], r1[2])
+            else:
+                r, c, res = sub(r[2], r1[2])
+            r = (r, c, res)
+        return r
+    
+    return expr()
+
+def solve():
+    N = int(readline())
+    if N == 0:
+        return False
+    
+    mp = {}
+    for i in range(N):
+        line = readline().strip()
+        # Parse assignment: var = expr.
+        eq_pos = line.index('=')
+        var = line[eq_pos-1]
+        expr_str = line[eq_pos+1:-2]  # Remove '.\n'
+        
+        # Parse expression
+        S = expr_str
+        r, c, res = parse(S, mp)
+        mp[var] = (r, c, res)
+        
+        # Output the result
+        for row in res:
+            write(" ".join(map(str, row)))
+            write("\n")
+    write("-"*5)
+    write("\n")
+    return True
+
+while solve():
+    pass
+```

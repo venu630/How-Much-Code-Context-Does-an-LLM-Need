@@ -1,0 +1,61 @@
+The previous module produced inputs for the slime problem, but the reference program solves a different task, so every input failed at the first `int` parse.
+
+**What the reference actually reads.** It is a fuel-refill shortest-path solver (ABC143 E style):
+- Line 1: `N M L` (number of towns, number of roads, tank capacity).
+- Next M lines: `A B C`, a road between towns A and B with fuel cost C.
+- Next line: `Q`.
+- Next Q lines: query pairs `s t`.
+
+The generator now emits that format, so the earlier `# MASK_UNREACHABLE` claim no longer applies and the marker is removed.
+
+**How the region is reached.** The loop at lines 81-90 runs whenever a query's start town has at least one edge.
+
+**Avoiding the timeout.** That inner search does not mark visited towns until the whole search ends, so it can bounce back and forth along edges. To keep it fast:
+- N is kept at 8 or less.
+- Most edge costs are at least about L/3, which limits the search depth to about 3.
+- Some edges cost more than L, which still exercises the `continue` branch at line 86.
+
+```python
+from hypothesis import strategies as st
+
+EXAMPLES = [
+    "3 2 5\n1 2 3\n2 3 3\n2\n3 2\n1 3\n",
+    "4 0 1\n1\n2 1\n",
+    "5 4 4\n1 2 2\n2 3 2\n3 4 3\n4 5 2\n4\n1 5\n5 1\n2 4\n3 1\n",
+    "2 1 10\n1 2 10\n2\n1 2\n2 1\n",
+    "2 1 5\n1 2 6\n2\n1 2\n2 1\n",
+    "4 3 9\n1 2 3\n2 3 3\n3 4 3\n3\n1 4\n4 1\n2 4\n",
+    "4 6 6\n1 2 2\n1 3 3\n1 4 7\n2 3 2\n2 4 4\n3 4 6\n4\n1 4\n4 1\n2 3\n3 2\n",
+    "6 5 3\n1 2 1\n2 3 2\n3 4 3\n4 5 4\n5 6 1\n5\n1 6\n6 1\n1 4\n3 5\n2 6\n",
+]
+
+
+@st.composite
+def _graph(draw):
+    n = draw(st.integers(2, 8))
+    L = draw(st.integers(1, 60))
+    pairs = [(a, b) for a in range(1, n + 1) for b in range(a + 1, n + 1)]
+    chosen = draw(st.lists(st.sampled_from(pairs), unique=True,
+                           min_size=1, max_size=len(pairs)))
+    lo = max(1, (L + 2) // 3)
+    edges = []
+    for a, b in chosen:
+        big = draw(st.integers(0, 5))
+        if big == 0:
+            c = draw(st.integers(L + 1, L + 50))
+        else:
+            c = draw(st.integers(lo, L))
+        edges.append((a, b, c))
+    qpairs = [(s, t) for s in range(1, n + 1) for t in range(1, n + 1) if s != t]
+    qs = draw(st.lists(st.sampled_from(qpairs), unique=True,
+                       min_size=1, max_size=min(len(qpairs), 20)))
+    lines = [f"{n} {len(edges)} {L}"]
+    lines += [f"{a} {b} {c}" for a, b, c in edges]
+    lines.append(str(len(qs)))
+    lines += [f"{s} {t}" for s, t in qs]
+    return "\n".join(lines) + "\n"
+
+
+def inputs():
+    return _graph()
+```

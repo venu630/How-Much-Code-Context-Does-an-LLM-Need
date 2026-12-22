@@ -1,0 +1,47 @@
+Looking at this problem, I need to find the maximum sum of |rx-bx| + |ry-by| for paired red and blue balls.
+
+Key insight: |rx-bx| + |ry-by| = max over signs s1,s2 in {-1,+1} of s1*(rx-bx) + s2*(ry-by)
+
+So for each pair of signs (s1, s2), the contribution is s1*rx + s2*ry - s1*bx - s2*by.
+
+This means we can model this as a min-cost max-flow problem where we want to maximize the total score. We negate costs to convert to min-cost.
+
+The 4 combinations of signs give 4 "channels" between each red node and each blue node through intermediate nodes.
+
+Looking at the code structure, there are 4 intermediate nodes (indices n+1 to n+4, i.e., n2-4 to n2-1 roughly), one for each sign combination:
+- (s1=+1, s2=+1): cost for red = rx+ry, cost for blue = -(bx+by)
+- (s1=+1, s2=-1): cost for red = rx-ry, cost for blue = -(bx-by)  
+- (s1=-1, s2=+1): cost for red = -rx+ry, cost for blue = -(-bx+by)
+- (s1=-1, s2=-1): cost for red = -rx-ry, cost for blue = -(-bx-by)
+
+The [MASK] is inside the `while remain:` loop of a min-cost flow (Bellman-Ford or SPFA based). Given the structure with `while v != s:` appearing twice (once for updating flow, once for updating potentials/costs), this looks like a shortest path augmentation.
+
+The missing code appears to be the shortest path / distance initialization and computation part of the min-cost flow algorithm. Given the context of the while loop finding augmenting paths, the mask likely initializes distances and runs Bellman-Ford/SPFA, then finds the shortest path distance.
+
+Based on the surrounding code pattern with `remain`, `ans`, path tracing with `while v != s`, the [MASK] should be the SPFA/Bellman-Ford initialization and main loop that computes shortest distances from source `s` to all nodes, enabling path augmentation.
+
+The most likely replacement for [MASK] in a standard min-cost flow implementation's augmentation loop:
+
+```python
+dist = [INF] * n2
+dist[s] = 0
+in_queue = [False] * n2
+prev_v = [-1] * n2
+prev_e = [-1] * n2
+queue = [s]
+in_queue[s] = True
+while queue:
+    v = queue.pop(0)
+    in_queue[v] = False
+    for i, (to, cap, cost, _) in enumerate(links[v]):
+        if cap > 0 and dist[v] + cost < dist[to]:
+            dist[to] = dist[v] + cost
+            prev_v[to] = v
+            prev_e[to] = i
+            if not in_queue[to]:
+                queue.append(to)
+                in_queue[to] = True
+if dist[t] == INF:
+    break
+d = dist[t]
+```

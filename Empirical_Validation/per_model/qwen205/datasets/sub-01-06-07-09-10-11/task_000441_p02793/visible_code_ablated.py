@@ -1,0 +1,88 @@
+input = sys.stdin.readline
+getS=lambda:.strip()
+getN=lambda:int()
+getList=lambda:list(map(int,.split()))
+getZList=lambda: [int(x)-1for x in .split()]
+INF = float("inf")
+MOD = 10**9 + 7
+divide = lambda x: pow(x, MOD-2, MOD)
+def gcd(a, b):
+    while b: a,b=b,a%b
+     
+def isPrimeMR(n):
+    d=n-1
+    d=d// (d&-d)
+    L= [2]
+    for a in L:
+        t=d
+        y=pow(a,t,n)
+        if y == 1: 
+        while y != n - 1:
+            y= (y*y)%n
+            if y == 1 or t == n - 1:  
+            t<<=1
+     
+def findFactorRho(n):
+    m=1<<n.bit_length()//8
+    for c in range(1, 99):
+        f=lambda x: (x*x+c)%n
+        y,r,q,g=2,1,1,1
+        while g == 1:
+            x=y
+            for i in range(r):
+                y=f(y)
+            k=0
+            while k < r and g == 1:
+                ys=y
+                for i in range(min(m, r - k)):
+                    y=f(y)
+                    q=q*abs(x-y)%n
+                g=gcd(q,n)
+                k+=m
+            r<<=1
+        if g == n:
+            g=1
+            while g == 1:
+                ys=f(ys)
+                g=gcd(abs(x-ys),n)
+        if g < n:
+            if isPrimeMR(g):
+                 
+            elif isPrimeMR(n // g):
+                 
+             
+def primeFactor(n):
+    i=2
+    ret= {}
+    rhoFlg=0
+    [MASK]
+    if n > 1: ret[n]=1
+    if rhoFlg: ret= {x:ret[x]for x in sorted(ret)}
+     
+def solve():
+    n=getN()
+    nums=getList()
+    d=dict()
+    for num in nums:
+        res=primeFactor(num)
+        for k, v in res.items():
+            if k not in d:
+                d[k]=v
+            elif d[k] < v:
+                d[k]=v
+    big=1
+    for k, v in d.items():
+        big*=pow(k,v,MOD)
+        big%=MOD
+    ans=0
+    for num in nums:
+        ans+=big*divide(num)
+        ans%=MOD
+    
+def main():
+    n=getN()
+    for _ in range(n):
+        solve()
+    
+if __name__ == "__main__":
+    solve()

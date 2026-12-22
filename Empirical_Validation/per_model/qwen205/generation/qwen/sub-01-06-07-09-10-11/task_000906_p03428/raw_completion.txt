@@ -1,0 +1,114 @@
+Looking at the code structure, this appears to be a computational geometry problem involving Voronoi diagrams and convex hulls. The problem is about finding the probability that a random point in a large circle falls into each hole (point), where Snuke moves to the nearest hole.
+
+Key observations:
+1. For a very large radius R, the probability is proportional to the area of the Voronoi cell for each point within the circle
+2. For points on the convex hull, their Voronoi cells extend to infinity, but we're intersecting with a large circle
+3. The sample output shows some points have 0 probability, indicating they're inside the convex hull
+
+Looking at the incomplete `get_convex_hull` function and `calc_deg` function, this is computing the convex hull and then calculating angles for points on the hull.
+
+The missing part is in the `get_convex_hull` function after the first pass (lower hull). This is a standard Andrew's monotone chain algorithm that needs to build the upper hull as well.
+
+The pattern shows:
+- First loop builds lower hull from left to right
+- Then it should build upper hull from right to left
+- The `[MASK]` is where the upper hull construction happens
+
+Looking at the code structure:
+```python
+t=size_convex_hull
+[MASK]
+```
+
+This suggests we need to build the upper hull starting from the second-to-last point going backwards, and we need to avoid duplicating the first and last points.
+
+The standard Andrew's algorithm continues like this:
+
+```python
+t = size_convex_hull
+for i in range(n-2, -1, -1):
+    while size_convex_hull > t:
+        v_cur = sub(ch[-1], ch[-2])
+        v_new = sub(points[i], ch[-2])
+        if det(v_cur, v_new) > 0:
+            break
+        size_convex_hull -= 1
+        ch.pop()
+    ch.append(points[i])
+    size_convex_hull += 1
+```
+
+But looking at the existing code, it seems to use `size_convex_hull` as a counter, and the condition in the while loop checks `det(v_cur, v_new) > 0` for counter-clockwise turns.
+
+Actually, looking more carefully at the existing while condition: `if det(v_cur, v_new) > 0:` followed by popping, this suggests it's removing points when the turn is counter-clockwise (for a lower hull we want clockwise turns, so we remove counter-clockwise ones).
+
+For the upper hull, we want the opposite - we want to remove clockwise turns (keep counter-clockwise), so the condition should be `det(v_cur, v_new) < 0`.
+
+But looking at the sample output and the `calc_deg` function signature, this seems to be computing angles for convex hull vertices.
+
+Given the code structure and the fact that `t=size_convex_hull` is saved before the second pass, the missing code should be the upper hull construction:
+
+```python
+for i in range(n-2, -1, -1):
+    while size_convex_hull > t:
+        v_cur = sub(ch[-1], ch[-2])
+        v_new = sub(points[i], ch[-2])
+        if det(v_cur, v_new) > 0:
+            break
+        size_convex_hull -= 1
+        ch.pop()
+    ch.append(points[i])
+    size_convex_hull += 1
+```
+
+But wait, looking at the existing code, the while loop condition is `while size_convex_hull > 1:` in the first pass, and it pops when `det > 0`. This suggests it's building a convex hull where we want left turns (counter-clockwise) to be kept, so we remove right turns (clockwise) which would have `det < 0`.
+
+Actually, the standard approach is:
+- For lower hull: process left to right, keep only left turns (det > 0)
+- For upper hull: process right to left, keep only left turns (det > 0)
+
+But the code has `if det(v_cur, v_new) > 0:` followed by breaking the loop (not popping). This is confusing.
+
+Looking again: the code says:
+```python
+if det(v_cur, v_new) > 0:
+    
+size_convex_hull-=1
+ch.pop()
+```
+
+The `if` block is empty, so if `det > 0`, it does nothing and continues to pop. That doesn't make sense.
+
+Actually, looking at the indentation, it seems like the `if det > 0:` should have a `break` statement, and the popping should happen in the `else` case or when the condition is false.
+
+Given the context and standard convex hull algorithms, the missing code for the upper hull should be:
+
+```python
+for i in range(n-2, -1, -1):
+    while size_convex_hull > t:
+        v_cur = sub(ch[-1], ch[-2])
+        v_new = sub(points[i], ch[-2])
+        if det(v_cur, v_new) > 0:
+            break
+        size_convex_hull -= 1
+        ch.pop()
+    ch.append(points[i])
+    size_convex_hull += 1
+```
+
+But looking at the sample output where some points have 0 probability, this suggests only convex hull points have non-zero probability, which matches the algorithm.
+
+Given the code structure and the fact that we need to complete the convex hull algorithm, the missing code is:
+
+```python
+for i in range(n-2, -1, -1):
+    while size_convex_hull > t:
+        v_cur=sub(ch[-1],ch[-2])
+        v_new=sub(points[i],ch[-2])
+        if det(v_cur, v_new) > 0:
+            break
+        size_convex_hull-=1
+        ch.pop()
+    ch.append(points[i])
+    size_convex_hull+=1
+```

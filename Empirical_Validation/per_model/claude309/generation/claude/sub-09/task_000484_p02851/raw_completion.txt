@@ -1,0 +1,47 @@
+Looking at the code, I need to understand what's happening in the `K <= N` branch.
+
+The approach transforms the problem: we need subsequences A[l..r] where `(sum) % K == (r - l + 1)` (length). 
+
+The prefix sum mod K is stored in `v[i]`. Then `u[i] = (v[i] - i) % K`. We need pairs `(l, r)` where `l < r` (0-indexed prefix array) such that `u[l] == u[r]`, which means `(v[r] - v[l]) % K == (r - l) % K`, i.e., the sum of elements from l to r-1 mod K equals the length r-l.
+
+So we need to count pairs with equal `u` values.
+
+In the `K <= N` branch, the code uses a sliding window approach. It initializes with the first `K` elements of `u` (indices 0 to K-1), then slides the window.
+
+Looking at the initialization:
+- `s = u[:K]` - first K elements
+- Counter is built for these K elements
+- `ans += (current_count[u[0]] - 1)` - counts pairs involving index 0 with indices 1..K-1
+
+The sliding window seems to process each starting index, counting how many elements in the window `[i, i+K-1]` match `u[i]`, then slide.
+
+Actually, looking more carefully: for each index `i`, we want to count how many `j > i` with `j <= i + K - 1` (since if `j - i >= K`, then `(j-i) % K == 0` but we need `u[i] == u[j]` meaning `(sum) % K == length % K`... wait, actually `u[i] = (v[i] - i) % K` so equal `u` values mean the difference is divisible by K, but length could be any multiple of K too.
+
+Wait - we need ALL pairs with equal `u` values, not just within a window. So the `K <= N` branch must be doing something else...
+
+Actually for `K <= N`, since there are N+1 values of `u` each in `[0, K-1]`, by pigeonhole there are many repeats. The sliding window of size K ensures we count each pair exactly once by only counting pairs within distance K? No, that's wrong too.
+
+Re-reading: the answer counts ALL pairs. For `K > N`, simple counting works. For `K <= N`, we need the same but efficiently.
+
+The sliding window approach: maintain a window of size K, slide it, and for each new position added, count how many existing elements in the window match it.
+
+The mask should slide the window: remove `u[i]`, add `u[i+K]`, and count matches for `u[i+1]`.
+
+```python
+        for i in range(1, N+1-K+1):
+            counter.decrement(u[i-1])
+            counter.add(u[i+K-1])
+            current_count = counter.get_dict()
+            val = u[i]
+            if val in current_count:
+                ans += (current_count[val] - 1)
+        
+        for i in range(N+1-K+1, N+1):
+            counter.decrement(u[i-1])
+            current_count = counter.get_dict()
+            val = u[i]
+            if val in current_count:
+                ans += (current_count[val] - 1)
+        
+        ans //= 2
+```

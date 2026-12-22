@@ -1,0 +1,152 @@
+EPS = 10**(-9)
+    return abs(a-b)<EPS
+    ret=0
+    n=len(v)
+    for j in range(n):
+        ret+=abs(v[j])**i
+    return math.pow(ret,1/i)
+    """
+    ベクトルクラス
+    対応演算子
+    +  : ベクトル和 
+    -  : ベクトル差
+    *  : スカラー倍、または内積
+    /  : スカラー除法
+    ** : 外積
+    += : ベクトル和
+    -= : ベクトル差
+    *= : スカラー倍
+    /= : スカラー除法
+    メソッド
+    self.norm(i) : L{i}ノルムを計算
+    """
+        n=len(self)
+        ret= [0]*n
+        for i in range(n):
+            ret[i]=super().__getitem__(i)+other.__getitem__(i)
+        return self.__class__(ret)
+        n=len(self)
+        ret= [0]*n
+        for i in range(n):
+            ret[i]=other.__getitem__(i)+super().__getitem__(i)
+        return self.__class__(ret)
+        n=len(self)
+        for i in range(n):
+            self[i]+=other.__getitem__(i)
+        return self
+        n=len(self)
+        ret= [0]*n
+        for i in range(n):
+            ret[i]=super().__getitem__(i)-others.__getitem__(i)
+        return self.__class__(ret)
+        n=len(self)
+        for i in range(n):
+            self[i]-=other.__getitem__(i)
+        return self
+        n=len(self)
+        ret= [0]*n
+        for i in range(n):
+            ret[i]=others.__getitem__(i)-super().__getitem__(i)
+        return self.__class__(ret)
+        n=len(self)
+        [MASK]
+        n=len(self)
+            ret=0
+            for i in range(n):
+                ret+=super().__getitem__(i)*other.__getitem__(i)
+            return ret
+            ret= [0]*n
+            for i in range(n):
+                ret[i]=super().__getitem__(i)*other
+            return self.__class__(ret)
+        """
+        ベクトルのスカラー除法
+        Vector/scalar
+        """
+        n=len(self)
+        ret= [0]*n
+        for i in range(n):
+            ret[i]=super().__getitem__(i)/other
+        return self.__class__(ret)
+        """
+        L{i}ノルム
+        self.norm(i)
+        """
+        return norm(self,i)
+        """
+        外積
+        self**other
+        """
+        n=len(self)
+        ret= [0]*3
+        x=self[:]
+        y=other[:]
+            x.append(0)
+            y.append(0)
+            for i in range(3):
+                ret[0],ret[1],ret[2]=x[1]*y[2]-x[2]*y[1],x[2]*y[0]-x[0]*y[2],x[0]*y[1]-x[1]*y[0]
+            ret=Vector(ret)
+                return ret
+                return ret
+    """
+    線分クラス
+    """
+        self.v1=v1
+        self.v2=v2
+        return norm(self.v1-self.v2)
+        dist=norm(self.v2-self.v1)
+            return (self.v2-self.v1)/dist
+            return False
+        unit_vec=self.get_unit_vec()
+        t=unit_vec*(vector-self.v1)
+        return self.v1+t*unit_vec
+        return is_equal(0,self.get_unit_vec()*other.get_unit_vec())
+        return is_equal(0,self.get_unit_vec()**other.get_unit_vec())
+        projection=self.projection(vector)
+        v=projection-vector
+        return projection+vector
+        proj=self.projection(vector)
+            return False
+            n=len(self.v1)
+            f=True
+            for i in range(n):
+                f&= ((self.v1[i]<=vector[i]<=self.v2[i])or (self.v2[i]<=vector[i]<=self.v1[i]))
+            return f
+            proj=self.projection(other)
+                return norm(proj-other)
+                ret= []
+                ret.append(norm(self.v1-other))
+                ret.append(norm(self.v2-other))
+                return min(ret)
+        """
+        線分に対して点が反時計回りの位置にある(1)か時計回りの位置にある(-1)か線分上にある(0)か
+        """
+        direction=self.v2-self.v1
+        v=vector-self.v1
+            return 0
+            cross=direction**v
+                return 1
+                return-1
+        ccw12=self.ccw(segment.v1)
+        ccw13=self.ccw(segment.v2)
+        ccw20=segment.ccw(self.v1)
+        ccw21=segment.ccw(self.v2)
+            return True
+                return True
+                return False
+    """
+    直線クラス
+    """
+        proj=self.projection(vector)
+        return is_equal(norm(proj-vector),0)
+q=int(input())
+P0s,P1s,P2s,P3s = [0]*q,[0]*q,[0]*q,[0]*q
+for i in range(q):
+    tmp=list(map(int,input().split()))
+    P0s[i],P1s[i],P2s[i],P3s[i]=Vector(tmp[0:2]),Vector(tmp[2:4]),Vector(tmp[4:6]),Vector(tmp[6:8])
+for i in range(q):
+    p0,p1,p2,p3=P0s[i],P1s[i],P2s[i],P3s[i]
+    S1=Segment(p0,p1)
+    S2=Segment(p2,p3)
+        print(1)
+        print(0)

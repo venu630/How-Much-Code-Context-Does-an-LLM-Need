@@ -1,0 +1,111 @@
+import math,string,itertools,fractions,heapq,collections,re,array,bisect,sys,random,time,queue,copy
+
+sys.setrecursionlimit()
+inf=10**20
+mod=10**9+7
+dd=[(-1,0),(0,1),(1,0),(0,-1)]
+ddn=[(-1,0),(-1,1),(0,1),(1,1),(1,0),(1,-1),(0,-1),(-1,-1)]
+
+return [int(x) for x in sys.stdin.readline().split()]
+return [int(x)-1 for x in sys.stdin.readline().split()]
+return int(sys.stdin.readline())
+return sys.stdin.readline().split()
+return input()
+
+  
+      
+
+         
+         
+         
+         
+
+  for i in range(h):
+    [MASK]
+
+  for i in range(h)[::-1]:
+    for j in range(w)[::-1]:
+      if s[i][j]=='#':
+        
+        continue
+
+      if i==h-1:
+        
+
+      if j==w-1:
+        
+
+      if i!=h-1 and j!=w-1:
+        
+        
+
+  
+  for i in range(h):
+    for j in range(w):
+      
+
+  return ans
+
+print(main())
+import math,string,itertools,fractions,heapq,collections,re,array,bisect,sys,random,time,queue,copy
+
+sys.setrecursionlimit()
+inf=10**20
+mod=10**9+7
+dd=[(-1,0),(0,1),(1,0),(0,-1)]
+ddn=[(-1,0),(-1,1),(0,1),(1,1),(1,0),(1,-1),(0,-1),(-1,-1)]
+
+return [int(x) for x in sys.stdin.readline().split()]
+return [int(x)-1 for x in sys.stdin.readline().split()]
+return int(sys.stdin.readline())
+return sys.stdin.readline().split()
+return input()
+
+  
+      
+
+         
+         
+         
+         
+
+  for i in range(h):
+    for j in range(w):
+      if s[i][j]=='#':
+        
+        continue
+
+      if i==0:
+        
+
+      if j==0:
+        
+
+      if i!=0 and j!=0:
+        
+        
+
+  for i in range(h)[::-1]:
+    for j in range(w)[::-1]:
+      if s[i][j]=='#':
+        
+        continue
+
+      if i==h-1:
+        
+
+      if j==w-1:
+        
+
+      if i!=h-1 and j!=w-1:
+        
+        
+
+  
+  for i in range(h):
+    for j in range(w):
+      
+
+  return ans
+
+print(main())

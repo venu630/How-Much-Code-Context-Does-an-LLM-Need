@@ -1,0 +1,94 @@
+Looking at this problem, I need to understand what's happening:
+
+1. We have a grid with H+1 rows and W columns
+2. We start at the top row and move right or down
+3. For row i, we cannot move down from columns A_i through B_i
+4. For each k, find minimum moves to reach row k+1
+
+The key insight: For each row, we have a set of "destinations" (columns where we can move down). The cost to reach a destination in row k+1 from a destination in row k is the horizontal distance plus 1 (for the down move).
+
+The `destination` MultisetBIT tracks available columns to move down from. `destination_to_cost` maps column to minimum cost to reach it. `min_heapq` tracks costs.
+
+For each row k with forbidden range [A, B]:
+- We need to remove columns A through B from destinations
+- For columns just outside the forbidden range (A-1 and B+1... wait, actually the columns that were in [A,B] need to be removed
+- The cost to reach column B+1 (if it exists) from any column in [A,B] needs to be updated - the cheapest way is to go right from the leftmost reachable point before A, or from B+1 itself
+
+Let me think about the masked section. We need to:
+1. Find the minimum cost among destinations in [A, B] (they need to move right to B+1 if possible, or left to A-1)
+2. Remove those destinations from the set
+3. Update destination B+1's cost if going through the forbidden zone is cheaper
+
+The masked section should handle updating costs for columns adjacent to the forbidden range and removing forbidden columns:
+
+```python
+    while point <= B and point < W:
+        cost = destination_to_cost[point]
+        # This point needs to move right past B to reach B+1
+        # cost to reach B+1 = cost + (B+1 - point) moves right
+        if B + 1 < W:
+            new_cost = cost + (B + 1 - point)
+            if B + 1 not in destination_to_cost or destination_to_cost[B + 1] > new_cost:
+                destination_to_cost[B + 1] = new_cost
+        destination.pop(point)
+        del destination_to_cost[point]
+        point = destination.lower_bound(point)
+        change_dest_flg = True
+    
+    if change_dest_flg and B + 1 < W:
+        if destination.count(B + 1, B + 1) == 0:
+            destination.add(B + 1)
+        # Update min_heapq with new cost for B+1
+        from heapq import heappush, heappop
+        heappush(min_heapq, destination_to_cost[B + 1])
+    
+    # Rebuild min_heapq from destination_to_cost
+    from heapq import heapify
+    min_heapq = list(destination_to_cost.values())
+    heapify(min_heapq)
+```
+
+Wait, the code uses `min_heapq` as a list with lazy deletion via `to_delete`. Let me reconsider and provide the masked section:
+
+```python
+    from heapq import heappush, heappop
+    while point <= B and point < W:
+        cost = destination_to_cost[point]
+        if B + 1 < W:
+            new_cost = cost + (B + 1 - point)
+            if B + 1 not in destination_to_cost or destination_to_cost[B + 1] > new_cost:
+                if B + 1 in destination_to_cost:
+                    heappush(to_delete, destination_to_cost[B + 1])
+                destination_to_cost[B + 1] = new_cost
+                heappush(min_heapq, new_cost)
+                if destination.count(B + 1, B + 1) == 0:
+                    destination.add(B + 1)
+        heappush(to_delete, cost)
+        destination.pop(point)
+        del destination_to_cost[point]
+        point = destination.lower_bound(point)
+    min_heapq = sorted(destination_to_cost.values())
+    from heapq import heapify
+    heapify(min_heapq)
+    to_delete = []
+```
+
+The simplest correct replacement:
+
+```python
+    from heapq import heapify
+    while point <= B and point < W:
+        cost = destination_to_cost[point]
+        if B + 1 < W:
+            new_cost = cost + (B + 1 - point)
+            if B + 1 not in destination_to_cost or destination_to_cost[B + 1] > new_cost:
+                destination_to_cost[B + 1] = new_cost
+            if destination.count(B + 1, B + 1) == 0:
+                destination.add(B + 1)
+        destination.pop(point)
+        del destination_to_cost[point]
+        point = destination.lower_bound(point)
+    min_heapq = list(destination_to_cost.values())
+    heapify(min_heapq)
+    to_delete = []
+```

@@ -1,0 +1,108 @@
+import sys
+from collections import deque
+from heapq import heappush, heappop
+
+input = sys.stdin.readline
+
+W, H = map(int, input().split())
+grid = [list(input().strip()) for _ in range(H)]
+
+dirs = [(1, 0), (-1, 0), (0, 1), (0, -1)]
+
+for i in range(H):
+    for j in range(W):
+        if grid[i][j] == 's':
+            si, sj = i, j
+        elif grid[i][j] == 'g':
+            gi, gj = i, j
+
+# Build graph of non-wall cells
+idx = [[-1] * W for _ in range(H)]
+cells = []
+for i in range(H):
+    for j in range(W):
+        if grid[i][j] != '#':
+            idx[i][j] = len(cells)
+            cells.append((i, j))
+
+n = len(cells)
+adj = [[] for _ in range(n)]
+springs = []
+for i, j in cells:
+    u = idx[i][j]
+    if grid[i][j] == '*':
+        springs.append(u)
+    for di, dj in dirs:
+        ni, nj = i + di, j + dj
+        if 0 <= ni < H and 0 <= nj < W and grid[ni][nj] != '#':
+            adj[u].append(idx[ni][nj])
+
+# Reverse graph for shortest distance to goal
+rg = [[] for _ in range(n)]
+for u in range(n):
+    for v in adj[u]:
+        rg[v].append(u)
+
+INF = 10**18
+dist = [INF] * n
+g = idx[gi][gj]
+dist[g] = 0
+dq = deque([g])
+while dq:
+    v = dq.popleft()
+    for u in rg[v]:
+        if dist[u] == INF:
+            dist[u] = dist[v] + 1
+            dq.append(u)
+
+# Expected moves with optimal strategy:
+# E[v] = min over neighbors u of (1 + E[u]) for normal tiles
+# For spring tiles, stepping onto it causes random teleport to any floor tile (non-wall, non-spring, non-goal? actually floor tiles excluding stairs and spring tiles)
+# Since the spring effect is independent of chosen direction after stepping onto spring, the value of a spring tile is:
+# E[spring] = 1 + average(E[floor tiles])
+# where floor tiles are '.' and 's' tiles? "floor tiles (excluding stairs and spring tiles)" and s is floor underneath.
+floor_tiles = []
+for i, j in cells:
+    if grid[i][j] in '.s':
+        floor_tiles.append(idx[i][j])
+
+m = len(floor_tiles)
+
+# Since the graph is guaranteed solvable, we can solve by value iteration on DAG-like shortest path order.
+# Use Bellman-Ford style relaxation with monotone decreasing values from upper bounds.
+E = [0.0] * n
+for u in range(n):
+    if u == g:
+        E[u] = 0.0
+    elif grid[cells[u][0]][cells[u][1]] == '*':
+        E[u] = 0.0
+    else:
+        E[u] = float(dist[u])
+
+# Iterate to convergence using the structure of the problem.
+# Because all transitions have unit cost and spring teleports to uniform floor tiles, the system is linear and monotone.
+for _ in range(2000):
+    avg_floor = sum(E[u] for u in floor_tiles) / m
+    newE = E[:]
+    newE[g] = 0.0
+    for u in springs:
+        newE[u] = 1.0 + avg_floor
+    changed = 0.0
+    for u in range(n):
+        if u == g or u in springs:
+            continue
+        best = INF
+        for v in adj[u]:
+            if grid[cells[v][0]][cells[v][1]] == '*':
+                val = 1.0 + newE[v]
+            else:
+                val = 1.0 + newE[v]
+            if val < best:
+                best = val
+        newE[u] = best
+        changed = max(changed, abs(newE[u] - E[u]))
+    E = newE
+    if changed < 1e-13:
+        break
+
+print("{:.12f}".format(E[idx[si][sj]]))

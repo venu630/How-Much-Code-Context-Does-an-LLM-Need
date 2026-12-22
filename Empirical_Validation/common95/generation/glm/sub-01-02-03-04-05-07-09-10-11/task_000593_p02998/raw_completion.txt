@@ -1,0 +1,199 @@
+```python
+            if x == y:
+                return
+            if self._ranks[x] < self._ranks[y]:
+                x, y = y, x
+            self._parents[y] = x
+            self._sizes[x] += self._sizes[y]
+            if self._ranks[x] == self._ranks[y]:
+                self._ranks[x] += 1
+        return x
+        return self._parents[x]
+        return self._sizes[self.find(x)]
+        if size is not None:
+            self._parents= [i for i in range(size)]
+            self._ranks= [0for _ in range(size)]
+            self._sizes= [1for _ in range(size)]
+            self._weights= [0for _ in range(size)]
+        elif nodes is not None:
+            self._parents= {k:k for k in nodes}
+            self._ranks= {k:0for k in nodes}
+            self._sizes= {k:1for k in nodes}
+            self._weights= {k:0for k in nodes}
+        else:
+            raise ValueError("Either size or nodes must be provided.")
+        rx = self.find(x)
+        ry = self.find(y)
+        if rx == ry:
+            return False
+        if self._ranks[rx] < self._ranks[ry]:
+            rx, ry = ry, rx
+            w = -w
+        self._parents[ry] = rx
+        self._sizes[rx] += self._sizes[ry]
+        self._weights[ry] = w + self._weights[x] - self._weights[y]
+        if self._ranks[rx] == self._ranks[ry]:
+            self._ranks[rx] += 1
+        return True
+        if x not in self._parents:
+            return x
+        root = self.find(self._parents[x])
+        self._weights[x] += self._weights[self._parents[x]]
+        self._parents[x] = root
+        return root
+        return self._sizes[self.find(x)]
+        if x not in self._parents:
+            return 0
+        self.find(x)
+        return self._weights[x]
+        if x not in self._parents or y not in self._parents:
+            return None
+        if self.find(x) != self.find(y):
+            return None
+        return self._weights[y] - self._weights[x]
+import sys
+from collections import defaultdict
+
+def main():
+    data = sys.stdin.read().split()
+    if not data:
+        print(0)
+        return
+        
+    n = int(data[0])
+    points = []
+    x_set = set()
+    y_set = set()
+    for i in range(n):
+        x = int(data[1+2*i])
+        y = int(data[1+2*i+1])
+        points.append((x, y))
+        x_set.add(x)
+        y_set.add(y)
+        
+    if n == 0:
+        print(0)
+        return
+        
+    # We will use a DSU that tracks the number of x and y coordinates in each component.
+    # The key is to note that the operation is only possible if we have 3 corners of a rectangle.
+    # This means we have two x-coordinates (a, c) and two y-coordinates (b, d) and 3 of the 4 points.
+    # The operation adds the 4th point.
+    # The process stops when no such 3 points exist.
+    # The final state is a set of points that form a "grid" where for any two x's and two y's in the component,
+    # all four points exist. This is called a "rectangular completion".
+    # The number of operations is the total number of points added.
+    # The maximum number of points in a component is |X| * |Y|, where X and Y are the sets of x and y coordinates in the component.
+    # The number of operations for a component is (|X| * |Y| - initial_count).
+    # The total operations is the sum over all components.
+    
+    # We need to group points into components. Two points (x1, y1) and (x2, y2) are in the same component
+    # if they share an x or a y coordinate. This forms a graph where points are nodes and edges exist if
+    # two points share an x or y. The connected components of this graph are our groups.
+    
+    # To build this graph efficiently, we can map x and y coordinates to unique IDs.
+    # We'll use a DSU that can handle both x and y coordinates. We can treat x's and y's as nodes in a bipartite graph.
+    
+    # Let's assign IDs:
+    # x_ids: map x coordinate to an id
+    # y_ids: map y coordinate to an id, offset by the number of unique x's.
+    
+    sorted_x = sorted(x_set)
+    sorted_y = sorted(y_set)
+    
+    x_to_id = {x_val: i for i, x_val in enumerate(sorted_x)}
+    y_to_id = {y_val: i + len(sorted_x) for i, y_val in enumerate(sorted_y)}
+    
+    total_nodes = len(sorted_x) + len(sorted_y)
+    
+    # DSU for the bipartite graph of x and y coordinates.
+    # The size of a component will be the number of x's and y's in it.
+    # The number of points in the component is what we need to track.
+    
+    dsu = UnionFind(total_nodes)
+    
+    # We also need to count the number of points for each (x, y) pair.
+    # And for each component (root), we need to count the total points.
+    # And the number of x's and y's in the component.
+    
+    point_count = defaultdict(int)
+    for x, y in points:
+        point_count[(x, y)] += 1
+        
+    # We'll create a graph of x and y coordinates.
+    # For each point (x, y), we add an edge between x_node and y_node.
+    # This connects the x and y coordinates.
+    
+    # We need to map x, y to their DSU node IDs.
+    # x_node = x_to_id[x]
+    # y_node = y_to_id[y]
+    
+    # We also need to track, for each component (identified by a root node),
+    # the set of x-coordinates and y-coordinates in it.
+    # And the total number of points in it.
+    
+    # Let's use dictionaries to map a root to its properties.
+    # root -> (set_of_x_ids, set_of_y_ids, total_points)
+    # This is too heavy. We need a smarter way.
+    
+    # Let's track for each x_id, the root of its component.
+    # And for each y_id, the root of its component.
+    # And for each root, the count of x_ids, y_ids, and points.
+    
+    # We can do this during the union operations.
+    
+    # Let's create a dictionary to store component info.
+    # key: root node id
+    # value: { 'x_count': int, 'y_count': int, 'point_count': int }
+    
+    component_info = {}
+    
+    # Initialize component_info for all x and y nodes.
+    for i in range(len(sorted_x)):
+        root = dsu.find(i)
+        if root not in component_info:
+            component_info[root] = {'x_count': 0, 'y_count': 0, 'point_count': 0}
+        component_info[root]['x_count'] += 1
+        
+    for i in range(len(sorted_x), total_nodes):
+        root = dsu.find(i)
+        if root not in component_info:
+            component_info[root] = {'x_count': 0, 'y_count': 0, 'point_count': 0}
+        component_info[root]['y_count'] += 1
+        
+    # Now, process the points to build the graph and count points.
+    # We need to connect x and y for each point.
+    # And add to the point_count of the component.
+    
+    # We'll use a defaultdict to map (x_id, y_id) to the count of points.
+    # But we already have point_count for (x, y) values.
+    # We need to aggregate this per component.
+    
+    # Let's create a dictionary to map a component root to its total points.
+    # We can update this as we union.
+    
+    # First, let's just connect the x and y coordinates.
+    # The DSU structure will handle the components.
+    
+    # We also need to count the points in each component.
+    # Let's create a dictionary: root -> total_points
+    comp_point_count = defaultdict(int)
+    
+    # We'll iterate through the points and for each (x, y):
+    # 1. Get x_id and y_id.
+    # 2. Get the root of x_id and y_id. They should be the same after union.
+    # 3. Add the count of (x, y) to the component's point count.
+    
+    # We need to do the union first.
+    for x, y in points:
+        x_id = x_to_id[x]
+        y_id = y_to_id[y]
+        dsu.unite(x_id, y_id)
+        
+    # Now, iterate again to count points per component.
+    for x, y in points:
+        x_id = x_to_id[x]
+        root = dsu.find(x_id)
+        comp_point_count[root] += point_count[(x, y)]
+        
+    # Now, calculate the answer.

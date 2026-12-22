@@ -1,0 +1,63 @@
+The region (lines 56–71) is the loop `for i in range(1, odd_ones)`. It only runs when `odd_ones >= 2`, which means T needs at least two maximal runs of 1s with odd length.
+
+**Reaching the region**
+- The structured strategy builds T run by run: optional leading zeros, then 2–8 runs of 1s (mostly odd lengths) separated by zero runs of length at least 1, then optional trailing zeros.
+- The zero-run lengths are varied in parity. Inside the loop, `ad` is updated by `zso % 2` with `zso = zeros - 1`, so mixing parities exercises both the `if ad` and `else` branches.
+
+**Other cases**
+- About a third of draws are plain random binary strings, so the generator still covers other valid inputs.
+- EXAMPLES cover both samples, the all-zero and single-character cases, and even-only runs of 1s.
+- They also include several multi-odd-run strings and a long string of about 200 characters.
+
+```python
+import hypothesis.strategies as st
+
+EXAMPLES = [
+    "1101\n",
+    "0111101101\n",
+    "0\n",
+    "1\n",
+    "101\n",
+    "1010101\n",
+    "00100100\n",
+    "11\n",
+    "1001000111\n",
+    "000\n",
+    "1100110011\n",
+    ("10" * 50 + "1001" * 25) + "\n",
+]
+
+
+@st.composite
+def _structured(draw):
+    parts = []
+    lead = draw(st.integers(0, 5))
+    parts.append("0" * lead)
+    k = draw(st.integers(2, 8))
+    for j in range(k):
+        if j > 0:
+            z = draw(st.one_of(st.integers(1, 4), st.integers(1, 15)))
+            parts.append("0" * z)
+        if draw(st.integers(0, 4)) == 0:
+            ln = draw(st.integers(1, 6))
+        else:
+            ln = 2 * draw(st.integers(0, 4)) + 1
+        parts.append("1" * ln)
+    trail = draw(st.integers(0, 5))
+    parts.append("0" * trail)
+    s = "".join(parts)[:200]
+    if not s:
+        s = "1"
+    return s + "\n"
+
+
+@st.composite
+def _random(draw):
+    n = draw(st.integers(1, 200))
+    s = draw(st.text(alphabet="01", min_size=n, max_size=n))
+    return s + "\n"
+
+
+def inputs():
+    return st.one_of(_structured(), _structured(), _random())
+```

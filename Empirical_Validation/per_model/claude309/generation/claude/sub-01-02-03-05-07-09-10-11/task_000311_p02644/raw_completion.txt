@@ -1,0 +1,73 @@
+Looking at this problem, I need to implement a BFS on a grid where Snuke can move 1 to K squares in one stroke (like a BFS with "0-1 BFS" or "deque BFS" optimization).
+
+The key insight is that moving 1 step costs 1 stroke, but moving 2-K steps in the same direction also costs 1 stroke. This is essentially a shortest path problem where we need to handle the fact that each stroke can cover 1 to K squares.
+
+The efficient approach uses a modified BFS (similar to 0-1 BFS or the "deque" trick). For each cell, when we move in a direction, we can reach cells 1..K away in one stroke. A naive approach would be O(H*W*K) which is too slow.
+
+The standard trick for this type of problem is to use a deque-based BFS where:
+- When moving to an adjacent cell (1 step), if it's in the same "run", we can propagate with cost+0 or cost+1 appropriately.
+
+Actually, the standard approach for this "move 1 to K steps" BFS is:
+- Use a deque where moving to the next cell in the same direction costs 0 extra (we're extending the current stroke), but starting a new direction costs 1.
+
+The trick: when we visit a cell, we can either:
+1. Continue in the same direction (cost 0 added, just extending current stroke)
+2. Start a new stroke in any direction (cost 1)
+
+This gives a 0-1 BFS approach where "continuing same direction" = 0 cost edge, "new direction" = 1 cost edge.
+
+So the BFS function should implement this 0-1 BFS:
+
+```python
+while queue:
+    d, r, c = heappop(queue)  # or deque for 0-1 BFS
+    if d > distance[r][c]:
+        continue
+    for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+        nr, nc = r+dr, c+dc
+        if 0<=nr<h and 0<=nc<w and grid[nr][nc]!=('@'):
+            # new stroke costs 1
+            if distance[r][c]+1 < distance[nr][nc]:
+                distance[nr][nc] = distance[r][c]+1
+                queue.append((nr,nc))
+```
+
+But this doesn't handle K steps. For K steps with 0-1 BFS:
+- Moving one step in a direction from a "fresh" start costs 1
+- Continuing in the same direction costs 0 (same stroke)
+
+The state needs direction. Let me implement the 0-1 BFS with direction in state:
+
+```python
+while queue:
+    cur = queue.popleft()
+    r, c = cur
+    d = distance[r][c]
+    for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+        for k in range(1, K+1):
+            nr, nc = r+dr*k, c+dc*k
+            if not (0<=nr<h and 0<=nc<w) or grid[nr][nc]=='@':
+                break
+            if d+1 < distance[nr][nc]:
+                distance[nr][nc] = d+1
+                queue.append((nr, nc))
+```
+
+This is O(H*W*K) worst case. For the constraints given (H*W ≤ 10^6, K ≤ 10^6), we need the 0-1 BFS with direction states to make it O(H*W).
+
+The [MASK] should be the main BFS loop body inside the `bfs_grid` function:
+
+```python
+while queue:
+    r,c=queue.popleft()
+    for dr,dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+        for k in range(1,K+1):
+            nr,nc=r+dr*k,c+dc*k
+            if not(0<=nr<h and 0<=nc<w) or grid[nr][nc]=='@':
+                break
+            nd=distance[r][c]+1
+            if nd<distance[nr][nc]:
+                distance[nr][nc]=nd
+                queue.append((nr,nc))
+return distance
+```

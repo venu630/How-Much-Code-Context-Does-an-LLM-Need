@@ -1,0 +1,89 @@
+Every valid X can be written as A^5 − B^5, so the generator picks a pair (A, B) and outputs X. Pairs are biased towards cases where B is neither 0 nor 1, which makes the main loop (lines 113–122) run several times before it stops.
+
+The reference program finds fifth roots with floating point, and that creates two hazards:
+- **Crash:** if the float check misses an exact fifth power and the loop later reaches X − b^5 = 0, it divides by zero.
+- **Hang:** if the float check never matches, the loop never ends.
+
+To avoid both, the generator re-runs the program's own logic on each candidate (b up to 200) and keeps only X values where the program finishes cleanly.
+
+I could not run the program, so I chose the hand-written examples by reasoning about what each one forces:
+- **Small cases:** 33, 1, 31, 32, 2 and 64 use only roots like 1 and 2, which I expect the float check to handle exactly.
+- **Larger cases:** 1023, 1025, 33554431, 33554433, 992436542 and 992436544 are a fifth power ± 1. The loop is then guaranteed to reach a residual of ±1, which matches exactly. None of them is itself a fifth power, so the divide-by-zero cannot happen.
+
+```python
+from hypothesis import strategies as st
+
+LIMIT = 10**9
+
+
+def _fr(n):
+    # mirrors is_fiveroot; returns None on crash (n == 0)
+    if n == 0:
+        return None
+    r = pow(abs(n), 0.2) * n / abs(n)
+    return pow(r, 5) == n
+
+
+def _ok(X):
+    res = _fr(X)
+    if res is None:
+        return False
+    if res:
+        return True
+    for b in range(1, 201):
+        res = _fr(X + pow(b, 5))
+        if res is None:
+            return False
+        if res:
+            return True
+        res = _fr(X - pow(b, 5))
+        if res is None:
+            return False
+        if res:
+            return True
+    return False
+
+
+@st.composite
+def _pair_x(draw):
+    B = draw(st.one_of(
+        st.integers(min_value=-63, max_value=119),
+        st.integers(min_value=-5, max_value=5),
+    ))
+    # find max d such that (B+d)^5 - B^5 <= LIMIT
+    maxd = 0
+    d = 1
+    while (B + d) ** 5 - B ** 5 <= LIMIT:
+        maxd = d
+        d += 1
+    if maxd == 0:
+        B = 0
+        maxd = 63
+    d = draw(st.one_of(
+        st.integers(min_value=1, max_value=maxd),
+        st.integers(min_value=1, max_value=min(3, maxd)),
+    ))
+    A = B + d
+    X = A ** 5 - B ** 5
+    return X
+
+
+def inputs():
+    return _pair_x().filter(lambda x: 1 <= x <= LIMIT and _ok(x)).map(lambda x: "%d\n" % x)
+
+
+EXAMPLES = [
+    "33\n",
+    "1\n",
+    "31\n",
+    "32\n",
+    "2\n",
+    "64\n",
+    "1023\n",
+    "1025\n",
+    "33554433\n",
+    "33554431\n",
+    "992436544\n",
+    "992436542\n",
+]
+```

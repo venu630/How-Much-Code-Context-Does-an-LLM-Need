@@ -1,0 +1,79 @@
+Looking at this problem, I need to understand the algorithm structure.
+
+The code uses a priority queue (heap) approach. The key insight is:
+- We're on some floor with stamina H
+- We need to go down floors, consuming stamina
+- We can use healing springs to recover stamina
+- We want to minimize spring uses
+
+The algorithm seems to greedily decide when to use springs. Looking at the structure:
+- There's a `while floor < N` loop
+- A priority queue `pq` is used
+- After popping from pq, it updates H and increments ans (spring use count)
+
+The approach appears to be: from current floor, simulate going forward. When stamina would drop to 0 or below, we need to have used a spring somewhere. We greedily pick the best spring (highest recovery) we've passed.
+
+Let me trace through the logic:
+- We push springs we encounter into a max-heap (by recovery amount)
+- When we can't proceed (stamina would go ≤ 0), we use the best spring available
+- The heap stores: `(replenish, replenish_orig, floor_after_using_spring, original_H_before_spring)`
+
+The `[MASK]` section needs to:
+1. Simulate walking forward from current floor
+2. Track cumulative stamina cost
+3. Push available springs into the priority queue
+4. When we can proceed to floor N or find we need a spring, break
+
+Looking at the pop: `replenish, replenish_orig, f, orig_H = heappop(pq)`
+- `replenish` is negative (min-heap used as max-heap) of net benefit
+- `f` is the floor we'd be at after using that spring
+- `orig_H` is stamina before using spring
+
+The mask should push springs encountered while walking forward until stamina runs out:
+
+```python
+cur_H = H
+        cur_floor = floor
+        while cur_floor < N:
+            # Try to go down from cur_floor
+            cost = costs[cur_floor - 1]
+            if cur_H - cost <= 0:
+                # Can't proceed, need to use a spring
+                break
+            # We can go down, but first record the spring on cur_floor as option
+            # Push spring: using it gives wells[cur_floor-1] recovery
+            # After using spring on cur_floor, we'd have min(cur_H + wells[cur_floor-1], MAX_H)
+            # net replenish = min(cur_H + wells[cur_floor-1], MAX_H) - cur_H
+            net = min(wells[cur_floor - 1], MAX_H - cur_H)
+            heappush(pq, (-net, -wells[cur_floor - 1], cur_floor, cur_H))
+            cur_H -= cost
+            cur_floor += 1
+        
+        if cur_floor == N:
+            floor = N
+            break
+        
+        # Push the spring on cur_floor too (we're stuck here)
+        net = min(wells[cur_floor - 1], MAX_H - cur_H)
+        heappush(pq, (-net, -wells[cur_floor - 1], cur_floor, cur_H))
+```
+
+Wait, but after popping, `H = min(orig_H - replenish, MAX_H)` — this seems off. Let me re-read: `replenish` is negative net, so `-replenish` is positive net. `orig_H - replenish` = `orig_H + |replenish|` which equals the healed stamina. That makes sense.
+
+And `floor = f` sets floor to where we used the spring, then the outer loop continues from there.
+
+So the mask is the forward simulation pushing springs into the heap:
+
+cur_H = H
+        cur_floor = floor
+        while cur_floor < N:
+            cost = costs[cur_floor - 1]
+            net = min(wells[cur_floor - 1], MAX_H - cur_H)
+            heappush(pq, (-net, -wells[cur_floor - 1], cur_floor, cur_H))
+            if cur_H - cost <= 0:
+                break
+            cur_H -= cost
+            cur_floor += 1
+        if cur_floor == N:
+            floor = N
+            break

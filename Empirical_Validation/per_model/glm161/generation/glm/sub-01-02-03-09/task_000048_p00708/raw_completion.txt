@@ -1,0 +1,124 @@
+```python
+import sys
+from operator import itemgetter
+
+def kruskal(n, info):
+    """
+    頂点の数:nと辺の情報i:infoから最小全域木([[辺の始点の頂点,辺の終点の頂点, 重み], ...])を返す。
+    info:[[辺の始点の頂点,辺の終点の頂点, 重み], ...](bellman_ford()の入力形式)
+    """
+    ans = []
+    info.sort(key=itemgetter(2))
+
+    class UnionFind:
+        def __init__(self, n):
+            self.n = n
+            self.parents = [-1] * n
+
+        def find(self, x):
+            if self.parents[x] < 0:
+                return x
+            else:
+                self.parents[x] = self.find(self.parents[x])
+                return self.parents[x]
+
+        def union(self, x, y):
+            x = self.find(x)
+            y = self.find(y)
+
+            if x == y:
+                return
+
+            if self.parents[x] > self.parents[y]:
+                x, y = y, x
+
+            self.parents[x] += self.parents[y]
+            self.parents[y] = x
+
+        def size(self, x):
+            return -self.parents[self.find(x)]
+
+        def same(self, x, y):
+            return self.find(x) == self.find(y)
+
+        def members(self, x):
+            root = self.find(x)
+            return [i for i in range(self.n) if self.find(i) == root]
+
+        def roots(self):
+            return [i for i, x in enumerate(self.parents) if x < 0]
+
+        def group_count(self):
+            return len(self.roots())
+
+        def all_group_members(self):
+            return {r: self.members(r) for r in self.roots()}
+
+        def __str__(self):
+            return '\n'.join('{}: {}'.format(r, self.members(r)) for r in self.roots())
+
+    uf = UnionFind(n)
+    for i in info:
+        if not uf.same(i[0], i[1]):
+            ans.append(i)
+            uf.union(i[0], i[1])
+    return ans
+
+
+def format_float(num, digit=3):
+    if digit == 0:
+        if type(num) is int:
+            return num
+        else:
+            num = str(num)
+            return num[:num.index(".")]
+    else:
+        if type(num) is int:
+            return str(num) + "." + "0" * digit
+        else:
+            num = str(num) + "0" * digit
+            return num[:num.index(".") + digit + 1]
+
+def main():
+    input_lines = sys.stdin.read().splitlines()
+    idx = 0
+    while True:
+        n = int(input_lines[idx]); idx += 1
+        if n == 0:
+            break
+        cells = []
+        for _ in range(n):
+            data = list(map(float, input_lines[idx].split()))
+            cells.append(data)
+            idx += 1
+
+        # If all cells are already connected, the answer is 0.000
+        # We can check this by trying to build a graph where edges exist if cells overlap or touch.
+        # If the graph is connected, no corridors are needed.
+        # However, the problem is to find the minimum spanning tree of the graph where edge weights are
+        # the distance between cell surfaces (or 0 if they overlap/touch).
+        # So we can build the complete graph and run Kruskal's algorithm.
+
+        edges = []
+        for i in range(n):
+            for j in range(i + 1, n):
+                x1, y1, z1, r1 = cells[i]
+                x2, y2, z2, r2 = cells[j]
+                # Euclidean distance between centers
+                dist = ((x1 - x2)**2 + (y1 - y2)**2 + (z1 - z2)**2)**0.5
+                # The corridor length is the distance between surfaces.
+                # If they overlap or touch, this is 0 or negative.
+                corridor_length = dist - r1 - r2
+                # The cost of a corridor is its length, but we don't need to build it if it's <= 0.
+                # So we can set the weight to max(0, corridor_length).
+                weight = max(0, corridor_length)
+                edges.append([i, j, weight])
+
+        # Use Kruskal's algorithm to find the MST
+        mst_edges = kruskal(n, edges)
+        total_length = sum(edge[2] for edge in mst_edges)
+        print("{0:.3f}".format(total_length))
+
+if __name__ == '__main__':
+    main()
+```

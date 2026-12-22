@@ -1,0 +1,64 @@
+Looking at this problem, I need to find the sum of f(T) over all subsets T.
+
+Key insight: Instead of iterating over all subsets T, I can count for each valid subset X (that sums to S), how many supersets T of X exist. If X has k elements, there are 2^(N-k) supersets (including X itself). So the answer is sum over all valid subsets X of 2^(N-|X|).
+
+The DP approach: dp[i][j] = sum over all subsets X of {1..i} with sum j of 2^(N-|X|).
+
+When we add element i+1:
+- Don't include it: dp[i+1][j] += dp[i][j] (but we also need to account for the fact that T can or cannot contain i+1, so multiply by 2... wait)
+
+Let me think more carefully. For each valid subset X summing to S, its contribution is 2^(N-|X|). 
+
+dp[i][j] = sum over subsets X of {1..i} with sum j of 2^(N-|X|)
+
+Transition when considering element i (1-indexed):
+- X doesn't include element i: contribution stays, but we need to handle the remaining N-i elements
+- X includes element i: 
+
+Actually, let me think of it differently. Let dp[i][j] = sum over subsets X of {1..i} with sum j of 2^(-|X|) * (some factor).
+
+Standard approach: dp[i][j] = number of subsets of first i elements summing to j, weighted by 2^(N-|X|).
+
+Transition:
+- Not taking element i: dp[i][j] += dp[i-1][j] (element i can be in T or not → multiply by 2, but since we're counting supersets, not taking i in X means i can freely be in T or not → factor 2)
+
+Wait: dp[i][j] = sum_{X ⊆ {1..i}, sum=j} 2^(N-|X|)
+
+dp[i][j] = (subsets not containing i) + (subsets containing i)
+= sum_{X ⊆ {1..i-1}, sum=j} 2^(N-|X|) + sum_{X ⊆ {1..i-1}, sum=j-A[i]} 2^(N-|X|-1)
+= 2 * dp[i-1][j] ... no wait
+
+Hmm, dp[i-1][j] = sum_{X ⊆ {1..i-1}, sum=j} 2^(N-|X|) but this already accounts for all N elements.
+
+Let me redefine: dp[i][j] = sum_{X ⊆ {1..i}, sum=j} 2^(i-|X|)
+
+Then the answer = sum_i dp[i][S] * 2^(N-i) ... that's complex.
+
+Simpler: dp[i][j] = sum_{X ⊆ {1..i}, sum=j} 2^(N-|X|)
+
+dp[0][0] = 2^N... no, empty set has |X|=0, contribution 2^N but X must be non-empty for f.
+
+Let dp[i][j] = sum_{X ⊆ {1..i}, sum=j} 2^(N-|X|) (including empty set for j=0)
+
+Transition: dp[i][j] = 2*dp[i-1][j] + dp[i-1][j-A[i]] * (1/2)... 
+
+Actually: not including i means i is free (factor 2 for T), including i means |X| increases by 1.
+
+dp[i][j] = 2*dp[i-1][j] + dp[i-1][j-A[i]] / 2 * ... 
+
+Let me just use: dp[i][j] = 2*dp[i-1][j] + dp[i-1][j-A[i]], with dp[0][0]=1, answer = dp[N][S] but subtract empty... 
+
+With dp[0][0]=1 representing 2^0=1, and each non-selected element multiplies by 2:
+
+dp[i][j] = 2*dp[i-1][j] + dp[i-1][j-A[i]], answer = dp[N][S].
+
+The [MASK] fills the DP loop for `resolve2`:
+
+```python
+for i in range(1, n + 1):
+        a = A[i - 1]
+        for j in range(s + 1):
+            dp[i][j] = (2 * dp[i - 1][j]) % mod
+            if j >= a:
+                dp[i][j] = (dp[i][j] + dp[i - 1][j - a]) % mod
+```

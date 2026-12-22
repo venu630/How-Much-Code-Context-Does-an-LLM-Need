@@ -1,0 +1,238 @@
+```python
+def parse(S, mp):
+    digits = set("0123456789")
+    M = 32768
+    cur = 0
+    n = len(S)
+
+    def skip_spaces():
+        nonlocal cur
+        while cur < n and S[cur] in ' \t\n':
+            cur += 1
+
+    def transpose(m):
+        p, q = len(m), len(m[0])
+        res = [[0] * p for _ in range(q)]
+        for i in range(q):
+            for j in range(p):
+                res[i][j] = m[j][i] % M
+        return q, p, res
+
+    def submatrix(m, a, b):
+        p, q = len(m), len(m[0])
+        qa, qb = len(a[0]), len(b[0])
+        res = [[0] * qb for _ in range(qa)]
+        assert qa > 0 and qb > 0
+        for i in range(qa):
+            for j in range(qb):
+                res[i][j] = m[a[0][i] - 1][b[0][j] - 1] % M
+        return qa, qb, res
+
+    def neg(m0):
+        p0, q0 = len(m0), len(m0[0])
+        res = [[0] * q0 for _ in range(p0)]
+        for i in range(p0):
+            for j in range(q0):
+                res[i][j] = (-m0[i][j]) % M
+        return p0, q0, res
+
+    def emul(k, m):
+        p, q = len(m), len(m[0])
+        res = [[0] * q for _ in range(p)]
+        for i in range(p):
+            for j in range(q):
+                res[i][j] = (k * m[i][j]) % M
+        return p, q, res
+
+    def mul(m0, m1):
+        p0, q0 = len(m0), len(m0[0])
+        p1, q1 = len(m1), len(m1[0])
+        k0 = m0[0][0] if p0 == q0 == 1 else None
+        k1 = m1[0][0] if p1 == q1 == 1 else None
+        
+        if k0 is not None:
+            if k1 is not None:
+                return 1, 1, [[(k0 * k1) % M]]
+            return emul(k0, m1)
+        elif k1 is not None:
+            return emul(k1, m0)
+
+        assert q0 == p1
+        res = [[0] * q1 for _ in range(p0)]
+        for i in range(p0):
+            for j in range(q1):
+                s = 0
+                for k in range(q0):
+                    s = (s + m0[i][k] * m1[k][j]) % M
+                res[i][j] = s
+        return p0, q1, res
+
+    def add(m0, m1):
+        p0, q0 = len(m0), len(m0[0])
+        p1, q1 = len(m1), len(m1[0])
+        assert p0 == p1 and q0 == q1
+        res = [[0] * q0 for _ in range(p0)]
+        for i in range(p0):
+            for j in range(q0):
+                res[i][j] = (m0[i][j] + m1[i][j]) % M
+        return p0, q0, res
+
+    def sub(m0, m1):
+        p0, q0 = len(m0), len(m0[0])
+        p1, q1 = len(m1), len(m1[0])
+        assert p0 == p1 and q0 == q1
+        res = [[0] * q0 for _ in range(p0)]
+        for i in range(p0):
+            for j in range(q0):
+                res[i][j] = (m0[i][j] - m1[i][j]) % M
+        return p0, q0, res
+
+    def matrix():
+        nonlocal cur
+        skip_spaces()
+        assert S[cur] == '['
+        cur += 1
+        skip_spaces()
+        
+        rows = []
+        while True:
+            row_exprs = []
+            while True:
+                skip_spaces()
+                r, c, v = expr()
+                row_exprs.append((r, c, v))
+                skip_spaces()
+                if cur < n and S[cur] == ' ':
+                    cur += 1
+                else:
+                    break
+            
+            # Check all rows in this row have same number of rows
+            if row_exprs:
+                p0 = row_exprs[0][0]
+                for r, c, v in row_exprs:
+                    assert r == p0
+            
+            rows.append(row_exprs)
+            skip_spaces()
+            if cur < n and S[cur] == ';':
+                cur += 1
+                skip_spaces()
+            else:
+                break
+        
+        # Check all rows have same number of columns
+        if rows:
+            total_cols = 0
+            for row_exprs in rows:
+                col_sum = sum(c for r, c, v in row_exprs)
+                if total_cols == 0:
+                    total_cols = col_sum
+                else:
+                    assert total_cols == col_sum
+        
+        # Build the final matrix
+        r = sum(r0 for r0, c0, v in rows[0]) if rows else 0
+        c = sum(c0 for r0, c0, v in rows[0]) if rows else 0
+        res = []
+        for row_exprs in rows:
+            for i in range(row_exprs[0][0]):
+                row_vals = []
+                for r0, c0, v in row_exprs:
+                    row_vals.extend(v[i])
+                res.append(row_vals)
+        
+        return len(res), len(res[0]) if res else 0, res
+
+    def number():
+        nonlocal cur
+        skip_spaces()
+        v = 0
+        while cur < n and S[cur] in digits:
+            v = v * 10 + int(S[cur])
+            cur += 1
+        v %= M
+        return 1, 1, [[v]]
+
+    def factor():
+        nonlocal cur
+        skip_spaces()
+        s = False
+        while S[cur] == '-':
+            s = not s
+            cur += 1
+            skip_spaces()
+        
+        c = S[cur]
+        if c == '(':
+            cur += 1
+            skip_spaces()
+            r, c, v = expr()
+            skip_spaces()
+            assert S[cur] == ')'
+            cur += 1
+        elif c == '[':
+            r, c, v = matrix()
+        elif c in digits:
+            r, c, v = number()
+        else:
+            # variable
+            var_name = S[cur]
+            cur += 1
+            r, c, v = mp[var_name]
+        
+        while cur < n and (S[cur] == "'" or S[cur] == '('):
+            if S[cur] == "'":
+                # transpose
+                while cur < n and S[cur] == "'":
+                    cur += 1
+                r, c, v = transpose(v)
+            else:
+                # indexing
+                cur += 1
+                skip_spaces()
+                r1, c1, v1 = expr()
+                skip_spaces()
+                assert S[cur] == ','
+                cur += 1
+                skip_spaces()
+                r2, c2, v2 = expr()
+                skip_spaces()
+                assert S[cur] == ')'
+                cur += 1
+                r, c, v = submatrix(v, v1, v2)
+        
+        return neg(v) if s else (r, c, v)
+
+    def term():
+        nonlocal cur
+        skip_spaces()
+        r, c, v = factor()
+        
+        while cur < n and S[cur] == '*':
+            cur += 1
+            skip_spaces()
+            r1, c1, v1 = factor()
+            r, c, v = mul(v, v1)
+        
+        return r, c, v
+
+    def expr():
+        nonlocal cur
+        skip_spaces()
+        r, c, v = term()
+        
+        while cur < n and S[cur] in '+-':
+            op = S[cur]
+            cur += 1
+            skip_spaces()
+            r1, c1, v1 = term()
+            if op == '+':
+                r, c, v = add(v, v1)
+            else:
+                r, c, v = sub(v, v1)
+        
+        return r, c, v
+    
+    return expr()
+```

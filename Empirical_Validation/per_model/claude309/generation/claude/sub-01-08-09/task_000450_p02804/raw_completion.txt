@@ -1,0 +1,76 @@
+Looking at this problem, I need to find the sum of f(S) = max(S) - min(S) over all ways to choose K elements from N sorted elements.
+
+After sorting, for each element a[i], I need to count:
+- How many times a[i] is the maximum of a chosen set (contributes +a[i])
+- How many times a[i] is the minimum of a chosen set (contributes -a[i])
+
+For sorted array a[0..n-1]:
+- a[i] is the maximum in C(i, K-1) ways (choose K-1 elements from the i elements before it)
+- a[i] is the minimum in C(n-1-i, K-1) ways (choose K-1 elements from the n-1-i elements after it)
+
+So the answer is: sum over i of a[i] * (C(i, K-1) - C(n-1-i, K-1))
+
+Now I need to figure out what the [MASK] replaces. Looking at the code structure, after defining `moddiv`, the [MASK] should be the main computation.
+
+The `inv_t` array seems to be building modular inverses. The loop `for i in range(2,N): ...` is incomplete (that's another mask apparently filled in), but looking at the structure, `inv_t[i]` should be `(mod - mod//i) * inv_t[mod%i] % mod`.
+
+The `moddiv(a, b)` function computes `a * inv_t[b] % mod` which is `a/b mod p`.
+
+For combinations C(n, r) = n! / (r! * (n-r)!), I need to implement this using the kaijo function or directly.
+
+Let me implement the combination function and the main answer computation:
+
+```python
+def comb(n, r):
+    if r < 0 or r > n:
+        return 0
+    return kaijo(n, n-r, mod) * moddiv(1, 1) % mod  # This doesn't look right
+```
+
+Actually, let me think about `kaijo(n, l, mod)` - it seems to compute n! / l! (product from l+1 to n), then divide by (n-l)! to get C(n, n-l).
+
+Actually for C(n, K-1): kaijo(n, n-(K-1), mod) gives product from (n-K+2) to n, then divide by (K-1)!.
+
+Let me just write the combination directly:
+
+```python
+def comb(n, r):
+    if r < 0 or r > n:
+        return 0
+    num = 1
+    den = 1
+    for i in range(r):
+        num = num * ((n - i) % mod) % mod
+        den = den * (i + 1) % mod
+    return num * pow(den, mod-2, mod) % mod
+```
+
+But that's O(K) per call which could be slow. Better to precompute factorials.
+
+The [MASK] should be the main answer computation. Given the setup with `inv_t` and `moddiv`, let me write:
+
+```python
+fact = [1] * N
+for i in range(1, N):
+    fact[i] = fact[i-1] * i % mod
+def comb(n, r):
+    if r < 0 or r > n:
+        return 0
+    return fact[n] * pow(fact[r] * fact[n-r] % mod, mod-2, mod) % mod
+ans = 0
+for i in range(n):
+    ans = (ans + a[i] * (comb(i, k-1) - comb(n-1-i, k-1))) % mod
+print(ans % mod)
+```
+
+fact = [1] * N
+for i in range(1, N):
+    fact[i] = fact[i-1] * i % mod
+def comb(n, r):
+    if r < 0 or r > n:
+        return 0
+    return fact[n] * pow(fact[r] * fact[n-r] % mod, mod-2, mod) % mod
+ans = 0
+for i in range(n):
+    ans = (ans + a[i] * (comb(i, k-1) - comb(n-1-i, k-1))) % mod
+print(ans % mod)

@@ -1,0 +1,132 @@
+import math
+class segmentTree:
+    def __init__(self, n):
+             
+              
+
+    def __add(self, i, v):
+          
+        while i:
+              
+                      
+    def delete(self, i):
+        self.__add(i,)
+    def add(self, i):
+        self.__add(i, 1)
+
+    def crossing(self, l, r):
+          
+          
+          
+        while l < r:
+            if r & 1:
+                  
+                  
+            if l & 1:
+                  
+                  
+              
+              
+        return ret
+    def lower_bound(self, r):
+          
+          
+        [MASK]
+        return 0
+class delay_force_union_find:
+    def __init__(self, n):
+             
+              
+              
+    def mark_delay(self, l, r):
+          
+          
+        while l < r:
+            if r & 1:
+                  
+                  
+            if l & 1:
+                  
+                  
+              
+              
+    def update(self, i, v):
+        self.__force(i)
+          
+    def find(self, i):
+        self.__force(i)
+        while self.dat[i] >= 0:
+              
+        return i
+    def union(self,a,b):
+          
+          
+        if s1 != s2:
+            if self.dat[s1] >= self.dat[s2]:
+                  
+                  
+            else:
+                  
+                  
+            return True
+        return False
+    
+    def __is_marked(self, i):
+          
+        while i:
+            if self.delay[i]:
+                return True
+              
+        return False
+    def __force(self, i):
+        if not self.__is_marked(i):
+            return
+          
+          
+        for j in range(int(math.log(i, 2)), 0, -1):
+            if self.delay[i >> j]:
+                    
+                              
+          
+
+import sys
+  f.readline()
+
+
+def bisect(a,v):
+          
+    while l != r:
+              
+        if a[m] < v:
+                
+        else:
+              
+    return l
+for a,b,c,d in abcd:
+       
+      
+    if a == c:
+        action.append((VERTICAL_LINE_TOP,a,b,))
+        action.append((VERTICAL_LINE_BOTTOM,a,d,))
+    else:
+        action.append((HORIZONTAL_LINE,a,b,c))
+    
+from operator import itemgetter
+action.sort(key=itemgetter(2,0))
+for action_type,x1,y1,x2 in action:
+    if action_type == VERTICAL_LINE_TOP:
+        vertical_line.add(x1)
+          
+        segment_no.union(left_line,x1)
+    elif action_type == HORIZONTAL_LINE:
+            
+        if count < 2:
+            continue
+            
+        segment_no.mark_delay(x1, x2)
+    else:
+          
+        if segment_no.union(left_line,x1):
+              
+        vertical_line.delete(x1)
+print(ret - 1)

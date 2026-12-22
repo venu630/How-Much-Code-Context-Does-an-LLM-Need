@@ -1,0 +1,45 @@
+
+    a,b,c=map(int,.split())
+    ABC.append((a,b,c))
+   
+        wrong_edges= [i for i in edges if len(i)not in [2,3]]
+                
+        self.edges= [make_edge(*edge)for edge in edges]
+    @property
+         
+            
+                    
+            
+        
+            node_pairs= [[n1,n2], [n2,n1]]
+            node_pairs= [[n1,n2]]
+         
+        node_pairs=self.get_node_pairs(n1,n2,both_ends)
+        edges=self.edges[:]
+                self.edges.remove(edge)
+        node_pairs=self.get_node_pairs(n1,n2,both_ends)
+                     
+        self.edges.append(Edge(start=n1,end=n2,cost=cost))
+            self.edges.append(Edge(start=n2,end=n1,cost=cost))
+    @property
+        neighbours= {vertex:set()for vertex in self.vertices}
+            neighbours[edge.start].add((edge.end,edge.cost))
+         
+        assert source in self.vertices,'Such source node doesn\'t exist'
+        distances= {vertex:inf for vertex in self.vertices}
+        previous_vertices= {
+            vertex:None for vertex in self.vertices
+        }
+        distances[source]=0
+        vertices=self.vertices.copy()
+        [MASK]
+        path,current_vertex=deque(),dest
+            path.appendleft(current_vertex)
+            current_vertex=previous_vertices[current_vertex]
+            path.appendleft(current_vertex)
+         
+        shortest=graph.dijkstra(a,b)
+        shortest=list(shortest)
+        
+            x,y=min(x,y),max(x,y)
+            shotest_set.add((x,y))

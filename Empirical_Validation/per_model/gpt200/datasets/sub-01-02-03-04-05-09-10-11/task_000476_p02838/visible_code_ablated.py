@@ -1,0 +1,45 @@
+  n=int(input())
+  ar=list(map(int,input().split(' ')))
+  ans,mod=0,int(1e9+7)
+  [MASK]
+  print(ans%mod)
+    range=xrange
+    newlines=0
+        self._file=file
+        self._fd=file.fileno()
+        self.writable="x"in file.mode or"w"in file.mode
+        self.write=super(FastIO,self).write if self.writable else None
+        s=os.read(self._fd, max(os.fstat(self._fd).st_size, BUFSIZE))
+        self.seek((self.tell(),self.seek(0,2),super(FastIO, self).write(s))[0])
+        return s
+        pass
+        return super(FastIO,self).read()
+            s=self._fill();self.newlines=s.count(b"\n")+ (not s)
+        self.newlines-=1
+        return super(FastIO, self).readline()
+            os.write(self._fd, self.getvalue())
+            self.truncate(0),self.seek(0)
+        self.buffer=FastIO(file)
+        self.flush=self.buffer.flush
+        self.writable=self.buffer.writable
+            self.write=self.buffer.write
+            self.read=self.buffer.read
+            self.readline=self.buffer.readline
+            self.write=lambda s:self.buffer.write(s.encode('ascii'))
+            self.read=lambda:self.buffer.read().decode('ascii')
+            self.readline=lambda:self.buffer.readline().decode('ascii')
+sys.stdin.readline()
+        sys.stdout.write(str(a))
+        return self
+    conv=ord if py2 else lambda x:x
+    A= [];numb=zero;sign=1;i=0;s=sys.stdin.buffer.read()
+    try:
+                numb=10*numb+conv(s[i])-48
+            sign=-1
+                A.append(sign*numb)
+                numb=zero;sign=1
+            i+=1
+    except:pass
+        A.append(sign*numb)
+    return A
+  main()

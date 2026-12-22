@@ -1,0 +1,86 @@
+
+
+OPERATOR = {'+': add, '-': sub, '*': mul, '/': floordiv}
+
+
+class Parser(list):
+    """
+    <statement> ::= <expression> "="
+    <expression> ::= <term> [ ("+"|"-") <term> ]
+    <term> ::= <factor> [ ("*"|"/") <factor> ]
+    <factor> ::= <number> | "(" <expression> ")"
+    """
+
+    def __init__(self, tokens):
+          
+
+        self._next_symbol()
+        while self.symbol != '=':
+            self._expression()
+
+    def _expression(self):
+        if self.symbol in ('+', '-'):
+              
+            self._next_symbol()
+            self._term()
+            self.append(OPERATOR[op_sign])
+        else:
+            self._term()
+
+        while self.symbol in ('+', '-'):
+              
+            self._next_symbol()
+            self._term()
+            self.append(OPERATOR[op_sign])
+
+    def _term(self):
+        self._factor()
+        while self.symbol in ('*', '/'):
+              
+            self._next_symbol()
+            self._factor()
+            self.append(OPERATOR[op_sign])
+
+    def _factor(self):
+        [MASK]
+
+    def _next_symbol(self):
+          
+
+
+def tokenize(line):
+      
+      
+
+    for c in line:
+        if c.isdigit():
+            buf.append(c)
+        else:
+            if buf:
+                tokens.append(''.join(buf))
+                del buf[:]
+            tokens.append(c)
+            if c == '=':
+                return tokens
+
+
+def run(commands):
+      
+
+    for cmd in commands:
+        if isinstance(cmd, int):
+            stack.append(cmd)
+        else:
+              
+               
+    return stack[-1]
+
+
+def main(readline=stdin.readline):
+    for _ in range(int(readline())):
+        print(run(Parser(tokenize(readline()))))
+    exit()
+
+
+if __name__ == '__main__':
+    main()

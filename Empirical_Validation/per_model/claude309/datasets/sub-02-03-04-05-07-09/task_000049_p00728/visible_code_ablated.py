@@ -1,0 +1,41 @@
+
+
+import sys
+import math
+import array
+
+    pi = 3.14159265358979323846264338
+
+        ptable = [0 for i in range(n+1)]
+        plist = []
+
+                plist.append(i)
+                    ptable[j] = 1
+         
+
+             
+          
+
+         
+
+        ans = []
+            c = 0
+                c += row*B[j]
+            ans.append(c)
+         
+
+
+        l = list(l)
+            print(num, end="")
+                print(" ", end="")
+        print()
+
+
+
+
+    ans = []
+    [MASK]
+        
+        print(i)
+
+    main()

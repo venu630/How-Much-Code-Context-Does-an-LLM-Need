@@ -1,0 +1,67 @@
+Looking at this problem, I need to implement a greedy algorithm using a priority queue to minimize spring uses.
+
+The strategy is: when you can't proceed to the next floor (stamina would drop to 0 or below), go back and use the best healing spring you've passed so far (the one with highest recovery per use).
+
+Let me analyze the code structure:
+- `solve_hq` uses a heap (`pq`) 
+- It processes floors greedily
+- When stamina is insufficient, it picks the best spring used so far
+
+The algorithm:
+1. Walk forward through floors, adding springs to a max-heap (by healing amount)
+2. When you can't go down (stamina ≤ cost), use the best available spring
+3. Count spring uses
+
+Looking at the heap entries: `(replenish, replenish_orig, f, orig_H)` - this seems to track healing amounts. The negative of healing would make it a max-heap.
+
+The `[MASK]` is inside the while loop, after `pq = []` is reset each iteration... wait, actually `pq = []` is inside the while loop which seems wrong. Let me re-read.
+
+Actually looking more carefully: `pq = []` is inside the while loop but `[MASK]` follows it. The heap needs to accumulate springs as we move forward. The `pq=[]` being inside the loop suggests it's reset... but that can't be right for the greedy approach.
+
+Wait - looking at the structure again: `pq = []` then `[MASK]` then check `if H > 0`. The mask must push available springs onto the heap and advance the floor as far as possible, collecting springs along the way.
+
+The pattern seems to be: advance floor while stamina allows, pushing springs to heap. When stuck, pop best spring.
+
+The `[MASK]` should:
+- Push springs onto the heap as we advance floors
+- Use a loop to go as far as possible
+
+Given `heappop(pq)` returns `(replenish, replenish_orig, f, orig_H)`, the heap stores negative healing (for max-heap), original healing, floor reached after using spring, and stamina before using spring.
+
+The mask should advance through floors collecting springs into pq, then when we can't proceed, we'll pop from pq outside:
+
+```python
+        from heapq import heappush, heappop
+        while floor < N and H > costs[floor-1]:
+            H -= costs[floor-1]
+            heappush(pq, (-wells[floor-1], wells[floor-1], floor, H + costs[floor-1]))
+            floor += 1
+```
+
+Wait, but `heappush` and `heappop` need to be imported. Let me check - `heappop` is used but import isn't shown. The mask likely includes the import and the loop.
+
+The `orig_H` should be stamina before the spring use, and after using spring: `H = min(orig_H - replenish, MAX_H)` where replenish is negative, so `orig_H - replenish = orig_H + |replenish|`.
+
+So when we push: we push `(-hi, hi, floor+1, H)` meaning: healing=-hi (for max heap), actual healing=hi, next floor=floor+1 (floor we'd be at), stamina at that point=H after descending.
+
+The mask advances floors and collects springs:
+
+```python
+        from heapq import heappush, heappop
+        while floor < N and H > costs[floor - 1]:
+            H -= costs[floor - 1]
+            heappush(pq, (-wells[floor - 1], wells[floor - 1], floor + 1, H + costs[floor - 1]))
+            floor += 1
+```
+
+Hmm, `orig_H - replenish` = `H_before_descent - (-hi)` = `H_before_descent + hi`. So orig_H should be H before descending that floor.
+
+```python
+        from heapq import heappush, heappop
+        while floor < N and H > costs[floor - 1]:
+            heappush(pq, (-wells[floor - 1], wells[floor - 1], floor + 1, H))
+            H -= costs[floor - 1]
+            floor += 1
+```
+
+This way `orig_H = H` (before descent), and after using spring: `H = min(orig_H - replenish, MAX_H) = min(H_saved + hi, MAX_H)`, then we continue from `floor = f`.

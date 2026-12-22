@@ -1,0 +1,62 @@
+Looking at this problem, I need to determine for each box whether to put a ball in it or not.
+
+The key insight is: for each i from N down to 1, I can determine whether box i should have a ball by looking at the current "remaining" value for position i.
+
+Let me think about this:
+- For position i, the condition is: sum of balls in boxes j where j is a multiple of i ≡ a_i (mod 2)
+- The multiples of i that are ≤ N are: i, 2i, 3i, ...
+
+I'll process from i = N down to i = 1. At each step, I maintain a `result` array where `result[i]` = 1 means put a ball in box i.
+
+For each i (from N down to 1):
+- The sum of balls in multiples of i = result[i] + result[2i] + result[3i] + ...
+- When processing i, all multiples 2i, 3i, ... have already been decided
+- So I can compute the current sum of balls in multiples > i, and set result[i] to make the total ≡ a_i (mod 2)
+
+Specifically:
+- current_sum = sum of result[j] for j = 2i, 3i, ... (already determined)
+- We need result[i] + current_sum ≡ a_i (mod 2)
+- So result[i] = (a_i - current_sum) mod 2 = (a_i + current_sum) mod 2 (since -1 ≡ 1 mod 2)
+
+Wait, but we also need to propagate: when we set result[i], it affects the sums for all divisors of i. So I should maintain a running count.
+
+Let me use an array `cnt` where `cnt[i]` tracks the current sum of balls in multiples of i (excluding i itself, to be determined).
+
+Actually, simpler approach: process i from N down to 1. Maintain `result` array. For each i, compute sum of result[j] for all multiples j of i that are > i (already set). Then set result[i] = (a[i-1] - that_sum) % 2.
+
+The sum of result[j] for multiples j > i can be maintained by: after setting result[i], add result[i] to all divisors of i that are < i. But that's O(N log N) total using a sieve-like approach.
+
+Better: use a `carry` array. When result[i] is determined, for each divisor d of i where d < i, add result[i] to carry[d].
+
+But finding all divisors for each i is expensive. Instead, use sieve: after determining result[i], iterate over all multiples of... wait, we're going from N down to 1.
+
+Actually: maintain an array `s` where `s[i]` = sum of result[j] for multiples j of i already processed. When we process i (set result[i]), we then update s[d] += result[i] for all d that divide i and d < i. But finding divisors is O(sqrt(i)).
+
+Alternatively, sieve-style: after setting result[i], for all k such that k divides i (i.e., i is a multiple of k), update s[k]. This is equivalent to: for each i processed, iterate j = i, 2i, 3i... but we're going downward.
+
+Simpler sieve going from N to 1: maintain `s[i]` = accumulated sum of balls in boxes that are multiples of i (already decided). Process i from N to 1, set result[i] = (A[i-1] - s[i]) % 2, then for all multiples of i that are ≤ N... no wait, we need to update s for divisors of i.
+
+Going from N down to 1: when result[i] is set, update s[j] += result[i] for all j that divide i, j < i. Use trial division O(sqrt(i)).
+
+Total: O(N * sqrt(N)) which for N=2e5 is about 2e5 * 450 = 9e7, might be tight but let's try.
+
+for i in range(N, 0, -1):
+    result[i] = (A[i-1] - s[i]) % 2
+    if result[i]:
+        j = 1
+        while j * j <= i:
+            if i % j == 0:
+                if j < i: s[j] = (s[j] + 1) % 2
+                if j != i // j and i // j < i: s[i // j] = (s[i // j] + 1) % 2
+            j += 1
+
+s = [0] * (N + 2)
+for i in range(N, 0, -1):
+    result[i] = (A[i-1] - s[i]) % 2
+    if result[i]:
+        j = 1
+        while j * j <= i:
+            if i % j == 0:
+                if j < i: s[j] = (s[j] + 1) % 2
+                if j != i // j and i // j < i: s[i // j] = (s[i // j] + 1) % 2
+            j += 1

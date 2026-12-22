@@ -1,0 +1,167 @@
+Looking at this problem, I need to find the shortest correct bracket sequence that can be obtained by inserting parentheses into the given string S, and among all such shortest sequences, find the lexicographically smallest one.
+
+The key insight is that for a bracket sequence to be correct:
+1. The total number of '(' must equal the total number of ')'
+2. At any prefix, the number of '(' must be ≥ the number of ')'
+
+Given a string S, I need to:
+1. Calculate how many '(' and ')' are missing to balance it
+2. Find the minimum number of insertions needed
+3. Among all sequences with minimum insertions, find the lexicographically smallest one
+
+The standard approach for this problem is:
+- First, determine how many '(' we need to add at the beginning (to ensure we never have more ')' than '(' in any prefix)
+- Then determine how many ')' we need to add at the end (to balance the total count)
+
+Let me trace through the examples:
+- Sample 1: S = "())" 
+  - Running balance: [1, 0, -1] → minimum is -1, so we need to add 1 '(' at start
+  - Final balance: -1, so we need to add 1 ')' at end
+  - Result: "(())"
+
+- Sample 2: S = ")))())"
+  - Running balance: [-1, -2, -3, -2, -3, -2] → min is -3, need 3 '(' at start
+  - Final balance: -2, need 2 ')' at end
+  - But we also need to consider where to insert to get lexicographically smallest
+
+The optimal strategy for lexicographically smallest is:
+1. Add all needed '(' at the beginning (since '(' < ')')
+2. Process the original string
+3. Add all needed ')' at the end
+
+But we need to be careful: sometimes we might need to insert '(' in the middle if the balance goes negative.
+
+Actually, the standard solution is:
+- Calculate the minimum prefix sum (min_balance) and final balance
+- We need to add -min_balance '(' at the beginning to make all prefix sums ≥ 0
+- We need to add final_balance + (-min_balance) ')' at the end to make final balance 0
+
+Wait, let me recalculate:
+- Let balance = 0, min_balance = 0
+- For each char in S: balance += 1 if '(' else -1, min_balance = min(min_balance, balance)
+- We need to add (-min_balance) '(' at the beginning
+- Then the final balance becomes balance + (-min_balance) 
+- We need to add -(balance + (-min_balance)) = -balance + min_balance ')' at the end
+
+So total insertions: -min_balance + (-balance + min_balance) = -balance
+
+But we want the shortest sequence, which means minimum insertions = -balance (if balance < 0) or just balancing the excess.
+
+Actually, the minimum number of insertions is: we need to make the final balance 0 and keep all prefix balances ≥ 0.
+
+The algorithm:
+1. Compute the minimum prefix sum (min_pref) and final prefix sum (total)
+2. We need to add max(0, -min_pref) '(' at the beginning
+3. We need to add max(0, -(total + added_open)) ')' at the end
+
+But for lexicographically smallest, we want to add '(' as early as possible and ')' as late as possible.
+
+The correct approach is:
+- Add enough '(' at the beginning so that the running balance never goes negative
+- Add enough ')' at the end to balance the total count
+
+Let me verify with examples:
+
+Sample 1: S = "())"
+- balance: [1, 0, -1], min_balance = -1, total = -1
+- Need to add 1 '(' at start: balance becomes [2, 1, 0] after processing S
+- Need to add 0 ')' at end? No, total after adding '(' is 0, so no ')' needed? But expected is "(())" which has length 4.
+
+Wait, let me recalculate properly:
+Original S = "())" has length 3, balance sequence: 1, 0, -1
+min_balance = -1, total = -1
+We need to add (-min_balance) = 1 '(' at the beginning
+Then the new balance sequence becomes: 1 (added), then 2, 1, 0
+But total is 0, so we don't need to add ')' at the end? But "(())" has balance sequence: 1, 2, 1, 0 which is correct.
+
+Actually, the algorithm is:
+- Add (-min_balance) '(' at the beginning
+- Add (total + (-min_balance)) ')' at the end? No, total after adding (-min_balance) '(' is total + (-min_balance) = -1 + 1 = 0, so no ')' needed.
+
+But "(())" is correct and length 4, which is 1 insertion (adding one '(' at position 0).
+
+Sample 2: S = ")))())"
+- balance: -1, -2, -3, -2, -3, -2
+- min_balance = -3, total = -2
+- Add 3 '(' at beginning: new total = -2 + 3 = 1? No, adding '(' increases balance by 1 each, so total becomes -2 + 3 = 1
+- Then we need to add 1 ')' at end to make total 0? But expected output is "(((()))())" which has length 10, original length 6, so 4 insertions.
+
+Let me count: "(((()))())" = 4 '(' + ")))())" + 2 ')' = 4 + 6 + 2 = 12? No, that's not right.
+
+Actually "(((()))())" has 10 characters: (( (()) ) ()) = 10 chars.
+
+Let me parse: (( (()) ) ()) → positions: 0:(, 1:(, 2:(, 3:(, 4:), 5:(, 6:), 7:), 8:), 9:)
+
+Wait, let me count properly: "(((()))())" 
+- 4 opening: (((
+- then one more: ((( 
+- then )))) → no, let me write it out: (( (()) ) ()) is not right.
+
+"(((()))())" = 
+0: (
+1: (
+2: (
+3: (
+4: )
+5: (
+6: )
+7: )
+8: )
+9: )
+
+That's 4 '(' and 6 ')', but original S = ")))())" has 2 '(' and 4 ')', so we added 2 '(' and 2 ')', total 4 insertions.
+
+Balance of S: 
+- Start 0
+- ')' → -1
+- ')' → -2  
+- ')' → -3
+- '(' → -2
+- ')' → -3
+- '(' → -2
+
+So min_balance = -3, total = -2
+
+We need to add 3 '(' at beginning to make min balance 0, then total becomes -2 + 3 = 1, so we need to add 1 ')' at end? But that would give total 0, but the sample output has 2 more ')' than '(' added.
+
+Wait, let me count the output "(((()))())":
+- '(' count: positions 0,1,2,3,5 → 5 '('
+- ')' count: positions 4,6,7,8,9 → 5 ')'
+
+Original S = ")))())" has 2 '(' and 4 ')', so we added 3 '(' and 1 ')', total 4 insertions.
+
+Balance after adding 3 '(' at beginning:
+- Start with 3
+- Then process S: -1,-2,-3,-2,-3,-2 → final balance = 3 + (-2) = 1
+- So we need to add 1 ')' at end to make balance 0.
+
+But the output is "(((()))())" which has balance sequence:
+- 1,2,3,4,3,4,3,2,1,0
+
+Let me verify: (( (()) ) ()) is not the right parsing.
+
+"(((()))())" = 
+0: ( → 1
+1: ( → 2
+2: ( → 3
+3: ( → 4
+4: ) → 3
+5: ( → 4
+6: ) → 3
+7: ) → 2
+8: ) → 1
+9: ) → 0
+
+Yes, that's correct.
+
+Original S = ")))())" = positions 0:')',1:')',2:')',3:'(',4:')',5:'('
+Balance: -1,-2,-3,-2,-3,-2
+
+To get the output, we need to insert 3 '(' at the beginning, and then the original string, and then 1 ')' at the end? But that would be "(((())))())" which is 10 characters: 3 '(' + 6 chars + 1 ')' = 10.
+
+"(((())))())" = 
+0:(,1:(,2:(,3:(,4:),5:),6:),7:(,8:),9:)
+
+Balance: 1,2,3,4,3,2,1,2,1,0
+
+But the expected output is "(((()))())" which is different

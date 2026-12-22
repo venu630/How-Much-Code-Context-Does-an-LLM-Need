@@ -1,0 +1,100 @@
+```python
+import heapq
+
+INF = 10 ** 5
+
+
+class MinCostFlow:
+    """
+    最小費用流の ダイクストラ版
+    蟻本 P.203
+    """
+
+    def __init__(self, V):
+        self.V = V
+        self.G = [[] for _ in range(V)]
+        self.h = [0] * V
+        self.dist = [INF] * V
+        self.prevv = [-1] * V
+        self.preve = [-1] * V
+
+    def add_edge(self, from_, to_, cap, cost):
+        """
+        from から to へ向かう容量 cap, コスト cost の辺をグラフに追加
+        """
+        self.G[from_].append([to_,cap,cost,len(self.G[to_])])
+        self.G[to_].append([from_,0,-cost,len(self.G[from_])-1])
+
+    def _get_dist(self, s, t, f):
+        """
+        prevv,preve から 最大で流せる量を返す
+
+        :param s: 始点
+        :param t: 終点
+        :param f: 最大で流したい量
+        :return:
+        """
+        self.dist = [INF] * self.V
+        self.prevv = [-1] * self.V
+        self.preve = [-1] * self.V
+        self.dist[s] = 0
+        que = []
+        heapq.heappush(que, (0,s))
+        while que:
+            d, v = heapq.heappop(que)
+            if d > self.dist[v]:
+                continue
+            for i, (to_, cap, cost, _) in enumerate(self.G[v]):
+                if cap > 0 and self.dist[to_] > self.dist[v] + cost + self.h[v] - self.h[to_]:
+                    self.dist[to_] = self.dist[v] + cost + self.h[v] - self.h[to_]
+                    self.prevv[to_] = v
+                    self.preve[to_] = i
+                    heapq.heappush(que, (self.dist[to_], to_))
+        for i in range(self.V):
+            if self.dist[i] != INF:
+                self.h[i] += self.dist[i]
+        return self.dist[t]
+
+    def _update_cap(self, s, t, d):
+        """ capacity 更新 """
+        v = t
+        while v != s:
+            u = self.prevv[v]
+            i = self.preve[v]
+            self.G[u][i][1] -= d
+            rev_i = self.G[u][i][3]
+            self.G[v][rev_i][1] += d
+            v = u
+
+    def solve(self, s, t, f):
+        res = 0
+        while f > 0:
+            for i in range(self.V):
+                self.dist[i] = INF
+            self.prevv = [-1] * self.V
+            self.preve = [-1] * self.V
+
+            heapq.heappush(que, (0,s))
+
+            if self._get_dist(s, t, f) == INF:
+                return -1
+
+            d = f
+            v = t
+            while v != s:
+                d = min(d, self.G[self.prevv[v]][self.preve[v]][1])
+                v = self.prevv[v]
+
+            f -= d
+            res += d * self.h[t]
+            self._update_cap(s,t,d)
+
+        return res
+
+
+v,e,f= [int(_)for _ in input().split()]
+mcf = MinCostFlow(v)
+for i in range(e):
+    mcf.add_edge( *[int(_)for _ in input().split()])
+print(mcf.solve(0,v-1,f))
+```

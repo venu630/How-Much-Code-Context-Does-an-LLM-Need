@@ -1,0 +1,54 @@
+import collections
+import sys
+    i = 0
+    total = Num_A+Num_B+Num_C
+    while Num_A + Num_B + Num_C != 0:
+            s_list[i+2] = "a"
+            Num_A -=1
+            i +=1
+
+        [MASK]
+        print("YES")
+         
+
+
+  input()
+
+    print("YES")
+    sys.exit()
+
+    s_list[0] ="a"
+    s_list[1] ="b"
+    Num_A -= 1
+    Num_B -= 1
+    judge = ans(Num_A,Num_B,Num_C)
+    
+    s_list[0] ="a"
+    s_list[1] ="c"
+    Num_A -= 1
+    Num_C -= 1
+    judge = ans(Num_A,Num_B,Num_C)
+    s_list[0] ="b"
+    s_list[1] ="a"
+    Num_B -= 1
+    Num_A -= 1
+    judge = ans(Num_A,Num_B,Num_C)
+    s_list[0] ="b"
+    s_list[1] ="c"
+    Num_C -= 1
+    Num_B -= 1
+    judge = ans(Num_A,Num_B,Num_C)
+    s_list[0] ="c"
+    s_list[1] ="b"
+    Num_C -= 1
+    Num_B -= 1
+    judge = ans(Num_A,Num_B,Num_C)
+    s_list[0] ="c"
+    s_list[1] ="a"
+    Num_C -= 1
+    Num_A -= 1
+    judge = ans(Num_A,Num_B,Num_C)
+    print("NO")
+
+
+

@@ -1,0 +1,64 @@
+Looking at this problem, I need to find the sum of ABC numbers across all possible strings formed by replacing '?' with 'A', 'B', or 'C'.
+
+For each position j where T_j = 'B' (or '?'), the contribution to the total sum is:
+- (number of ways to have 'A' at some position i < j) × (number of ways to have 'C' at some position k > j) × (number of ways to fill remaining '?' positions)
+
+Let me analyze the code structure:
+- `lc_a[i]` = weighted count of 'A's to the left of position i
+- `rc_c[i]` = weighted count of 'C's to the right of position i
+- `rc_w` tracks remaining '?' counts
+
+The code iterates through positions, and for each position that could be 'B', it adds `lc_a[i] * rc_c[i] * 3^(remaining_questions)`.
+
+Looking at the loop structure and the variables being tracked, I need to fill in the part that:
+1. Updates `lc_a`, `lc_c`, `lc_w` arrays (left counts)
+2. Updates `rc_a`, `rc_c`, `rc_w` arrays (right counts)
+3. Sets up the character `ch` for the loop
+
+The mask appears before the `ans=0` line and the main loop. It should initialize the prefix/suffix arrays and set up `ch` tracking.
+
+Looking at the loop: `for i in range(1, n-1)`: it uses `ch` which must be `s[i]`. The loop needs `lc_a[i]` (count of A's before i) and `rc_c[i]` (count of C's after i).
+
+The masked section should build these arrays. Each '?' contributes 1/3 weight (since it can be A, B, or C), but we multiply by 3^Q total, so a '?' acting as 'A' contributes factor 1 (one choice out of 3, times 3^Q = 3^(Q-1) * 3).
+
+Actually, for counting: if a position is '?', it contributes 1 to the count of 'A' (since 1 out of 3 replacements gives 'A', and the remaining Q-1 '?'s give 3^(Q-1) strings, so net factor = 3^(Q-1) = 3^Q/3). We can track weighted counts where '?' contributes 1 and actual letters contribute 3 (to be divided by 3 later), or just accumulate and multiply by appropriate powers.
+
+Simpler: for each 'B' at position j, contribution = (sum over i<j of P(s[i]='A') * 3^Q_left_of_j_excluding_i) * ... This gets complex.
+
+Let me just build prefix counts where '?' counts as 1 (will be multiplied by 3^(remaining ?'s)):
+
+The masked section builds prefix/suffix arrays and the main loop uses them:
+
+```python
+for i in range(n):
+    c_a += (1 if s[i]=='A' else (1 if s[i]=='?' else 0))
+    c_w += (1 if s[i]=='?' else 0)
+    lc_a[i]=c_a
+    lc_w[i]=c_w
+
+rc_a[n-1]=(1 if s[n-1]=='A' else (1 if s[n-1]=='?' else 0))
+rc_c[n-1]=(1 if s[n-1]=='C' else (1 if s[n-1]=='?' else 0))
+rc_w[n-1]=(1 if s[n-1]=='?' else 0)
+for i in range(n-2,-1,-1):
+    rc_a[i]=rc_a[i+1]+(1 if s[i]=='A' else (1 if s[i]=='?' else 0))
+    rc_c[i]=rc_c[i+1]+(1 if s[i]=='C' else (1 if s[i]=='?' else 0))
+    rc_w[i]=rc_w[i+1]+(1 if s[i]=='?' else 0)
+
+for i in range(n):
+    ch=s[i]
+```
+
+But the loop variable `ch` is used inside `for i in range(1,n-1)`, so `ch=s[i]` must be inside that loop. The mask must set up arrays before the loop.
+
+```python
+for i in range(n):
+    lc_a[i]=c_a+(1 if s[i]=='A' or s[i]=='?' else 0)
+    lc_w[i]=c_w+(1 if s[i]=='?' else 0)
+    c_a=lc_a[i]; c_w=lc_w[i]
+for i in range(n-1,-1,-1):
+    rc_c[i]=(rc_c[i+1] if i<n-1 else 0)+(1 if s[i]=='C' or s[i]=='?' else 0)
+    rc_w[i]=(rc_w[i+1] if i<n-1 else 0)+(1 if s[i]=='?' else 0)
+s=list(s)
+for i in range(1,n-1):
+    ch=s[i]
+```

@@ -1,0 +1,41 @@
+The `ImportError` does not come from the generated inputs. The reference program runs `from fractions import gcd` at import time, and that name was removed in Python 3.9. So the program fails before it reads any stdin, and no change to the generator can make it run cleanly on that interpreter. The validation needs a Python version below 3.9, or a patched reference using `from math import gcd`.
+
+The generator itself already matches the statement and the parsing: the first line is `N`, the second line has exactly `3N` integers in [1, 10^9], and every input ends with a newline. The region of interest is inside `dijkstra_heap`, which the main code never calls, so it is unreachable and `# MASK_UNREACHABLE` stays. Below is the module again, unchanged in substance.
+
+```python
+# MASK_UNREACHABLE
+from hypothesis import strategies as st
+
+EXAMPLES = [
+    "2\n5 2 8 5 1 5\n",
+    "10\n" + " ".join(["1000000000"] * 30) + "\n",
+    "1\n1 1 1\n",
+    "1\n1 2 3\n",
+    "1\n1000000000 1 500000000\n",
+    "3\n9 8 7 6 5 4 3 2 1\n",
+    "66\n" + " ".join(str(i + 1) for i in range(198)) + "\n",
+    "66\n" + " ".join(str(1000000000 - i * 7) for i in range(198)) + "\n",
+]
+
+
+@st.composite
+def _gen(draw):
+    n = draw(st.integers(min_value=1, max_value=66))
+    mode = draw(st.sampled_from(["small", "full", "dup", "sorted"]))
+    if mode == "small":
+        vals = draw(st.lists(st.integers(1, 10), min_size=3 * n, max_size=3 * n))
+    elif mode == "full":
+        vals = draw(st.lists(st.integers(1, 10**9), min_size=3 * n, max_size=3 * n))
+    elif mode == "dup":
+        pool = draw(st.lists(st.integers(1, 10**9), min_size=1, max_size=3))
+        vals = draw(st.lists(st.sampled_from(pool), min_size=3 * n, max_size=3 * n))
+    else:
+        vals = sorted(draw(st.lists(st.integers(1, 10**9), min_size=3 * n, max_size=3 * n)))
+        if draw(st.booleans()):
+            vals.reverse()
+    return f"{n}\n" + " ".join(map(str, vals)) + "\n"
+
+
+def inputs():
+    return _gen()
+```

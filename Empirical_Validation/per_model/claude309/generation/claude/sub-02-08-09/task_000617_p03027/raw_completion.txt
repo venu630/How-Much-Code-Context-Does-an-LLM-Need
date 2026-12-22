@@ -1,0 +1,73 @@
+I need to analyze the `E()` function which solves the problem about arithmetic progressions modulo 1,000,003.
+
+The key insight: MOD = 1,000,003 is prime. We need to compute the product x * (x+d) * (x+2d) * ... * (x+(n-1)d) mod MOD.
+
+Since MOD is prime, by Wilson's theorem and properties of modular arithmetic:
+- If any term is 0 mod MOD, the product is 0
+- If d = 0, the product is x^n mod MOD
+- If d ≠ 0, we can use the fact that the product of an AP is related to falling/rising factorials
+
+For d ≠ 0: product = d^n * (x/d) * (x/d + 1) * ... * (x/d + n-1) mod MOD
+
+This is d^n * falling_factorial or rising factorial. Specifically it's d^n * P(x/d, n) where P is the Pochhammer symbol.
+
+Since MOD = 1,000,003, if n >= MOD, by Wilson's theorem the product of MOD consecutive integers includes a complete residue system, making the product 0 (since one term is 0).
+
+Actually if n >= MOD, there must be a term that's 0 mod MOD (since we have MOD or more terms in AP with d≠0), so product = 0.
+
+For n < MOD, we precompute prefix products of factorials.
+
+The product x*(x+1)*...*(x+n-1) mod MOD can be computed using prefix factorial array:
+- fact[i] = i! mod MOD
+- Product from x to x+n-1 = fact[x+n-1] / fact[x-1] if no zeros in range
+
+But we need to handle zeros. Let me think about the precomputation in E():
+
+Looking at the code structure:
+- `for i in range(2*mod)`: builds some array of size 2*mod
+- `for i in range(mod-1)[::-1]`: builds inverse or something
+- Then for each query, handles x==0 case, then the mask
+
+The precomputation likely builds:
+1. `fac[i]` = i! mod MOD for i in range(2*MOD)  
+2. `inv_fac[i]` = inverse factorials
+
+For a query (x, d, n):
+- If x == 0: print 0 (already handled)
+- If d == 0: print pow(x, n, MOD)
+- If n >= MOD: print 0 (pigeonhole - one term must be 0)
+- Else: compute d^n * fac[x/d + n - 1] / fac[x/d - 1] ... but x/d might not be integer
+
+Actually with d≠0, product = d^n * prod_{k=0}^{n-1}(x*inv_d + k) mod MOD where inv_d = modular inverse of d.
+
+Let t = x * inv(d) mod MOD. Product = d^n * fac[t+n-1] / fac[t-1] if t != 0, but need to check if any term in [t, t+n-1] is 0 mod MOD.
+
+If t == 0, then first term is 0, product = 0. But x==0 is already handled... t could be 0 even if x≠0 if x*inv_d ≡ 0, meaning x≡0 mod MOD. Since x < MOD, x==0 only.
+
+So the mask should handle the remaining cases after x==0:
+
+```python
+        elif d == 0:
+            print(pow(x, n, mod))
+        elif n >= mod:
+            print(0)
+        else:
+            inv_d = pow(d, mod-2, mod)
+            t = x * inv_d % mod
+            ans = pow(d, n, mod) * fac[t+n-1] % mod * inv_fac[t-1] % mod
+            print(ans)
+```
+
+But I need to fit this as the single [MASK]. Looking at the structure, after `if x == 0: print(0)`, the mask continues the elif chain:
+
+```python
+        elif d == 0:
+            print(pow(x, n, mod))
+        elif n >= mod:
+            print(0)
+        else:
+            inv_d = pow(d, mod-2, mod)
+            t = x * inv_d % mod
+            ans = pow(d, n, mod) * fac[t+n-1] % mod * inv_fac[t-1] % mod
+            print(ans)
+```

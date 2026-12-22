@@ -1,0 +1,46 @@
+The region of interest sits inside function `C()`, but the program only ever calls `B()`. No input can execute lines 108–120, so the module is marked unreachable.
+
+`B()` reads one line and strips its last character with `S[:-1]`, so every input must end with a newline. The generator produces strings of 1 to 100 lowercase letters. Some are biased toward palindromes or near-palindromes by mirroring a random half and then optionally changing a few positions.
+
+```python
+# MASK_UNREACHABLE
+from hypothesis import strategies as st
+import string
+
+EXAMPLES = [
+    "redcoder\n",
+    "vvvvvv\n",
+    "abcdabc\n",
+    "a\n",
+    "ab\n",
+    "aa\n",
+    "z" * 100 + "\n",
+    ("ab" * 50) + "\n",
+    string.ascii_lowercase * 3 + "abcdefghijklmnopqrstuv\n",
+    "abcba\n",
+]
+
+
+@st.composite
+def _pal_based(draw):
+    n = draw(st.integers(min_value=1, max_value=100))
+    alpha = draw(st.sampled_from(["ab", "abc", string.ascii_lowercase]))
+    half = draw(st.lists(st.sampled_from(alpha), min_size=(n + 1) // 2, max_size=(n + 1) // 2))
+    s = half + half[: n // 2][::-1]
+    k = draw(st.integers(min_value=0, max_value=min(5, n)))
+    for _ in range(k):
+        idx = draw(st.integers(min_value=0, max_value=n - 1))
+        s[idx] = draw(st.sampled_from(string.ascii_lowercase))
+    return "".join(s) + "\n"
+
+
+@st.composite
+def _random_str(draw):
+    alpha = draw(st.sampled_from(["a", "ab", "abc", string.ascii_lowercase]))
+    s = draw(st.text(alphabet=alpha, min_size=1, max_size=100))
+    return s + "\n"
+
+
+def inputs():
+    return st.one_of(_pal_based(), _random_str())
+```

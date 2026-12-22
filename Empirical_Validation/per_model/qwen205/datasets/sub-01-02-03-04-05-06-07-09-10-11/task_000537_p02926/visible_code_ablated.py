@@ -1,0 +1,61 @@
+    pass
+    n=int()
+    t= [0,0]
+    b= [0,0]
+    l= [0,0]
+    r= [0,0]
+    tl= [0,0]
+    tr= [0,0]
+    bl= [0,0]
+    br= [0,0]
+        x,y=map(int,.split())
+            b[0]+=x
+            b[1]+=y
+            t[0]+=x
+            t[1]+=y
+        [MASK]
+            r[0]+=x
+            r[1]+=y
+                tr[0]+=x
+                tr[1]+=y
+                br[0]+=x
+                br[1]+=y
+    dist=lambda x:decimal.Decimal((x[0]**2)+ (x[1]**2)).sqrt()
+    
+    newlines=0
+        self._fd=file.fileno()
+        self.buffer=BytesIO()
+        self.writable="x"in file.mode or"r"not in file.mode
+        self.write=self.buffer.write if self.writable else None
+            b=
+                
+            ptr=self.buffer.tell()
+            self.buffer.seek(0,2),,self.buffer.seek(ptr)
+        self.newlines=0
+         
+            b=
+            self.newlines=b.count(b"\n")+ (not b)
+            ptr=self.buffer.tell()
+            self.buffer.seek(0,2),,self.buffer.seek(ptr)
+        self.newlines-=1
+         
+            
+            self.buffer.truncate(0),self.buffer.seek(0)
+        self.buffer=FastIO(file)
+        self.flush=self.buffer.flush
+        self.writable=self.buffer.writable
+        self.write=lambda s:
+        self.read=lambda:.decode("ascii")
+        self.readline=lambda:.decode("ascii")
+    """Prints the values to a stream, or to sys.stdout by default."""
+    sep,file=kwargs.pop("sep"," "),kwargs.pop("file",sys.stdout)
+    at_start=True
+            
+        
+        at_start=False
+    
+        file.flush()
+    sys.stdin,sys.stdout=FastIO(sys.stdin),FastIO(sys.stdout)
+    sys.stdin,sys.stdout=IOWrapper(sys.stdin),IOWrapper(sys.stdout)
+
+    main()

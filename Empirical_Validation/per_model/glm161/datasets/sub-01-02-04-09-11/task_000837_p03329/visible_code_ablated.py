@@ -1,0 +1,86 @@
+
+
+class Scanner():
+    @staticmethod
+    def int():
+        return int(sys.stdin.readline().rstrip())
+
+    @staticmethod
+    def string():
+        return sys.stdin.readline().rstrip()
+
+    @staticmethod
+    def map_int():
+        return [int(x)for x in Scanner.string().split()]
+
+    @staticmethod
+    def string_list(n):
+        return [input()for i in range(n)]
+
+    @staticmethod
+    def int_list_list(n):
+        return [Scanner.map_int()for i in range(n)]
+
+    @staticmethod
+    def int_cols_list(n):
+        return [int(input())for i in range(n)]
+
+
+class Math():
+    @staticmethod
+    def gcd(a, b):
+            return a
+        return Math.gcd(b,a%b)
+
+    @staticmethod
+    def lcm(a, b):
+        return (a*b)//Math.gcd(a,b)
+
+    @staticmethod
+    def divisor(n):
+        res= []
+        i=1
+        for i in range(1, int(n ** 0.5) + 1):
+                res.append(i)
+                    res.append(n//i)
+        return res
+
+    @staticmethod
+    def round_up(a, b):
+        return-(-a//b)
+
+    @staticmethod
+    def is_prime(n):
+            return False
+            return True
+            return False
+        d=int(n**0.5)+1
+        for i in range(3, d + 1, 2):
+                return False
+        return True
+
+
+def pop_count(x):
+    x=x- ((x>>1)&0x5555555555555555)
+    x= (x&0x3333333333333333)+ ((x>>2)&0x3333333333333333)
+    x= (x+ (x>>4))&0x0f0f0f0f0f0f0f0f
+    x=x+ (x>>8)
+    x=x+ (x>>16)
+    x=x+ (x>>32)
+    return x&0x0000007f
+
+
+
+
+def solve():
+    N=Scanner.int()
+    dp= [0for _ in range(N+1)]
+    [MASK]
+    print(dp[N])
+
+
+def main():
+    solve()
+
+
+    main()

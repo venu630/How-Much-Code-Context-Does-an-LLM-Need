@@ -1,0 +1,115 @@
+```python
+import sys
+from atcoder.scc import SccGraph
+
+def main():
+    data = sys.stdin.read().split()
+    if not data:
+        return
+    
+    n = int(data[0])
+    d = int(data[1])
+    XY = []
+    index = 2
+    for i in range(n):
+        x = int(data[index])
+        y = int(data[index+1])
+        index += 2
+        XY.append((x, y))
+    
+    # 2-SAT formulation
+    # For each flag i, we have two variables: 
+    #   p_i = 0 (choose X_i) or 1 (choose Y_i)
+    # We need to ensure that for any two flags i and j, 
+    # |pos_i - pos_j| >= D.
+    # pos_i = X_i if p_i=0, Y_i if p_i=1.
+    # The constraint |pos_i - pos_j| >= D is equivalent to:
+    # (pos_i - pos_j >= D) OR (pos_j - pos_i >= D)
+    # We can rewrite this as a disjunction of clauses:
+    # (p_i AND p_j) => (Y_i - Y_j >= D)
+    # (p_i AND not p_j) => (Y_i - X_j >= D)
+    # (not p_i AND p_j) => (X_i - Y_j >= D)
+    # (not p_i AND not p_j) => (X_i - X_j >= D)
+    # Each of these implications can be converted to a CNF clause.
+    # For example, (A AND B) => C is equivalent to (not A OR not B OR C).
+    
+    scc = SccGraph(2 * n)
+    
+    for i in range(n):
+        x_i, y_i = XY[i]
+        # A flag cannot be placed at a coordinate if it's too close to itself.
+        # This is always true since X_i < Y_i, so no self-conflict.
+        # We only need to add constraints between different flags.
+        
+    for i in range(n):
+        x_i, y_i = XY[i]
+        for j in range(i + 1, n):
+            x_j, y_j = XY[j]
+            
+            # Case 1: i at X_i, j at X_j
+            if abs(x_i - x_j) < d:
+                # (not p_i) AND (not p_j) is false.
+                # Add clause: p_i OR p_j
+                scc.add_edge(2 * i + 1, 2 * j)
+                scc.add_edge(2 * j + 1, 2 * i)
+            
+            # Case 2: i at X_i, j at Y_j
+            if abs(x_i - y_j) < d:
+                # (not p_i) AND p_j is false.
+                # Add clause: p_i OR not p_j
+                scc.add_edge(2 * i + 1, 2 * j + 1)
+                scc.add_edge(2 * j, 2 * i)
+            
+            # Case 3: i at Y_i, j at X_j
+            if abs(y_i - x_j) < d:
+                # p_i AND (not p_j) is false.
+                # Add clause: not p_i OR p_j
+                scc.add_edge(2 * i, 2 * j)
+                scc.add_edge(2 * j + 1, 2 * i + 1)
+            
+            # Case 4: i at Y_i, j at Y_j
+            if abs(y_i - y_j) < d:
+                # p_i AND p_j is false.
+                # Add clause: not p_i OR not p_j
+                scc.add_edge(2 * i, 2 * j + 1)
+                scc.add_edge(2 * j, 2 * i + 1)
+    
+    # Check for a valid assignment
+    # An assignment exists if for no variable i, p_i and not p_i are in the same SCC.
+    group_num, ids = scc.scc_ids()
+    for i in range(n):
+        if ids[2 * i] == ids[2 * i + 1]:
+            print("No")
+            return
+    
+    # A valid assignment exists. We need to find one.
+    # The standard way is to process nodes in reverse topological order
+    # and assign False if possible, True otherwise.
+    assignment = [False] * n
+    # The `ids` array gives the component ID for each node.
+    # Nodes in a lower component ID come later in the topological order.
+    # So we sort nodes by their component ID in descending order.
+    order = sorted(range(2 * n), key=lambda i: ids[i], reverse=True)
+    
+    for node in order:
+        var = node // 2
+        is_true = node % 2 == 1
+        
+        if assignment[var] is None:
+            assignment[var] = is_true
+    
+    # Construct the result
+    result = []
+    for i in range(n):
+        if assignment[i]:
+            result.append(XY[i][1])
+        else:
+            result.append(XY[i][0])
+            
+    print("Yes")
+    for coord in result:
+        print(coord)
+
+if __name__ == '__main__':
+    main()
+```

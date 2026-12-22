@@ -1,0 +1,57 @@
+Looking at this problem, I need to find the maximum yen by optionally smashing gems.
+
+The key insight is: when you select x, you smash ALL multiples of x. So you can smash gem 3 by selecting x=3 (smashes 3, 6, 9...) or x=1 (smashes everything).
+
+Wait, let me re-read. You select x and smash all gems labeled with multiples of x. So selecting x=3 smashes gems 3, 6, 9, ... (all multiples of 3 that exist).
+
+The problem is to decide which gems to keep to maximize sum, subject to the constraint: if you keep gem i, you must keep all gems j where i is a multiple of j... wait no.
+
+Actually the constraint is: if gem i is smashed, it's because some x was chosen where x divides i. But the operation smashes ALL multiples of x. So if you smash gem i using x=i, you also smash all multiples of i.
+
+So the constraint is: if gem i is smashed, then all multiples of i are also smashed (since we could use x=i). But we can also smash i as a side effect of smashing some divisor.
+
+The real constraint on which sets S of gems can remain: S must be "closed upward" in the divisibility sense - wait, let me think again.
+
+If gem j remains, then for every divisor d of j, we never selected x=d. But selecting x=d would smash all multiples of d. So if we smash gem i (i divides j), we must also smash j.
+
+So: if gem i is smashed and i divides j, then j must also be smashed.
+Equivalently: if gem j remains, then all divisors of j must also remain.
+
+This is a minimum cut / maximum flow problem. We want to select a subset S (closed under taking divisors) to maximize sum of a_i for i in S.
+
+This is a classic "maximum weight closure" problem:
+- Nodes are gems
+- Edge from i to j if i divides j (i≠j, meaning if we keep j we must keep i... wait)
+
+If j remains → all divisors of j remain. So keeping j requires keeping all its divisors. Edge: j → divisor_of_j with infinite capacity.
+
+Maximum weight closure: 
+- Source S connects to nodes with positive a_i (capacity a_i)
+- Nodes with negative a_i connect to sink T (capacity |a_i|)  
+- For each dependency "keep j requires keep i": edge j→i with infinite capacity
+- Answer = sum of positive a_i - min_cut
+
+The [MASK] is inside the `bfs` function. Looking at the BFS structure, it initializes a queue, appends s, and then needs to do the BFS traversal to build `bfs_map`.
+
+```python
+while q:
+            y = q.pop(0)
+            for x in v[y]:
+                if c[x][y] > 0 and bfs_map[x] == -1:  # wait, forward edges
+                    pass
+            # Actually standard BFS for level graph in Dinic's
+            bfs_map = [-1]*(n+2)
+            bfs_map[s] = 0
+            q = []
+```
+
+Given the surrounding code uses `bfs_map` and the BFS sets levels, the mask should be the BFS loop body:
+
+```python
+while q:
+            y = q.pop(0)
+            for x in v[y]:
+                if c[y][x] > 0 and bfs_map[x] == -1:
+                    bfs_map[x] = bfs_map[y]+1
+                    q.append(x)
+```

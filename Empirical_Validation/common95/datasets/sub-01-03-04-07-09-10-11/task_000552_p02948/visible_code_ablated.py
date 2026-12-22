@@ -1,0 +1,79 @@
+ sys.stdin.readline()
+     
+        
+ 
+ input()
+ input()
+ input()
+print('Yes')
+print('No')
+print('YES')
+print('NO')
+sys.setrecursionlimit(10**9)
+INF = float('inf')
+MOD = 10 ** 9 + 7
+    """
+    以下のクエリを処理する
+    1.update:  i番目の値をxに更新する
+    2.query: 区間[l, r)の値とindex(同値があった場合は一番左)を得る
+    """
+        """
+        :param n: 要素数(0-indexed)
+        :param func: 値の操作に使う関数(min, max)
+        :param init: 要素の初期値(単位元)
+        """
+        self.n=n
+        self.func=func
+        self.init=init
+        n2=1
+        while n2 < n:
+            n2<<=1
+        self.n2=n2
+        self.tree= [self.init]* (n2<<1)
+        self.index= [self.init]* (n2<<1)
+        for i in range(n2):
+            self.index[i+n2]=i
+        for i in range(n2-1, -1, -1):
+            self.index[i]=self.index[i*2]
+        """
+        i番目の値をxに更新
+        :param i: index(0-indexed)
+        :param x: update value
+        """
+        i+=self.n2
+        self.tree[i]=x
+        while i > 1:
+            left,right=min(i,i^1),max(i,i^1)
+                self.tree[i>>1]=self.tree[left]
+                self.index[i>>1]=self.index[left]
+                self.tree[i>>1]=self.tree[right]
+                self.index[i>>1]=self.index[right]
+            i>>=1
+        """
+        [a, b)の値を得る
+        :param a: index(0-indexed)
+        :param b: index(0-indexed)
+        """
+        l=a+self.n2
+        r=b+self.n2
+        s= (self.init,-1)
+        [MASK]
+         
+N, M = MAP()
+days = [[] for i in range(10**5+1)]
+for i in range(N):
+    a,b=MAP()
+    days[a].append(b)
+sti = SegTreeIndex(10**5+1, max, -INF)
+for i in range(10**5+1):
+    days[i].sort()
+        sti.update(i,days[i][-1])
+ans = 0
+for i in range(M-1, -1, -1):
+    val,idx=sti.query(0,M-i+1)
+        
+    ans+=val
+    days[idx].pop(-1)
+        sti.update(idx,days[idx][-1])
+        sti.update(idx,-INF)
+print(ans)

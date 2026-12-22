@@ -1,0 +1,63 @@
+The region (lines 50–62) runs when the current event is `AB` and both `a` and `b` equal 1 at that moment. Inside it, the program either looks ahead at `s[i+1]` (lines 51–58) or, if this is the last event, takes the final-event branch (lines 60–62).
+
+How the generator reaches it:
+- **Mostly small values.** A, B and C are mostly drawn from 0–3, so `a == b == 1` comes up often while the game runs.
+- **Forced start.** In about a third of the draws, A and B are set to 1 and the first event is `AB`, which enters the region immediately.
+- **Biased strings.** `AB` is listed twice in the choices, so it is drawn about half the time and the region is hit more often.
+- **Other inputs.** Some draws use values up to 10^9 and N up to 200, so the generator still produces a variety of other valid inputs.
+
+The examples include the four samples and hand-made cases for each path of the region:
+- `AB` followed by `AC` (line 51 true).
+- `AB` followed by `BC` or `AB` (the else branch at line 55).
+- `AB` as the only or last event (line 59 else).
+- A 200-event input with values of 10^9.
+
+```python
+import itertools
+import string
+import math
+from hypothesis import strategies as st
+
+EXAMPLES = [
+    "2 1 3 0\nAB\nAC\n",
+    "3 1 0 0\nAB\nBC\nAB\n",
+    "1 0 9 0\nAC\n",
+    "8 6 9 1\nAC\nBC\nAB\nBC\nAC\nBC\nAB\nAB\n",
+    "1 1 1 0\nAB\n",
+    "2 1 1 0\nAB\nAC\n",
+    "2 1 1 0\nAB\nBC\n",
+    "4 1 1 1\nAB\nAB\nAC\nBC\n",
+    "3 1 1 0\nAB\nAB\nAB\n",
+    "200 1000000000 1000000000 0\n" + "".join(["AB\n", "AC\n", "BC\n", "AB\n"][i % 4] for i in range(200)),
+]
+
+OPTS = ["AB", "AC", "BC", "AB"]
+
+
+@st.composite
+def _gen(draw):
+    mode = draw(st.integers(0, 9))
+    n = draw(st.integers(1, 200) if mode < 7 else st.integers(1, 8))
+    small = st.integers(0, 3)
+    if mode < 3:
+        a, b = 1, 1
+        c = draw(small)
+    elif mode < 8:
+        a = draw(small)
+        b = draw(small)
+        c = draw(small)
+    else:
+        big = st.integers(0, 10**9)
+        a = draw(big)
+        b = draw(big)
+        c = draw(big)
+    s = draw(st.lists(st.sampled_from(OPTS), min_size=n, max_size=n))
+    if mode < 3:
+        s[0] = "AB"
+    lines = ["%d %d %d %d" % (n, a, b, c)] + s
+    return "\n".join(lines) + "\n"
+
+
+def inputs():
+    return _gen()
+```

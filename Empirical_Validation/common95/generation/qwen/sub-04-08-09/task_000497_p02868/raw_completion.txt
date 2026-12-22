@@ -1,0 +1,77 @@
+Looking at this problem, I need to:
+
+1. Build a graph where for each operation (L_i, R_i, C_i), I add edges between all pairs (s, t) where L_i ≤ s < t ≤ R_i with weight C_i
+2. Find the shortest path from vertex 1 to vertex N (0-indexed: 0 to N-1)
+
+However, directly adding all edges would be O(N²) per operation, which is too slow for N, M up to 10^5.
+
+The key insight is to use a technique called "edge compression" or "virtual nodes" for range-based edge additions. For each operation that adds edges of cost C_i between all pairs in [L_i, R_i], I can use a more efficient approach:
+
+Instead of adding all O((R_i-L_i)²) edges, I can add edges from each vertex in the range to a "virtual" structure, but a better approach for this specific problem is to use the fact that if we have edges of cost C_i between consecutive vertices in [L_i, R_i], then by transitivity we can get edges between any pair in the range with cost at most C_i * (distance). But that's not what we want - we want direct edges of cost C_i.
+
+Actually, the problem states that for every pair (s,t) with L_i ≤ s < t ≤ R_i, we add an edge of length C_i. This means we have a complete graph on vertices [L_i, R_i] with all edges having weight C_i.
+
+The key observation is that for the shortest path, we don't need all these edges. If we have edges of weight C_i between all pairs in [L_i, R_i], then for any three vertices a < b < c in this range, the direct edge (a,c) with weight C_i is no worse than going through b (a→b→c would cost 2*C_i). So for shortest paths, we only need to consider edges between consecutive vertices in the range, but with weight C_i.
+
+Wait, that's not quite right. Actually, if we have a complete graph with all edges weight C_i, then the shortest path between any two vertices in the range is just C_i (using the direct edge). So for each operation, we effectively add a "clique" where any two vertices in [L_i, R_i] can be reached with cost C_i.
+
+But we can't store all O(N²) edges. Instead, we can use a technique where for each operation, we connect consecutive vertices with edges of weight C_i, but that would give us paths of cost C_i * (t-s) for going from s to t, which is not what we want.
+
+The correct approach is to use the fact that if we have a complete graph with edge weight C_i on vertices [L_i, R_i], then for shortest path purposes, we can represent this by adding edges only between consecutive vertices with weight C_i, but that gives us the wrong cost.
+
+Actually, the standard solution for this problem uses a segment tree or a technique called "line graph with virtual nodes". But there's a simpler approach:
+
+We can use the fact that for the shortest path from 1 to N, we only care about the minimum cost to reach each vertex. For each operation (L, R, C), if we know the minimum cost to reach any vertex in [L, R], then we can update all vertices in [L, R] to be at most min_cost + C. But this is not quite right either.
+
+The standard solution for this problem is to use a segment tree to efficiently add edges, but given the constraints and the fact that we need to implement Dijkstra, here's the efficient approach:
+
+For each operation (L, R, C), instead of adding all edges, we can add edges from each vertex i in [L, R-1] to vertex i+1 with weight C. But this would give us paths of cost C * (j-i) for going from i to j, which is not what we want.
+
+Wait, I need to think differently. The problem is that we have a complete graph on [L, R] with all edges weight C. In such a graph, the shortest path between any two vertices is C (using the direct edge). So for each operation, we want to be able to go from any vertex in [L, R] to any other vertex in [L, R] with cost C.
+
+The efficient way to handle this is to use a technique where for each operation, we create a "virtual node" and connect all vertices in [L, R] to this virtual node with weight C/2, but since weights must be integers and C can be odd, that's not ideal.
+
+Actually, the standard solution for this problem (which is known as "Range Add Range Query" for shortest paths) uses the following approach:
+
+1. For each operation (L, R, C), we add edges from L to R with weight C, and also from R to L with weight C. But that's not sufficient.
+
+2. A better approach is to use the fact that if we have edges of weight C between all pairs in [L, R], then for any vertex i in [L, R], we can reach any other vertex j in [L, R] with cost C. So we can think of [L, R] as a "super node" where all vertices are connected with cost C.
+
+The known efficient solution uses a segment tree to build a graph with O(M log N) edges, but given the code structure, I think the intended solution is to use a different approach.
+
+Looking at the sample: 
+- Operation 1: (1,3,2) adds edges (1,2)=2, (1,3)=2, (2,3)=2
+- Operation 2: (2,4,3) adds edges (2,3)=3, (2,4)=3, (3,4)=3
+- Operation 3: (1,4,6) adds edges (1,2)=6, (1,3)=6, (1,4)=6, (2,3)=6, (2,4)=6, (3,4)=6
+
+The shortest path 1→2→4 has cost 2+3=5.
+
+So we need to keep the minimum edge weight between any two vertices. For vertices 1 and 2, we have edges of weight 2, 6, so we keep 2. For vertices 2 and 4, we have edges of weight 3, 6, so we keep 3.
+
+So the graph can be simplified to: for each pair of vertices (i, j) with i < j, the edge weight is the minimum C_k over all operations where L_k ≤ i < j ≤ R_k. If no such operation exists, there's no edge.
+
+But storing all pairs is O(N²), which is too much.
+
+The key insight is that for shortest paths, we only need to consider edges between vertices that are "close" in some sense. Specifically, we can use the fact that if we have edges of weight C between all pairs in [L, R], then for the shortest path, we only need to consider edges between consecutive vertices, but with weight equal to the minimum C that covers that pair.
+
+So for each pair of consecutive vertices (i, i+1), we can compute the minimum C over all operations that cover this pair (i.e., L ≤ i < i+1 ≤ R, so L ≤ i and i+1 ≤ R, which means L ≤ i and R ≥ i+1).
+
+Then, we can run Dijkstra on the graph where we have edges (i, i+1) with weight min_C[i] for each i from 1 to N-1.
+
+But is this sufficient? Let's check with the sample:
+- Pair (1,2): covered by operations 1 (C=2) and 3 (C=6), so min=2
+- Pair (2,3): covered by operations 1 (C=2), 2 (C=3), 3 (C=6), so min=2
+- Pair (3,4): covered by operations 2 (C=3) and 3 (C=6), so min=3
+
+Then the path 1→2→3→4 would cost 2+2+3=7, but the optimal path is 1→2→4 with cost 2+3=5.
+
+So consecutive edges alone are not sufficient.
+
+We need edges that allow jumping multiple steps. The standard solution for this problem uses a segment tree to build a graph with O(M log N) edges, but there's a simpler approach using the fact that we can use edges of weight C to jump from any vertex in [L, R] to any other vertex in [L, R].
+
+The efficient approach is to use a technique where for each operation (L, R, C), we add edges from L to all vertices in [L+1, R] with weight C, and from all vertices in [L, R-1] to R with weight C. But that's still O(N) per operation.
+
+Actually, the known solution uses a segment tree to build a graph with O(M log N) edges. Here's how it works:
+
+1. Build a segment tree for the range [1, N]
+2. For each operation (L, R, C), add edges from the operation's "query node" in the segment tree to the vertices in [L, R] with weight C/2, and from the vertices to the query node with weight C/2. But since weights must be integers, we can use a different

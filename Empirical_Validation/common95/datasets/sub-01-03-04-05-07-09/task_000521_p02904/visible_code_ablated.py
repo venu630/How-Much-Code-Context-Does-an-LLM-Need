@@ -1,0 +1,85 @@
+input = sys.stdin.readline
+
+N,K=map(int,input().split())
+A=list(map(int,input().split()))
+
+
+seg_el=1<<(N.bit_length())
+SEG=[1<<30]*(2*seg_el)
+
+
+    SEG[i+seg_el]=A[i]
+
+
+    SEG[i]=min(SEG[i*2],SEG[i*2+1])
+
+
+    i=n+seg_el
+    SEG[i]=x
+    i>>=1
+    
+        SEG[i]=min(SEG[i*2],SEG[i*2+1])
+        i>>=1
+        
+
+    L=l+seg_el
+    R=r+seg_el
+    ANS=1<<30
+
+    [MASK]
+
+     
+
+SEG2=[1<<30]*(2*seg_el)
+
+
+    SEG2[i+seg_el]=A[i]
+
+
+    SEG2[i]=max(SEG2[i*2],SEG2[i*2+1])
+
+
+    i=n+seg_el
+    SEG2[i]=x
+    i>>=1
+    
+        SEG2[i]=max(SEG2[i*2],SEG2[i*2+1])
+        i>>=1
+        
+
+    L=l+seg_el
+    R=r+seg_el
+    ANS=-1
+
+            ANS=max(ANS , SEG2[L])
+            L+=1
+
+            R-=1
+            ANS=max(ANS , SEG2[R])
+        L>>=1
+        R>>=1
+
+     
+
+
+Group=[i for i in range(N-K+1)]
+
+
+         
+    
+        x=Group[x]
+     
+
+
+        Group[find(y)]=Group[find(x)]=min(find(y),find(x))
+
+count=0
+        count+=1
+        count=0
+        Group[i-K+1]=-1
+    
+
+        Union(i,i+1)
+
+B=[find(x) for x in range(N-K+1)]
+print(len(set(B)))

@@ -1,0 +1,62 @@
+Looking at this problem, I need to understand the structure:
+
+1. We have a maze with doors between rooms
+2. One door is broken (we don't know which)
+3. We need to find a strategy that minimizes the worst-case number of cards used
+
+The key insight is:
+- We explore a path, using cards on doors
+- When we find the broken door (card returns), we then take the shortest path to exit avoiding that door
+- We want to minimize the worst case over all possible broken doors
+
+The state for the main search is: current room, with knowledge of which door is broken (or not yet found).
+
+The `[MASK]` appears to be inside the maze-building loop where we need to:
+1. Build the edge list from the adjacency matrix
+2. Set up the doors list
+
+Looking at the code structure:
+- `a` contains the maze data
+- `e` is the adjacency graph (edges between rooms)
+- `ds` is the list of door sets (for each door, what's the set containing just that door)
+- The mask is right after `ds = []`
+
+The loop needs to parse the maze input and build edges. For a h×w maze, horizontal doors are on odd-indexed lines (0-indexed even lines in `a` are horizontal connections, odd lines are vertical connections).
+
+The mask should build the edge graph and door list:
+
+```python
+for i in range(n):
+    for j in range(m):
+        if j+1 < m and a[i*2][j] == 0:
+            e[(i,j)].add((i,j+1))
+            e[(i,j+1)].add((i,j))
+            ds.append(frozenset([(i,j),(i,j+1)]))
+        if i+1 < n and a[i*2+1][j] == 0:
+            e[(i,j)].add((i+1,j))
+            e[(i+1,j)].add((i,j))
+            ds.append(frozenset([(i,j),(i+1,j)]))
+```
+
+But looking more carefully at the code, `ds` seems to be a list of sets (one per door), and `nd[k]` maps a door key to the shortest path from exit avoiding that door.
+
+The door key `k` in `nd[k]` seems to be a frozenset of two room tuples representing the door.
+
+Also the search functions use `ns` as a set of broken doors (passed to `search`), and `nd[s]` where `s` is a room - so `nd` maps rooms to distances. Wait, re-reading: `nd[k]` where `k` is in `ns` (a frozenset door), so `nd` maps door→distance.
+
+The mask replaces the door-building section:
+
+```python
+for i in range(n):
+    for j in range(m):
+        if j+1 < m and a[i*2][j] == 0:
+            d = frozenset([(i,j),(i,j+1)])
+            e[(i,j)].add((i,j+1))
+            e[(i,j+1)].add((i,j))
+            ds.append(d)
+        if i+1 < n and a[i*2+1][j] == 0:
+            d = frozenset([(i,j),(i+1,j)])
+            e[(i,j)].add((i+1,j))
+            e[(i+1,j)].add((i,j))
+            ds.append(d)
+```

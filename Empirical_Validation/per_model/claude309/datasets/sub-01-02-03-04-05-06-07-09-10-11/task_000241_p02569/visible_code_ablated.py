@@ -1,0 +1,87 @@
+
+        self.f=f
+        self.g=g
+        self.h=h
+        self.unitX=unitX
+        self.unitA=unitA
+        self.f=f
+        [MASK]
+            self.size[i]=self.size[i*2]+self.size[i*2|1]
+        self.A= [unitA]* (self.n*2)
+        i+=self.n
+        self.X[i]=x
+        i>>=1
+            self.X[i]=self.f(self.X[i*2],self.X[i*2|1])
+            i>>=1
+         
+        i>>=1
+            self.X[i]=self.f(self.calc(i*2),self.calc(i*2|1))
+            i>>=1
+        self.X[i]=self.g(self.X[i],self.A[i],self.size[i])
+        self.A[i*2]=self.h(self.A[i*2],self.A[i])
+        self.A[i*2|1]=self.h(self.A[i*2|1],self.A[i])
+        self.A[i]=self.unitA
+        H=i.bit_length()
+            self.propagate(i>>h)
+            self.propagate(i)
+        l+=self.n
+        r+=self.n
+        l0,r0=l// (l&-l),r// (r&-r)-1
+        self.propagate_above(l0)
+        self.propagate_above(r0)
+        al=self.unitX
+        ar=self.unitX
+                al=self.f(al,self.calc(l))
+                l+=1
+                r-=1
+                ar=self.f(self.calc(r),ar)
+            l>>=1
+            r>>=1
+         
+        i+=self.n
+        self.propagate_above(i)
+         
+        l+=self.n
+        r+=self.n
+        l0,r0=l// (l&-l),r// (r&-r)-1
+        self.propagate_above(l0)
+        self.propagate_above(r0)
+                self.A[l]=self.h(self.A[l],a)
+                l+=1
+                r-=1
+                self.A[r]=self.h(self.A[r],a)
+            l>>=1
+            r>>=1
+        self.calc_above(l0)
+        self.calc_above(r0)
+         
+        l+=self.n
+        s=self.unitX
+                l>>=1
+                    l*=2
+                        s=self.f(s,self.calc(l))
+                        l+=1
+                 
+            s=self.f(s,self.calc(l))
+            l+=1
+            
+         
+         
+        r+=self.n
+        s=self.unitX
+            r-=1
+                r>>=1
+                    r=r*2+1
+                        s=self.f(self.calc(r),s)
+                        r-=1
+                 
+            s=self.f(self.calc(r),s)
+            
+         
+        X=self.X
+        
+
+      
+    t,l,r=map(int,.split())
+        st.operate_range(l-1,r,1)
+        

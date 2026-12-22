@@ -1,0 +1,125 @@
+import numpy as np
+import math
+import copy
+import re
+import sys
+
+
+    print(text, end=end)
+
+        return int(x)
+        return x
+
+  arglist= []
+  for arg in args:
+      arglist.extend(arg)
+      arglist.append(arg)
+      
+  arglist=list(map(str,arglist))
+  print(" ".join(arglist))
+
+  
+  count=0
+  while num%2==0:
+    num/=2
+    count+=1
+  return count
+
+  nums= [int(s)for s in str(num)]
+  return sum(nums)
+
+
+  while b:
+    a,b=b,a%b
+  return a
+
+
+  return a*b//gcd (a,b)
+
+
+  ans=lis[0]
+  for li in lis:
+    ans=gcd(ans,li)
+
+
+  ans=lis[0]
+  for li in lis:
+    ans=lcm(ans,li)
+
+
+  i=1
+  table= []
+  while i * i <= n:
+      table.append(i)
+      table.append(n//i)
+    i+=1
+  table=list(set(table))
+  return table
+
+  i=2
+  table= []
+  while i * i <= n:
+    while n % i == 0:
+      n/=i
+      table.append(i)
+    i+=1
+    table.append(n)
+  return table
+
+  for i in range(2, n + 1):
+      break
+      return False
+  return n!=1
+
+"""
+n = int(input())
+
+#list
+a = list(map(int, input().split()))
+a,b = map(int, input().split())
+
+d=[]
+for i in range(n):
+  d[i]=int(input())
+
+#2dim-list
+a = [list(map(int, input().split())) for i in range(n)]
+
+s = input()
+ss =  [int(si) for si in s]
+"""
+
+"""
+a = sorted(a)
+a = sorted(a, reverse=True)
+
+"""
+
+"""
+pattern = ""
+result = re.search(pattern, s)
+
+result = re.fullmatch(pattern, s)
+
+result = re.finditer(pattern, s)
+for res in result:
+    print res.group()   # 1回目: ca      2回目: ca   
+    print res.start()   # 1回目: 0       2回目: 6      
+    print res.end()     # 1回目: 2       2回目: 8      
+    print res.span()    # 1回目: (0, 2)  2回目: (6, 8)
+"""
+
+
+"""
+#切り捨て
+math.floor()
+# 切り上げ
+math.ceil()
+"""
+
+
+input()
+
+[MASK]
+
+print(mini)

@@ -1,0 +1,54 @@
+Looking at this problem, I need to implement a BFS on a grid where Snuke can move 1 to K squares in one stroke (like a BFS with "0-1 BFS" or deque-based BFS optimization).
+
+The key insight is that moving in a direction costs 1 stroke regardless of how many squares (1 to K) you move. This is essentially a shortest path problem where each "stroke" has cost 1, but you can jump up to K squares.
+
+A naive BFS would be O(H*W*K) which could be too slow. The standard optimization uses a deque-based approach where we track which cells have been "processed" in each direction to avoid re-scanning.
+
+The BFS needs to:
+1. Start from (x1, y1) with distance 0
+2. For each cell, try moving in 4 directions up to K steps
+3. Use the "0-1 BFS" trick or a modified BFS that avoids redundant work
+
+The efficient approach uses a deque and for each direction, we scan up to K cells but stop at walls or already-visited cells with equal/better distance. We can use the trick where if a neighbor at distance d+1 was already reached, we don't need to continue scanning further in that direction (since any cell reachable from there is also reachable from the neighbor with one more stroke).
+
+The standard solution for this type of problem uses BFS with a deque where for each direction, we propagate: if `distance[next] > distance[cur] + 1`, we update and add to queue. But to avoid O(K) per cell, we note that if `distance[next] == distance[cur] + 1`, we can still continue scanning (the next cell can be reached from `next` with 0 additional cost in same stroke... wait, no).
+
+Actually the trick is: when scanning direction d from cell (r,c), if we find a cell (r',c') with `dist[r',c'] <= dist[r,c] + 1`, we can stop scanning further because any cell beyond (r',c') in that direction can be reached from (r',c') with at most 1 more stroke.
+
+So the BFS with early termination:
+
+```python
+while queue:
+    r, c = queue.popleft()
+    for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+        for step in range(1, K+1):
+            nr, nc = r + dr*step, c + dc*step
+            if nr < 0 or nr >= h or nc < 0 or nc >= w:
+                break
+            if grid[nr][nc] == '@':
+                break
+            nd = distance[r][c] + 1
+            if distance[nr][nc] <= nd:
+                break  # can stop: further cells reachable from here
+            distance[nr][nc] = nd
+            queue.append((nr, nc))
+```
+
+The `break` when `distance[nr][nc] <= nd` is the key optimization - if we already found a path of equal or better cost to this cell, any cell further in this direction can be reached from this cell, so we don't need to process further.
+
+```python
+while queue:
+            r, c = queue.popleft()
+            for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+                for step in range(1, K+1):
+                    nr, nc = r + dr*step, c + dc*step
+                    if nr < 0 or nr >= h or nc < 0 or nc >= w:
+                        break
+                    if C[nr][nc] == ord('@'):
+                        break
+                    nd = distance[r][c] + 1
+                    if distance[nr][nc] <= nd:
+                        break
+                    distance[nr][nc] = nd
+                    queue.append((nr, nc))
+```

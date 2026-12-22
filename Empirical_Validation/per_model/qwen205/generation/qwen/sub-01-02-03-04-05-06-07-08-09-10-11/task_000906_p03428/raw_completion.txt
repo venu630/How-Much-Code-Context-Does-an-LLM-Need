@@ -1,0 +1,85 @@
+Looking at the problem, this is about computing Voronoi diagram probabilities with a very large circle radius. Since R is extremely large (10^(10^(10^10))), we can approximate the probability as the area of the Voronoi cell for each point divided by the area of the circle. However, with such a large R, the boundary effects become negligible, and the probability for each point is essentially the area of its Voronoi cell within the convex hull of all points, normalized.
+
+But the key insight is that for a very large circle centered at origin, the probability that a random point falls into a particular Voronoi cell is proportional to the area of that cell. However, since the circle is centered at origin and points can be anywhere, we need to compute the actual Voronoi diagram and integrate over the circle.
+
+Given the constraints (N ≤ 100), the intended solution is likely to compute the Voronoi diagram and then compute the area of intersection between each Voronoi cell and the circle of radius R. But with R so large, the circle essentially contains all relevant regions, and the probability approaches the area of the Voronoi cell divided by the total area, but since total area is infinite, this doesn't work directly.
+
+Wait - re-reading the problem: the probability is defined with respect to the uniform distribution over the disk of radius R. As R → ∞, the probability that Snuke falls into hole i approaches the "angular measure" or more precisely, the limit exists and equals the measure of directions from which point i is the closest.
+
+Actually, for large R, the probability that a random point in the disk falls into hole i is approximately equal to the area of the Voronoi cell of hole i intersected with the disk, divided by πR². As R → ∞, this converges to the "asymptotic area density" of each Voronoi cell.
+
+For a set of points in the plane, the Voronoi diagram partitions the plane into convex polygons (possibly unbounded). The area of each unbounded Voronoi cell grows quadratically with distance from the origin, but the ratio of areas of two cells approaches the ratio of their "infinite areas", which for unbounded cells is determined by their asymptotic cones.
+
+However, there's a simpler approach: for very large R, the probability that a random point falls into hole i is approximately equal to the area of the Voronoi cell of hole i within some large bounding box, normalized. But since all points are bounded (|x_i|,|y_i| ≤ 10^6), and R is astronomically large, the boundary of the disk of radius R is so far away that the Voronoi diagram near the origin determines the probabilities.
+
+Actually, the correct approach for this problem (which is a known type) is to compute the Voronoi diagram and then compute the area of each Voronoi cell intersected with a very large circle. But since R is effectively infinite, we can use the fact that the probability is proportional to the area of the Voronoi cell, but normalized such that the sum is 1.
+
+Wait, but Voronoi cells have infinite area if there are multiple points. So that can't be right.
+
+Let me reconsider: the problem states R = 10^(10^(10^10)), which is so large that for any practical computation, we can treat it as infinity. In the limit as R → ∞, the probability that a random point in the disk of radius R falls into hole i converges to the "asymptotic density" of the Voronoi cell of point i.
+
+For a set of points in the plane, the Voronoi diagram has cells that are convex polygons. Each cell has an asymptotic cone (the set of directions in which the cell extends to infinity). The area of the intersection of a Voronoi cell with a disk of radius R is approximately (1/2) * θ_i * R², where θ_i is the angle measure of the asymptotic cone of cell i.
+
+Therefore, the probability that a random point falls into hole i is approximately θ_i / (2π), since the total area is πR² and the area of cell i is ~ (1/2) * θ_i * R².
+
+So the problem reduces to computing the asymptotic cone angles for each Voronoi cell.
+
+But wait, looking at the sample: for two points at (0,0) and (1,1), the answer is 0.5 each. The perpendicular bisector is the line x + y = 1, which has direction vector (1,-1), so the angle between the two half-planes is π each, so θ₁ = θ₂ = π, and probabilities are π/(2π) = 0.5 each. That matches.
+
+For the second sample, one of the probabilities is 0, meaning that point's Voronoi cell has asymptotic cone angle 0, i.e., it's completely enclosed by other points' cells at infinity.
+
+So the solution is:
+1. Compute the Voronoi diagram of the points
+2. For each point, determine the asymptotic cone (the set of directions where that point is the closest)
+3. Compute the angle measure of that cone
+4. Divide by 2π to get the probability
+
+But computing Voronoi diagrams in Python from scratch is complex. However, there's a simpler approach using the fact that for large R, the probability is determined by the Delaunay triangulation and the angles at each point in the triangulation.
+
+Actually, there's a known result: the probability that a random point at large distance falls into hole i is equal to the sum of the angles at point i in the Delaunay triangulation, divided by 2π.
+
+Wait, no. In the Delaunay triangulation, the Voronoi vertex corresponding to a triangle has angles that relate to the Voronoi edges.
+
+Let me think differently. For each point i, its Voronoi cell is the set of points closer to i than to any other point. As we go to infinity in direction θ, the closest point is the one that minimizes the dot product with the direction vector (since for large t, ||t*u - p||² = t² - 2t*u·p + ||p||², so the dominant term is -2t*u·p, so the minimum is achieved by the p with maximum u·p).
+
+So for direction u (unit vector), the closest point is argmax_i (u·p_i). This is the support function of the convex hull.
+
+Therefore, the set of directions where point i is the closest is the set of unit vectors u such that u·p_i > u·p_j for all j ≠ i, i.e., u·(p_i - p_j) > 0 for all j ≠ i.
+
+This is a convex cone (intersection of half-spaces), and its angle can be computed as the angular width of the set of directions where p_i is the unique maximizer of u·p.
+
+This is equivalent to the polar cone of the convex hull of the points relative to p_i.
+
+But practically, for computation, we can:
+
+1. For each point i, consider all other points j
+2. The boundary between i and j is the perpendicular bisector, which in direction space corresponds to the great circle where u·(p_i - p_j) = 0
+3. The region where i is closest is the intersection of half-spaces u·(p_i - p_j) > 0 for all j ≠ i
+4. This is a convex polygon on the unit circle (in direction space), and we can compute its angular measure
+
+To compute this, we can:
+- For each pair (i,j), compute the angle of the vector (p_i - p_j) rotated by 90 degrees (since the bisector direction is perpendicular to p_i - p_j)
+- The valid directions for i are those where the angle is within certain ranges
+- Use angular sweep to compute the total angle where i is the maximizer
+
+But there's a simpler approach using convex hulls: the points that have non-zero probability are exactly the points on the convex hull. Points inside the convex hull have zero probability because there are always directions where they are not the closest.
+
+Looking at sample 2: point 4 (2,6) has probability 0, and checking the convex hull of the points:
+(0,0), (2,8), (4,5), (2,6), (3,10)
+
+Plotting roughly: (0,0) is bottom-left, (3,10) is top-right, (2,8) is left-top, (4,5) is right-middle, (2,6) is inside the quadrilateral formed by the others.
+
+So indeed, only convex hull points have non-zero probability.
+
+The algorithm is:
+1. Compute the convex hull of the points
+2. For each point on the convex hull, compute the angle of the Voronoi cell at infinity, which is related to the angles of the convex hull
+3. For interior points, probability is 0
+
+For two consecutive points on the convex hull, say p_i and p_j, the bisector between them contributes to the boundary of their Voronoi cells.
+
+Actually, for a convex polygon, the asymptotic cone angle for a vertex p_i of the convex hull is equal to π minus the internal angle at p_i.
+
+Wait, let's verify with two points: convex hull has two points, internal angle is π (straight line), so π - π = 0? That doesn't match.
+
+Alternative approach: for a convex polygon with vertices

@@ -1,0 +1,164 @@
+```python
+def generate_tokens(pattern, text):
+    scanner = pattern.scanner(text)
+    for m in iter(scanner.match, None):
+        token = Token(m.lastgroup, m.group())
+        yield token
+
+
+def minus(x):
+    if x == 0:
+        ans = 2
+    elif x == 1:
+        ans = 1
+    else:  # x == 2
+        ans = 0
+    return ans
+
+
+def mult(x, y):
+    # AND: min(x, y) in {0,1,2} but with special handling for unknown (1)
+    # According to standard Kleene logic: 0=F, 1=U, 2=T
+    # AND truth table:
+    # * | 0 1 2
+    # 0 | 0 0 0
+    # 1 | 0 1 1
+    # 2 | 0 1 2
+    if x == 0 or y == 0:
+        return 0
+    elif x == 1 or y == 1:
+        return 1 if x == y else 1
+    else:  # x == 2 and y == 2
+        return 2
+
+
+def add(x, y):
+    # OR truth table:
+    # + | 0 1 2
+    # 0 | 0 1 2
+    # 1 | 1 1 2
+    # 2 | 2 2 2
+    if x == 2 or y == 2:
+        return 2
+    elif x == 1 or y == 1:
+        return 1
+    else:  # x == 0 and y == 0
+        return 0
+
+
+class ExpressionEvaluator:
+    def parse(self, text):
+        self.tokens = list(generate_tokens(master_pattern, text))
+        self.pos = 0
+        self.current_token = self.tokens[0] if self.tokens else None
+
+    def _advance(self):
+        self.pos += 1
+        if self.pos < len(self.tokens):
+            self.current_token = self.tokens[self.pos]
+        else:
+            self.current_token = None
+
+    def _accept(self, token_type):
+        if self.current_token and self.current_token.type == token_type:
+            self._advance()
+            return True
+        return False
+
+    def _expect(self, token_type):
+        if not self._accept(token_type):
+            raise SyntaxError(f'Expected {token_type}')
+
+    def expr(self):
+        '''
+        expression ::= term { '+' term }*
+        '''
+        expr_value = self.term()
+        while self._accept('PLUS'):
+            expr_value = add(expr_value, self.term())
+        return expr_value
+
+    def term(self):
+        '''
+        term ::= factor { '*' factor }*
+        '''
+        term_value = self.factor()
+        while self._accept('STAR'):
+            term_value = mult(term_value, self.factor())
+        return term_value
+
+    def factor(self):
+        '''
+        factor ::= NUM | VAR | '-' factor | '(' expr ')'
+        '''
+        if self.current_token.type == 'NUM':
+            expr_value = int(self.current_token.value)
+            self._advance()
+            return expr_value
+        elif self.current_token.type == 'VAR':
+            expr_value = self.current_token.value
+            self._advance()
+            return expr_value
+        elif self._accept('MINUS'):
+            expr_value = minus(self.factor())
+            return expr_value
+        elif self._accept('LPAREN'):
+            expr_value = self.expr()
+            self._expect('RPAREN')
+            return expr_value
+        else:
+            raise SyntaxError('Unexpected token in factor')
+
+
+# Token class definition
+class Token:
+    def __init__(self, type_, value):
+        self.type = type_
+        self.value = value
+
+    def __repr__(self):
+        return f'Token({self.type}, {self.value!r})'
+
+
+import re
+
+# Define token patterns
+token_specification = [
+    ('NUM',    r'\d'),           # Numbers: 0, 1, 2
+    ('VAR',    r'[PQR]'),        # Variables: P, Q, R
+    ('MINUS',  r'-'),            # Negation
+    ('STAR',   r'\*'),           # Conjunction
+    ('PLUS',   r'\+'),           # Disjunction
+    ('LPAREN', r'\('),           # Left parenthesis
+    ('RPAREN', r'\)'),           # Right parenthesis
+    ('SKIP',   r'[ \t]+'),       # Skip spaces and tabs
+]
+
+tok_regex = '|'.join('(?P<%s>%s)' % pair for pair in token_specification)
+master_pattern = re.compile(tok_regex)
+
+
+# Main logic
+while True:
+    rS = input().strip()
+    if rS == '.':
+        break
+    
+    ans = 0
+    for p in [0, 1, 2]:
+        for q in [0, 1, 2]:
+            for r in [0, 1, 2]:
+                # Create a copy of the expression and replace variables
+                expr_str = rS.replace('P', str(p)).replace('Q', str(q)).replace('R', str(r))
+                
+                # Create evaluator and parse the expression
+                evaluator = ExpressionEvaluator()
+                evaluator.parse(expr_str)
+                
+                # Evaluate the expression
+                result = evaluator.expr()
+                
+                if result == 2:
+                    ans += 1
+    print(ans)
+```

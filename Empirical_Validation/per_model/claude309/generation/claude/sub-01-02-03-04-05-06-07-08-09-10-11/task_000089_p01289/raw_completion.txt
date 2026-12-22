@@ -1,0 +1,75 @@
+Looking at this problem, I need to set up a system of linear equations to find the expected distance from each node to the theater.
+
+Let E[i] = expected distance from node i to theater t.
+- E[t] = 0
+- For signed intersections (q[i]=1): choose neighbors that are on the shortest path to t (minimum distance neighbors), with equal probability among them.
+- For unsigned intersections (q[i]=0): choose any neighbor with equal probability.
+
+The system: E[i] = sum over chosen neighbors j of (prob_j * (dist(i,j) + E[j]))
+
+This gives a linear system A*E = b which I solve using Gaussian elimination or numpy.
+
+The [MASK] appears to be the main processing block after reading input. Looking at the structure, the mask needs to contain the core algorithm: building the graph, running Dijkstra for shortest paths, setting up the linear system, and solving it.
+
+```python
+for i in range(n):
+        for j in range(n):
+            if adj[i][j] > 0 and i != j:
+                e[i].append((j, adj[i][j]))
+        
+        # Dijkstra from t
+        dist = [float('inf')] * n
+        dist[t] = 0
+        import heapq
+        pq = [(0, t)]
+        while pq:
+            d, u = heapq.heappop(pq)
+            if d > dist[u]:
+                continue
+            for v, w in e[u]:
+                if dist[u] + w < dist[v]:
+                    dist[v] = dist[u] + w
+                    heapq.heappush(pq, (dist[v], v))
+        
+        if dist[s] == float('inf'):
+            print("impossible")
+            continue
+        
+        # Set up linear system: E[i] - sum(prob_j * E[j]) = sum(prob_j * d_ij)
+        # For node t: E[t] = 0
+        import numpy as np
+        A = np.zeros((n, n))
+        b_vec = np.zeros(n)
+        
+        for i in range(n):
+            if i == t:
+                A[i][i] = 1.0
+                b_vec[i] = 0.0
+            else:
+                neighbors = e[i]
+                if not neighbors:
+                    # stuck, impossible handled by dist check
+                    A[i][i] = 1.0
+                    b_vec[i] = 0.0
+                    continue
+                if q[i] == 1:
+                    # signed: choose neighbors on shortest path
+                    min_next = min(dist[j] + w for j, w in neighbors if dist[j] != float('inf'))
+                    chosen = [(j, w) for j, w in neighbors if dist[j] + w == min_next and dist[j] != float('inf')]
+                    if not chosen:
+                        chosen = neighbors
+                else:
+                    chosen = neighbors
+                
+                prob = 1.0 / len(chosen)
+                A[i][i] = 1.0
+                for j, w in chosen:
+                    A[i][j] -= prob
+                    b_vec[i] += prob * w
+        
+        try:
+            E = np.linalg.solve(A, b_vec)
+            print("%.8f" % E[s])
+        except:
+            print("impossible")
+```

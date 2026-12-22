@@ -1,0 +1,57 @@
+Looking at this problem, I need to handle the case where the sequence enters a cycle.
+
+The code before the mask:
+- Iterates through the sequence until X=0, N=0, or X is seen before (cycle detected)
+- Tracks cumulative sums and step numbers
+
+After the loop exits, I need to handle remaining N steps using the cycle information.
+
+If the loop exited because `X not in seen` became false (cycle detected), I need to:
+1. Find where the cycle starts (the step where X was first seen)
+2. Calculate the cycle sum and length
+3. Use these to compute the remaining sum efficiently
+
+If the loop exited because X=0 or N=0, the remaining sum is 0 (either all zeros or no more steps).
+
+Let me think through the cycle case:
+- When we detect X is in seen, X was first seen at step `seen[X][1]`
+- The cycle starts at that step and the current step is `steps`
+- Cycle length = `steps - seen[X][1]`
+- Sum of one cycle = `ans - seen[X][0] + X` ... wait, let me reconsider
+
+`seen[X] = (ans, steps)` where `ans` is the cumulative sum UP TO AND INCLUDING X at that step, and `steps` is the step number when X was added.
+
+Actually, `ans` is updated before storing: `ans += X`, then `seen[X] = (ans, steps)`.
+
+So `seen[X][0]` = cumulative sum including X at cycle start.
+Current `ans` = cumulative sum up to the step before re-encountering X.
+
+Cycle sum = `ans - seen[X][0] + X` = sum of one full cycle.
+Cycle length = `steps - seen[X][1]`.
+
+Remaining N steps need to be filled with cycles of X.
+- Full cycles: `N // cycle_length`
+- Remaining steps: `N % cycle_length`
+
+For remaining steps, use `stepsseen`: the cumulative sum at step `seen[X][1] + remaining` minus cumulative sum at step `seen[X][1] - 1`.
+
+`stepsseen[seen[X][1] - 1]` = cumulative sum just before cycle start = `seen[X][0] - X`
+
+```python
+if N > 0 and X != 0:
+    cycle_start_step = seen[X][1]
+    cycle_start_cumsum = seen[X][0]  # cumulative sum including X at cycle start
+    cycle_length = steps - cycle_start_step
+    cycle_sum = ans - cycle_start_cumsum + X  # sum of one full cycle
+    
+    full_cycles = N // cycle_length
+    remainder = N % cycle_length
+    
+    ans += full_cycles * cycle_sum
+    
+    # Add remainder steps from cycle start
+    if remainder > 0:
+        # cumsum at step (cycle_start_step + remainder - 1) minus cumsum just before cycle_start_step
+        cumsum_before_cycle_start = cycle_start_cumsum - X
+        ans += stepsseen[cycle_start_step + remainder] - cumsum_before_cycle_start
+```

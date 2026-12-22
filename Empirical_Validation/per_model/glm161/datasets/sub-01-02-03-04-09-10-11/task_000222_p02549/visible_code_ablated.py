@@ -1,0 +1,28 @@
+sys.setrecursionlimit(10**6)
+
+    print(*x, file=sys.stderr)
+    count= [0]* (N+10)
+    count[0]=1
+    accum= [0]* (N+10)
+    accum[0]=1
+    [MASK]
+    ret=count[N-1]
+    return ret%MOD
+    N,K=map(int,input().split())
+    SS= []
+    for i in range(K):
+        SS.append(tuple(map(int,input().split())))
+    print(solve(N, K, SS))
+    doctest.testmod()
+    g=globals()
+    for k in sorted(g):
+            doctest.run_docstring_examples(g[k],g,name=k)
+    "use in test, use given string as input file"
+    f=io.StringIO(s.strip())
+    g=globals()
+    g["input"]=lambda:bytes(f.readline(),"ascii")
+    g["read"]=lambda:bytes(f.read(),"ascii")
+    print("testing")
+    _test()
+    sys.exit()
+main()

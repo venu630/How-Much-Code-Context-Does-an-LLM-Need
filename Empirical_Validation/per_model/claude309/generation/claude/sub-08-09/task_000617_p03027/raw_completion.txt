@@ -1,0 +1,94 @@
+I need to analyze the `E()` function to understand what it's doing and fill in the missing mask.
+
+Looking at the problem:
+- MOD = 1,000,003 (a prime)
+- We need to compute product of arithmetic progression x, x+d, x+2d, ..., x+(n-1)d mod 1,000,003
+
+Key insight: MOD = 1,000,003 is prime. If any term is 0 mod MOD, the product is 0. Otherwise, we can use Wilson's theorem and falling factorials.
+
+The product is: ∏(x + i*d) for i=0..n-1
+
+If d=0: answer is x^n mod MOD
+If d≠0: we can write this as d^n * ∏(x/d + i) for i=0..n-1, which is d^n * falling_factorial style
+
+Since MOD is prime (1,000,003), we can precompute factorials mod MOD.
+
+The product x*(x+d)*...*(x+(n-1)d) when d≠0:
+= d^n * (x/d) * (x/d + 1) * ... * (x/d + n - 1)
+
+Let a = x * inverse(d) mod MOD. Then product = d^n * a*(a+1)*...*(a+n-1) mod MOD.
+
+The falling/rising factorial a*(a+1)*...*(a+n-1) = (a+n-1)! / (a-1)! if a≥1.
+
+Since MOD is small (1,000,003), if n ≥ MOD, then among n consecutive integers, one must be 0 mod MOD, so product = 0 (unless... we need to check).
+
+The loop `for i in range(2*mod)` suggests precomputing factorials up to 2*MOD.
+The loop `for i in range(mod-1)[::-1]` suggests computing inverse factorials.
+
+Let me reconstruct E():
+
+```python
+def E():
+    q = I()
+    
+    fac = [1] * (2*mod)
+    for i in range(2*mod):
+        if i > 0:
+            fac[i] = fac[i-1] * i % mod
+    
+    inv_fac = [1] * (2*mod)
+    inv_fac[2*mod-1] = pow(fac[2*mod-1], mod-2, mod)
+    for i in range(mod-1)[::-1]:  # Hmm, this seems off but let's work with it
+        inv_fac[i] = inv_fac[i+1] * (i+1) % mod
+    
+    for _ in range(q):
+        x, d, n = LI()
+        if x == 0:
+            print(0)
+        # else: compute product
+```
+
+The mask replaces the else branch. When x=0, product is 0. Otherwise we need to handle d=0 or d≠0, and n possibly ≥ MOD.
+
+The answer for the else case:
+- If d == 0: answer is pow(x, n, mod)
+- If d != 0: product = d^n * fac[a+n-1] / fac[a-1] where a = x*inv(d) mod MOD
+  - But if n >= MOD, there's a 0 in the sequence, so answer = 0
+  - Need to check if any term is 0: x + k*d ≡ 0 mod MOD for some 0≤k<n
+
+The mask is the else branch after `if x == 0: print(0)`:
+
+```python
+        elif d == 0:
+            print(pow(x, n, mod))
+        elif n >= mod:
+            print(0)
+        else:
+            inv_d = pow(d, mod-2, mod)
+            a = x * inv_d % mod
+            # product = d^n * (a+n-1)! / (a-1)!
+            # but a could be 0 meaning x divisible by d... wait x!=0 here
+            ans = pow(d, n, mod) * fac[a+n-1] % mod * inv_fac[a] % mod
+            # but if a+n-1 >= mod, there's a zero
+            if a + n - 1 >= mod:
+                print(0)
+            else:
+                print(ans)
+```
+
+The mask replaces the `else` part after `if x == 0: print(0)`:
+
+```python
+        elif d == 0:
+            print(pow(x, n, mod))
+        elif n >= mod:
+            print(0)
+        else:
+            inv_d = pow(d, mod-2, mod)
+            a = x * inv_d % mod
+            if a + n > mod:
+                print(0)
+            else:
+                ans = pow(d, n, mod) * fac[a + n - 1] % mod * inv_fac[a] % mod
+                print(ans)
+```

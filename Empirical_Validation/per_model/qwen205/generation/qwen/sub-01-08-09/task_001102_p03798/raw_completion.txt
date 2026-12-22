@@ -1,0 +1,99 @@
+Looking at this problem, I need to understand the logic:
+
+1. Each animal answers whether its two neighbors are the same species
+2. Sheep tell the truth, wolves lie
+3. The animals are arranged in a circle
+
+The key insight is that we can determine the species of each animal based on the previous two animals and the answer given.
+
+Let me analyze the logic in the `generate` function:
+- `res` is a list where 1 = sheep (S), 0 = wolf (W)
+- For position `i`, we need to determine `res[i]` based on `res[i-1]` and `res[i-2]`, and the answer `t[i]`
+
+The logic should be:
+- If the animal at position `i` is a sheep (1), it tells the truth about neighbors
+- If the animal at position `i` is a wolf (0), it lies about neighbors
+
+But wait, looking at the code structure, it seems like `res[-1]` is the current animal's species, and we're trying to determine the next animal based on the current and previous animals.
+
+Actually, let me reconsider the problem: 
+- Animal `i` answers about animals `i-1` and `i+1` (its neighbors)
+- So the answer at position `i` depends on the species of animals `i-1` and `i+1`
+
+But in the code, we're building `res` sequentially, so we need to determine the next animal based on current and previous.
+
+Let me think about the relationship:
+- If animal `i-1` and `i+1` are the same species, then:
+  - Sheep at `i` says 'o' (1)
+  - Wolf at `i` says 'x' (0)
+- If animal `i-1` and `i+1` are different species, then:
+  - Sheep at `i` says 'x' (0)
+  - Wolf at `i` says 'o' (1)
+
+So the answer `t[i]` (1 for 'o', 0 for 'x') equals 1 if (animal `i-1` == animal `i+1`) XOR (animal `i` is wolf).
+
+In other words: `t[i] == 1` if `(res[i-1] == res[i+1]) == (res[i] == 1)`
+
+Rearranging to solve for `res[i+1]`:
+- If `res[i] == 1` (sheep): `t[i] == 1` iff `res[i-1] == res[i+1]`
+  - So `res[i+1] == res[i-1]` if `t[i] == 1`, else `res[i+1] != res[i-1]`
+- If `res[i] == 0` (wolf): `t[i] == 1` iff `res[i-1] != res[i+1]`
+  - So `res[i+1] == res[i-1]` if `t[i] == 0`, else `res[i+1] != res[i-1]`
+
+This can be written as: `res[i+1] == res[i-1]` if `res[i] == t[i]`, else `res[i+1] != res[i-1]`
+
+Or: `res[i+1] = res[i-1] if res[i] == t[i] else 1 - res[i-1]`
+
+Looking at the code structure in the `generate` function:
+```python
+def generate(res):
+    for i in range(1,n):
+        if res[-1]:
+            [MASK]
+        else:
+            if t[i]:
+                if res[-2]:
+                    res.append(0)
+                else:
+                    res.append(1)
+            else:
+                if res[-2]:
+                    res.append(1)
+                else:
+                    res.append(0)
+    return res
+```
+
+The `else` part (when `res[-1]` is 0, i.e., wolf) seems to be handling the wolf case. Let me check what it's doing:
+
+When `res[-1] == 0` (wolf):
+- If `t[i] == 1` (answer 'o'): append 0 if `res[-2] == 1`, else append 1
+- If `t[i] == 0` (answer 'x'): append 1 if `res[-2] == 1`, else append 0
+
+This means: when current animal is wolf, next animal = `1 - res[-2]` if `t[i] == 1`, else `res[-2]`
+
+For wolf: `res[i+1] = res[i-1]` if `t[i] == 0`, else `1 - res[i-1]`
+This matches our formula above.
+
+Now for the sheep case (when `res[-1] == 1`), we need:
+- If `t[i] == 1`: `res[i+1] == res[i-1]`
+- If `t[i] == 0`: `res[i+1] != res[i-1]`
+
+So the missing code should be:
+```python
+if t[i]:
+    res.append(res[-2])
+else:
+    res.append(1 - res[-2])
+```
+
+Let me verify this matches the wolf case pattern and the overall logic.
+
+Yes, this makes sense. For sheep (truth-tellers), if they say neighbors are same (t[i]==1), then next neighbor should equal previous (res[-2]). If they say neighbors are different (t[i]==0), then next neighbor should be different from previous.
+
+```python
+if t[i]:
+    res.append(res[-2])
+else:
+    res.append(1 - res[-2])
+```

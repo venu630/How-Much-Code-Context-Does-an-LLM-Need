@@ -1,0 +1,105 @@
+import sys,bisect,string,math,time,functools,random,fractions
+from heapq import heappush,heappop,heapify
+from collections import deque,defaultdict,Counter
+from itertools import permutations,combinations,groupby
+rep=range
+n,*t=map(int,open(0).read().split())
+ input()
+ input()
+ input()
+     input()
+ input()
+     input()
+     input()
+ input()    
+ input()    
+     input()
+ 
+     
+ open(0).read()
+    org_inp=[];g=[[] for i in range(V)]
+    FromStdin=True if ls==None else False
+    [MASK]
+     
+    mp=[boundary]*(w+2);found={}
+    for i in range(h):
+        s=input()
+        for char in search:
+            if char in s:
+                found[char]=((i+1)*(w+2)+s.index(char)+1)
+                mp_def[char]=mp_def[replacement_of_found]
+        mp+=[boundary]+[mp_def[j] for j in s]+[boundary]
+    mp+=[boundary]*(w+2)
+     
+ 
+    rt=[0]
+    for i in ls:rt+=[rt[-1]+i]
+     
+    rt=[]
+    for tb in range(base**n):s=[tb//(base**bt)%base for bt in range(n)];rt+=[s]
+     
+    if y==0: 
+    if x%y==0: 
+    while x%y!=0:x,y=y,x%y
+     
+print(['NO','YES'][x])
+print(['No','Yes'][x])
+    if show_flg:print(*inp,end=end)
+
+mo=10**9+7
+inf=float('inf')
+FourNb=[(-1,0),(1,0),(0,1),(0,-1)];EightNb=[(-1,0),(1,0),(0,1),(0,-1),(1,1),(-1,-1),(1,-1),(-1,1)];compas=dict(zip('WENS',FourNb));cursol=dict(zip('LRUD',FourNb))
+l_alp=string.ascii_lowercase
+read=sys.stdin.buffer.read
+readline=sys.stdin.buffer.readline
+input=lambda: sys.stdin.readline().rstrip()
+
+    n=len(edge)
+    d=[(0 if st==i else inf) for i in range(n)]
+    prev=[0]*n
+    q=[(j,i) for i,j in enumerate(d)]
+    heapify(q)
+    v=[False]*n
+    while q:
+        dist,cur=heappop(q)
+        if v[cur]:
+            
+        v[cur]=True
+        for dst,dist in edge[cur]:
+            alt=d[cur]+dist
+            if alt<d[dst]:
+                d[dst]=alt
+                prev[dst]=cur
+                heappush(q,(alt,dst))
+     
+
+
+show_flg=False
+show_flg=True
+ans=0
+
+n,m,l=LI()
+e_gas,_=GI(n,m)
+
+d_gas=[]
+g=[[]for i in rep(n)]
+for i in rep(n):
+    d,_=dijkstra(e_gas,i)
+    for j in rep(i+1,n):
+        if d[j]<=l:
+            g[i]+=(j,1),
+            g[j]+=(i,1),
+
+
+dist=[]
+for i in rep(n):
+    d,_=dijkstra(g,i)
+    dist+=[d]
+
+q=I()
+for i in rep(q):
+    s,t=LI_()
+    ans=dist[s][t]-1
+    if ans==inf-1:
+        ans=-1
+    print(ans)

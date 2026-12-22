@@ -1,0 +1,66 @@
+Looking at this problem, I need to implement a BFS that handles movement of 1 to K squares in 4 directions, where movement cannot pass through lotus leaves (@).
+
+The key insight is that this is a 0-1 BFS or more specifically a BFS where from each cell, we can move up to K steps in each direction, but we need to count each stroke (not each step) as 1 unit of distance.
+
+The naive approach would be O(H*W*K) which could be too slow. Instead, I should use a deque-based BFS with a trick: when exploring in a direction, if we've already visited a cell with the same distance, we can propagate from it without incrementing the distance counter.
+
+The standard approach for this type of problem is to use a modified BFS where:
+- When we move to an adjacent cell in the same stroke direction, we add it with the same distance (if not blocked)
+- When we start a new stroke, we increment distance by 1
+
+Actually, the efficient approach uses a deque where we process cells and for each direction, we try to extend up to K steps. To avoid O(K) per cell, we use the observation that if `dist[next] <= dist[current]`, we can continue propagating from `next` without cost.
+
+The trick: use a deque. For each cell being processed with distance `d`, for each of 4 directions, try moving 1 step. If that cell is reachable (not @, in bounds):
+- If it hasn't been visited, set its distance to `d+1` and add to queue
+- But we also need to continue from it in the same direction for free (same stroke)
+
+The efficient BFS approach: treat each (cell, direction, steps_remaining) but that's too much state.
+
+Better approach: For each cell popped with distance `d`, in each direction, push neighbor with distance `d+1`. But also, when we push a cell, we mark it and allow "continuation" - if a cell is reached with distance `d` and we're continuing in a direction, we can reach the next cell in that direction with the same distance `d` (as long as steps < K).
+
+The standard solution uses a deque where we add "continuation" moves to the front with the same cost:
+
+When processing cell `(r,c)` with distance `d`, for each direction `dir`, we try `(r',c')` one step away. If reachable and `dist[r'][c'] > d+1`, set `dist[r'][c'] = d+1` and add to back. Then also, we want to continue: from `(r',c')` in direction `dir` with one fewer step remaining - but this requires state.
+
+The clean solution: use BFS where state is `(row, col)` and for each state, we generate neighbors by going 1..K steps in each direction, stopping at walls. Use a simple BFS since all edges have weight 1. But this is O(H*W*K).
+
+For the efficient version, use the "0-1 BFS continuation" trick with a deque storing `(row, col, dir, remaining_steps)` - but that's large state.
+
+Given constraints H*W ≤ 10^6 and K ≤ 10^6, the efficient approach uses deque with states including direction and remaining steps, adding same-cost continuations to front.
+
+```python
+while queue:
+    r, c = queue.popleft()
+    d = distance[r][c]
+    for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+        for step in range(1, K+1):
+            nr, nc = r + dr*step, c + dc*step
+            if nr < 0 or nr >= h or nc < 0 or nc >= w:
+                break
+            if maze[nr][nc] == '@':
+                break
+            if distance[nr][nc] > d + 1:
+                distance[nr][nc] = d + 1
+                queue.append((nr, nc))
+```
+
+But this is O(H*W*K). For the efficient version with the deque trick storing remaining steps:
+
+```python
+while queue:
+    r, c, rem, dr, dc = queue.popleft()
+    d = distance[r][c]
+    # try new strokes
+    for ndr, ndc in [(-1,0),(1,0),(0,-1),(0,1)]:
+        nr, nc = r+ndr, c+ndc
+        if 0<=nr<h and 0<=nc<w and maze[nr][nc]!='@' and distance[nr][nc]>d+1:
+            distance[nr][nc]=d+1
+            queue.append((nr,nc,K-1,ndr,ndc))
+    # continue current stroke
+    if rem>0 and dr is not None:
+        nr,nc=r+dr,c+dc
+        if 0<=nr<h and 0<=nc<w and maze[nr][nc]!='@':
+            if distance[nr][nc]>d:
+                distance[nr][nc]=d
+                queue.appendleft((nr,nc,rem-1,dr,dc))
+```

@@ -1,0 +1,92 @@
+class Scanner():
+    @staticmethod
+    def int():
+        return int(sys.stdin.readline().rstrip())
+    @staticmethod
+    def string():
+        return sys.stdin.readline().rstrip()
+    @staticmethod
+    def map_int():
+        return [int(x)for x in Scanner.string().split()]
+    @staticmethod
+    def string_list(n):
+        return [input()for i in range(n)]
+    @staticmethod
+    def int_list_list(n):
+        return [Scanner.map_int()for i in range(n)]
+    @staticmethod
+    def int_cols_list(n):
+        return [int(input())for i in range(n)]
+class Math():
+    @staticmethod
+    def gcd(a, b):
+            return a
+        return Math.gcd(b,a%b)
+    @staticmethod
+    def lcm(a, b):
+        return (a*b)//Math.gcd(a,b)
+    @staticmethod
+    def roundUp(a, b):
+        return-(-a//b)
+    @staticmethod
+    def toUpperMultiple(a, x):
+        return Math.roundUp(a,x)*x
+    @staticmethod
+    def toLowerMultiple(a, x):
+        return (a//x)*x
+    @staticmethod
+    def nearPow2(n):
+            return 0
+            return n
+        ret=1
+        while(n > 0):
+            ret<<=1
+            n>>=1
+        return ret
+    @staticmethod
+    def sign(n):
+            return 0
+            return-1
+        return 1
+    @staticmethod
+    def isPrime(n):
+            return False
+            return True
+            return False
+        d=int(n**0.5)+1
+        for i in range(3, d + 1, 2):
+                return False
+        return True
+class PriorityQueue:
+    def __init__(self, l=[]):
+        self.__q=l
+        heapq.heapify(self.__q)
+        return
+    def push(self, n):
+        heapq.heappush(self.__q,n)
+        return
+    def pop(self):
+        return heapq.heappop(self.__q)
+def calc(N):
+    return sum(int(x)for x in str(N))
+def main():
+    N=Scanner.int()
+    V=Scanner.map_int()
+    V_MAX=int(1e05)+1
+    mode1,mode2= [0]*V_MAX, [0]*V_MAX
+    for i in range(N):
+            mode1[V[i]]+=1
+            mode2[V[i]]+=1
+    m1,m2=mode1.index(max(mode1)),mode2.index(max(mode2))
+    [MASK]
+    m3=mode1.index(sorted(mode1)[-2])if len(mode1)!=1else-1
+    m4=mode2.index(sorted(mode2)[-2])if len(mode2)!=1else-1
+    c1,c2,c3,c4=0,0,0,0
+    for i in range(N):
+                c1+=1
+                c3+=1
+                c2+=1
+                c4+=1
+    print(min(c1+c4, c2+c3))
+    return
+    main()

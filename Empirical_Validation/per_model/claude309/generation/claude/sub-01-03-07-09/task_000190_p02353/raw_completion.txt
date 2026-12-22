@@ -1,0 +1,50 @@
+Looking at the `update_interval` method, I need to understand what it does:
+
+1. It adds `self.size` to `l` and `r` to get the leaf indices
+2. It updates indices for propagation
+3. It propagates top-down (pushes lazy values down)
+4. Then needs to apply the update to the range `[l, r)`
+5. Finally propagates bottom-up
+
+The `[MASK]` is in the update loop where we need to apply the lazy update `m` to the range. Looking at the pattern from `get_interval`, the loop should traverse the segment tree and apply updates to the relevant nodes.
+
+The variable `k` starts at 1, which represents the size of each segment at the current level (starting from the root level after propagation). Wait, actually looking more carefully - `k=1` seems wrong for tracking segment sizes. But let me look at the apply function: `lambda x,m,l: x if m is None else m*l` - it multiplies by length `l`.
+
+The update loop needs to:
+- Walk through `[l, r)` at the leaf level and apply the update going up
+
+The standard lazy segment tree update loop:
+
+```python
+while l < r:
+    if l & 1:
+        lazy[l] = comp(lazy[l], m)
+        data[l] = apply(data[l], m, k)
+        l += 1
+    if r & 1:
+        r -= 1
+        lazy[r] = comp(lazy[r], m)
+        data[r] = apply(data[r], m, k)
+    l >>= 1
+    r >>= 1
+    k <<= 1
+```
+
+But wait, `m` isn't defined in the method signature shown. Looking at the method, it must take parameters `l, r, m` (the update value). The method is called as `seg.update_interval(l,r,x)`.
+
+So the `[MASK]` replaces the update loop. The `k` variable tracks segment size - starting at 1 at the leaf level. But actually at the leaf level each segment has size 1, and as we go up, size doubles. So `k` starts at 1 and we do `k <<= 1` as we go up.
+
+```python
+while l < r:
+    if l & 1:
+        lazy[l] = comp(lazy[l], m)
+        data[l] = apply(data[l], m, k)
+        l += 1
+    if r & 1:
+        r -= 1
+        lazy[r] = comp(lazy[r], m)
+        data[r] = apply(data[r], m, k)
+    l >>= 1
+    r >>= 1
+    k <<= 1
+```

@@ -1,0 +1,45 @@
+    @staticmethod
+         
+    @staticmethod
+         
+    @staticmethod
+            
+    @staticmethod
+            
+    @staticmethod
+            
+    @staticmethod
+            
+    @staticmethod
+             
+         
+    @staticmethod
+         
+    @staticmethod
+        res= []
+        i=1
+                res.append(i)
+                    res.append(n//i)
+         
+    @staticmethod
+        
+    @staticmethod
+             
+             
+             
+        d=int(n**0.5)+1
+                 
+         
+    x=x- ((x>>1)&0x5555555555555555)
+    x= (x&0x3333333333333333)+ ((x>>2)&0x3333333333333333)
+    x= (x+ (x>>4))&0x0f0f0f0f0f0f0f0f
+    x=x+ (x>>8)
+    x=x+ (x>>16)
+    x=x+ (x>>32)
+     
+    N=Scanner.int()
+    dp= [0for _ in range(N+1)]
+    [MASK]
+    
+    solve()
+    main()

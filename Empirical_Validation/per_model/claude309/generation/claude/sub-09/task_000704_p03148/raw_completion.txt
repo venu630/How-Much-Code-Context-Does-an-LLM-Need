@@ -1,0 +1,60 @@
+Looking at the code, I need to understand the algorithm:
+
+1. Start with the top K sushi by deliciousness
+2. Try to improve by swapping: replace a duplicate-topping sushi (the least delicious one among duplicates) with a new-topping sushi from the remaining pool
+3. Each such swap changes the variety bonus from x² to (x+1)² = x²+2x+1, gaining 2x+1 in bonus but losing some deliciousness
+4. Keep doing this while it improves satisfaction
+
+The `pick_harmless` function removes the smallest-deliciousness sushi that has a duplicate topping (so removing it doesn't reduce variety).
+The `add_more_kind` function adds the most delicious sushi from remaining pool that has a new topping.
+
+The loop should:
+- While we can still add more variety (x < k and there are different toppings available)
+- Try swapping: remove a harmless duplicate, add a new-kind sushi
+- Check if this improves satisfaction
+- Update maxi
+
+Let me trace through the logic:
+
+The loop iterates trying to increase variety. For each possible x (number of distinct toppings from current x up to k), we try to swap out a duplicate-topping item for a new-topping item, checking if satisfaction improves.
+
+The mask replaces the loop body. Looking at the structure, `x` starts as the current number of distinct toppings in `Sa`, and we want to try increasing it up to `k`.
+
+The loop should iterate while x < k, trying to swap a harmless (duplicate topping) item for a new-kind item:
+
+```python
+    while x < k:
+        Sa_new = pick_harmless(Sa.copy())
+        if len(Sa_new) == len(Sa):
+            break
+        Sa_new = add_more_kind(Sa_new, S)
+        if len(Sa_new) < len(Sa):
+            break
+        s = sati(Sa_new)
+        if s > maxi:
+            maxi = s
+            Sa = Sa_new
+            x = len(set([t for (t, d) in Sa]))
+        else:
+            break
+```
+
+Wait, but `pick_harmless` modifies and returns Sa with one element removed, then `add_more_kind` adds one element back. If no harmless removal is possible (all toppings unique), we break. If no new-kind addition is possible, we break.
+
+The key insight: we should keep trying even if current swap doesn't help, because maybe a later swap does. But actually, since we're greedily removing the least valuable duplicate and adding the most valuable new kind, if this swap doesn't help, no further swap will help either (it would only get worse).
+
+Actually we need to keep iterating even when not improving `maxi`, because we need to continue building `Sa` to try further swaps. Let me reconsider - we should always apply the swap to `Sa` to continue exploring, but track the maximum seen.
+
+```python
+    while x < k:
+        Sa_new = pick_harmless(Sa.copy())
+        if len(Sa_new) == len(Sa):
+            break
+        Sa_new = add_more_kind(Sa_new, S)
+        if len(Sa_new) == len(Sa) - 1:
+            break
+        s = sati(Sa_new)
+        maxi = max(maxi, s)
+        Sa = Sa_new
+        x = len(set([t for (t, d) in Sa]))
+```

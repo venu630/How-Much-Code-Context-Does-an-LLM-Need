@@ -1,0 +1,236 @@
+```python
+def is_equal(a,b):
+    return abs(a-b)<EPS
+
+def norm(v,i=2):
+    import math
+    ret=0
+    n=len(v)
+    for j in range(n):
+        ret+=abs(v[j])**i
+    return ret**(1/i)
+
+class Vector(list):
+    """
+    ベクトルクラス
+    対応演算子
+    +  : ベクトル和 
+    -  : ベクトル差
+    *  : スカラー倍、または内積
+    /  : スカラー除法
+    ** : 外積
+    += : ベクトル和
+    -= : ベクトル差
+    *= : スカラー倍
+    /= : スカラー除法
+    メソッド
+    self.norm(i) : L{i}ノルムを計算
+    """
+    def __add__(self,other):
+        n=len(self)
+        ret= [0]*n
+        for i in range(n):
+            ret[i]=super().__getitem__(i)+other.__getitem__(i)
+        return Vector(ret)
+        
+    def __radd__(self,other):
+        n=len(self)
+        ret= [0]*n
+        for i in range(n):
+            ret[i]=other.__getitem__(i)+super().__getitem__(i)
+        return Vector(ret)
+        
+    def __iadd__(self, other):
+        n=len(self)
+        for i in range(n):
+            self[i]+=other.__getitem__(i)
+        return self
+        
+    def __sub__(self,others):
+        n=len(self)
+        ret= [0]*n
+        for i in range(n):
+            ret[i]=super().__getitem__(i)-others.__getitem__(i)
+        return Vector(ret)
+        
+    def __isub__(self, other):
+        n=len(self)
+        for i in range(n):
+            self[i]-=other.__getitem__(i)
+        return self
+        
+    def __rsub__(self,others):
+        n=len(self)
+        ret= [0]*n
+        for i in range(n):
+            ret[i]=others.__getitem__(i)-super().__getitem__(i)
+        return Vector(ret)
+        
+    def __mul__(self,other):
+        n=len(self)
+        if isinstance(other, Vector):
+            ret=0
+            for i in range(n):
+                ret+=super().__getitem__(i)*other.__getitem__(i)
+            return ret
+        else:
+            ret= [0]*n
+            for i in range(n):
+                ret[i]=super().__getitem__(i)*other
+            return Vector(ret)
+            
+    def __rmul__(self,other):
+        n=len(self)
+        if isinstance(other, Vector):
+            ret=0
+            for i in range(n):
+                ret+=super().__getitem__(i)*other.__getitem__(i)
+            return ret
+        else:
+            ret= [0]*n
+            for i in range(n):
+                ret[i]=super().__getitem__(i)*other
+            return Vector(ret)
+            
+    def __truediv__(self,other):
+        """
+        ベクトルのスカラー除法
+        Vector/scalar
+        """
+        n=len(self)
+        ret= [0]*n
+        for i in range(n):
+            ret[i]=super().__getitem__(i)/other
+        return Vector(ret)
+        
+    def norm(self,i):
+        """
+        L{i}ノルム
+        self.norm(i)
+        """
+        return norm(self,i)
+        
+    def __pow__(self,other):
+        """
+        外積
+        self**other
+        """
+        n=len(self)
+        ret= [0]*3
+        x=self[:]
+        y=other[:]
+        if n==2:
+            x.append(0)
+            y.append(0)
+            ret[0],ret[1],ret[2]=x[1]*y[2]-x[2]*y[1],x[2]*y[0]-x[0]*y[2],x[0]*y[1]-x[1]*y[0]
+        return Vector(ret)
+
+class Segment:
+    """
+    線分クラス
+    """
+    def __init__(self,v1,v2):
+        self.v1=v1
+        self.v2=v2
+    def length(self):
+        return norm(self.v2-self.v1)
+        
+    def get_unit_vec(self):
+        dist=norm(self.v2-self.v1)
+        return (self.v2-self.v1)/dist
+        
+    def projection(self,vector):
+        unit_vec=self.get_unit_vec()
+        t=unit_vec*(vector-self.v1)
+        return self.v1+unit_vec*t
+        
+    def is_vertical(self,other):
+        return is_equal((self.v2-self.v1)*(other.v2-other.v1),0)
+        
+    def is_horizontal(self,other):
+        return is_equal((self.v2-self.v1)**(other.v2-other.v1).norm(),0)
+        
+    def reflection(self,vector):
+        projection=self.projection(vector)
+        v=projection-vector
+        return vector+2*v
+        
+    def include(self,vector):
+        proj=self.projection(vector)
+        if norm(proj-vector)>EPS:
+            return False
+        n=len(self.v1)
+        f=True
+        for i in range(n):
+            f&= ((self.v1[i]<=vector[i]<=self.v2[i])or (self.v2[i]<=vector[i]<=self.v1[i]))
+        return f
+        
+    def distance(self,other):
+        if isinstance(other,Vector):
+            proj=self.projection(other)
+            if self.include(proj):
+                return norm(proj-other)
+            else:
+                ret= []
+                ret.append(norm(self.v1-other))
+                ret.append(norm(self.v2-other))
+                return min(ret)
+        else:
+            # segment to segment
+            if self.intersect(other):
+                return 0
+            ret=[]
+            ret.append(self.distance(other.v1))
+            ret.append(self.distance(other.v2))
+            ret.append(other.distance(self.v1))
+            ret.append(other.distance(self.v2))
+            return min(ret)
+            
+    def ccw(self,vector):
+        """
+        線分に対して点が反時計回りの位置にある(1)か時計回りの位置にある(-1)か線分上にある(0)か
+        """
+        direction=self.v2-self.v1
+        v=vector-self.v1
+        cross=direction**v
+        if cross[2]>EPS:
+            return 1
+        elif cross[2]<-EPS:
+            return -1
+        else:
+            if (v*direction)<-EPS:
+                return -1
+            if norm(v)>norm(direction)+EPS:
+                return -1
+            return 0
+            
+    def intersect(self,segment):
+        ccw12=self.ccw(segment.v1)
+        ccw13=self.ccw(segment.v2)
+        ccw20=segment.ccw(self.v1)
+        ccw21=segment.ccw(self.v2)
+        if ccw12*ccw13<=0 and ccw20*ccw21<=0:
+            return True
+        return False
+
+class Line(Segment):
+    """
+    直線クラス
+    """
+    def include(self,vector):
+        proj=self.projection(vector)
+        return norm(proj-vector)<EPS
+
+q=int(input())
+P0s,P1s,P2s,P3s = [0]*q,[0]*q,[0]*q,[0]*q
+for i in range(q):
+    tmp=list(map(int,input().split()))
+    P0s[i],P1s[i],P2s[i],P3s[i]=Vector(tmp[0:2]),Vector(tmp[2:4]),Vector(tmp[4:6]),Vector(tmp[6:8])
+    p0,p1,p2,p3=P0s[i],P1s[i],P2s[i],P3s[i]
+    S1=Segment(p0,p1)
+    S2=Segment(p2,p3)
+    if S1.intersect(S2):
+        print(1)
+    else:
+        print(0)
+```

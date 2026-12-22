@@ -1,0 +1,150 @@
+```python
+import sys
+import cmath
+import math
+INF = float("inf")
+
+EPS = 1e-9
+
+def circle_intersection(p1, r1, p2, r2):
+    d = abs(p2 - p1)
+    if d > r1 + r2 + EPS:
+        return []
+    if d < abs(r1 - r2) - EPS:
+        return []
+    if d < EPS and r1 < r2:
+        return []
+    a = (r1*r1 - r2*r2 + d*d) / (2*d)
+    h = math.sqrt(max(0, r1*r1 - a*a))
+    p2_p1 = (p2 - p1) / d
+    x = p1 + p2_p1 * a
+    y = p2_p1 * 1j
+    return [x + y*h, x - y*h]
+
+def circle_from_2_points(p1, p2, r):
+    d = abs(p2 - p1)
+    if d > 2*r + EPS:
+        return []
+    if d < EPS:
+        return []
+    a = d / 2
+    h = math.sqrt(max(0, r*r - a*a))
+    mid = (p1 + p2) / 2
+    direction = (p2 - p1) / d * 1j
+    return [mid + direction * h, mid - direction * h]
+
+def circle_from_3_points(p1, p2, p3):
+    ax, ay = p1.real, p1.imag
+    bx, by = p2.real, p2.imag
+    cx, cy = p3.real, p3.imag
+    d = 2 * (ax*(by-cy) + bx*(cy-ay) + cx*(ay-by))
+    if abs(d) < EPS:
+        return []
+    ux = ((ax*ax+ay*ay)*(by-cy) + (bx*bx+by*by)*(cy-ay) + (cx*cx+cy*cy)*(ay-by)) / d
+    uy = ((ax*ax+ay*ay)*(cx-bx) + (bx*bx+by*by)*(ax-cx) + (cx*cx+cy*cy)*(bx-ax)) / d
+    o = complex(ux, uy)
+    r = abs(o - p1)
+    return [o, r]
+
+def circle_contains_point(o, r, p, allow_on_edge=True):
+    if allow_on_edge:
+        return abs(o-p)-r < EPS
+    else:
+        return abs(o-p)-r < -EPS
+
+def solve(N, x, y):
+    points = [complex(x[i], y[i]) for i in range(N)]
+    min_r = INF
+
+    for i in range(N):
+        for j in range(i+1, N):
+            p1, p2 = points[i], points[j]
+            d = abs(p2 - p1)
+            r_candidate = d / 2.0
+            center = (p1 + p2) / 2.0
+            all_in = True
+            for p in points:
+                if not circle_contains_point(center, r_candidate, p):
+                    all_in = False
+                    break
+            if all_in:
+                min_r = min(min_r, r_candidate)
+
+    for i in range(N):
+        for j in range(i+1, N):
+            p1, p2 = points[i], points[j]
+            d = abs(p2 - p1)
+            r_candidate = d / 2.0
+            centers = circle_from_2_points(p1, p2, r_candidate)
+            for center in centers:
+                all_in = True
+                for p in points:
+                    if not circle_contains_point(center, r_candidate, p):
+                        all_in = False
+                        break
+                if all_in:
+                    min_r = min(min_r, r_candidate)
+
+    for i in range(N):
+        for j in range(i+1, N):
+            for k in range(j+1, N):
+                p1, p2, p3 = points[i], points[j], points[k]
+                circle = circle_from_3_points(p1, p2, p3)
+                if not circle:
+                    continue
+                o, r_candidate = circle
+                all_in = True
+                for p in points:
+                    if not circle_contains_point(o, r_candidate, p):
+                        all_in = False
+                        break
+                if all_in:
+                    min_r = min(min_r, r_candidate)
+
+    left = 0.0
+    right = 20000.0
+    while right - left > 1e-7:
+        mid = (left + right) / 2.0
+        flag = False
+        for i in range(N):
+            for j in range(i+1, N):
+                p1, p2 = points[i], points[j]
+                d = abs(p2 - p1)
+                if d > 2*mid + EPS:
+                    continue
+                centers = circle_from_2_points(p1, p2, mid)
+                if not centers:
+                    continue
+                for center in centers:
+                    all_in_one = True
+                    for p in points:
+                        if not circle_contains_point(center, mid, p):
+                            all_in_one = False
+                            break
+                    if all_in_one:
+                        flag = True
+                        break
+                if flag:
+                    break
+            if flag:
+                break
+        if flag:
+            right = mid
+        else:
+            left = mid
+    print("{0:.20f}".format(right))
+
+def main():
+    data = (line for line in sys.stdin)
+    N = int(next(data))
+    x = []
+    y = []
+    for i in range(N):
+        xi, yi = map(int, next(data).split())
+        x.append(xi)
+        y.append(yi)
+    solve(N, x, y)
+
+if __name__ == '__main__':
+    main()
+```

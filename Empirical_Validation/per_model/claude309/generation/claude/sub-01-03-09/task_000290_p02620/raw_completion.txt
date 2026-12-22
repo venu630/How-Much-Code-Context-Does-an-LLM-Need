@@ -1,0 +1,51 @@
+Looking at the code, I need to understand what the `scores` function is computing.
+
+The function calculates the final satisfaction score. Looking at Problem A context:
+- There's a satisfaction from holding contests: `s[d*26+i]` for day d holding contest type i
+- There's a penalty for not holding each contest type for a long time, based on `c[i]` values
+
+The `s_score` already computes the sum of satisfaction from holding contests.
+
+The penalty part involves, for each contest type, the gaps between consecutive days when that contest was held. The penalty for a gap of length `g` is `c[i] * g * (g+1) / 2` (sum of 1+2+...+g).
+
+Looking at the `t_score` list and `last` array, I need to compute the total penalty.
+
+The function iterates through days and for each day d holding contest type x, it computes the penalty accumulated since the last time contest x was held.
+
+Let me trace through: `last[i]` tracks the last day contest i was held (0-indexed from 0). For each day d (0-indexed), holding contest x:
+- The gap from last[x]+1 to d (inclusive, but not day d itself since we hold it) contributes penalty
+- Gap length = d - last[x] - 1... wait, let me think in terms of the penalty formula
+
+For days between last occurrence and current day d (1-indexed), the penalty accumulates. If last day was `l` and current is `d`, the gap days are `l+1, l+2, ..., d-1`, contributing `c[x] * (1 + 2 + ... + (d-l-1))` = `c[x] * (d-l-1)*(d-l)/2`.
+
+After the last occurrence of each contest type, we need to add penalties up to day D.
+
+The `t_score` list seems to accumulate penalty terms. Looking at the structure, `t_score` should contain `c[i] * gap * (gap+1) / 2` terms.
+
+For each day d (0-indexed), contest x:
+- gap = d - last[x] (days since last held, 1-indexed gap)
+- penalty contribution = c[x] * gap * (gap+1) / 2... 
+
+Actually looking at the delta calculation in main: `bqp * c[bq] // 2` where `bqp = da*(da+1) - (db1*(db1+1) + db2*(db2+1))`, this suggests the score uses `gap*(gap+1)//2 * c[i]`.
+
+So for the initial score computation, for each day d (0-indexed) holding contest x with gap = d - last[x]:
+- append `c[x] * gap * (gap+1) // 2` to t_score
+- update last[x] = d
+
+After all days, for each contest type i, add the tail penalty from last[i]+1 to D:
+- tail_gap = D - last[i]
+- append `c[i] * tail_gap * (tail_gap+1) // 2`
+
+The return is `s_score - sum(t_score)`.
+
+So the [MASK] should be the loop that fills `t_score`:
+
+```python
+    for d, x in enumerate(t):
+        gap = d - last[x]
+        t_score.append(c[x] * gap * (gap + 1) // 2)
+        last[x] = d
+    for i in range(26):
+        gap = D - last[i]
+        t_score.append(c[i] * gap * (gap + 1) // 2)
+```

@@ -1,0 +1,55 @@
+Looking at this problem, I need to implement a BFS that handles movement of 1 to K squares in 4 directions, stopping if a lotus leaf (@) is encountered.
+
+The key insight is that this is a 0-1 BFS or standard BFS problem, but with K potentially up to 10^6, we can't just enumerate all K neighbors naively for each cell - that would be too slow.
+
+The efficient approach uses a deque-based BFS where we use a "sliding window" technique. When moving in a direction, we can use the fact that if we can reach cell X in `d` strokes, then from X we can reach the next cell in the same direction in `d+1` strokes (if not blocked). But we need to handle the "reset" when we start a new stroke.
+
+Actually, the standard approach for this type of problem is to use a modified BFS with a deque where we track "intermediate" states. We add auxiliary nodes representing "currently moving in direction d, have moved m steps". But that's complex.
+
+A cleaner approach: Use BFS where each cell stores the minimum strokes. For each cell dequeued, we try all 4 directions, and for each direction, we walk up to K steps, stopping at walls or grid boundaries. For each reachable cell in that direction, if we can improve its distance, we add it to the queue.
+
+The issue is this is O(H*W*K) in the worst case. But with the constraint H*W ≤ 10^6, and using the optimization that once a cell is visited we don't revisit, the total work is bounded.
+
+Actually, the standard trick: when scanning in a direction from cell (r,c), once we hit a cell already visited with distance ≤ current+1, we can stop scanning further (since it already propagated). This makes it O(H*W) amortized.
+
+```python
+while queue:
+    r, c = queue.popleft()
+    d = distance[r][c]
+    # Try all 4 directions
+    for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+        nr, nc = r + dr, c + dc
+        steps = 0
+        while steps < K and 0 <= nr < h and 0 <= nc < w and maze[nr][nc] != '@':
+            steps += 1
+            if distance[nr][nc] > d + 1:
+                distance[nr][nc] = d + 1
+                queue.append((nr, nc))
+            elif distance[nr][nc] <= d + 1:
+                # This cell was already reached with same or better distance
+                # but we can't stop here because cells beyond might not be reachable from it
+                # Actually we should continue unless distance[nr][nc] <= d
+                pass
+            nr += dr
+            nc += dc
+```
+
+The optimization to avoid TLE: if `distance[nr][nc] <= d`, we can break (cells further were already explored from there).
+
+```python
+while queue:
+    r, c = queue.popleft()
+    d = distance[r][c]
+    for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+        nr, nc = r + dr, c + dc
+        steps = 0
+        while steps < K and 0 <= nr < h and 0 <= nc < w and maze[nr][nc] != '@':
+            steps += 1
+            if distance[nr][nc] > d + 1:
+                distance[nr][nc] = d + 1
+                queue.append((nr, nc))
+            if distance[nr][nc] < d + 1:
+                break
+            nr += dr
+            nc += dc
+```

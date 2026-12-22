@@ -1,0 +1,151 @@
+```python
+import sys
+from collections import deque
+
+def main():
+    H, W = map(int, sys.stdin.readline().split())
+    grid = [sys.stdin.readline().strip() for _ in range(H)]
+    
+    # We'll use a BFS to find connected components for black and white nodes
+    # with alternating colors.
+    # We'll create two graphs: one for black nodes and one for white nodes.
+    # The key is to traverse the grid and group nodes by their component id.
+    
+    # Directions for moving up, down, left, right
+    directions = [(-1, 0), (1, 0), (0, -1), (0, 1)]
+    
+    # We'll use a visited matrix to keep track of visited nodes and their component IDs.
+    # The component ID will be a tuple (color_id, is_black), where color_id is an integer.
+    # We'll use two separate counters for black and white components.
+    visited = [[None for _ in range(W)] for _ in range(H)]
+    
+    black_components = 0
+    white_components = 0
+    component_sizes = {} # key: (color_id, is_black), value: size
+    
+    for i in range(H):
+        for j in range(W):
+            if visited[i][j] is not None:
+                continue
+            
+            current_is_black = grid[i][j] == '#'
+            queue = deque()
+            queue.append((i, j))
+            visited[i][j] = (black_components if current_is_black else white_components, current_is_black)
+            
+            current_component_id = black_components if current_is_black else white_components
+            component_sizes[(current_component_id, current_is_black)] = 1
+            
+            while queue:
+                r, c = queue.popleft()
+                for dr, dc in directions:
+                    nr, nc = r + dr, c + dc
+                    if 0 <= nr < H and 0 <= nc < W:
+                        neighbor_is_black = grid[nr][nc] == '#'
+                        # The path must alternate colors
+                        if neighbor_is_black == current_is_black:
+                            continue
+                        
+                        if visited[nr][nc] is None:
+                            visited[nr][nc] = (current_component_id, neighbor_is_black)
+                            component_sizes[(current_component_id, neighbor_is_black)] += 1
+                            queue.append((nr, nc))
+            
+            if current_is_black:
+                black_components += 1
+            else:
+                white_components += 1
+                
+    # Now, we need to find pairs of black and white nodes from different components.
+    # A black node from component b can pair with any white node from component w
+    # if they are connected (i.e., their components share a border).
+    
+    # To find connected components between black and white groups,
+    # we can build a bipartite graph and use a union-find or BFS on the component graph.
+    
+    # Let's create a mapping from component IDs to their representative in a union-find structure.
+    # We'll treat black and white components as separate nodes in a bipartite graph.
+    
+    # We'll use a dictionary to map component IDs to a global node ID.
+    # Black components: 0 to black_components-1
+    # White components: black_components to black_components + white_components - 1
+    uf_parent = {}
+    uf_size = {}
+
+    def find(u):
+        if uf_parent[u] != u:
+            uf_parent[u] = find(uf_parent[u])
+        return uf_parent[u]
+
+    def union(u, v):
+        u_root = find(u)
+        v_root = find(v)
+        if u_root == v_root:
+            return
+        if uf_size[u_root] < uf_size[v_root]:
+            u_root, v_root = v_root, u_root
+        uf_parent[v_root] = u_root
+        uf_size[u_root] += uf_size[v_root]
+
+    # Initialize union-find for all components
+    for i in range(black_components):
+        node_id = i
+        uf_parent[node_id] = node_id
+        uf_size[node_id] = component_sizes.get((i, True), 0)
+        
+    for i in range(white_components):
+        node_id = black_components + i
+        uf_parent[node_id] = node_id
+        uf_size[node_id] = component_sizes.get((i, False), 0)
+
+    # Now, traverse the grid again to find adjacent black and white components
+    for i in range(H):
+        for j in range(W):
+            current_is_black = grid[i][j] == '#'
+            current_comp_id = visited[i][j][0]
+            
+            for dr, dc in directions:
+                ni, nj = i + dr, j + dc
+                if 0 <= ni < H and 0 <= nj < W:
+                    neighbor_is_black = grid[ni][nj] == '#'
+                    if neighbor_is_black == current_is_black:
+                        continue
+                    
+                    neighbor_comp_id = visited[ni][nj][0]
+                    
+                    # Get global node IDs
+                    u = current_comp_id if current_is_black else black_components + current_comp_id
+                    v = neighbor_comp_id if neighbor_is_black else black_components + neighbor_comp_id
+                    
+                    # Union the two components
+                    union(u, v)
+    
+    # Count the number of unique connected bipartite components
+    # and the sum of products of black and white sizes in each.
+    ans = 0
+    processed_roots = set()
+    for i in range(black_components):
+        u = i
+        root = find(u)
+        if root in processed_roots:
+            continue
+        processed_roots.add(root)
+        
+        black_sum = uf_size[root]
+        white_sum = 0
+        
+        # Find the corresponding white component(s) in this bipartite component
+        # This is tricky. A better way is to iterate all white components
+        # and check if their root is the same.
+        for j in range(white_components):
+            v = black_components + j
+            if find(v) == root:
+                white_sum += uf_size[v]
+                
+        ans += black_sum * white_sum
+        
+    print(ans)
+
+if __name__ == '__main__':
+    main()
+```

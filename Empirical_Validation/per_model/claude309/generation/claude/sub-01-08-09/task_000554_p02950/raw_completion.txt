@@ -1,0 +1,70 @@
+Let me analyze the problem. We need to find polynomial coefficients b_0, ..., b_{p-1} such that f(i) ≡ a_i (mod p) for each i.
+
+The approach uses Lagrange interpolation over Z_p. 
+
+There's a useful identity: for a prime p, the Lagrange basis polynomial can be expressed using the fact that x(x-1)(x-2)...(x-(p-1)) ≡ x^p - x (mod p) by Fermat's little theorem.
+
+Looking at the code structure, it uses combinations C(p-1, i) and builds B coefficients.
+
+The key insight: We can use the Newton forward difference formula or a specific property. 
+
+For polynomials mod p, there's a basis using falling factorials or binomial coefficients. The polynomial can be written as:
+f(x) = sum_{k=0}^{p-1} c_k * C(x, k) * k!  ... 
+
+Actually, let me think about the specific approach with `ncr = [comb.ncr(P-1, i) for i in range(P)]`.
+
+The approach likely uses the fact that we can build f(x) as a sum of "indicator-like" polynomials. 
+
+For each j where a_j = 1, we add the Lagrange basis polynomial L_j(x). The Lagrange basis for point j over {0,...,p-1} is:
+L_j(x) = product_{k≠j} (x-k)/(j-k) mod p
+
+There's a known result: the coefficient of x^i in the Lagrange interpolation can be computed using:
+
+The polynomial that equals 1 at j and 0 at other points in {0,...,p-1} has a specific form.
+
+Looking at the structure with `ncr` (binomial coefficients C(p-1, i)), the approach might be:
+
+For each j, the Lagrange basis L_j(x) = (-1)^(p-1-j) * C(p-1,j)^(-1) * product_{k≠j}(x-k)
+
+Actually, a cleaner approach: iterate over each point j, and for each j where a_j contributes, add to B the coefficients of the Lagrange basis polynomial.
+
+The mask replaces a loop that computes B. Given the setup with `ncr`, the loop likely iterates over j and updates B:
+
+For the polynomial interpolation, using the fact that the Lagrange basis polynomial evaluated gives coefficients related to C(p-1, i) and signs.
+
+The standard approach: B[i] += a[j] * (coefficient of x^i in L_j(x)) mod p.
+
+Given the code uses `ncr` array and `B = [0]*P`, the mask is likely:
+
+```python
+for j in range(P):
+    if A[j] == 0:
+        continue
+    sign = pow(-1, P - 1 - j, P)
+    inv_j = pow(comb._factorials[j] * comb._factorials[P - 1 - j] % P, P - 2, P)
+    coeff = sign * inv_j % P
+    # multiply polynomial (x-0)(x-1)...(x-(p-1)) / (x-j) and scale
+```
+
+This is getting complex. Let me think about the simpler formulation using the mask context - it's a single statement or simple loop updating B using ncr and A values.
+
+Given `ncr = [C(p-1, i) for i in range(P)]` and the polynomial identity, the answer likely involves:
+
+for j in range(P): B[i] += A[j] * ncr[j] * (-1)^(j+i) * ... 
+
+The mask is:
+
+```python
+for j in range(P):
+    for i in range(P):
+        B[i] = (B[i] + A[j] * ncr[j] * pow(-1, P - 1 - j, P) * pow(comb._factorials[j] * comb._factorials[P - 1 - j] % P, P - 2, P)) % P
+```
+
+Given the complexity, the most likely single-block answer for the mask is:
+
+```python
+for j in range(P):
+    c = A[j] * pow(-1, P - 1 - j, P) % P * pow(comb._factorials[j] * comb._factorials[P - 1 - j] % P, P - 2, P) % P
+    for i in range(P):
+        B[i] = (B[i] + c * ncr[i] % P * pow(-1, i, P)) % P
+```

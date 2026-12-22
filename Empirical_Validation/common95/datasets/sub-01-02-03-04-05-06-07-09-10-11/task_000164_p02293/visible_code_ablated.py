@@ -1,0 +1,83 @@
+sys.setrecursionlimit(10**8)
+ 
+ 
+ 
+    
+     
+     
+        self.x=x
+        self.y=y
+        pass
+         
+         
+         
+         
+         
+         
+         
+         
+         
+        tmp=sgn(self.x-other.x)
+             
+             
+          
+         
+         
+         
+         
+    tmp=sgn((b-a).det(c-a))
+     
+    
+    
+        
+         
+         
+     
+         
+        
+      
+    tmp1= (b-a)*((c-a).det(d-c))
+    tmp2= (b-a).det(d-c)
+     
+     
+    
+         
+    
+         
+     
+    d=c+Point((b-a).y,-(b-a).x)
+     
+    Plist=ConvexHull(Plist)
+    L=len(Plist)
+    S=0
+        tmpS= (Plist[i-1].det(Plist[i]))/2
+        S+=tmpS
+     
+    Plist=ConvexHull(Plist)
+    L=len(Plist)
+    S=0
+    G=Point(0,0)
+        tmpS= (Plist[i-1].det(Plist[i]))/2
+        S+=tmpS
+        G+= (Plist[i-1]+Plist[i])/3*tmpS
+     
+    Plist.sort()
+    L=len(Plist)
+    qu=deque([])
+    quL=0
+            qu.pop()
+            quL-=1
+        qu.append(p)
+        quL+=1
+    qd=deque([])
+    qdL=0
+            qd.pop()
+            qdL-=1
+        qd.append(p)
+        qdL+=1
+    qd.pop()
+    qu.popleft()
+    hidari=list(qd)+list(reversed(qu))
+     
+
+[MASK]

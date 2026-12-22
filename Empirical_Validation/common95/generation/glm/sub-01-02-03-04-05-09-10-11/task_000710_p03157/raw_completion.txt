@@ -1,0 +1,146 @@
+```python
+import sys
+import collections
+import bisect as bs
+import operator
+
+sys.setrecursionlimit(100000)
+
+def read_ints():
+    return list(map(int, input().split()))
+
+def read_ints_map():
+    return map(int, input().split())
+
+def read_int():
+    return int(input())
+
+def run_length_encode(x):
+    a = []
+    if not x:
+        return a
+    aa = x[0]
+    su = 1
+    for i in range(len(x) - 1):
+        if x[i] == x[i + 1]:
+            su += 1
+        else:
+            a.append([aa, su])
+            aa = x[i + 1]
+            su = 1
+    a.append([aa, su])
+    return a
+
+def to_str(x):
+    return " ".join(map(str, x))
+
+def max_grid(x):
+    return max(map(max, x))
+
+class UnionFind:
+    def __init__(self):
+        self.parent = collections.defaultdict(lambda: None)
+        self.rank = collections.defaultdict(int)
+        self.size = collections.defaultdict(lambda: 1)
+
+    def find(self, x):
+        if self.parent[x] is None:
+            return x
+        self.parent[x] = self.find(self.parent[x])
+        return self.parent[x]
+
+    def union(self, x, y):
+        x = self.find(x)
+        y = self.find(y)
+        if x == y:
+            return
+        if self.rank[x] < self.rank[y]:
+            self.parent[x] = y
+            self.size[y] += self.size[x]
+        else:
+            self.parent[y] = x
+            self.size[x] += self.size[y]
+            if self.rank[x] == self.rank[y]:
+                self.rank[x] += 1
+
+    def get_size(self, x):
+        return self.size[self.find(x)]
+
+    def is_same(self, x, y):
+        return self.find(x) == self.find(y)
+
+    def get_roots(self):
+        roots = [(x, self.find(x)) for x in self.parent.keys()]
+        roots.sort(key=operator.itemgetter(1))
+        for k, g in itertools.groupby(roots, key=operator.itemgetter(1)):
+            yield [x for x, _ in g]
+
+import itertools
+
+def main():
+    global H, W, grid
+    H, W = read_ints()
+    grid = [input().strip() for _ in range(H)]
+
+    uf_black = UnionFind()
+    uf_white = UnionFind()
+
+    # Directions: up, down, left, right
+    directions = [(-1, 0), (1, 0), (0, -1), (0, 1)]
+
+    # First pass: connect black cells to black cells (for black component)
+    # and white cells to white cells (for white component)
+    for i in range(H):
+        for j in range(W):
+            if grid[i][j] == '#':
+                for di, dj in directions:
+                    ni, nj = i + di, j + dj
+                    if 0 <= ni < H and 0 <= nj < W and grid[ni][nj] == '#':
+                        uf_black.union((i, j), (ni, nj))
+            else:  # grid[i][j] == '.'
+                for di, dj in directions:
+                    ni, nj = i + di, j + dj
+                    if 0 <= ni < H and 0 <= nj < W and grid[ni][nj] == '.':
+                        uf_white.union((i, j), (ni, nj))
+
+    # Count black components and white components
+    black_components = set()
+    white_components = set()
+    for i in range(H):
+        for j in range(W):
+            if grid[i][j] == '#':
+                black_components.add(uf_black.find((i, j)))
+            else:
+                white_components.add(uf_white.find((i, j)))
+
+    # Now, for each black component, find adjacent white components
+    # and count the number of white cells in those components
+    # We will use a dictionary to map black component root to a set of adjacent white component roots
+    black_to_white_adj = collections.defaultdict(set)
+    white_component_sizes = {root: uf_white.get_size(root) for root in white_components}
+
+    for i in range(H):
+        for j in range(W):
+            if grid[i][j] == '#':
+                black_root = uf_black.find((i, j))
+                for di, dj in directions:
+                    ni, nj = i + di, j + dj
+                    if 0 <= ni < H and 0 <= nj < W and grid[ni][nj] == '.':
+                        white_root = uf_white.find((ni, nj))
+                        black_to_white_adj[black_root].add(white_root)
+
+    # Calculate the answer
+    ans = 0
+    for black_root in black_components:
+        black_size = uf_black.get_size(black_root)
+        adjacent_white_roots = black_to_white_adj[black_root]
+        total_white = 0
+        for white_root in adjacent_white_roots:
+            total_white += white_component_sizes[white_root]
+        ans += black_size * total_white
+
+    print(ans)
+
+if __name__ == '__main__':
+    main()
+```

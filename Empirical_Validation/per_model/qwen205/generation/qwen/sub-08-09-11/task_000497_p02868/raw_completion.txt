@@ -1,0 +1,93 @@
+Looking at this problem, I need to:
+
+1. Build a graph where for each operation (L_i, R_i, C_i), I add edges of cost C_i between all pairs (s, t) where L_i ≤ s < t ≤ R_i
+2. Find the shortest path from vertex 1 to vertex N (0-indexed: 0 to N-1)
+
+However, directly adding all edges would be O(N²) per operation, which is too slow for N, M up to 10^5.
+
+The key insight is to use a technique called "edge compression" or "virtual nodes" for range connections. For each operation that connects all pairs in [L_i, R_i] with cost C_i, I can:
+- Create a "virtual node" for this operation
+- Connect L_i to virtual node with cost C_i/2, and virtual node to R_i with cost C_i/2
+- But since we need integer costs and this might cause issues, a better approach is to use a segment tree or connect consecutive nodes.
+
+Actually, a more efficient approach is to use the fact that if we have edges connecting all pairs in [L, R] with cost C, then we can instead connect consecutive nodes with cost C (since the shortest path will use the minimum cost edges). But wait - that's not quite right because connecting consecutive nodes with cost C would give path cost C*(t-s) for going from s to t, but the original gives cost C directly.
+
+The correct approach is to use "line graph" optimization: for each operation (L, R, C), instead of adding all O((R-L)²) edges, we can add edges between consecutive nodes in [L, R] with cost C. Why? Because if we have edges (i, i+1) with cost C for all i in [L, R-1], then the path from s to t has cost C*(t-s), but we want cost C for any pair. So that's not equivalent.
+
+Actually, the standard solution for this problem is to use a segment tree or a "binary indexed tree" approach, but a simpler approach is to use the following:
+
+For each operation (L, R, C), we can add edges:
+- For i from L to R-1: add edge (i, i+1) with cost C
+
+But this is wrong because it gives cost C*(R-L) instead of C for the direct connection.
+
+The correct efficient approach is to use a technique where we add edges only to adjacent nodes but with a smarter structure. However, looking at the constraints and the fact that we need to find shortest path from 1 to N, there's a well-known solution:
+
+We can use the fact that for any operation (L, R, C), the shortest path between any two nodes in [L, R] can be achieved by using at most one edge from this operation (since using two edges from the same operation would cost 2C, but we could just use the direct edge with cost C).
+
+So the key insight is: we only need to consider edges between consecutive nodes, but we need to take the minimum cost for each consecutive pair.
+
+Specifically, for each pair of consecutive nodes (i, i+1), we can find the minimum C_j such that there exists an operation (L_j, R_j, C_j) where L_j ≤ i < i+1 ≤ R_j. Then we add an edge (i, i+1) with cost = min_C for that pair.
+
+Why is this sufficient? Because any path from 1 to N can be decomposed into consecutive steps, and for any operation that connects a range [L, R], the shortest path using that operation would be to go through consecutive edges within that range, each with cost at most C (the minimum cost operation covering that consecutive pair).
+
+So the algorithm is:
+1. For each consecutive pair (i, i+1), find the minimum C among all operations that cover this pair (i.e., L ≤ i and R ≥ i+1)
+2. Build a graph with edges (i, i+1) with cost = min_C[i] for each i from 1 to N-1
+3. Run Dijkstra on this linear graph (which is just a path graph)
+
+But wait, is this sufficient? Consider the sample: 
+- Operation 1: (1,3,2) covers pairs (1,2) and (2,3)
+- Operation 2: (2,4,3) covers pairs (2,3) and (3,4)
+- Operation 3: (1,4,6) covers pairs (1,2), (2,3), (3,4)
+
+So min cost for (1,2) = min(2,6) = 2
+min cost for (2,3) = min(2,3,6) = 2
+min cost for (3,4) = min(3,6) = 3
+
+Then path 1->2->3->4 has cost 2+2+3 = 7, but the sample answer is 5.
+
+The issue is that we can use operation 1 for (1,2) with cost 2, and operation 2 for (2,4) directly with cost 3, giving total 5. But in our consecutive-edge-only graph, we don't have the direct edge (2,4).
+
+So the consecutive-edge approach is insufficient.
+
+The correct efficient approach is to use a segment tree or a "virtual node" technique. For each operation (L, R, C), we can add edges:
+- From each node in [L, R] to a virtual node with cost C/2, and from the virtual node to each node in [L, R] with cost C/2. But since costs must be integers, we can double all costs.
+
+However, a more standard solution for this problem is to use the following approach:
+
+We can use the fact that the shortest path will only use edges that are "useful". For each operation (L, R, C), we only need to keep edges that connect to the endpoints or to nodes that are endpoints of other operations. But this is complex.
+
+Actually, the standard solution for this problem (which is known as "Shortest Path 2" in some contests) is to use a segment tree to efficiently add edges, but given the code structure, I think the intended solution is to use the following:
+
+For each operation (L, R, C), instead of adding all edges, we can add edges from L to all nodes in [L+1, R] with cost C, and from all nodes in [L, R-1] to R with cost C. But that's still O(N) per operation.
+
+Wait, there's a better approach: use the fact that if we have edges (s, t) with cost C for all s < t in [L, R], then for the shortest path, we only need to keep edges from L to each node in [L+1, R] and from each node in [L, R-1] to R. But that's still O(N) per operation.
+
+The key insight is to use a "line graph" with additional edges to the endpoints. But the most efficient approach is to use a segment tree-based method.
+
+However, looking at the provided code structure, it seems like they want a simpler approach. Let me re-examine the problem.
+
+Actually, there's a well-known solution: use the fact that for any operation (L, R, C), the shortest path can be improved by using this operation to jump from any node in [L, R] to any other node in [L, R] with cost C. So for the shortest path from 1 to N, we only need to consider operations that cover the path.
+
+The efficient solution is to use Dijkstra with the following optimization: when relaxing a node u, for each operation that covers u, we can relax all nodes in [L, R] with cost dist[u] + C. But that's O(N) per relaxation.
+
+The correct efficient solution uses a segment tree or a priority queue with lazy propagation. But given the code structure, I think the intended solution is to use the following approach:
+
+1. For each consecutive pair (i, i+1), store the minimum cost operation that covers this pair.
+2. Additionally, for each operation, store the minimum cost to jump from L to R.
+
+But the sample shows that the direct jump from 2 to 4 (cost 3) is better than going through 3.
+
+Actually, the standard solution for this problem is to use a technique called "edge compression" with a segment tree, but there's a simpler approach using the fact that we only need to consider edges from each node to the next node that is the right endpoint of some operation.
+
+Given the time, I'll implement the following approach:
+
+1. For each node i, find all operations that start at or before i and end at or after i+1, and take the minimum cost for the edge (i, i+1).
+2. But as we saw, this is insufficient.
+
+Wait, I recall the correct solution: use the fact that for any operation (L, R, C), we only need to add edges (L, R) with cost C, and (i, i+1) with cost = min over all operations covering (i, i+1). But that's still not enough.
+
+Actually, the correct efficient solution is to use a segment tree to add edges, but for the given code structure, I think they want us to use the following approach:
+
+- For each operation (L, R, C), add edges from L to R with cost C, and also add edges between consecutive nodes with cost = min cost

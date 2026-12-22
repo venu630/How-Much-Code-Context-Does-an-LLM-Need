@@ -1,0 +1,59 @@
+Looking at this problem, I need to understand the algorithm structure:
+
+1. We start at floor 1 with stamina H
+2. We need to reach floor N
+3. We want to minimize spring uses
+
+The `solve_hq` function uses a priority queue (heap). The key insight is a greedy approach: as we walk forward, we track available springs. When we can't proceed (stamina ≤ 0 or insufficient to take next step), we retroactively use the best spring we've passed (the one that recovers the most stamina).
+
+Looking at the code structure:
+- `pq` is a heap
+- We push springs onto the heap as we traverse floors
+- When `H > 0` after consuming costs, we return
+- We pop the best spring (most recovery = least negative replenish)
+- `replenish` is stored as negative (max-heap via min-heap with negation)
+
+The `[MASK]` section needs to:
+1. Advance through floors, consuming stamina and adding springs to the heap
+2. Stop when we either reach floor N or run out of stamina
+
+The heap stores `(-recovery, floor, original_H_before_use)` or similar. Looking at the unpack: `replenish, replenish_orig, f, orig_H` - 4 values.
+
+The strategy: walk forward consuming stamina, push springs to heap. When stamina drops to ≤ 0, use the best spring retroactively. The heap entry needs to track: the negative healing amount (for min-heap as max-heap), the original healing amount, the floor, and the stamina at that point.
+
+Actually, looking at `H = min(orig_H - replenish, MAX_H)`: `orig_H` is stamina when we were at floor `f`, `replenish` is negative healing, so `orig_H - replenish = orig_H + healing`. This makes sense.
+
+The mask should traverse floors, pushing `(-hi, -hi, floor_index, H_at_that_floor)` to heap, consuming costs, and stopping when H ≤ 0 or floor reaches N.
+
+```python
+        cur_H = H
+        while floor < N:
+            heappush(pq, (-wells[floor-1], -wells[floor-1], floor, cur_H))
+            cur_H -= costs[floor-1]
+            floor += 1
+            if cur_H <= 0:
+                break
+        H = cur_H
+```
+
+Wait, but `H` is used outside. Let me re-read: after the while loop body, `H > 0` means we successfully reached N. The `floor` variable tracks position.
+
+The mask fills `pq` and advances `floor`, updating `H`:
+
+```python
+        while floor < N:
+            heappush(pq, (-wells[floor-1], -wells[floor-1], floor, H))
+            H -= costs[floor-1]
+            floor += 1
+            if H <= 0:
+                break
+```
+
+Then after popping: `replenish=-hi, replenish_orig=-hi, f=floor_used, orig_H=H_at_floor`. Then `H = min(orig_H - replenish, MAX_H) = min(orig_H + hi, MAX_H)`, and we set `floor = f` to re-traverse from that floor. This makes sense!
+
+        while floor < N:
+            heappush(pq, (-wells[floor-1], -wells[floor-1], floor, H))
+            H -= costs[floor-1]
+            floor += 1
+            if H <= 0:
+                break

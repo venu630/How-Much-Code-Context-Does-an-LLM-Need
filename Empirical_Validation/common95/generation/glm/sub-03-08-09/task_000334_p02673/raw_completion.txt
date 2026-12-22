@@ -1,0 +1,136 @@
+```python
+from math import gcd
+
+n = int(input())
+a = list(map(int, input().split()))
+b = list(map(int, input().split()))
+
+class SegmentTree:
+    def __init__(self, n, func, init_val):
+        self.n = n
+        self.func = func
+        self.init_val = init_val
+        self.num = 1 << (n - 1).bit_length()
+        self.tree = [init_val] * (2 * self.num)
+
+    def update(self, idx, val):
+        idx += self.num
+        self.tree[idx] = val
+        while idx > 1:
+            idx >>= 1
+            self.tree[idx] = self.func(self.tree[2 * idx], self.tree[2 * idx + 1])
+
+    def query(self, l, r):
+        res = self.init_val
+        l += self.num
+        r += self.num
+        while l < r:
+            if l & 1:
+                res = self.func(res, self.tree[l])
+                l += 1
+            if r & 1:
+                r -= 1
+                res = self.func(res, self.tree[r])
+            l >>= 1
+            r >>= 1
+        return res
+
+def lcm(a, b):
+    return a // gcd(a, b) * b
+
+def solve_linear_system(equations):
+    n = len(equations)
+    # equations is a list of tuples (ex, div, A, B)
+    # representing: ex/div = A + B * (ex_next/div_next)
+    # We want to solve for ex/div in terms of A, B, and the next term.
+    # We will use a segment tree to combine intervals.
+    # The segment tree will store (ex, div) for an interval.
+    # The combine function is: (ex1, div1) + (ex2, div2) -> (ex1*div2 + ex2*div1, div1*div2)
+    # But for our recurrence, we need to combine from right to left.
+    # The recurrence is: x_i = A_i + B_i * x_{i+1}
+    # So for an interval [l, r], x_l = A_l + B_l * (A_{l+1} + B_{l+1} * (... (A_r + B_r * x_{r+1})...))
+    # We can represent this as x_l = (ex / div) + (B_l * B_{l+1} * ... * B_r) * x_{r+1}
+    # So the segment tree node for [l, r] will store (ex, div, prod_B)
+    # where x_l = ex/div + (prod_B) * x_{r+1}
+    # The combine function for [l, m] and [m+1, r] is:
+    # x_l = ex1/div1 + B1 * x_m
+    # x_m = ex2/div2 + B2 * x_{r+1}
+    # So x_l = ex1/div1 + B1 * (ex2/div2 + B2 * x_{r+1})
+    # = ex1/div1 + (B1 * ex2)/div2 + (B1 * B2) * x_{r+1}
+    # To combine the fractions, we need a common denominator.
+    # Let new_div = lcm(div1, div2)
+    # new_ex = ex1 * (new_div // div1) + (B1 * ex2) * (new_div // div2)
+    # new_prod_B = B1 * B2
+    # So the combine function is:
+    # (ex1, div1, B1) and (ex2, div2, B2) -> (new_ex, new_div, new_prod_B)
+    # We will use a segment tree that can combine intervals in this way.
+    # The initial value for a single element i is (A_i, 1, B_i)
+    # We will build the tree from right to left.
+    # The final answer for the whole circle is x_0 = ex/div + (prod_B_all) * x_0
+    # So x_0 - (prod_B_all) * x_0 = ex/div
+    # x_0 * (1 - prod_B_all) = ex/div
+    # x_0 = (ex/div) / (1 - prod_B_all)
+    # We need to be careful with the order of operations and the segment tree.
+    # We will build the tree for the array [0, n-1] and then query the whole array.
+    # The segment tree will be built from right to left.
+    # The combine function is:
+    def combine(node1, node2):
+        ex1, div1, B1 = node1
+        ex2, div2, B2 = node2
+        # x_l = ex1/div1 + B1 * x_m
+        # x_m = ex2/div2 + B2 * x_{r+1}
+        # x_l = ex1/div1 + B1 * (ex2/div2 + B2 * x_{r+1})
+        # = ex1/div1 + (B1 * ex2)/div2 + (B1 * B2) * x_{r+1}
+        # Combine ex1/div1 and (B1 * ex2)/div2
+        new_div = lcm(div1, div2)
+        new_ex = ex1 * (new_div // div1) + (B1 * ex2) * (new_div // div2)
+        new_B = B1 * B2
+        return (new_ex, new_div, new_B)
+    
+    # The initial value for a single element i is (A_i, 1, B_i)
+    # We will build the tree from right to left.
+    # The tree will be built for the array [0, n-1]
+    # The query for the whole array [0, n-1] will give us x_0 = ex/div + (prod_B_all) * x_n
+    # But x_n = x_0 because it's a circle.
+    # So x_0 = ex/div + (prod_B_all) * x_0
+    # x_0 * (1 - prod_B_all) = ex/div
+    # x_0 = (ex/div) / (1 - prod_B_all)
+    # We need to handle the case where prod_B_all is 1.
+    # In that case, the system is singular and we need to use a different approach.
+    # But the problem states that the game ends in a finite number of turns, so the expected value is finite.
+    # This implies that prod_B_all < 1, so 1 - prod_B_all > 0.
+    # So we can safely divide.
+    # We will build the segment tree.
+    # The segment tree will be built for the array [0, n-1]
+    # The initial value for a single element i is (A_i, 1, B_i)
+    # The combine function is as above.
+    # The segment tree will be built from right to left.
+    # The query for the whole array [0, n-1] will give us x_0 = ex/div + (prod_B_all) * x_0
+    # So x_0 = (ex/div) / (1 - prod_B_all)
+    # We will build the segment tree.
+    # The segment tree will be built for the array [0, n-1]
+    # The initial value for a single element i is (A_i, 1, B_i)
+    # The combine function is as above.
+    # The segment tree will be built from right to left.
+    # The query for the whole array [0, n-1] will give us x_0 = ex/div + (prod_B_all) * x_0
+    # So x_0 = (ex/div) / (1 - prod_B_all)
+    # We will build the segment tree.
+    # The segment tree will be built for the array [0, n-1]
+    # The initial value for a single element i is (A_i, 1, B_i)
+    # The combine function is as above.
+    # The segment tree will be built from right to left.
+    # The query for the whole array [0, n-1] will give us x_0 = ex/div + (prod_B_all) * x_0
+    # So x_0 = (ex/div) / (1 - prod_B_all)
+    # We will build the segment tree.
+    # The segment tree will be built for the array [0, n-1]
+    # The initial value for a single element i is (A_i, 1, B_i)
+    # The combine function is as above.
+    # The segment tree will be built from right to left.
+    # The query for the whole array [0, n-1] will give us x_0 = ex/div + (prod_B_all) * x_0
+    # So x_0 = (ex/div) / (1 - prod_B_all)
+    # We will build the segment tree.
+    # The segment tree will be built for the array [0, n-1]
+    # The initial value for a single element i is (A_i, 1, B_i)
+    # The combine function is as above.
+    # The segment tree will be built from right to left.
+    # The query for the whole array [0, n-1]

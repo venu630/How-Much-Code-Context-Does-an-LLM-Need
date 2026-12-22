@@ -1,0 +1,159 @@
+```python
+import sys
+from collections import deque
+
+def main():
+    data = sys.stdin.read().split()
+    n = int(data[0])
+    K = int(data[1])
+    a = list(map(int, data[2:2+n]))
+    a = [x-1 for x in a]
+
+    # Build the tree (graph) and find parent-child relationships
+    children = [[] for _ in range(n)]
+    for i in range(n):
+        children[a[i]].append(i)
+
+    # We will perform a BFS to compute the depth of each node from the root (capital, node 0)
+    depth = [-1] * n
+    depth[0] = 0
+    q = deque([0])
+    while q:
+        u = q.popleft()
+        for v in children[u]:
+            depth[v] = depth[u] + 1
+            q.append(v)
+
+    # We need to find, for each node, the number of ancestors at depth d such that
+    # (depth[node] - d) is congruent to K modulo (K+1).
+    # This is equivalent to finding ancestors at depth d = (depth[node] - K) mod (K+1).
+    # We can use a segment tree / Fenwick tree to count these ancestors efficiently.
+
+    # Let's define M = K+1
+    M = K + 1
+
+    # We will process nodes in BFS order (by depth) to ensure that when we process a node,
+    # all its potential ancestors have already been processed.
+    # We need to group nodes by their depth modulo M.
+    mod_groups = [[] for _ in range(M)]
+    for i in range(n):
+        mod_groups[depth[i] % M].append(i)
+
+    # We will use a Fenwick Tree (Binary Indexed Tree) to handle range sum queries and point updates.
+    class FenwickTree:
+        def __init__(self, size):
+            self.n = size
+            self.tree = [0] * (self.n + 1)
+
+        def update(self, index, delta=1):
+            # Converts to 1-based index
+            i = index + 1
+            while i <= self.n:
+                self.tree[i] += delta
+                i += i & -i
+
+        def query(self, index):
+            # Sum of [0, index] (0-based)
+            res = 0
+            i = index + 1
+            while i > 0:
+                res += self.tree[i]
+                i -= i & -i
+            return res
+
+    # The Fenwick tree will track the number of nodes processed so far that are at a specific depth.
+    # The maximum possible depth is n-1.
+    ft = FenwickTree(n)
+
+    # This array will store the number of "good" ancestors for each node.
+    # A good ancestor is one that satisfies the condition.
+    good_ancestors = [0] * n
+
+    # We process nodes in increasing order of depth.
+    # This is crucial for the Fenwick tree logic.
+    nodes_by_depth = sorted(range(n), key=lambda i: depth[i])
+
+    for u in nodes_by_depth:
+        # The target depth for a good ancestor of u is d_target.
+        # We want depth[anc] = d_target, and (depth[u] - d_target) % M == K.
+        # => d_target = (depth[u] - K) mod M.
+        # Since depth[u] - K could be negative, we use modulo arithmetic.
+        d_target_mod = (depth[u] - K) % M
+
+        # The actual depth of the ancestor must be d_target = depth[u] - K - t*M for some t >= 0.
+        # We are interested in ancestors with depth d_target >= 0.
+        # The Fenwick tree stores counts of nodes by their actual depth.
+        # We need to query the sum of counts for nodes with depth d_target.
+        # d_target = depth[u] - K - t*M. We want the largest such d_target that is >= 0.
+        # This is d_target = depth[u] - K if depth[u] >= K.
+        # Otherwise, we need to find a t such that depth[u] - K - t*M >= 0.
+        # This is not straightforward with a simple query.
+
+        # Let's re-think the condition.
+        # We want (depth[u] - depth[anc]) % M == K.
+        # This means depth[anc] = depth[u] - K - t*M for some t >= 0.
+        # We want to count ancestors with depth[anc] = d_target, where d_target is in the set
+        # { depth[u] - K, depth[u] - K - M, depth[u] - K - 2M, ... } and d_target >= 0.
+
+        # Let's find the largest d_target >= 0.
+        # d_target = depth[u] - K - t*M >= 0  => t <= (depth[u] - K) / M.
+        # The largest d_target is when t is smallest (t=0), if depth[u] >= K.
+        # If depth[u] < K, then t must be negative, which is not allowed.
+        # So, if depth[u] < K, there are no ancestors satisfying the condition.
+        # This is not right. The condition is (depth[u] - depth[anc]) % M == K.
+        # If depth[u] < K, then depth[anc] must be depth[u] - K + M.
+        # For example, depth[u]=1, K=2, M=3. (1 - depth[anc]) % 3 == 2.
+        # => depth[anc] = (1 - 2) % 3 = -1 % 3 = 2.
+        # So, d_target = (depth[u] - K) % M.
+        # But we need the actual depth, not the modulo.
+        # The actual depth must be congruent to d_target_mod modulo M.
+        # And depth[anc] <= depth[u].
+        # So, depth[anc] = d_target_mod, d_target_mod + M, d_target_mod + 2M, ...
+        # as long as depth[anc] <= depth[u].
+
+        # The number of such ancestors is the sum of counts for nodes with depth
+        # d in {d_target_mod, d_target_mod + M, d_target_mod + 2M, ...} and d <= depth[u].
+        # This can be done with a range query on the Fenwick tree if we had a structure
+        # that could query by arithmetic progression. A standard BIT doesn't support this.
+
+        # Alternative approach: We process nodes in BFS order. When we process a node u,
+        # all its ancestors have already been processed and added to the BIT.
+        # The ancestors of u are its parent, grandparent, etc.
+        # The depth of an ancestor is depth[u] - 1, depth[u] - 2, ...
+        # We want to count ancestors with depth d such that (depth[u] - d) % M == K.
+        # => d = depth[u] - K - t*M.
+        # We need to sum the counts of nodes with depth d = depth[u] - K, depth[u] - K - M, ...
+        # as long as d >= 0.
+
+        # Let's find the target depths.
+        target_depths = []
+        d_candidate = depth[u] - K
+        while d_candidate >= 0:
+            target_depths.append(d_candidate)
+            d_candidate -= M
+
+        # If depth[u] < K, d_candidate is negative. We need to add M.
+        # d_candidate = (depth[u] - K) % M. This gives a value in [0, M-1].
+        # But we need the actual depth. Let's try again.
+        # (depth[u] - d) % M = K  => d = depth[u] - K (mod M).
+        # So d = depth[u] - K + t*M for some integer t.
+        # We need d >= 0 and d <= depth[u].
+        # depth[u] - K + t*M >= 0  => t >= ceil((K - depth[u]) / M)
+        # depth[u] - K + t*M <= depth[u] => t*M <= K => t <= floor(K / M)
+        # This is getting complicated.
+
+        # Let's go back to the modulo idea.
+        # We want to count ancestors with depth d where d % M == (depth[u] - K) % M.
+        # And d <= depth[u].
+        # We can process nodes by their depth modulo M.
+        # When processing a node u with depth `du`, we want to query the BIT for
+        # the sum of counts of nodes with depth d where d % M == (du - K) % M and d <= du.
+        # This is a 2D query (modulo and value range). A standard BIT can't do this.
+
+        # Let's try a different strategy. We process nodes in increasing order of depth.
+        # We maintain M Fenwick trees, one for each residue class modulo M.
+        # When we process a node u with depth `du` and residue `r = du % M`,
+        # we add it to the BIT for residue `r`.
+        # Then, to find the number of good ancestors for u, we query the BIT for residue
+        # `r_target = (du - K) % M` for the range [0, du].
+        # This works because any ancestor of u has depth

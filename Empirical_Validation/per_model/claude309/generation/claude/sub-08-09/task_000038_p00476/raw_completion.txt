@@ -1,0 +1,94 @@
+Looking at this problem, I need to implement a greedy algorithm for the dungeon problem.
+
+The key insight is: we're on floor `floor` with current stamina `H`, and we need to go down. We should greedily use the best healing spring available (highest recovery per use) when we need stamina.
+
+The approach:
+1. Move forward floor by floor
+2. When we can't proceed (stamina would drop to 0 or below), we need to use springs
+3. Greedily use the spring with the highest healing value among all springs we've passed (including current floor)
+
+This is a greedy approach using a max-heap:
+- As we visit each floor, add its spring to a max-heap
+- When we need to go down but don't have enough stamina, use the best spring available
+- Count spring uses
+
+Let me trace through the logic:
+
+- Start at floor 1 (index 0) with stamina H
+- To go from floor i to floor i+1, costs `costs[i]` stamina
+- If stamina after going down would be <= 0, we need to heal first
+- We can use any spring on floors we've already visited (floors 0 to current)
+
+The greedy: maintain a max-heap of available spring values. When stamina is insufficient to take the next step, pop the best spring and use it as many times as needed.
+
+```python
+def solve_hq(N, H, costs, wells):
+    stamina = H
+    ans = 0
+    floor = 0  # current floor (0-indexed)
+    heap = []  # max-heap (negate values)
+    
+    while floor < N - 1:
+        # Add current floor's spring to heap
+        heappush(heap, -wells[floor])
+        
+        # Check if we can go down
+        if stamina > costs[floor]:
+            stamina -= costs[floor]
+            floor += 1
+        else:
+            # Need to heal - use best available spring
+            if not heap:
+                return -1  # impossible
+            best = -heappop(heap)
+            # Use this spring as many times as needed
+            needed = costs[floor] - stamina + 1  # need stamina > costs[floor]
+            times = (needed + best - 1) // best
+            # But stamina can't exceed H
+            max_heal = H - stamina
+            times_max = (max_heal + best - 1) // best  # won't exceed H
+            # Actually use minimum times to be able to proceed
+            times = (needed + best - 1) // best
+            stamina += times * best
+            if stamina > H:
+                stamina = H
+            ans += times
+            heappush(heap, -best)  # spring can be reused
+    
+    return ans
+```
+
+Wait, I need to re-read the mask location. The mask is inside the `while floor < N` loop. Let me look at the structure more carefully.
+
+The mask replaces a block inside the while loop. Given the structure with `if H > 0: return ans` after the while loop, it seems `H` is being used as stamina variable.
+
+The replacement for `[MASK]` should be the core logic inside the while loop:
+
+        heappush(heap, -wells[floor])
+        
+        if H > costs[floor]:
+            H -= costs[floor]
+            floor += 1
+        else:
+            best = -heappop(heap)
+            needed = costs[floor] - H + 1
+            times = (needed + best - 1) // best
+            H += times * best
+            if H > max_H:
+                H = max_H
+            ans += times
+            heappush(heap, -best)
+
+Given the function signature `solve_hq(N, H, costs, wells)` and the code uses `H` as both max and current stamina, I'll write the mask content:
+
+        heappush(heap, -wells[floor])
+        if H > costs[floor]:
+            H -= costs[floor]
+            floor += 1
+        else:
+            best = -heappop(heap)
+            needed = costs[floor] - H + 1
+            times = (needed + best - 1) // best
+            H = min(H + times * best, max_H)
+            ans += times
+            heappush(heap, -best)

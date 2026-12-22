@@ -1,0 +1,124 @@
+```python
+import random
+
+MOD = 10**9 + 7
+
+def primesbelow(n):
+    # Returns a list of primes < n
+    sieve = [True] * n
+    sieve[0] = sieve[1] = False
+    for i in range(int(n ** .5) + 1):
+        if sieve[i]:
+            sieve[i*i : n : i] = [False] * len(sieve[i*i : n : i])
+    return [i for i, is_prime in enumerate(sieve) if is_prime]
+
+def isprime(n, precision=7):
+    # Miller-Rabin primality test.
+    # A return value of False means n is certainly not prime. A return value of True means n is very likely a prime.
+    if n < 1:
+        raise ValueError("Out of bounds, first argument must be > 0")
+    elif n <= 3:
+        return n >= 2
+    elif n % 2 == 0:
+        return False
+    # Write n-1 as d*2s
+    d = n - 1
+    s = 0
+    while d % 2 == 0:
+        d //= 2
+        s += 1
+    for _ in range(precision):
+        a = random.randint(2, n - 2)
+        x = pow(a, d, n)
+        if x == 1 or x == n - 1:
+            continue
+        for __ in range(s - 1):
+            x = pow(x, 2, n)
+            if x == n - 1:
+                break
+        else:
+            return False
+    return True
+
+def pollard_rho(n):
+    # Pollard's rho algorithm for factorization
+    if n % 2 == 0: return 2
+    if n % 3 == 0: return 3
+    if n % 5 == 0: return 5
+
+    while True:
+        c = random.randint(1, n-1)
+        f = lambda x: (pow(x, 2, n) + c) % n
+        x, y, d = 2, 2, 1
+        while d == 1:
+            x = f(x)
+            y = f(f(y))
+            d = math.gcd(abs(x - y), n)
+        if d != n:
+            return d
+
+def primefactors(n, sort=False):
+    # Returns a list of prime factors of n
+    factors = []
+    # Handle small primes quickly
+    for checker in smallprimes:
+        while n % checker == 0:
+            factors.append(checker)
+            n //= checker
+        if checker > n: break
+    if n < 2: return factors
+    # Use Pollard's Rho for larger factors
+    while n > 1:
+        if isprime(n):
+            factors.append(n)
+            break
+        d = pollard_rho(n)
+        factors.extend(primefactors(d))
+        n //= d
+    if sort: factors.sort()
+    return factors
+
+def factorization(n):
+    # Returns a dictionary of prime:exponent pairs
+    factors = {}
+    for p1 in primefactors(n):
+        try:
+            factors[p1] += 1
+        except KeyError:
+            factors[p1] = 1
+    return factors
+
+def modinv(a, mod=MOD):
+    # Returns the modular inverse of a under mod
+    # Using Fermat's little theorem, as mod is prime
+    return pow(a, mod-2, mod)
+
+def nCr(n, r, mod=MOD):
+    # Returns nCr modulo mod
+    if r < 0 or r > n:
+        return 0
+    # (n * (n-1) * ... * (n-r+1)) / (r * (r-1) * ... * 1)
+    numerator = 1
+    for i in range(n, n-r, -1):
+        numerator = (numerator * i) % mod
+    
+    denominator = 1
+    for i in range(1, r+1):
+        denominator = (denominator * i) % mod
+        
+    binv = modinv(denominator, mod)
+    return (numerator * binv) % mod
+
+# Precompute small primes for faster factorization
+smallprimes = primesbelow(1000) 
+
+n, m = map(int, input().split())
+d = factorization(m)
+ans = 1
+for exponent in d.values():
+    # For each prime factor p^k, the number of ways to distribute k indistinct items
+    # into N distinct boxes is C(N+k-1, k)
+    ans = (ans * nCr(n + exponent - 1, exponent)) % MOD
+
+print(ans)
+```

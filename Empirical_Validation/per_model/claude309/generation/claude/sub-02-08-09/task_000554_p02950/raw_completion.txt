@@ -1,0 +1,70 @@
+Looking at this problem, I need to find polynomial coefficients b_0, ..., b_{p-1} such that f(i) ≡ a_i (mod p) for each i.
+
+The approach is Lagrange interpolation over Z_p. Given p points (0, a_0), (1, a_1), ..., (p-1, a_{p-1}), we can find the unique polynomial of degree at most p-1.
+
+The Lagrange basis polynomial for point i is:
+L_i(x) = ∏_{j≠i} (x - j) / (i - j)
+
+Then f(x) = Σ a_i * L_i(x)
+
+Since we only need the coefficients, we need to:
+1. For each i where a_i ≠ 0, compute the polynomial L_i(x) as a coefficient array
+2. Sum them up mod p
+
+To compute L_i(x) efficiently:
+- Compute the full product P(x) = ∏_{j=0}^{p-1} (x - j)
+- L_i(x) = P(x) / (x - i) / (denominator_i)
+- denominator_i = ∏_{j≠i} (i - j) mod p
+
+The denominator_i = ∏_{j≠i} (i - j) mod p. Since i-j ranges over all non-zero elements of Z_p, this equals (p-1)! mod p = -1 mod p (Wilson's theorem).
+
+Wait, more carefully: ∏_{j≠i} (i-j) = ∏_{k=1}^{p-1} k * (sign) ... Actually ∏_{j≠i}(i-j) where j goes 0..p-1, j≠i. The values (i-j) for j≠i are all non-zero elements of Z_p (since p is prime), so their product is (p-1)! ≡ -1 (mod p) by Wilson's theorem.
+
+So denominator_i = -1 mod p = p-1.
+
+Now I need to divide P(x) by (x-i) to get a degree p-2 polynomial, then multiply by a_i * inv(p-1).
+
+inv(p-1) = inv(-1) = -1 = p-1.
+
+So the coefficient is a_i * (p-1) * [P(x)/(x-i)].
+
+Let me implement polynomial division of P(x) by (x-i):
+
+P(x) = ∏(x-j), divide by (x-i) using synthetic division.
+
+```python
+p = int(input())
+A = list(map(int, input().split()))
+
+# Compute P(x) = product of (x - j) for j in 0..p-1
+# coefficients from degree 0 to p
+P = [0] * (p + 1)
+P[0] = 1
+for j in range(p):
+    # multiply by (x - j): new[k] = old[k-1] - j*old[k]
+    newP = [0] * (p + 1)
+    for k in range(p + 1):
+        if k > 0:
+            newP[k] = (newP[k] + P[k-1]) % p
+        newP[k] = (newP[k] - j * P[k]) % p
+    P = newP
+
+# B will hold the result coefficients (degree 0 to p-1)
+B = [0] * p
+
+inv_denom = p - 1  # inv(-1) = -1 = p-1
+
+for i in range(p):
+    if A[i] == 0:
+        continue
+    # Divide P(x) by (x - i) using synthetic division
+    # P has degree p, leading coeff is P[p]=1
+    Q = [0] * p  # degree p-1
+    Q[p-1] = P[p]
+    for k in range(p-2, -1, -1):
+        Q[k] = (P[k+1] + i * Q[k+1]) % p
+    # multiply by a_i * inv_denom
+    coeff = (A[i] * inv_denom) % p
+    for k in range(p):
+        B[k] = (B[k] + coeff * Q[k]) % p
+```

@@ -1,0 +1,71 @@
+"""
+Baumkuchen  http://judge.u-aizu.ac.jp/onlinejudge/description.jsp?id=0600
+????????? [1, 2, 3, 1, 1, 1] ??????????????????????????¨????????????????????????????????§??????????????????????????????
+?????????????°?????????????????????¢???
+"""
+    cutting= [1for _ in range(len(cuttingPoints))]
+    cutting[1]=2
+    cutting[2]=3
+     
+    sumOfPiece1=sum([cuttingSize[i]for i,x in enumerate(cutting)if x==1])
+    sumOfPiece2=sum([cuttingSize[i]for i,x in enumerate(cutting)if x==2])
+    sumOfPiece3=sum([cuttingSize[i]for i,x in enumerate(cutting)if x==3])
+     
+    differenceBetween1And2=abs(piece1-piece2)
+    differenceBetween1And3=abs(piece1-piece3)
+    differenceBetween2And3=abs(piece2-piece3)
+     
+    rotated=copy.deepcopy(cutting)
+    first=rotated[0]
+        rotated[index-1]=rotated[index]
+    rotated[len(rotated)-1]=first
+     
+    rotated=copy.deepcopy(cutting)
+    last=rotated[len(rotated)-1]
+        rotated[index]=rotated[index-1]
+    rotated[0]=last
+     
+    expanded=copy.deepcopy(cutting)
+    sameGroupCount=0
+    [MASK]
+     
+    expanded=copy.deepcopy(cutting)
+    sameGroupCount=0
+            otherGroupCount=len([i for i in expanded if i==expanded[0]])
+                expanded[0]=group
+                
+            sameGroupCount+=1
+            otherGroupCount=len([i for i in expanded if i==expanded[index]])
+                expanded[index]=group
+            
+     
+
+    cuttingPoints[readLine]=int()
+    base=calculateSizeOfPiece(cutting,cuttingPoints)
+        proc=expandLeft(cutting,group)
+        expandedLeft=calculateSizeOfPiece(proc,cuttingPoints)
+            cutting=proc
+        proc2=rotateLeft(proc)
+        rotatedLeft=calculateSizeOfPiece(proc2,cuttingPoints)
+            cutting=proc2
+            proc=proc2
+        proc2=rotateRight(proc)
+        rotatedRight=calculateSizeOfPiece(proc2,cuttingPoints)
+            cutting=proc2
+        proc=expandRight(cutting,group)
+        expandedRight=calculateSizeOfPiece(proc,cuttingPoints)
+            cutting=proc
+        proc2=rotateLeft(proc)
+        rotatedLeft=calculateSizeOfPiece(proc2,cuttingPoints)
+            cutting=proc2
+            proc=proc2
+        proc2=rotateRight(proc)
+        rotatedRight=calculateSizeOfPiece(proc2,cuttingPoints)
+            cutting=proc2
+    sumOfPiece1,sumOfPiece2,sumOfPiece3=calculateSizeOfPiece(cutting,cuttingPoints)
+    difference=selectMaxDifference(sumOfPiece1,sumOfPiece2,sumOfPiece3)
+    nextFlag=False
+        maxDifference=difference
+        nextFlag=True
+        resultPiece=min([sumOfPiece1,sumOfPiece2,sumOfPiece3])
+        

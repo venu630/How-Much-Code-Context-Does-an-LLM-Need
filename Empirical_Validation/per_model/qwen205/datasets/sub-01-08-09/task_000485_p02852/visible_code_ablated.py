@@ -1,0 +1,79 @@
+sys.setrecursionlimit(100000)
+input = sys.stdin.readline
+INF = 2**62-1
+
+
+def read_int():
+    return int(input())
+
+
+def read_int_n():
+    return list(map(int, input().split()))
+
+
+def read_float():
+    return float(input())
+
+
+def read_float_n():
+    return list(map(float, input().split()))
+
+
+def read_str():
+    return input().strip()
+
+
+def read_str_n():
+    return list(map(str, input().split()))
+
+
+def error_print(*args):
+    print(*args, file=sys.stderr)
+
+
+def mt(f):
+
+    def wrap(*args, **kwargs):
+          
+           
+          
+
+        error_print(  , 'sec')
+        return ret
+
+    return wrap
+
+
+@mt
+def slv(N, M, S):
+    def init():
+        return [[INF, []] for _ in range(N+1)] 
+    
+      
+       
+    for i in range(N):
+          
+        if S[i] == '1':
+            continue
+        for j in range(1, M+1):
+                
+            if k > N:
+                break
+            if S[k] == '1':
+                continue
+            [MASK]
+          
+
+    if dp[N][0] == INF:
+        return -1
+    return ' '.join(map(str, dp[N][1]))
+
+
+def main():
+       
+      
+    print(slv(N, M, S))
+
+
+if __name__ == '__main__':
+    main()

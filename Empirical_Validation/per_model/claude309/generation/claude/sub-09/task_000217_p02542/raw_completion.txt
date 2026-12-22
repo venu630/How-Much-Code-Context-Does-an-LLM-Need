@@ -1,0 +1,49 @@
+I need to analyze the code to understand what the `[MASK]` placeholder should contain.
+
+Looking at the code structure:
+1. We have a board with pieces ('o'), obstacles ('#'), and empty squares ('.')
+2. We're using a min-cost flow approach
+3. `EGGS` contains positions of all pieces
+4. `start` connects to nodes `N*M+i` for each egg `i`
+5. Each non-obstacle square connects to `goal`
+6. The `cost` function computes distances based on Manhattan distance from egg positions
+
+The `[MASK]` section needs to set up edges from egg nodes (`N*M+i`) to reachable squares on the board.
+
+Looking at the cost function:
+- When going from `N*M+i` (egg node) to a board square `y`, the cost is `3000-(z1-z0+w1-w0)` where `(z0,w0)` is the egg's position and `(z1,w1)` is the target square's position.
+
+This means each egg node should connect to all squares that are reachable from that egg's position (squares where `z1>=z0` and `w1>=w0` and no obstacles in between... but actually looking more carefully).
+
+Wait, the cost is `3000 - (manhattan distance)`, and we want to maximize operations. The final answer is `3000*EGGNUM - LA` where LA is the minimum cost flow. So we want to maximize the sum of manhattan distances.
+
+The edges from egg nodes to board squares should represent: egg `i` can end up at square `(z1, w1)` if it's reachable (i.e., `z1 >= z0` and `w1 >= w0` since pieces only move right or down, and there's a valid path).
+
+But checking full reachability with obstacles would be complex. Let me look at what makes sense - the edges need to connect egg node `N*M+i` to all squares reachable from that egg's starting position.
+
+For reachability (only moving right or down, avoiding obstacles and other pieces), we need BFS/DFS from each egg position. But pieces interact with each other...
+
+Actually, looking at the flow-based approach: this is a min-cost flow where each piece flows from start through its egg node to some destination square. The cost represents negative distance traveled. The edges from egg nodes to squares should be all squares reachable from that egg (considering only obstacles, not other pieces, since the flow handles piece interactions).
+
+So for each egg `i` at position `(z0, w0)`, we add edges to all squares `(z1, w1)` where `z1 >= z0`, `w1 >= w0`, and there's a path from `(z0,w0)` to `(z1,w1)` moving only right/down avoiding obstacles.
+
+Let me implement this with BFS for each egg:
+
+```python
+from collections import deque
+
+for i in range(EGGNUM):
+    z0, w0 = EGGS[i]
+    visited = [[False]*M for _ in range(N)]
+    visited[z0][w0] = True
+    q = deque()
+    q.append((z0, w0))
+    while q:
+        z, w = q.popleft()
+        EDGE[N*M+i].add(M*z+w)
+        for dz, dw in [(0,1),(1,0)]:
+            nz, nw = z+dz, w+dw
+            if 0<=nz<N and 0<=nw<M and not visited[nz][nw] and MAP[nz][nw]!='#':
+                visited[nz][nw] = True
+                q.append((nz, nw))
+```

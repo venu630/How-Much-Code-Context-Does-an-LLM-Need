@@ -1,0 +1,46 @@
+Looking at the `max_flow_del` function, I need to understand what it does:
+
+1. It removes an edge (u,v) from the network
+2. It needs to update the flow accordingly
+3. Then returns the max flow
+
+When we delete an edge (u,v), we need to check if this edge was being used in the current flow. The edge is used in the flow if either:
+- `v` is in `e[u]` but `u` is NOT in `e[v]` (forward direction used)
+- `u` is in `e[v]` but `v` is NOT in `e[u]` (reverse direction used)
+
+If the edge wasn't used in the flow (both directions available, meaning neither direction is saturated in a way that indicates flow), we just remove it and the flow stays the same.
+
+If the edge was used, we need to:
+1. Remove the edge from the residual graph
+2. Decrease R by 1
+3. Try to find an augmenting path to restore the flow
+
+Looking at the residual graph representation: if edge (u,v) exists in the original graph (`ee`), then:
+- If `v in e[u]` and `u in e[v]`: edge not used (both directions available - wait, that can't be right for capacity 1)
+- Actually for capacity 1: if `v in e[u]` and `u not in e[v]`: forward capacity available, no flow
+- If `u in e[v]` and `v not in e[u]`: reverse capacity available, meaning flow goes u->v
+
+Wait, let me reconsider. For a capacity-1 edge (u,v):
+- Initially both `v in e[u]` and `u in e[v]`
+- If flow goes u->v: `v` removed from `e[u]`, `u` added to `e[v]` (but it's already there... )
+
+Actually looking at `max_flow`: when flow goes through c->i, it does `e[c].remove(i)` and `e[i].add(c)`. So for edge u-v with capacity 1, initially both are in each other's sets. After flow u->v: `v` removed from `e[u]`, `u` stays in `e[v]` (already there).
+
+So flow goes through u->v if `v not in e[u]` (and `u in e[v]`).
+
+For deletion of edge (u,v):
+- If `v in e[u]` and `u in e[v]`: no flow on this edge, just remove it
+- If `v not in e[u]`: flow goes u->v, need to handle
+- If `u not in e[v]`: flow goes v->u, need to handle
+
+The `del_path_st` function handles the case where flow goes through the edge. It tries to reroute, and if not possible, decrements R.
+
+        if v in e[u] and u in e[v]:
+            e[u].discard(v)
+            e[v].discard(u)
+        elif v not in e[u]:
+            e[v].discard(u)
+            self.del_path_st(u, v, s, t)
+        else:
+            e[u].discard(v)
+            self.del_path_st(v, u, s, t)

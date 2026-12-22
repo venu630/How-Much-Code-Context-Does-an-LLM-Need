@@ -1,0 +1,118 @@
+import sys
+from collections import defaultdict, deque
+
+def find(x):
+    while parent[x] != x:
+        parent[x] = parent[parent[x]]
+        x = parent[x]
+    return x
+
+def union(a, b):
+    ra = find(a)
+    rb = find(b)
+    if ra == rb:
+        return
+    if size[ra] < size[rb]:
+        ra, rb = rb, ra
+    parent[rb] = ra
+    size[ra] += size[rb]
+
+it = iter(sys.stdin.buffer.read().split())
+out = []
+
+for token in it:
+    n = int(token)
+    if n == 0:
+        break
+
+    spheres = []
+    for _ in range(n):
+        x = int(next(it)); y = int(next(it)); z = int(next(it)); r = int(next(it))
+        spheres.append((x, y, z, r))
+
+    events = defaultdict(list)
+    zs = []
+
+    for i, (x, y, z, r) in enumerate(spheres):
+        z1 = z - r
+        z2 = z + r
+        events[z1].append((0, i, 0))
+        events[z2].append((0, i, 0))
+        zs.append(z1)
+        zs.append(z2)
+
+    for i in range(n):
+        x1, y1, z1, r1 = spheres[i]
+        for j in range(i + 1, n):
+            x2, y2, z2, r2 = spheres[j]
+            dx = x1 - x2
+            dy = y1 - y2
+            dz = z1 - z2
+            d2 = dx * dx + dy * dy + dz * dz
+            s = r1 + r2
+            if d2 > s * s:
+                continue
+            d = d2 ** 0.5
+            if d == 0:
+                continue
+            a = (r1 * r1 - r2 * r2 + d2) / (2 * d)
+            h2 = r1 * r1 - a * a
+            if h2 < 0:
+                h2 = 0.0
+            zc = z1 + a * dz / d
+            h = h2 ** 0.5
+            zlo = zc - h
+            zhi = zc + h
+            events[zlo].append((1, i, j))
+            events[zhi].append((1, i, j))
+            zs.append(zlo)
+            zs.append(zhi)
+
+    zs.sort()
+    parent = list(range(n))
+    size = [1] * n
+    active = [False] * n
+    cnt = 0
+    res = []
+
+    idx = 0
+    while idx < len(zs):
+        z = zs[idx]
+        while idx < len(zs) and zs[idx] == z:
+            idx += 1
+
+        for typ, i, j in events[z]:
+            if typ == 0:
+                if active[i]:
+                    active[i] = False
+                    cnt -= 1
+                    parent[i] = i
+                    size[i] = 1
+                else:
+                    active[i] = True
+                    cnt += 1
+            else:
+                if active[i] and active[j]:
+                    union(i, j)
+
+        roots = set()
+        for i in range(n):
+            if active[i]:
+                roots.add(find(i))
+        c = len(roots)
+        if res:
+            if c > res[-1]:
+                res.append(1)
+            else:
+                res.append(0)
+        else:
+            prev = 0
+            if c > prev:
+                res.append(1)
+            else:
+                res.append(0)
+
+    out.append(str(len(res)))
+    out.append("".join(map(str, res)))
+
+sys.stdout.write("\n".join(out))

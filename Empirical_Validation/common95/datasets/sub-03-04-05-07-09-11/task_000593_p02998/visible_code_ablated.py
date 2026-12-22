@@ -1,0 +1,144 @@
+import os
+import sys
+from collections import defaultdict
+
+    sys.stdin=open("_in.txt", "r")
+
+sys.setrecursionlimit(2147483647)
+INF = float("inf")
+
+
+        """
+        size か nodes どっちか指定。
+        nodes は set、size は list を使う。
+        set の最悪計算量は O(N) なので size 指定のほうが若干速い
+        :param int size:
+        :param collections.Iterable nodes:
+        """
+        assert size is not None or nodes is not None
+            self._parents= [i for i in range(size)]
+            self._ranks= [0for _ in range(size)]
+            self._sizes= [1for _ in range(size)]
+            self._parents= {k:k for k in nodes}
+            self._ranks= {k:0for k in nodes}
+            self._sizes= {k:1for k in nodes}
+
+        """
+        x が属する木と y が属する木を併合
+        :param x:
+        :param y:
+        :return:
+        """
+        x=self.find(x)
+        y=self.find(y)
+            
+
+        [MASK]
+
+        """
+        x が属する木の root
+        :param x:
+        :return:
+        """
+             
+        self._parents[x]=self.find(self._parents[x])
+         
+
+        """
+        x が属する木のノード数
+        :param x:
+        :return:
+        """
+         
+
+
+        """
+        size か nodes どっちか指定。
+        nodes は set、size は list を使う。
+        set の最悪計算量は O(N) なので size 指定のほうが若干速い
+        :param int size:
+        :param collections.Iterable nodes:
+        """
+        assert size is not None or nodes is not None
+            self._parents= [i for i in range(size)]
+            self._ranks= [0for _ in range(size)]
+            self._sizes= [1for _ in range(size)]
+            self._weights= [0for _ in range(size)]
+            self._parents= {k:k for k in nodes}
+            self._ranks= {k:0for k in nodes}
+            self._sizes= {k:1for k in nodes}
+            self._weights= {k:0for k in nodes}
+
+        """
+        x が属する木と y が属する木を併合
+        :param x:
+        :param y:
+        :param w: x と y の重みの差; (重み y) - (重み x)
+        :return:
+        """
+        rx=self.find(x)
+        ry=self.find(y)
+            
+
+            self._parents[ry]=rx
+            self._sizes[rx]+=self._sizes[ry]
+            self._weights[ry]=w+self._weights[x]-self._weights[y]
+            self._parents[rx]=ry
+            self._sizes[ry]+=self._sizes[rx]
+            self._weights[rx]=-w+self._weights[y]-self._weights[x]
+                self._ranks[ry]+=1
+
+        """
+        x が属する木の root
+        :param x:
+        :return:
+        """
+             
+        root=self.find(self._parents[x])
+        self._weights[x]+=self._weights[self._parents[x]]
+        self._parents[x]=root
+         
+
+        """
+        x が属する木のノード数
+        :param x:
+        :return:
+        """
+         
+
+        """
+        :param x:
+        :return:
+        """
+        self.find(x)
+         
+
+        """
+        (y の重み) - (x の重み)
+        :param x:
+        :param y:
+        :return:
+        """
+             
+         
+
+
+N=int(sys.stdin.readline())
+X,Y=list(zip(*[map(int,sys.stdin.readline().split())for _ in range(N)]))
+
+yx = defaultdict(lambda: [])
+xy = defaultdict(lambda: [])
+    xy[x].append(y)
+    yx[y].append(y)
+
+uf = UnionFind(size=10 ** 5 + 1)
+        uf.unite(y1,y2)
+
+x_counts = defaultdict(int)
+    root=uf.find(y)
+    x_counts[root]+=1
+
+ans = 0
+    ans+=uf.size(y)*cnt
+ans -= N
+print(ans)

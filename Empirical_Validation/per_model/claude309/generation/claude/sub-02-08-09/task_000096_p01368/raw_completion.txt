@@ -1,0 +1,38 @@
+Looking at this problem, I need to find the minimum number of Santas to deliver all presents on time.
+
+The key insight is:
+1. Use Floyd-Warshall to find shortest paths between all houses
+2. Two requests can be handled by the same Santa if the time difference between them is >= the shortest path distance between their locations
+3. This becomes a maximum bipartite matching problem: if request i can be followed by request j (same Santa), add an edge. The minimum number of Santas = L - maximum matching (by König's theorem / Dilworth's theorem)
+
+The `[MASK]` is inside the `f(n,m,l)` function. Looking at the structure, I need to figure out what goes there.
+
+The function builds edges `e`, computes shortest paths with `WarshallFloyd`, then uses `Flow` for matching.
+
+The missing piece should be the core logic: compute shortest paths, build the flow network for bipartite matching, run max flow, and return `l - t` (where t is the max matching).
+
+Looking at the return statement `return l - t`, and the structure, the `[MASK]` should set up the flow network and compute max flow.
+
+The bipartite matching: requests on left (0..L-1) and right (L..2L-1), source = 2L, sink = 2L+1. Add edge from source to each left node, each right node to sink. Add edge from left-i to right-j if Santa can go from request i to request j (i.e., `dist[pi][pj] <= |ti - tj|` and ti <= tj).
+
+```python
+wf = WarshallFloyd(e, n)
+d = wf.search()
+pts = [(p,t) for p,t in req]
+# Build flow network for bipartite matching
+# nodes: 0..l-1 left, l..2l-1 right, 2l source, 2l+1 sink
+fe = collections.defaultdict(set)
+s = 2*l
+t_node = 2*l+1
+for i in range(l):
+    fe[s].add(i)
+    fe[i+l].add(t_node)
+for i in range(l):
+    for j in range(l):
+        if i != j:
+            pi, ti = pts[i]
+            pj, tj = pts[j]
+            if ti <= tj and d[pi][pj] <= tj - ti:
+                fe[i].add(j+l)
+t = Flow(fe, 2*l+2).max_flow(s, t_node)
+```

@@ -1,0 +1,70 @@
+I need to implement the Dijkstra's algorithm part of the minimum cost flow, which finds shortest paths using a priority queue with potentials (Johnson's algorithm style).
+
+Looking at the code structure:
+- `H` is used as a potential array to handle reduced costs
+- `prev_v` and `prev_e` track the path
+- The queue `q` starts with `[source]` but needs to be a proper heap
+- We need to find shortest distances using Dijkstra with potentials
+
+The mask trick `(1 << 20) - 1` suggests encoding `(distance, vertex)` into a single integer for the heap, or it's used to extract vertex from the heap element.
+
+Looking at the heap usage pattern - `q = [source]` with `mask = (1 << 20) - 1`, this suggests the heap stores `(dist << 20) | vertex` as integers, so vertex = element & mask, dist = element >> 20.
+
+Let me implement the Dijkstra loop:
+
+```python
+while q:
+    d_v = heappop(q)
+    v = d_v & mask
+    d = d_v >> 20
+    if d > dist[v]:
+        continue
+    for i,(to,cap,cost,_) in enumerate(G[v]):
+        if cap > 0:
+            nd = dist[v] + cost + H[v] - H[to]
+            if nd < dist[to]:
+                dist[to] = nd
+                prev_v[to] = v
+                prev_e[to] = i
+                heappush(q, (nd << 20) | to)
+```
+
+Wait, but source is `N-2` which could be up to 2*200*200+1 = 80001, which exceeds 20 bits (1<<20 = 1048576). So 20 bits is enough for vertex (up to ~80002 < 1048576). And distance needs to fit in the upper bits.
+
+Let me write the replacement code:
+
+```python
+while q:
+    d_v = heappop(q)
+    v = d_v & mask
+    d = d_v >> 20
+    if d > dist[v]:
+        continue
+    for i, (to, cap, cost, _) in enumerate(G[v]):
+        if cap > 0:
+            nd = dist[v] + cost + H[v] - H[to]
+            if nd < dist[to]:
+                dist[to] = nd
+                prev_v[to] = v
+                prev_e[to] = i
+                heappush(q, (nd << 20) | to)
+```
+
+But wait, `q = [source]` - source needs to be encoded too. Since `dist[source] = 0`, it should be `heappush` with `(0 << 20) | source`. But `q = [source]` just puts the raw source integer. Since source = N-2 and dist[source]=0, `source & mask = source` (if source < 2^20) and `source >> 20 = 0 = dist[source]`. This works as long as source < 2^20, which it is (max ~80001).
+
+So the initial `q = [source]` is valid since `source >> 20 = 0 = dist[source]` and `source & mask = source`.
+
+while q:
+    d_v = heappop(q)
+    v = d_v & mask
+    d = d_v >> 20
+    if d > dist[v]:
+        continue
+    for i, (to, cap, cost, _) in enumerate(G[v]):
+        if cap > 0:
+            nd = dist[v] + cost + H[v] - H[to]
+            if nd < dist[to]:
+                dist[to] = nd
+                prev_v[to] = v
+                prev_e[to] = i
+                heappush(q, (nd << 20) | to)

@@ -1,0 +1,51 @@
+The region of interest is inside `dijkstra_heap`, and that function is never called by the main code, so no input can reach it. The module is marked `# MASK_UNREACHABLE`, and the generator still produces valid inputs for the problem itself.
+
+The generator covers these cases:
+- **Feasible with slack:** N is well above the sum of A.
+- **Exact fit:** N equals the sum, so the answer is 0.
+- **Infeasible:** N is below the sum, so the answer is -1.
+- **Boundaries:** N = 1, M = 1, A_i = 1, and A_i = 10^4.
+
+To keep inputs small, M is capped at 200 even though the statement allows 10^4.
+
+```python
+# MASK_UNREACHABLE
+from hypothesis import strategies as st
+
+EXAMPLES = [
+    "41 2\n5 6\n",
+    "10 2\n5 6\n",
+    "11 2\n5 6\n",
+    "314 15\n9 26 5 35 8 9 79 3 23 8 46 2 6 43 3\n",
+    "1 1\n1\n",
+    "1 1\n2\n",
+    "1000000 1\n10000\n",
+    "1000000 5\n10000 10000 10000 10000 10000\n",
+    "50000 5\n10000 10000 10000 10000 10000\n",
+    "49999 5\n10000 10000 10000 10000 10000\n",
+]
+
+
+@st.composite
+def _gen(draw):
+    m = draw(st.integers(min_value=1, max_value=200))
+    small = draw(st.booleans())
+    hi = 10 if small else 10000
+    a = draw(st.lists(st.integers(min_value=1, max_value=hi), min_size=m, max_size=m))
+    s = sum(a)
+    mode = draw(st.sampled_from(["any", "eq", "less", "more"]))
+    if mode == "any":
+        n = draw(st.integers(min_value=1, max_value=10**6))
+    elif mode == "eq":
+        n = s
+    elif mode == "less":
+        n = draw(st.integers(min_value=max(1, s - 100), max_value=max(1, s - 1)))
+    else:
+        n = draw(st.integers(min_value=s, max_value=min(10**6, s + 1000)))
+    n = max(1, min(10**6, n))
+    return f"{n} {m}\n" + " ".join(map(str, a)) + "\n"
+
+
+def inputs():
+    return _gen()
+```

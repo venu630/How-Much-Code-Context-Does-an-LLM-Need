@@ -1,0 +1,57 @@
+Looking at the `scores` function, I need to understand what it's computing:
+
+1. `s_score` = sum of satisfaction scores for each day's contest type
+2. `t_score` = penalty scores based on how long since each contest type was last held
+
+The penalty for contest type `i` on day `d` is `c[i] * (days since last held)`. The total penalty accumulates over all days.
+
+Looking at the main loop, I can see `delta = (qp*c[q]//2) - (bqp*c[bq]//2)`, which uses the formula `n*(n+1)/2` style calculations. This suggests the penalty for a gap of length `g` is `c[i] * g*(g+1)/2`.
+
+For the initial score computation in `scores`, I need to iterate through each day and compute the penalty based on days since last contest of each type was held.
+
+Looking at `t_days` structure: it starts with `[0]` and ends with `D+1` as sentinels. The gaps between consecutive entries in `t_days[i]` represent intervals where contest type `i` wasn't held.
+
+For the initial `t_score`, I need to compute for each day `d`, the penalty `c[type] * (days since last held of that type)`.
+
+For a gap between days `a` and `b` (exclusive), the penalties accumulate as:
+- Day a+1: distance 1, penalty c[i]*1
+- Day a+2: distance 2, penalty c[i]*2
+- ...
+- Day b-1: distance b-a-1, penalty c[i]*(b-a-1)
+
+Wait, but the penalty on day `d` for type `i` is `c[i] * (d - last_d)` where `last_d` is the last day type `i` was held (or 0 if never).
+
+For a gap of length `g = b - a - 1` days (days a+1 to b-1), the sum of penalties is `c[i] * (1 + 2 + ... + g) = c[i] * g*(g+1)/2`.
+
+But wait, day `b` itself is when type `i` is held again, so the penalty on day `b` is `c[i] * (b - a)`. Actually, looking more carefully - the penalty on each day `d` is for the last time each contest type was held, not just the current type.
+
+Let me reconsider. The total penalty = sum over all days d, sum over all types i of `c[i] * (d - last[i])` where last[i] is the last day type i was held before day d.
+
+For each gap between consecutive occurrences of type `i` (from day `a` to day `b`), the contribution to penalty is `c[i] * sum_{k=1}^{b-a} k = c[i] * (b-a)*(b-a+1)/2`.
+
+So for each type `i`, iterate through consecutive pairs in `t_days[i]` and compute `c[i] * gap*(gap+1)/2` where `gap = b - a`.
+
+for i in range(26):
+    days = t_days[i]
+    for j in range(1, len(days)-1):
+        gap = days[j+1] - days[j]
+        t_score.append(c[i] * gap * (gap+1) // 2)
+    # Also handle the last gap to D+1... wait
+
+Actually looking at `t_days[i]` which ends with `D+1`, the gaps between consecutive elements (including the sentinel `D+1`) give the penalty contributions:
+
+for i in range(26):
+    days = t_days[i]
+    for j in range(len(days)-1):
+        gap = days[j+1] - days[j]
+        t_score.append(c[i] * gap * (gap+1) // 2)
+
+But we need to exclude the contribution after the last occurrence (since days after the last occurrence up to D still incur penalty). The sentinel `D+1` handles this correctly.
+
+```python
+for i in range(26):
+    days = t_days[i]
+    for j in range(len(days) - 1):
+        gap = days[j + 1] - days[j]
+        t_score.append(c[i] * gap * (gap + 1) // 2)
+```
